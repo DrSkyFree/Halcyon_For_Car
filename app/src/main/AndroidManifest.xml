@@ -419,6 +419,18 @@
             android:name="androidx.mediarouter.media.MediaTransferReceiver"
             android:exported="false" />
 
+        <!-- 车机熄屏播放门闩：必须静态注册，车机熄火时只销毁 Activity、
+             不杀播放服务进程，动态注册会漏收 SCREEN_OFF。 -->
+        <receiver
+            android:name=".ui.display.ScreenEventReceiver"
+            android:exported="true"
+            android:permission="android.permission.BOOT_COMPLETED">
+            <intent-filter>
+                <action android:name="android.intent.action.SCREEN_OFF" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

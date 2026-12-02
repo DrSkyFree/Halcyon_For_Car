@@ -1,9 +1,7 @@
 package com.ella.music.player
 
 import android.content.Context
-import android.net.IConnectivityManager
 import android.os.IBinder
-import android.os.INetworkManagementService
 import android.util.Log
 import com.ella.music.shizuku.ShizukuPermissionHelper
 import kotlinx.coroutines.Dispatchers
@@ -39,23 +37,6 @@ internal object ShizukuXmsfNetworkHelper {
     )
     private val wrappedServices = ConcurrentHashMap<String, Any>()
 
-    private val hookedConnectivityManager: IConnectivityManager by lazy {
-        val originalBinder = SystemServiceHelper.getSystemService(Context.CONNECTIVITY_SERVICE)
-            ?: error("connectivity binder is null")
-        val original = IConnectivityManager.Stub.asInterface(originalBinder)
-            ?: error("ConnectivityManager unavailable")
-        IConnectivityManager.Stub.asInterface(ShizukuBinderWrapper(original.asBinder()))
-            ?: error("ConnectivityManager wrapper unavailable")
-    }
-
-    private val hookedNetworkManagementService: INetworkManagementService by lazy {
-        val originalBinder = SystemServiceHelper.getSystemService("network_management")
-            ?: error("network_management binder is null")
-        val original = INetworkManagementService.Stub.asInterface(originalBinder)
-            ?: error("NetworkManagementService unavailable")
-        INetworkManagementService.Stub.asInterface(ShizukuBinderWrapper(original.asBinder()))
-            ?: error("NetworkManagementService wrapper unavailable")
-    }
 
     suspend fun setXmsfNetworkingEnabled(context: Context, enabled: Boolean): Boolean {
         val appContext = context.applicationContext
@@ -88,24 +69,9 @@ internal object ShizukuXmsfNetworkHelper {
     }
 
     private fun applyFirewallRule(uid: Int, enabled: Boolean) {
-        runCatching {
-            // Android 16 omits these hidden methods from reflection. Calling the boot-classpath
-            // interface directly is the same path used by Capsulyric and still reaches Shizuku.
-            val rule = if (enabled) RULE_DEFAULT else RULE_DENY
-            if (!enabled) hookedConnectivityManager.setFirewallChainEnabled(OEM_DENY_CHAIN, true)
-            hookedConnectivityManager.setUidFirewallRule(OEM_DENY_CHAIN, uid, rule)
-            return
-        }.onFailure { typedConnectivityFailure ->
-            Log.w(TAG, "Typed connectivity firewall path failed; trying legacy binder", typedConnectivityFailure)
-            runCatching {
-                val rule = if (enabled) RULE_DEFAULT else RULE_DENY
-                if (!enabled) hookedNetworkManagementService.setFirewallChainEnabled(OEM_DENY_CHAIN, true)
-                hookedNetworkManagementService.setUidFirewallRule(OEM_DENY_CHAIN, uid, rule)
-                return
-            }.onFailure { typedLegacyFailure ->
-                Log.w(TAG, "Typed network-management firewall path failed; trying reflection", typedLegacyFailure)
-            }
-        }
+        // The typed boot-classpath AIDL path was removed together with the hidden-api module:
+        // it is unavailable on the Android 9 head unit and the reflection path below reaches
+        // the same Shizuku-wrapped binders.
         val failures = mutableListOf<String>()
         for (backend in backends) {
             try {

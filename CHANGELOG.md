@@ -1,3 +1,84 @@
+# 0.1.0
+
+Halcyon 车机版首发。面向 Android 9.0（API 28）车机屏幕，
+在保留上游本地播放主链路的前提下，补齐车机形态适配与固化签名发布流程。
+
+中文更新日志
+
+### 新增
+
+- **设备形态**：新增「手机 / 平板、车机（竖屏）、车机（横屏）」三档形态，
+  设置 → 外观 → 使用设备 切换，切换后自动套用该形态的显示预设。
+- **屏幕缩放与边距调整**：新增二级设置页，支持界面缩放（70%-140%）、
+  字号缩放（80%-200%）、封面尺寸（60%-130%）、四边边距（0%-30%）、强制全屏，
+  以及一键恢复默认。
+- **强制全屏重挂**：车机语音、系统浮层、休眠唤醒会重置系统栏，
+  现在在窗口获得焦点与 Activity 恢复前台时重新套用，并每 2000ms 周期重挂一次。
+- **熄屏播放门闩**：静态注册 `SCREEN_OFF` / `BOOT_COMPLETED`，
+  熄火后暂停播放并禁止自动续播。
+- **状态栏高度兜底**：状态栏无法隐藏时按实际 inset 高度整体下移内容，
+  避免中控状态栏遮挡顶栏按钮。
+- **GitHub Actions 多 ABI 出包**：推送 `v*` 标签自动构建 `arm64-v8a`、
+  `armeabi-v7a`、`x86_64` 三个固化签名的 release APK，
+  自动校验签名指纹，并把 CHANGELOG 对应版本作为 Release 说明。
+
+### 变更
+
+- **最低系统版本从 Android 11（API 30）降到 Android 9.0（API 28）**，
+  目标版本保持 Android 17（API 37）。
+- **Java / Kotlin 编译目标从 21 降到 17**，与 Android 9 工具链对齐。
+- **移除 `hidden-api` 模块与 hiddenapibypass 依赖**：
+  小米「超级岛」的 XMSF 防火墙控制改为纯反射路径，
+  不再依赖隐藏接口类型化 AIDL。
+- 毛玻璃（miuix-blur）沿用上游 `tools:overrideLibrary` 方案，
+  在 Android 9 上降级为静态半透明实现，不使用 RenderEffect 与 AGSL。
+- 应用包名与 versionCode 独立于上游版本线，保证后续可以覆盖升级而不丢数据。
+
+### 修复
+
+- 修复部分车机 ROM 状态栏做成固定层时 WindowInsets 不上报、
+  导致顶栏按钮被遮挡的问题（新增顶部边距设置与状态栏兜底）。
+
+English changelog
+
+### Added
+
+- **Device profiles**: phone/tablet, car portrait and car landscape, selectable under
+  Settings -> Appearance -> Device, with per-profile display presets applied on switch.
+- **Screen scale and margins**: a new secondary settings page with interface scale
+  (70%-140%), text scale (80%-200%), cover size (60%-130%), per-edge margins (0%-30%),
+  force fullscreen, and one-tap restore of the defaults.
+- **Fullscreen re-mount**: the immersive flags are re-applied when the window regains
+  focus and when the activity resumes, plus a 2000ms periodic re-apply, because car
+  voice assistants, system overlays and sleep/wake all reset the system bars.
+- **Screen-off playback latch**: `SCREEN_OFF` / `BOOT_COMPLETED` are registered
+  statically so playback is paused and auto-resume is blocked after ignition-off.
+- **Status bar inset fallback**: when the status bar cannot be hidden, the content is
+  shifted down by the measured inset so the top bar stays reachable.
+- **Multi-ABI GitHub Actions release**: pushing a `v*` tag builds `arm64-v8a`,
+  `armeabi-v7a` and `x86_64` release APKs with the permanent signing key, verifies the
+  certificate fingerprint, and publishes the matching CHANGELOG section as release notes.
+
+### Changed
+
+- **Minimum Android version lowered from Android 11 (API 30) to Android 9.0 (API 28)**;
+  the target SDK stays at Android 17 (API 37).
+- **Java / Kotlin target lowered from 21 to 17** to match the Android 9 toolchain.
+- **The `hidden-api` module and the hiddenapibypass dependency are removed**: the
+  HyperOS Super Island XMSF firewall control now uses a reflection-only path instead of
+  typed hidden AIDL interfaces.
+- The miuix blur layer keeps the upstream `tools:overrideLibrary` approach and degrades
+  to a static translucent implementation on Android 9, without RenderEffect or AGSL.
+- The application id and versionCode are independent of the upstream release line so
+  future updates install over the top without losing data.
+
+### Fixed
+
+- Fixed top bar controls being covered by the status bar on car ROMs that render the
+  status bar as a fixed layer and do not report WindowInsets.
+
+---
+
 # 1.3.1
 
 From `1.3.0` to `1.3.1` — 列表、自定义分类与文件夹 / lists, custom categories, and folders.

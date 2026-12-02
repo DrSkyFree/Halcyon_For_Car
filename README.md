@@ -147,8 +147,9 @@
 
 | 项目 | 要求                              |
 |:--|:--------------------------------|
-| Android 版本 | Android 11 / API 30 或更高版本       |
+| Android 版本 | **Android 9.0 / API 28 或更高版本（车机版）**       |
 | Target SDK | Android 17 / API 37             |
+| 最低 API | 28（车机版） |
 | 支持架构 (ABI) | `arm64-v8a`、`armeabi-v7a`、`x86_64`、`x86`、`Universal` |
 | 网络 | WebDAV、在线音源和在线歌词需要网络             |
 | 视频权限 | Android 13+ 使用动态视频封面时可能需要视频媒体权限 |
@@ -157,9 +158,62 @@
 
 ---
 
+## 🚗 车机版说明（HalcyonCar）
+
+本仓库是 Halcyon 上游的**车机适配分支**，面向 Android 9.0（API 28）车机屏幕，
+例如 MT8666 这类 12-16 寸、720P-2.5K 的中控屏。
+
+### 与上游 Halcyon 的差异
+
+| 维度 | 上游 Halcyon | 本仓库（车机版） |
+|:|:--|:--|
+| 最低系统 | Android 11 / API 30 | **Android 9.0 / API 28** |
+| Java / Kotlin 目标 | Java 21 | **Java 17** |
+| 设备形态 | 手机 / 平板 | **手机 / 车机竖屏 / 车机横屏 三档** |
+| 显示调节 | 系统字号 + 应用内缩放 | **界面缩放 / 字号缩放 / 封面尺寸 / 四边边距 / 强制全屏** |
+| 隐藏 API | 依赖 `hidden-api` 模块与 hiddenapibypass | **已整体移除** |
+| 签名 | 上游签名 | **本仓库固化签名（覆盖安装）** |
+
+### 车机形态
+
+| 形态 | 布局 | 顶栏 | 导航 |
+|:|:--|:--|:--|
+| 手机 / 平板 | 单栏 + 底部导航 | 56dp | 底部导航栏 |
+| 车机（竖屏） | 大屏手机布局，全宽列表 | 72dp | 底部大按钮导航 |
+| 车机（横屏） | 宽屏侧栏，左主视觉 38% + 右列表 62% | 72dp + 状态栏预留 | 无底部导航 |
+
+### 屏幕缩放与边距调整
+
+设置 → 外观 → **使用设备** 选择当前形态，
+再进入 **屏幕缩放与边距调整** 精细调节：
+
+| 设置项 | 范围 | 说明 |
+|:|:--|:--|
+| 界面缩放 | 70% - 140% | 所有 dp 尺寸同步缩放 |
+| 字号缩放 | 80% - 200% | 在系统字号之上再乘一次 |
+| 封面尺寸 | 60% - 130% | 封面越大，每行列数越少 |
+| 四边边距 | 0% - 30% | 按屏幕宽高百分比设置，用于避让中控状态栏 |
+| 强制全屏 | 开关 | 隐藏状态栏与导航栏，开启后边距不生效 |
+
+> 车机 ROM 常把状态栏做成固定层，WindowInsets 未必上报。
+> 若顶栏按钮被状态栏遮挡，把「上边距」调到 6% - 10% 即可避让。
+
+### 车机原生能力
+
+- **强制全屏重挂**：车机语音、系统浮层、休眠唤醒都可能重置系统栏，
+  因此在窗口获得焦点、Activity 恢复前台时重新套用，并每 2000ms 周期重挂一次。
+- **熄屏播放门闩**：静态注册 `SCREEN_OFF` / `BOOT_COMPLETED`，
+  熄火后暂停播放并禁止自动续播（车机 ROM 熄火时通常只销毁 Activity，不杀播放服务进程）。
+- **状态栏兜底**：状态栏无法隐藏时，上层按实际 inset 高度整体下移内容。
+- **屏幕常亮**：播放时保持屏幕常亮，可随时关闭。
+
+---
 ## 📦 下载
 
-请从 [Releases](https://github.com/Kifranei/Halcyon/releases) 下载最新版本。
+请从 [Releases](https://github.com/DrSkyFree/Halcyon_For_Car/releases) 下载最新版本。
+
+车机版提供三个 ABI 的独立安装包：`arm64-v8a`（车机主用）、`armeabi-v7a`（老旧车机）、`x86_64`（模拟器）。
+所有版本使用同一份固化签名，后续版本可以直接覆盖安装，不丢数据。
 
 首次使用建议流程：
 
@@ -277,16 +331,16 @@ Halcyon 支持 LunaBeat 的 `mv_offsets.json`。可以把文件放在本地 MV �
 ## 🛠 构建
 
 ```bash
-git clone https://github.com/Kifranei/Halcyon.git
-cd Halcyon
+git clone https://github.com/DrSkyFree/Halcyon_For_Car.git
+cd Halcyon_For_Car
 ./gradlew :app:assembleDebug -PellaAbi=arm64-v8a
 ```
 
 Windows PowerShell：
 
 ```powershell
-git clone https://github.com/Kifranei/Halcyon.git
-cd Halcyon
+git clone https://github.com/DrSkyFree/Halcyon_For_Car.git
+cd Halcyon_For_Car
 .\gradlew.bat :app:assembleDebug -PellaAbi=arm64-v8a
 ```
 
@@ -302,6 +356,15 @@ RELEASE_KEY_PASSWORD
 如果未设置这些变量，会使用项目根目录下的 `release.jks`。如果没有可用的 release keystore，本地 release 构建默认失败；在 CI 或显式设置 `ALLOW_DEBUG_SIGNED_RELEASE=true` 时，会改用 debug 签名产出 release APK，便于 GitHub Actions 提供可测试安装包。
 
 日常开发建议使用 `assembleDebug` 验证；`fastRelease` / release 构建仅在发版时使用。默认 native 库走预编译 `.so` 打包，如需更新 FFmpeg 或 lyrico-audiotag native，再手动运行对应脚本重新生成。发版后请同步推送 GitHub 与 GitLab 远端。
+
+### GitHub Actions 出包
+
+推送 `v*` 标签（如 `v0.1.0`）会触发 `.github/workflows/release.yml`：
+
+1. 还原固化签名密钥（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` 存放在仓库 Secrets）；
+2. 分别构建 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三个 release APK；
+3. 校验签名证书 SHA-256 指纹与既有指纹一致，不一致立即中止发布；
+4. 上传产物到 Releases，并把 CHANGELOG 对应版本内容作为发布说明。
 
 ---
 

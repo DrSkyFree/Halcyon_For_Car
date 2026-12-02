@@ -21,7 +21,6 @@ ktor = "3.6.0"
 kotlinx-serialization = "1.11.0"
 shizuku = "13.1.5"
 focusApi = "1.4"
-hiddenApiBypass = "6.1"
 appcompat = "1.8.0"
 profileinstaller = "1.4.1"
 annotation = "1.11.0"
@@ -86,7 +85,6 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 focus-api = { module = "com.xzakota.hyper.notification:focus-api", version.ref = "focusApi" }
-hidden-api-bypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenApiBypass" }
 kotlin-annotations-jvm = { module = "org.jetbrains.kotlin:kotlin-annotations-jvm", version.ref = "kotlin" }
 superlyric-api = { module = "com.github.HChenX:SuperLyricApi", version.ref = "super-lyric-api" }
 quickjs-wrapper = { module = "wang.harlon.quickjs:wrapper-android", version.ref = "quickjs" }

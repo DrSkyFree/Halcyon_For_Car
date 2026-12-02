@@ -103,6 +103,25 @@ abstract class CopyRenamedApksTask : DefaultTask() {
     }
 }
 
+// 固化签名状态提升到顶层：既供 android{} 块内的 buildTypes 使用，
+// 也供块外的 verifyReleaseSigning 任务在打包前校验。
+val releaseStoreFile: File = System.getenv("RELEASE_STORE_FILE")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?: listOf(file("release.jks"), rootProject.file("release.jks"))
+        .firstOrNull { it.exists() }
+    ?: file("release.jks")
+val releaseStorePassword: String = System.getenv("RELEASE_STORE_PASSWORD").orEmpty()
+val releaseKeyAlias: String = System.getenv("RELEASE_KEY_ALIAS").orEmpty()
+val releaseKeyPassword: String = System.getenv("RELEASE_KEY_PASSWORD").orEmpty()
+val hasReleaseSigning: Boolean = releaseStoreFile.exists() &&
+    releaseStorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
+val allowDebugSignedRelease: Boolean =
+    System.getenv("CI").equals("true", ignoreCase = true) ||
+    System.getenv("ALLOW_DEBUG_SIGNED_RELEASE").equals("true", ignoreCase = true)
+
 android {
     namespace = "com.ella.music"
     compileSdk {
@@ -111,27 +130,13 @@ android {
         }
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
-    val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
-        ?.takeIf { it.isNotBlank() }
-        ?.let { file(it) }
-        ?: listOf(file("release.jks"), rootProject.file("release.jks"))
-            .firstOrNull { it.exists() }
-        ?: file("release.jks")
-    val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: "kidn0x1"
-    val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "release"
-    val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "kidn0x1"
-    val hasReleaseSigning = releaseStoreFile.exists() &&
-        releaseStorePassword.isNotBlank() &&
-        releaseKeyAlias.isNotBlank() &&
-        releaseKeyPassword.isNotBlank()
-    val allowDebugSignedRelease = System.getenv("CI").equals("true", ignoreCase = true) ||
-        System.getenv("ALLOW_DEBUG_SIGNED_RELEASE").equals("true", ignoreCase = true)
 
     defaultConfig {
         // All standalone build types use Kano's independent ID; default builds keep
         // the upstream ID so contribution builds do not rename the original application.
         applicationId = if (originOsTestBuild) "com.ella.music.kano" else "com.ella.music"
-        minSdk = 29
+        // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
+        minSdk = 28
         targetSdk = 37
         versionCode = 41
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
@@ -179,11 +184,9 @@ android {
                 logger.warn("Release signing is not configured; using debug signing for this release build.")
                 signingConfigs.getByName("debug")
             } else {
-                throw GradleException(
-                    "Release signing is not configured. Put release.jks in app/ or project root, " +
-                    "set RELEASE_STORE_FILE/RELEASE_STORE_PASSWORD/RELEASE_KEY_ALIAS/RELEASE_KEY_PASSWORD, " +
-                    "or set ALLOW_DEBUG_SIGNED_RELEASE=true to produce a debug-signed release APK."
-                )
+                // 不在配置阶段抛错：否则连 assembleDebug 都会被牵连。
+                // 缺少固化签名时由 verifyReleaseSigning 任务在打包前拦截。
+                signingConfigs.getByName("debug")
             }
         }
 
@@ -199,15 +202,17 @@ android {
         } else if (allowDebugSignedRelease) {
             signingConfigs.getByName("debug")
         } else {
-            signingConfigs.getByName("release")
+            // 同样延迟到任务执行阶段校验，见 verifyReleaseSigning。
+            signingConfigs.getByName("debug")
         }
         }
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
+
 
     buildFeatures {
         // The Shizuku user service uses a small app-local Binder interface.
@@ -246,6 +251,51 @@ android {
     }
 }
 
+// Align the Kotlin JVM target with compileOptions (Java 17) so AGP does not reject the
+// mixed toolchain on Android 9 (API 28) builds.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+// 固化签名的执行期闸门。
+//
+// 固化签名是「后续版本能覆盖安装而不丢数据」的前提：签名一变，用户只能卸载重装。
+// 因此 release 打包前必须确认签名配置齐备；debug 构建不受影响。
+//
+// 任务内部直接读环境变量，避免捕获 Gradle 脚本对象破坏 configuration cache。
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    val storePathProvider = providers.environmentVariable("RELEASE_STORE_FILE")
+    val storePasswordProvider = providers.environmentVariable("RELEASE_STORE_PASSWORD")
+    val keyAliasProvider = providers.environmentVariable("RELEASE_KEY_ALIAS")
+    val keyPasswordProvider = providers.environmentVariable("RELEASE_KEY_PASSWORD")
+    val ciProvider = providers.environmentVariable("CI")
+    val allowDebugProvider = providers.environmentVariable("ALLOW_DEBUG_SIGNED_RELEASE")
+    doLast {
+        val storePath = storePathProvider.orNull?.takeIf { it.isNotBlank() }
+        // 用 Kotlin 内置的 File 而不是 Gradle 的 file()：后者是脚本对象，
+        // 在任务执行期调用会破坏 configuration cache。
+        val storeExists = storePath?.let { File(it).exists() } ?: false
+        val configured = storeExists &&
+            !storePasswordProvider.orNull.isNullOrBlank() &&
+            !keyAliasProvider.orNull.isNullOrBlank() &&
+            !keyPasswordProvider.orNull.isNullOrBlank()
+        if (configured) return@doLast
+        val allowDebug = ciProvider.orNull.equals("true", ignoreCase = true) ||
+            allowDebugProvider.orNull.equals("true", ignoreCase = true)
+        if (allowDebug) {
+            logger.warn("Release signing is not configured; producing a debug-signed release APK.")
+            return@doLast
+        }
+        throw GradleException(
+            "Release signing is not configured. Set RELEASE_STORE_FILE/RELEASE_STORE_PASSWORD/" +
+            "RELEASE_KEY_ALIAS/RELEASE_KEY_PASSWORD in the environment, or " +
+            "set ALLOW_DEBUG_SIGNED_RELEASE=true to produce a debug-signed release APK."
+        )
+    }
+}
+
 androidComponents {
     onVariants(selector().all()) { variant ->
         val variantName = variant.name
@@ -275,6 +325,12 @@ androidComponents {
         tasks.matching { it.name == "assemble$variantNameCapitalized" }
             .configureEach {
                 finalizedBy(renameTask)
+                // 只对 release 变体做签名闸门，debug 不受影响。
+                if (variantName.equals("release", ignoreCase = true) ||
+                    variantName.equals("fastRelease", ignoreCase = true)
+                ) {
+                    dependsOn(verifyReleaseSigning)
+                }
             }
         }
 }
@@ -337,8 +393,6 @@ dependencies {
     implementation(libs.focus.api)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
-    implementation(libs.hidden.api.bypass)
-    compileOnly(project(":hidden-api"))
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

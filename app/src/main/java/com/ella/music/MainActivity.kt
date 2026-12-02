@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -65,6 +68,9 @@ import com.ella.music.ui.player.ensureBundledMiSansBoldPath
 import com.ella.music.ui.theme.EllaTheme
 import com.ella.music.ui.components.ScriptFontPaths
 import com.ella.music.ui.components.applyHalcyonSystemBars
+import com.ella.music.ui.display.CarSystemUi
+import com.ella.music.ui.display.DisplaySettingsStore
+import com.ella.music.ui.display.ProvideDisplaySettings
 import com.ella.music.ui.components.currentAppSystemBarsMode
 import com.ella.music.ui.theme.MONET_COVER
 import com.ella.music.ui.theme.THEME_DARK
@@ -91,6 +97,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private var localNetworkPermissionRequestInFlight = false
+
+    /** 车机显示与缩放设置的读写入口（DataStore 持久化）。 */
+    private val displaySettingsStore by lazy { DisplaySettingsStore(applicationContext) }
+
+    /** 车机强制全屏的周期重挂任务；未开启全屏时为 null。 */
+    private var fullscreenRemountRunnable: Runnable? = null
+
+    /** 当前是否处于强制全屏状态。 */
+    private var fullscreenActive = false
 
     private val localNetworkPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -221,6 +236,10 @@ class MainActivity : ComponentActivity() {
             val systemBarsReserveSpace by settingsManager.systemBarsReserveSpace.collectAsState(
                 initial = SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
             )
+            // 车机显示与缩放设置：整体缩放、字号缩放、封面尺寸、四边边距与强制全屏。
+            val displaySettings by displaySettingsStore.settings.collectAsState(
+                initial = com.ella.music.ui.display.DisplaySettings()
+            )
             val monetSong by produceState<Song?>(null, playerVm) {
                 playerVm.currentSong.collect { value = it }
             }
@@ -325,6 +344,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // 车机显示配置：整体缩放、字号缩放、封面尺寸、四边边距与强制全屏。
+            // 必须包在 EllaTheme 之外，让所有页面共享同一份 density 与边距。
+            val configuration = LocalConfiguration.current
+            val screenWidthDp = with(LocalDensity.current) { configuration.screenWidthDp.dp }
+            val screenHeightDp = with(LocalDensity.current) { configuration.screenHeightDp.dp }
+
+            // 强制全屏状态变化时重新套用窗口 flag，并启动 / 停止 2000ms 周期重挂。
+            LaunchedEffect(displaySettings.fullscreen) {
+                setFullscreenEnabled(displaySettings.fullscreen)
+            }
+
+            ProvideDisplaySettings(
+                settings = displaySettings,
+                statusBarInsetPx = CarSystemUi.statusBarInsetPx(this@MainActivity),
+                screenWidthDp = screenWidthDp,
+                screenHeightDp = screenHeightDp
+            ) {
             EllaTheme(
                 themeMode = themeMode,
                 appFontPath = appFontPath,
@@ -418,6 +454,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            }
         }
     }
 
@@ -425,9 +462,56 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             window.applyHalcyonSystemBars(currentAppSystemBarsMode, appliedSystemBarsReserveSpace)
+            // 车机语音、系统浮层抢占焦点后系统栏会自己回来，有焦点时重新套用强制全屏。
+            if (fullscreenActive) {
+                CarSystemUi.applyFullscreen(window)
+            }
             // Some OEM permission controllers ignore a launcher call made while the first
             // Activity window is still losing focus. Retry from the first focused frame.
             requestLocalNetworkPermissionIfNeeded()
+        }
+    }
+
+    /**
+     * 开启或关闭车机强制全屏。
+     *
+     * 全屏不能只设置一次：车机语音、系统浮层、休眠唤醒都可能重置系统栏，
+     * 因此这里同时维护一个 2000ms 周期重挂任务。
+     *
+     * @param enabled 是否开启全屏
+     */
+    private fun setFullscreenEnabled(enabled: Boolean) {
+        if (fullscreenActive == enabled) return
+        fullscreenActive = enabled
+        val runnable = fullscreenRemountRunnable
+        if (enabled) {
+            CarSystemUi.applyFullscreen(window)
+            val task = object : Runnable {
+                override fun run() {
+                    if (fullscreenActive) {
+                        CarSystemUi.applyFullscreen(window)
+                        window.decorView.postDelayed(this, CarSystemUi.FULLSCREEN_REMOUNT_INTERVAL_MS)
+                    }
+                }
+            }
+            fullscreenRemountRunnable = task
+            window.decorView.postDelayed(task, CarSystemUi.FULLSCREEN_REMOUNT_INTERVAL_MS)
+        } else {
+            if (runnable != null) {
+                window.decorView.removeCallbacks(runnable)
+            }
+            fullscreenRemountRunnable = null
+            CarSystemUi.clearFullscreen(window)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // 退到后台不无谓唤醒。
+        val runnable = fullscreenRemountRunnable
+        if (runnable != null) {
+            window.decorView.removeCallbacks(runnable)
+            fullscreenRemountRunnable = null
         }
     }
 
@@ -439,6 +523,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onPostResume() {
         super.onPostResume()
+        // 个别车机恢复前台时会重置窗口 flag，重新套用并恢复周期重挂。
+        if (fullscreenActive) {
+            CarSystemUi.applyFullscreen(window)
+            setFullscreenEnabled(true)
+        }
         requestLocalNetworkPermissionIfNeeded()
     }
 

@@ -38,6 +38,9 @@ internal const val APPEARANCE_PAGE_LIST_ACTION_MENU = "list_action_menu"
 internal const val APPEARANCE_PAGE_SONG_INFO_LAYOUT = "song_info_layout"
 internal const val APPEARANCE_PAGE_QUEUE_TOOLBAR = "queue_toolbar"
 
+/** 车机显示设置：使用设备 + 屏幕缩放与边距调整。 */
+internal const val APPEARANCE_PAGE_CAR_DISPLAY = "car_display"
+
 /**
  * Maps a settings-search highlight key onto an appearance tertiary page.
  * Xiaomi Settings uses `:settings:fragment_args_key` the same way: the key
@@ -813,6 +816,18 @@ internal fun SettingsAppearanceSection(
                     title = stringResource(R.string.settings_appearance_theme_page),
                     summary = stringResource(R.string.settings_appearance_theme_page_summary),
                     onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_THEME) }
+                )
+                } // search-anchor:end
+
+                // 车机形态与显示缩放设置（车机版新增）。
+                CarDeviceProfilePreference()
+
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.car_display_tuning_title) {
+                ArrowPreference(
+                    title = stringResource(R.string.car_display_tuning_title),
+                    summary = stringResource(R.string.car_device_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_CAR_DISPLAY) }
                 )
                 } // search-anchor:end
 

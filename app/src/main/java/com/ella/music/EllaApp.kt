@@ -22,17 +22,12 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 class EllaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Before anything touches DataStore: tells a clean install apart from an over-install.
         runCatching { com.ella.music.data.AppUpgradeNotice.capture(this) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
-                .onFailure { AppLogStore.warn(this, "EllaApp", "Unable to exempt hidden APIs", it) }
-        }
         WebDavClient.initContext(this)
         RemoteAudioCache.init(this)
         runCatching { com.ella.music.data.sourceplugin.SourcePluginRegistry.init(this) }

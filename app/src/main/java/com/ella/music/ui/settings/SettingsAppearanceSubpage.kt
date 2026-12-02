@@ -55,6 +55,7 @@ fun AppearanceSubpageScreen(
         APPEARANCE_PAGE_LIST_ACTION_MENU -> stringResource(R.string.settings_list_action_menu)
         APPEARANCE_PAGE_SONG_INFO_LAYOUT -> stringResource(R.string.settings_song_info_layout)
         APPEARANCE_PAGE_QUEUE_TOOLBAR -> stringResource(R.string.settings_queue_toolbar_layout)
+        APPEARANCE_PAGE_CAR_DISPLAY -> stringResource(R.string.car_display_tuning_title)
         else -> stringResource(R.string.settings_appearance_theme_page)
     }
     val context = LocalContext.current
@@ -98,6 +99,11 @@ fun AppearanceSubpageScreen(
                 onNavigateBack = onBack
             )
             Spacer(modifier = Modifier.height(160.dp))
+        }
+
+        // 车机显示设置二级页：使用设备 + 屏幕缩放与边距调整。
+        if (page == APPEARANCE_PAGE_CAR_DISPLAY) {
+            CarDisplayTuningScreen(onBack = onBack)
         }
 
         EllaSmallTopAppBar(
