@@ -53,29 +53,46 @@ jobs:
       # runner 已预装 Android SDK 与 cmdline-tools。
       # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 'tools' 包，
       # 在新版 cmdline-tools 上会报 "Failed to find package 'tools'" 并直接失败。
-      - name: Set up Android SDK environment
+      # 注意：$GITHUB_PATH 的变更只对后续步骤生效，所以环境准备与使用分成两步。
+      - name: Locate Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          sdkmanager --version
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          # cmdline-tools 的版本目录名不固定，逐个探测真正的 sdkmanager 位置。
+          SDKMANAGER=""
+          for candidate in "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager \
+                          "$SDK_ROOT"/cmdline-tools/bin/sdkmanager \
+                          "$SDK_ROOT"/tools/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT"
+            exit 1
+          fi
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          chmod +x "$SDKMANAGER"
+          echo "Using sdkmanager at $SDKMANAGER"
 
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager \
+          set -euo pipefail
+          SDKMANAGER="$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" \
             "platform-tools" \
             "cmake;3.22.1" \
             "ndk;28.2.13676358"
-          if ! sdkmanager --channel=3 "platforms;android-37"; then
+          if ! "$SDKMANAGER" --channel=3 "platforms;android-37"; then
             echo "platforms;android-37 unavailable; falling back to android-36."
-            sdkmanager "platforms;android-36"
+            "$SDKMANAGER" "platforms;android-36"
             mkdir -p "$ANDROID_HOME/platforms/android-37"
             cp -a "$ANDROID_HOME/platforms/android-36/." "$ANDROID_HOME/platforms/android-37/"
             sed -i 's/AndroidVersion.ApiLevel=36/AndroidVersion.ApiLevel=37/' "$ANDROID_HOME/platforms/android-37/source.properties"
           fi
-          sdkmanager --channel=3 "build-tools;37.0.0" || sdkmanager "build-tools;36.0.0"
+          "$SDKMANAGER" --channel=3 "build-tools;37.0.0" || "$SDKMANAGER" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
