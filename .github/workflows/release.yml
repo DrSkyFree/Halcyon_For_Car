@@ -73,7 +73,6 @@ jobs:
             exit 1
           fi
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          chmod +x "$SDKMANAGER"
           echo "Using sdkmanager at $SDKMANAGER"
 
       - name: Install Android SDK packages
