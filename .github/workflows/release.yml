@@ -50,8 +50,16 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # runner 已预装 Android SDK 与 cmdline-tools。
+      # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 'tools' 包，
+      # 在新版 cmdline-tools 上会报 "Failed to find package 'tools'" 并直接失败。
+      - name: Set up Android SDK environment
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager --version
 
       - name: Install Android SDK packages
         run: |
