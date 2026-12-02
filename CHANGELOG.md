@@ -39,6 +39,9 @@ Halcyon 车机版首发。面向 Android 9.0（API 28）车机屏幕，
 
 - 修复部分车机 ROM 状态栏做成固定层时 WindowInsets 不上报、
   导致顶栏按钮被遮挡的问题（新增顶部边距设置与状态栏兜底）。
+- **多 ABI 产物归档**：每个 ABI 构建完成后立即单独归档，并按 APK 内部的 native-code
+  目录二次校验；Release 只包含本次真正构建出来的架构，不会再出现三个文件内容相同、
+  或者文件名与实际架构不符的安装包。
 
 English changelog
 
@@ -80,6 +83,10 @@ English changelog
 
 - Fixed top bar controls being covered by the status bar on car ROMs that render the
   status bar as a fixed layer and do not report WindowInsets.
+- **Multi-ABI artifact staging**: every ABI is staged right after its own build and
+  verified against the native library directories inside the APK, so a release only
+  contains the architectures that were actually built instead of several copies of
+  the same binary under different names.
 
 ---
 
