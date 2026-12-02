@@ -32,7 +32,8 @@ Halcyon 车机版首发。面向 Android 9.0（API 28）车机屏幕，
   不再依赖隐藏接口类型化 AIDL。
 - 毛玻璃（miuix-blur）沿用上游 `tools:overrideLibrary` 方案，
   在 Android 9 上降级为静态半透明实现，不使用 RenderEffect 与 AGSL。
-- 应用包名与 versionCode 独立于上游版本线，保证后续可以覆盖升级而不丢数据。
+- 应用包名与 versionCode 独立于上游版本线，保证后续可以覆盖升级而不丢数据：
+  包名 `com.ella.music.car`、版本号 `0.1.0`、versionCode `42`。
 
 ### 修复
 
@@ -55,9 +56,11 @@ English changelog
   statically so playback is paused and auto-resume is blocked after ignition-off.
 - **Status bar inset fallback**: when the status bar cannot be hidden, the content is
   shifted down by the measured inset so the top bar stays reachable.
-- **Multi-ABI GitHub Actions release**: pushing a `v*` tag builds `arm64-v8a`,
-  `armeabi-v7a` and `x86_64` release APKs with the permanent signing key, verifies the
+- **Multi-ABI GitHub Actions release**: pushing a `v*` tag builds `arm64-v8a`
+  and `armeabi-v7a` release APKs with the permanent signing key, verifies the
   certificate fingerprint, and publishes the matching CHANGELOG section as release notes.
+  The `x86_64` APK is emulator-only and is built on demand via the `include_emulator`
+  workflow input.
 
 ### Changed
 
@@ -70,7 +73,8 @@ English changelog
 - The miuix blur layer keeps the upstream `tools:overrideLibrary` approach and degrades
   to a static translucent implementation on Android 9, without RenderEffect or AGSL.
 - The application id and versionCode are independent of the upstream release line so
-  future updates install over the top without losing data.
+  future updates install over the top without losing data:
+  `com.ella.music.car`, version `0.1.0`, versionCode `42`.
 
 ### Fixed
 

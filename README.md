@@ -173,6 +173,8 @@
 | 显示调节 | 系统字号 + 应用内缩放 | **界面缩放 / 字号缩放 / 封面尺寸 / 四边边距 / 强制全屏** |
 | 隐藏 API | 依赖 `hidden-api` 模块与 hiddenapibypass | **已整体移除** |
 | 签名 | 上游签名 | **本仓库固化签名（覆盖安装）** |
+| 应用包名 | `com.ella.music` | **`com.ella.music.car`**（可与上游共存） |
+| 版本号 | 1.3.1 / 41 | **0.1.0 / 42** |
 
 ### 车机形态
 
@@ -212,8 +214,11 @@
 
 请从 [Releases](https://github.com/DrSkyFree/Halcyon_For_Car/releases) 下载最新版本。
 
-车机版提供三个 ABI 的独立安装包：`arm64-v8a`（车机主用）、`armeabi-v7a`（老旧车机）、`x86_64`（模拟器）。
+车机版发布两个 ABI 的安装包：`arm64-v8a`（车机主用）、`armeabi-v7a`（老旧车机）。
 所有版本使用同一份固化签名，后续版本可以直接覆盖安装，不丢数据。
+
+`x86_64` 只用于模拟器测试，真实车机都是 ARM 架构，因此默认不出包。
+需要模拟器安装包时，在 Actions 里手动触发 `Release` 工作流并把 `include_emulator` 设为 `true` 即可。
 
 首次使用建议流程：
 
@@ -362,7 +367,8 @@ RELEASE_KEY_PASSWORD
 推送 `v*` 标签（如 `v0.1.0`）会触发 `.github/workflows/release.yml`：
 
 1. 还原固化签名密钥（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` 存放在仓库 Secrets）；
-2. 分别构建 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三个 release APK；
+2. 分别构建 `arm64-v8a`、`armeabi-v7a` 两个 release APK
+   （`x86_64` 为模拟器专用，默认不出包，需手动触发并开启 `include_emulator`）；
 3. 校验签名证书 SHA-256 指纹与既有指纹一致，不一致立即中止发布；
 4. 上传产物到 Releases，并把 CHANGELOG 对应版本内容作为发布说明。
 

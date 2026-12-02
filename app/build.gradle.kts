@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersionName = "1.3.1"
+val appVersionName = "0.1.0"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 val configuredAbis = providers.gradleProperty("ellaAbi")
@@ -134,11 +134,12 @@ android {
     defaultConfig {
         // All standalone build types use Kano's independent ID; default builds keep
         // the upstream ID so contribution builds do not rename the original application.
-        applicationId = if (originOsTestBuild) "com.ella.music.kano" else "com.ella.music"
+        // 车机版使用独立包名，可与上游 Halcyon 共存安装；一旦发布即永久锁定。
+        applicationId = if (originOsTestBuild) "com.ella.music.kano" else "com.ella.music.car"
         // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
         minSdk = 28
         targetSdk = 37
-        versionCode = 41
+        versionCode = 42
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
         externalNativeBuild {
             cmake {

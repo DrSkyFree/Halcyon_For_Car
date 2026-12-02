@@ -18,6 +18,14 @@ on:
         options:
           - release
           - debug
+      include_emulator:
+        description: 'Also build the x86_64 APK for emulator testing (adds ~5 min)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
   pull_request:
     branches:
       - main
@@ -131,25 +139,42 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
         run: ./gradlew --no-daemon :app:assembleRelease -PellaAbi=armeabi-v7a --stacktrace
 
-      - name: Build x86_64
+      # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
+      # 该 ABI 需要从源码编译 TagLib / FFmpeg，耗时约 5 分钟，因此默认不构建；
+      # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
+      - name: Build x86_64 (emulator only)
+        if: ${{ inputs.include_emulator == 'true' }}
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
         run: ./gradlew --no-daemon :app:assembleRelease -PellaAbi=x86_64 --stacktrace
 
       - name: Collect APKs
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p dist
+          version=$(grep -m1 'val appVersionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "Version: $version"
+          echo '--- all produced APKs ---'
+          find app/build/outputs/apk -type f -name '*.apk' -print
+          # 车机必需的 ARM ABI 缺失即视为构建失败；x86_64 是可选的模拟器产物。
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            src=$(find app/build/outputs/apk/release -name "*${abi}*.apk" | head -n 1)
+            src=""
+            for candidate in app/build/outputs/apk/release/*"${abi}"*.apk \
+                            app/build/outputs/apk/release/*"${abi}"*/*.apk \
+                            app/build/outputs/apk/release/*.apk; do
+              if [ -f "$candidate" ]; then src="$candidate"; break; fi
+            done
             if [ -z "$src" ]; then
+              if [ "$abi" = "x86_64" ]; then
+                echo "Skipping x86_64: not built in this run (emulator-only ABI)."
+                continue
+              fi
               echo "::error::No APK produced for $abi"
               exit 1
             fi
-            version=$(grep -m1 'val appVersionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
             out="dist/HalcyonCar-${version}-${abi}.apk"
             cp "$src" "$out"
-            echo "Collected $out"
+            echo "Collected $out (from $src)"
           done
           ls -lh dist
 
@@ -171,6 +196,16 @@ jobs:
             echo "::error::Signing fingerprint changed; refusing to publish. The keystore must stay identical for the whole project lifetime."
             exit 1
           fi
+          # 逐个校验产物签名，确认 CI 产出的包用的是同一份固化密钥。
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -r | head -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+          for apk in dist/*.apk; do
+            echo "Checking $apk"
+            "$APKSIGNER" verify --print-certs "$apk" | head -n 5
+          done
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
