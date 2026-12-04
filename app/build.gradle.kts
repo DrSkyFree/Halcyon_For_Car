@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersionName = "0.1.0"
+val appVersionName = "0.2.0"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 val configuredAbis = providers.gradleProperty("ellaAbi")
@@ -139,7 +139,7 @@ android {
         // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
         minSdk = 28
         targetSdk = 37
-        versionCode = 42
+        versionCode = 43
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
         externalNativeBuild {
             cmake {
@@ -335,9 +335,6 @@ androidComponents {
 }
 
 dependencies {
-    implementation(libs.smbj)
-    implementation(libs.commons.net)
-    implementation(libs.jsch)
     implementation(libs.bcprov)
     implementation(libs.opencc4j)
     implementation(libs.androidx.appcompat)
@@ -368,7 +365,6 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.compose.material.icons.extended)
     implementation(project(":lyrico-audiotag"))
-    implementation(libs.quickjs.wrapper)
     implementation(project(":ffmpeg-decoder"))
     implementation(libs.oboe)
 
