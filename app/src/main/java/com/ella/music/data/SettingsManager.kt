@@ -676,7 +676,6 @@ class SettingsManager(private val context: Context) :
         val KEY_LIBRARY_SONG_LAYOUT = intPreferencesKey("library_song_layout")
         val KEY_LIBRARY_SONG_TITLE_MARQUEE = booleanPreferencesKey("library_song_title_marquee")
         // 0 = only the on-device log, 1 = only Last.fm, 2 = merge both timelines.
-        val KEY_LISTENING_HISTORY_SOURCE = intPreferencesKey("listening_history_source")
         val KEY_RECENT_PLAYBACK_LIMITS = stringPreferencesKey("recent_playback_limits")
         // Music-memories cards: history_count + per-ranking-card range/count, e.g.
         // "history_count=20,duration_range=all,duration_count=10,count_range=all,count_count=10".
@@ -1001,9 +1000,6 @@ class SettingsManager(private val context: Context) :
         const val PLAY_NEXT_MODE_REVERSE_STACK = 0
         const val PLAY_NEXT_MODE_FORWARD_STACK = 1
 
-        const val LISTENING_HISTORY_SOURCE_LOCAL = 0
-        const val LISTENING_HISTORY_SOURCE_LAST_FM = 1
-        const val LISTENING_HISTORY_SOURCE_COMBINED = 2
 
         const val OPLUS_LYRIC_MODE_SYSTEM = 0
         const val OPLUS_LYRIC_MODE_MODULE = 1
@@ -1927,7 +1923,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS)
             setInt(KEY_WEBDAV_AUTO_BACKUP_INTERVAL_HOURS)
-            setInt(KEY_LISTENING_HISTORY_SOURCE)
             setString(KEY_RECENT_PLAYBACK_LIMITS)
             setString(KEY_RECENT_PLAYBACK_SHOW_DATES)
             setString(KEY_RECENT_PLAYBACK_COLLECTION_TYPES)
