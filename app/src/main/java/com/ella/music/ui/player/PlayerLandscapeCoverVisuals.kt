@@ -7,7 +7,7 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
@@ -191,7 +191,7 @@ internal fun LandscapeCoverStack(
                         animation?.cancel()
                         animation = launch {
                             pager.animateScrollToPage(command.page,
-                                animationSpec = spring(dampingRatio = 1f, stiffness = 380f))
+                                animationSpec = tween(durationMillis = 200))
                         }
                     }
                 }
@@ -208,7 +208,7 @@ internal fun LandscapeCoverStack(
             beyondViewportPageCount = 2, userScrollEnabled = swipeEnabled && songs.size > 1,
             key = { page -> "${songs[page].playlistIdentityKey()}:$page" },
             flingBehavior = PagerDefaults.flingBehavior(pager,
-                snapAnimationSpec = spring(dampingRatio = 1f, stiffness = 380f))
+                snapAnimationSpec = tween(durationMillis = 200))
         ) { page ->
             val itemSong = songs[page]
             val isCenter = page == pager.currentPage

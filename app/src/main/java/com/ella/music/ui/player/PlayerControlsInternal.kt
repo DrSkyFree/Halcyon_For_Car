@@ -8,7 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -118,10 +118,7 @@ internal fun GlowSeekBar(
     val isInteracting = progressPressed || draggingProgress != null
     val trackHeight by animateDpAsState(
         targetValue = if (isInteracting) 9.5.dp else 4.5.dp,
-        animationSpec = spring(
-            dampingRatio = 0.85f,
-            stiffness = 400f
-        ),
+        animationSpec = tween(durationMillis = 200),
         label = "GlowSeekBarTrackHeight"
     )
     val density = LocalDensity.current

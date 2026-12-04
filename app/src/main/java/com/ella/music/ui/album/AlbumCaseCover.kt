@@ -1,8 +1,7 @@
 package com.ella.music.ui.album
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
@@ -58,11 +57,11 @@ internal fun AlbumCaseCover(
     val openAnim = remember { Animatable(0f) }
     val open = openAnim.value
     val discSpin = open * 30f
-    val openSpec = spring<Float>(dampingRatio = 0.82f, stiffness = Spring.StiffnessLow)
+    val openSpec = tween<Float>(durationMillis = 200)
     // 整盒双轴倾斜：拖动累计转角跟手（MT 管理器 LOGO 式），松手弹性回正。
     val tiltX = remember { Animatable(0f) }
     val tiltY = remember { Animatable(0f) }
-    val tiltSpec = spring<Float>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
+    val tiltSpec = tween<Float>(durationMillis = 200)
     val density = LocalDensity.current
     fun toggleOpen() {
         val target = if (openAnim.value >= 0.5f) 0f else 1f

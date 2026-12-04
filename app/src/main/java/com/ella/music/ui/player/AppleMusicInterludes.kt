@@ -1,6 +1,6 @@
 package com.ella.music.ui.player
 
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,8 +41,8 @@ internal fun AppleMusicInterlude(
     }
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(spring(dampingRatio = 0.78f, stiffness = 360f)) + fadeIn(),
-        exit = shrinkVertically(spring(dampingRatio = 0.9f, stiffness = 480f)) + fadeOut()
+        enter = expandVertically(tween(durationMillis = 200)) + fadeIn(),
+        exit = shrinkVertically(tween(durationMillis = 200)) + fadeOut()
     ) {
         Box(
             modifier = Modifier

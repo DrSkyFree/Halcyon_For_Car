@@ -250,7 +250,7 @@ internal fun PosterExpandedCard(
                         swipeOffset = 0f
                         enterAlpha.animateTo(1f, tween(180))
                     }
-                } else motion.animateTo(0f, spring(stiffness = 500f)) { swipeOffset = value }
+                } else motion.animateTo(0f, tween(durationMillis = 200)) { swipeOffset = value }
             } finally {
                 swipeOffset = 0f
                 releasing = false
@@ -258,7 +258,7 @@ internal fun PosterExpandedCard(
         }
     }
     val closed by rememberUpdatedState(onClosed)
-    val animation = spring<Float>(dampingRatio = 1f, stiffness = 320f, visibilityThreshold = 0.01f)
+    val animation = tween<Float>(durationMillis = 200)
     LaunchedEffect(poster.origin) { progress.animateTo(1f, animation) }
     LaunchedEffect(closing) { if (closing) { progress.animateTo(0f, animation); closed() } }
     val close = { closing = true }

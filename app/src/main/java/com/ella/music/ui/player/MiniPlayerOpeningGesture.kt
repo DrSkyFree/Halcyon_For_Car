@@ -1,8 +1,7 @@
 package com.ella.music.ui.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
@@ -61,7 +60,7 @@ internal fun Modifier.miniPlayerOpeningGesture(
             settle = scope.launch {
                 Animatable(initial).animateTo(
                     if (expand) 1f else 0f,
-                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                    tween(durationMillis = 200)
                 ) { state.openingProgress = value }
                 if (expand) state.onOpeningComplete() else state.openingProgress = null
             }

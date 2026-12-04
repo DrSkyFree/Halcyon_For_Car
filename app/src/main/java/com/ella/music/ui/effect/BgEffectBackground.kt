@@ -1,7 +1,7 @@
 package com.ella.music.ui.effect
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -68,7 +68,7 @@ fun BgEffectBackground(
                 delay((preset.colorInterpPeriod * 500).toLong())
                 colorStage.animateTo(
                     targetValue = targetStage,
-                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 35f),
+                    animationSpec = tween(durationMillis = 200),
                 )
                 targetStage += 1f
             }

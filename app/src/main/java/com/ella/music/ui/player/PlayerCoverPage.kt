@@ -49,9 +49,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -1471,10 +1469,7 @@ internal fun CoverPlayerPage(
                 val sharedCoverState = rememberSharedContentState(key = "appleMusicCover")
                 val appleMusicCoverScale by animateFloatAsState(
                     targetValue = if (visualIsPlaying) 1.0f else 0.82f,
-                    animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = Spring.StiffnessLow
-                    ),
+                    animationSpec = tween(durationMillis = 200),
                     label = "AppleMusicCoverScale"
                 )
                 val targetSession = when {

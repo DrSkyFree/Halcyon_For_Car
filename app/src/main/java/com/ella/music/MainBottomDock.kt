@@ -11,7 +11,7 @@ import com.ella.music.ui.components.GlassChevronBackwardIcon
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -186,7 +186,7 @@ internal fun FloatingBottomControls(
     // mini-player and the two adjacent controls instead of swapping between two fixed-size rows.
     val compactProgress by animateFloatAsState(
         targetValue = if (effectiveMode == BottomDockMode.Compact) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.88f, stiffness = 520f),
+        animationSpec = tween(durationMillis = 200),
         label = "BottomDockCompactProgress"
     )
     val searchDock = LocalLibrarySearchDockState.current
@@ -991,7 +991,7 @@ private fun BottomDockActionPill(
     val pressed by interactionSource.collectIsPressedAsState()
     val pillScale by animateFloatAsState(
         targetValue = if (pressed) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 620f),
+        animationSpec = tween(durationMillis = 200),
         label = "BottomDockActionPillScale"
     )
     val overlayAlpha by animateFloatAsState(
@@ -1000,7 +1000,7 @@ private fun BottomDockActionPill(
             selected -> 0.72f
             else -> 0f
         },
-        animationSpec = spring(dampingRatio = 0.88f, stiffness = 700f),
+        animationSpec = tween(durationMillis = 200),
         label = "BottomDockActionPillOverlay"
     )
     val isLight = MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f

@@ -820,7 +820,12 @@ fun EllaApp(
     // A shortcut/deeplink search stacked over another page returns there instead of a tab (#745).
     val searchStacked = navigationRoute != MAIN_PAGES_ROUTE && currentRoute.isSearchRoute()
     val searchPreviousRoute = if (searchStacked) navController.previousBackStackEntry?.destination?.route else null
-    val renderedBottomBarGlassEffect = when (effectiveBottomBarStyle) {
+    // 车机版 D-08：液态玻璃依赖 RenderEffect（Android 12+）。Android 9 车机没有这个能力，
+    // 折射与实时模糊都跑不起来，因此统一降级为静态半透明（Blur）。
+    val blurSupported = remember { isRenderEffectSupported() }
+    val renderedBottomBarGlassEffect = if (!blurSupported) {
+        BottomBarGlassEffect.Blur
+    } else when (effectiveBottomBarStyle) {
         BottomBarStyle.Floating -> BottomBarGlassEffect.Blur
         BottomBarStyle.LiquidGlass -> BottomBarGlassEffect.LiquidGlass
         BottomBarStyle.FloatingPill -> BottomBarGlassEffect.Blur
@@ -927,7 +932,6 @@ fun EllaApp(
             val contentWithBackgroundBackdrop = com.ella.music.ui.components.liquid.rememberCombinedBackdrop(
                 sharedBackgroundBackdrop, miuixBackdrop
             )
-            val blurSupported = remember { isRenderEffectSupported() }
             val cardBlendColors = remember(isDarkTheme) { aboutCardBlendColors(isDarkTheme) }
             val settingsFrosting = remember(sharedBackgroundBackdrop, blurSupported, cardBlendColors) {
                 SettingsCardFrosting(sharedBackgroundBackdrop, blurSupported, cardBlendColors)

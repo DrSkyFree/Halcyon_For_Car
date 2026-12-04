@@ -3,7 +3,7 @@ package com.ella.music.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -49,19 +49,19 @@ private class TouchHighlight(private val scope: CoroutineScope) {
     fun press(at: Offset) {
         scope.launch { positionAnim.snapTo(at) }
         scope.launch {
-            progressAnim.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 300f, visibilityThreshold = 0.001f))
+            progressAnim.animateTo(1f, tween(durationMillis = 200))
         }
     }
 
     fun moveTo(at: Offset) {
         scope.launch {
-            positionAnim.animateTo(at, spring(dampingRatio = 0.5f, stiffness = 300f, visibilityThreshold = Offset.VisibilityThreshold))
+            positionAnim.animateTo(at, tween(durationMillis = 200))
         }
     }
 
     fun release() {
         scope.launch {
-            progressAnim.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 300f, visibilityThreshold = 0.001f))
+            progressAnim.animateTo(0f, tween(durationMillis = 200))
         }
     }
 }

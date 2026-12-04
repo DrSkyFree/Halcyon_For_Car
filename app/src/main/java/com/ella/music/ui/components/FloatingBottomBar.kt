@@ -9,7 +9,7 @@ package com.ella.music.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -232,13 +232,13 @@ fun FloatingBottomBar(modifier: Modifier = Modifier, selectedIndex: () -> Int,
                 }
                 updateValue(currentIndex.toFloat())
                 animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    offsetAnimation.animateTo(0f, tween(durationMillis = 200))
                 }
             },
             onDragCancelled = {
                 updateValue(currentIndex.toFloat())
                 animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    offsetAnimation.animateTo(0f, tween(durationMillis = 200))
                 }
             },
             onDrag = { _, dragAmount ->

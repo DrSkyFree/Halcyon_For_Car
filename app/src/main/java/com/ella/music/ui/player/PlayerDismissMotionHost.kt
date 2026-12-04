@@ -4,8 +4,6 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -143,10 +141,7 @@ internal fun PlayerDismissMotionHost(
                     } else {
                         dragDismissOffset.animateTo(
                             targetValue = 0f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
+                            animationSpec = tween(durationMillis = 200)
                         )
                     }
                 }
@@ -155,10 +150,7 @@ internal fun PlayerDismissMotionHost(
                 scope.launch {
                     dragDismissOffset.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        animationSpec = tween(durationMillis = 200)
                     )
                 }
             }
@@ -200,10 +192,7 @@ internal fun PlayerDismissMotionHost(
                         scope.launch {
                             dragDismissOffset.animateTo(
                                 targetValue = 0f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                )
+                                animationSpec = tween(durationMillis = 200)
                             )
                         }
                     },
@@ -229,10 +218,7 @@ internal fun PlayerDismissMotionHost(
                             } else {
                                 dragDismissOffset.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
+                                    animationSpec = tween(durationMillis = 200)
                                 )
                             }
                         }

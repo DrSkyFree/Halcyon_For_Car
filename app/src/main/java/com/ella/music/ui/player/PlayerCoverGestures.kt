@@ -1,7 +1,7 @@
 package com.ella.music.ui.player
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -148,7 +148,7 @@ internal fun Modifier.playerCoverGestures(
                     animate(
                         initialValue = travelPx,
                         targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                        animationSpec = tween(durationMillis = 200)
                     ) { value, _ ->
                         travelPx = value
                         hintStrength = hintStrength * 0.86f

@@ -9,9 +9,8 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -1122,10 +1121,7 @@ private suspend fun animateCoverTransform(
     animate(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        )
+        animationSpec = tween(durationMillis = 200)
     ) { progress, _ ->
         onFrame(
             initialScale + (targetScale - initialScale) * progress,

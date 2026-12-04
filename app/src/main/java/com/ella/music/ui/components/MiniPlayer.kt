@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -238,7 +238,7 @@ fun MiniPlayer(
                             animate(
                                 initialValue = travelPx,
                                 targetValue = 0f,
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                                animationSpec = tween(durationMillis = 200)
                             ) { value, _ ->
                                 travelPx = value
                                 hintStrength = hintStrength * 0.86f
@@ -254,7 +254,7 @@ fun MiniPlayer(
                             animate(
                                 initialValue = travelPx,
                                 targetValue = 0f,
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                                animationSpec = tween(durationMillis = 200)
                             ) { value, _ ->
                                 travelPx = value
                                 hintStrength = hintStrength * 0.86f
@@ -629,7 +629,7 @@ fun CompactMiniPlayer(
                             animate(
                                 initialValue = travelPx,
                                 targetValue = 0f,
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                                animationSpec = tween(durationMillis = 200)
                             ) { value, _ ->
                                 travelPx = value
                                 hintStrength = hintStrength * 0.86f
@@ -645,7 +645,7 @@ fun CompactMiniPlayer(
                             animate(
                                 initialValue = travelPx,
                                 targetValue = 0f,
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                                animationSpec = tween(durationMillis = 200)
                             ) { value, _ ->
                                 travelPx = value
                                 hintStrength = hintStrength * 0.86f

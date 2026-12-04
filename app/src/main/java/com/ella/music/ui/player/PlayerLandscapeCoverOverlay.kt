@@ -4,7 +4,7 @@ package com.ella.music.ui.player
 
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -157,7 +157,7 @@ internal fun LandscapeCoverPlaybackOverlay(
     fun settleCoverDrag() {
         dragSettleJob?.cancel()
         dragSettleJob = swipeScope.launch {
-            animate(dragOffset, 0f, animationSpec = spring()) { value, _ -> dragOffset = value }
+            animate(dragOffset, 0f, animationSpec = tween(durationMillis = 200)) { value, _ -> dragOffset = value }
         }
     }
     var coverControlsVisible by remember(songKey) { mutableStateOf(false) }

@@ -1,8 +1,7 @@
 package com.ella.music.ui.poster
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -113,7 +112,7 @@ internal fun PosterFlowLyrics(
                             focusY.snapTo(target)
                             anchored = true
                         } else {
-                            focusY.animateTo(target, spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow))
+                            focusY.animateTo(target, tween(durationMillis = 200))
                         }
                     }
             }

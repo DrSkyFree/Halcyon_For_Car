@@ -3,7 +3,7 @@ package com.ella.music.ui.poster
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +52,7 @@ internal class PosterWallState(initial: PosterCamera = PosterCamera()) {
         if (!animate) { camera = destination.clamped(geometry, viewport.x, viewport.y); return }
         motion = scope.launch {
             Animatable(Offset(camera.x, camera.y), Offset.VectorConverter).animateTo(
-                Offset(destination.x, destination.y), spring(stiffness = 240f, dampingRatio = 0.9f)
+                Offset(destination.x, destination.y), tween(durationMillis = 200)
             ) { camera = camera.copy(x = value.x, y = value.y).clamped(geometry, viewport.x, viewport.y) }
         }
     }
