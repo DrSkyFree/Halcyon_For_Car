@@ -40,33 +40,20 @@ internal fun resolveHalcyonLocale(languageTag: String, systemLocales: List<Local
     return systemLocales.firstNotNullOfOrNull(::supportedLocaleFor) ?: Locale.ENGLISH
 }
 
+// 车机版 D-07：随语言包收敛，繁中与已下线语种分别回退到简体中文与英文。
 private fun explicitHalcyonLocale(languageTag: String): Locale? = when (languageTag) {
     SettingsManager.APP_LANGUAGE_ZH_CN -> Locale.SIMPLIFIED_CHINESE
-    SettingsManager.APP_LANGUAGE_ZH_TW -> Locale.TRADITIONAL_CHINESE
+    SettingsManager.APP_LANGUAGE_ZH_TW -> Locale.SIMPLIFIED_CHINESE
     SettingsManager.APP_LANGUAGE_EN -> Locale.ENGLISH
-    SettingsManager.APP_LANGUAGE_JA -> Locale.JAPANESE
-    SettingsManager.APP_LANGUAGE_KO -> Locale.KOREAN
-    SettingsManager.APP_LANGUAGE_DE -> Locale.GERMAN
-    SettingsManager.APP_LANGUAGE_FR -> Locale.FRENCH
-    SettingsManager.APP_LANGUAGE_RU -> Locale.forLanguageTag("ru")
-    SettingsManager.APP_LANGUAGE_TR -> Locale.forLanguageTag("tr")
-    SettingsManager.APP_LANGUAGE_AR -> Locale.forLanguageTag("ar")
+    SettingsManager.APP_LANGUAGE_JA, SettingsManager.APP_LANGUAGE_KO, SettingsManager.APP_LANGUAGE_DE,
+    SettingsManager.APP_LANGUAGE_FR, SettingsManager.APP_LANGUAGE_RU, SettingsManager.APP_LANGUAGE_TR,
+    SettingsManager.APP_LANGUAGE_AR -> Locale.ENGLISH
     else -> null
 }
 
 private fun supportedLocaleFor(deviceLocale: Locale): Locale? = when (deviceLocale.language.lowercase(Locale.ROOT)) {
-    "zh" -> if (
-        deviceLocale.script.equals("Hant", ignoreCase = true) ||
-        deviceLocale.country.uppercase(Locale.ROOT) in setOf("TW", "HK", "MO")
-    ) Locale.TRADITIONAL_CHINESE else Locale.SIMPLIFIED_CHINESE
+    "zh" -> Locale.SIMPLIFIED_CHINESE
     "en" -> Locale.ENGLISH
-    "ja" -> Locale.JAPANESE
-    "ko" -> Locale.KOREAN
-    "de" -> Locale.GERMAN
-    "fr" -> Locale.FRENCH
-    "ru" -> Locale.forLanguageTag("ru")
-    "tr" -> Locale.forLanguageTag("tr")
-    "ar" -> Locale.forLanguageTag("ar")
     else -> null
 }
 

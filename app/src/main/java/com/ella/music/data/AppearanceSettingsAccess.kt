@@ -529,17 +529,12 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     }
 
     override suspend fun setAppLanguage(languageTag: String) {
+        // 车机版 D-07 只保留中文与英文：繁中回退到简体，其余旧语种回退到英文。
         val normalized = when (languageTag) {
-            APP_LANGUAGE_ZH_CN -> APP_LANGUAGE_ZH_CN
-            APP_LANGUAGE_ZH_TW -> APP_LANGUAGE_ZH_TW
+            APP_LANGUAGE_ZH_CN, APP_LANGUAGE_ZH_TW -> APP_LANGUAGE_ZH_CN
             APP_LANGUAGE_EN -> APP_LANGUAGE_EN
-            APP_LANGUAGE_JA -> APP_LANGUAGE_JA
-            APP_LANGUAGE_KO -> APP_LANGUAGE_KO
-            APP_LANGUAGE_DE -> APP_LANGUAGE_DE
-            APP_LANGUAGE_FR -> APP_LANGUAGE_FR
-            APP_LANGUAGE_RU -> APP_LANGUAGE_RU
-            APP_LANGUAGE_TR -> APP_LANGUAGE_TR
-            APP_LANGUAGE_AR -> APP_LANGUAGE_AR
+            APP_LANGUAGE_JA, APP_LANGUAGE_KO, APP_LANGUAGE_DE, APP_LANGUAGE_FR,
+            APP_LANGUAGE_RU, APP_LANGUAGE_TR, APP_LANGUAGE_AR -> APP_LANGUAGE_EN
             else -> APP_LANGUAGE_SYSTEM
         }
         context.dataStore.edit { it[KEY_APP_LANGUAGE] = normalized }

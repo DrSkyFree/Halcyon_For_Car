@@ -655,18 +655,11 @@ internal fun SettingsAppearanceSection(
     val selectedMonetMode = monetMode.coerceIn(monetLabels.indices)
     val monetEntries = remember(monetLabels) { monetLabels.map { DropdownItem(title = it) } }
 
+    // 车机版 D-07：语言包收敛到中文与英文，其余语种资源已随体积优化移除。
     val languageOptions = listOf(
         SettingsManager.APP_LANGUAGE_SYSTEM to stringResource(R.string.settings_language_system),
         SettingsManager.APP_LANGUAGE_ZH_CN to stringResource(R.string.settings_language_simplified_chinese),
-        SettingsManager.APP_LANGUAGE_ZH_TW to stringResource(R.string.settings_language_traditional_chinese),
-        SettingsManager.APP_LANGUAGE_EN to stringResource(R.string.settings_language_english),
-        SettingsManager.APP_LANGUAGE_JA to stringResource(R.string.settings_language_japanese),
-        SettingsManager.APP_LANGUAGE_KO to stringResource(R.string.settings_language_korean),
-        SettingsManager.APP_LANGUAGE_DE to stringResource(R.string.settings_language_german),
-        SettingsManager.APP_LANGUAGE_FR to stringResource(R.string.settings_language_french),
-        SettingsManager.APP_LANGUAGE_RU to stringResource(R.string.settings_language_russian),
-        SettingsManager.APP_LANGUAGE_TR to stringResource(R.string.settings_language_turkish),
-        SettingsManager.APP_LANGUAGE_AR to stringResource(R.string.settings_language_arabic)
+        SettingsManager.APP_LANGUAGE_EN to stringResource(R.string.settings_language_english)
     )
     val selectedLanguageIndex = languageOptions.indexOfFirst { it.first == appLanguage }.takeIf { it >= 0 } ?: 0
     val languageEntries = remember(languageOptions) {
@@ -674,15 +667,7 @@ internal fun SettingsAppearanceSection(
     }
     val languageSummary = when (languageOptions.getOrNull(selectedLanguageIndex)?.first) {
         SettingsManager.APP_LANGUAGE_ZH_CN -> stringResource(R.string.settings_language_summary_simplified_chinese)
-        SettingsManager.APP_LANGUAGE_ZH_TW -> stringResource(R.string.settings_language_summary_traditional_chinese)
         SettingsManager.APP_LANGUAGE_EN -> stringResource(R.string.settings_language_summary_english)
-        SettingsManager.APP_LANGUAGE_JA -> stringResource(R.string.settings_language_summary_japanese)
-        SettingsManager.APP_LANGUAGE_KO -> stringResource(R.string.settings_language_summary_korean)
-        SettingsManager.APP_LANGUAGE_DE -> stringResource(R.string.settings_language_summary_german)
-        SettingsManager.APP_LANGUAGE_FR -> stringResource(R.string.settings_language_summary_french)
-        SettingsManager.APP_LANGUAGE_RU -> stringResource(R.string.settings_language_summary_russian)
-        SettingsManager.APP_LANGUAGE_TR -> stringResource(R.string.settings_language_summary_turkish)
-        SettingsManager.APP_LANGUAGE_AR -> stringResource(R.string.settings_language_summary_arabic)
         else -> stringResource(R.string.settings_language_summary_system)
     }
     // The classic note icon is the default again; the legacy "traditional" entry rendered
