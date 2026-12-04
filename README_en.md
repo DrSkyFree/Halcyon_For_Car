@@ -28,24 +28,19 @@
 
 **Halcyon** is an Android local music player built with **Jetpack Compose, Miuix, and AndroidX Media3**.
 
-It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, Compose word-by-word lyrics, floating lyrics, status-bar lyrics, dynamic covers, an in-app equalizer, Monet dynamic color, online lyric matching, WebDAV / Navidrome / Emby remote libraries, online music accounts and user-supplied online source plugins, Last.fm listening history, library analytics, full app-data backup, and a highly customizable player experience.
+It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, Compose word-by-word lyrics, status-bar lyrics, dynamic covers, an in-app equalizer, Monet dynamic color, dual-channel USB flash-drive scanning, library analytics, full app-data backup, and a highly customizable player experience.
+
+> **This repository is the car-head-unit branch**, targeting Android 9.0 (API 28) automotive center displays. It adds system-version adaptation, car display profiles, USB music support, and feature trimming on top of upstream Halcyon.
 
 ---
 
 ## 🚀 Features
 
-### ☁️ Online Music Account
-
-- Sign in to an online music account from the library-source settings: liked songs become the library, account playlists appear under Playlists, and listening history can merge into Recently Played.
-- Separate playback and download quality, a playback cache (replaying a song does not download it again; clearable in Maintenance), and downloads that embed full tags, lyrics, artwork, and translation / transliteration.
-- Online MV playback with quality switching, comments with likes and replies, and online artist images, biographies, and album introductions.
-- Credentials are encrypted with Android Keystore and excluded from backups; available content depends on account and region permissions.
-
 ### 🎵 Library & Playlists
 
 - Supports local MediaStore scanning and custom folder scanning, with browsing by album, artist, folder, genre, year, composer, and lyricist; refactored two-stage rapid scanning architecture: Stage 1 zero-overhead shallow scan presents songs and covers in seconds, Stage 2 background multi-coroutine concurrency completes deep tag enrichment; supports pull-to-refresh and folder change auto-rescanning.
 - Before the first scan, choose whether to enable full-tag search. It searches composer, lyricist, comments, aliases, and custom tags, while the faster basic MediaStore scan searches title, artist, album, and other core metadata only.
-- The library source can switch between Local, an online music account, Navidrome, OpenSubsonic, Emby, and WebDAV, and the visible library refreshes to the selected source instead of keeping songs from the previous source.
+- The library is **local only** (system MediaStore / custom folders / USB flash drives); this branch no longer connects to any remote library.
 - Provides a dedicated library search page with song, album, artist, lyric, duplicate-song, and full-tag search, plus search history, multi-select, and range selection.
 - Supports local playlists, favorites, five-star songs, playlist import / export, desktop shortcuts, and custom drag sorting.
 - Playlist and folder-playlist pages can expose independent rating / favorite filters. The library supports list, two-/multi-column, and artwork-grid layouts with pinch-to-switch, separate phone/tablet grid columns, and position preservation when switching.
@@ -55,7 +50,7 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 - Album details include a dedicated, editable introduction page with online album introductions from a source chosen each time. Local albums prefer the `<review>` field in a neighboring `album.nfo`; when the folder is not writable, the introduction is stored inside the app.
 - Includes library analytics, listening calendar, play-count ranking, listening-duration ranking, format distribution, and quality distribution.
 - Listening counts can use configurable percentage and elapsed-time thresholds, and long-pressing an analytics legend entry opens its matching tracks.
-- Supports Last.fm authorization, full-history sync, automatic scrobbling, and Local / Last.fm / combined listening-history views. Records can be deleted individually, while cached Last.fm entries can be hidden locally. Sensitive credentials are encrypted with Android Keystore and excluded from backups.
+- Listening history and playback statistics stay entirely local. Last.fm scrobbling has been removed, while artist biographies and images can still be fetched from public Last.fm pages.
 - Library analytics are cached and prewarmed after scanning, so larger local libraries can open the statistics page faster.
 
 ### 🖼 Player UI & Dynamic Covers
@@ -87,9 +82,8 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 - Supports word-by-word lyrics, line-timed TTML, translations, romanization / phonetics, background vocals, TTML duets, and ELRC V1/V2 duet tags.
 - The lyric-page more menu now keeps font size, scaling, and perspective sliders inside a secondary "Lyric style" page to reduce the length of the top-level menu.
 - Reads embedded lyrics and external lyric files, including matching `.lrc`, `.ttml`, and `.elrc` files.
-- Supports online lyric matching for local songs: fully compatible with **Lyrico Plugin API 5** specification plugins, supporting batch import and deletion from zip bundles; supports concurrent multi-source search, match scoring, and album art preview; supports independent plugin parameter configuration and persistence; matching results can be written directly to embedded audio tags (`TTMLLYRIC`, `USLT`, etc.) or exported as external `.lrc` / `.ttml` files.
-- Includes a LunaBeat TTML Hub source for high-precision beat-timed TTML lyrics; Lyrico match results display artwork for easier identification.
-- Provides floating desktop lyrics, status-bar lyrics, media notification lyrics, lyric barrage, Xiaomi HyperOS Super Island / Focus Notification lyrics, SuperLyricApi, and Lyric Getter API integration.
+- Lyrics come from **local** sources: embedded tag lyrics, matching `.lrc` / `.ttml` / `.elrc` sidecar files, and the `onlineLyrics` field stored in tags. Online lyric services (NetEase / Lx / Kuwo / JS lyric plugins) have been removed.
+- Provides status-bar lyrics, media notification lyrics, lyric barrage, SuperLyricApi, and Lyric Getter API integration. Floating desktop lyrics and the Xiaomi HyperOS Super Island have been removed.
 - Long status-bar lyrics loop continuously with a gap instead of visibly jumping back to the start.
 - Lyricist/composer credit lines, including short `词` / `曲` forms, can be hidden on demand; MV caption translations have a separate visibility switch.
 - Lyric card sharing upgraded to Apple Music sticker style with flowing frosted chin; supports font import with a system-font picker, lyric offset, tap-to-seek, and secondary-line configuration.
@@ -97,15 +91,11 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 - A configurable opening template can show title, artist, album, and other metadata before the first lyric. Paused playback can highlight only the current line, and immersive lyric-area swipe-to-skip is separately gated by a setting.
 - Includes a dedicated full-screen lyric timing editor with line/word timing, fixed transport controls, undo/redo, V1/V2/V1000 vocal roles, translation, romanization, `x-bg` backing vocals, and embedded or exported LRC, ELRC, and TTML.
 
-### 🌐 WebDAV, Navidrome, Emby & Online Sources
+### 💾 WebDAV Backup & LAN Casting
 
-- Supports WebDAV remote libraries with connection testing, Digest authentication, remote browsing, and remote playback.
-- Supports Navidrome / Subsonic and Emby music library entries with the same directory-browsing style and input-field styling as WebDAV.
-- Navidrome / Emby remote music libraries support paginated loading and whole-library caching; Navidrome libraries exceeding 500 tracks continue to load in batches.
-- Import user-supplied online source plugins (no sources are bundled) for online search, playback, cover/lyric retrieval, and local downloading.
-- Search sources are generated from the platforms each plugin declares; plugins can be imported from local files, links, or plugin repositories.
-- New account-source plugins (Source Plugin API v1): user-supplied JavaScript scripts run in a QuickJS sandbox with cookie, QR-code, or anonymous sign-in. Once signed in, a plugin acts as a full library source like the NetEase account — favorites and playlist sync, search, playback, lyrics, recent plays, daily recommendations, comments, and MVs. A documented contract template plus Kuwo, Kugou, QQ Music, Migu and Soda Music reference implementations live in `plugins/` (standalone repo: [halcyon-online-plugin](https://github.com/Kifranei/halcyon-online-plugin)).
-- Provides a local Web Music Service Beta to browse, play, and upload music via a browser within a trusted LAN. Currently unauthenticated; do not expose on public networks or forwarded ports.
+- Supports WebDAV backup / restore: settings, listening history, favorites, and playlists are uploaded to your own or a third-party WebDAV server, with optional automatic backup and manual restore.
+- Supports DLNA casting over the local network: the current song is streamed to DLNA MediaRenderer devices without depending on Google Play services (GMS), so it also works on car head units that ship without GMS.
+- This branch **no longer provides** remote libraries (Navidrome / OpenSubsonic / Emby / WebDAV library / SMB / FTP / SFTP), online music accounts, online source plugins, or the local Web Music Service.
 
 ### 🎚 Audio Effects, Decoding, Tags & Quality
 
@@ -119,27 +109,24 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 - Supports ReplayGain, shuffle-queue restoration, quality badges, and hi-res format detection up to 24-bit / 96 kHz.
 - Reads embedded source-info tags to extract song, album, artist, and MV identifiers, with navigation to the matching pages using web, app, or custom link templates.
 - Includes local audio tools for format conversion, multi-stream export, and CUE sheet splitting; built-in spectrum viewer can generate spectrum images and can hand off to external spectrum apps such as Aspect Pro, Kaspek, or Salt Audio Analyzer according to the user-selected viewer.
-- Casting page unifies system audio output, Chromecast, and DLNA MediaRenderer; DLNA streams via an in-app local-network media service.
+- The casting page offers system audio output and DLNA MediaRenderer; DLNA streams via an in-app local-network media service and does not require GMS.
 
 ### 🎨 UI & Integrations
 
 - Built with Miuix 0.9.5-beta04 for a MIUI / HyperOS aesthetic, with the 1.3.1 interface moving further toward HyperOS 4 / OS4: floating bottom navigation, a compact MiniPlayer, blur / Liquid Glass components, progressive-blur top bars, floating circular glass buttons, Liquid Glass dialogs, and neutral white glass filter pills; bottom dock supports normal, floating, and iOS-style Liquid Glass, pages support swipe switching, and search bar can be merged into bottom dock custom entry while expanding mini-player to full-width lyric view; launch screen stays dark under dark system theme to prevent white flash.
-- Supports 10 UI languages (newly added Turkish and Arabic with complete RTL mirrored layout adaptation), in-app language switching; global font and lyric Latin font default to Inter Bold, CJK fallback defaults to MiSans Bold; supports app font sizing, UI scaling, GitHub update page, app logging, full data backup/restore, and Prism Music history export; log export bundles device properties, `getprop`, and readable `build.prop`.
+- Supports Simplified Chinese and English, switchable in-app (follow system / Simplified Chinese / English); the car branch no longer bundles the MiSans font and falls back to the system font for Chinese to keep the package small. Supports app font sizing, UI scaling, GitHub update page, app logging, full data backup/restore, and Prism Music history export; log export bundles device properties, `getprop`, and readable `build.prop`.
 - Backups include artist/album pin states and library display settings; WebDAV prompts when a newer cloud backup exists and allows preconfiguring categories for manual and auto restore.
 - Supports switching app icons, configuring long-press launcher shortcuts, pinning home-category shortcuts, and compact / expanded playback widgets. Widgets keep artwork across process restarts, use a blurred artwork-derived background, show live playback time and controls, and provide a compatibility-layout switch for launcher grids that crop the play-button outline.
 - Supports song information, tag editing, lyric timing tools, external tag-editor adaptation, and generic AI song interpretation.
 - Player and list action menus can be independently reordered or hidden. Notification-to-player navigation and search-result queue behavior are configurable as well.
 - Supports MediaSession custom commands for favorite and playback-mode controls in notifications / control centers; automatically pauses when Bluetooth audio disconnects and resumes upon reconnect according to settings.
 
-### 🤖 AI & MCP
+### 🤖 AI Song Interpretation
 
-- AI song interpretation upgraded to generic AI provider configuration with native DeepSeek and Anthropic protocol support, customizable Base URL / models, and one-click model fetching; includes an AI library listening assistant to recommend playlists or explain listening preferences from local library statistics.
+- AI song interpretation uses generic AI provider configuration with native DeepSeek and Anthropic protocol support, customizable Base URL / models, and one-click model fetching.
+- Includes an AI library listening assistant to recommend playlists or explain listening preferences from local library statistics; it only reads the library and plays local songs, and never deletes or modifies files.
 - The Home AI playlist-assistant entry is enabled by default, displays the actual local-library track count, and can be disabled in Settings.
-- Includes an MCP server built with the official Kotlin SDK, Ktor CIO, and Streamable HTTP, allowing MCP hosts such as Claude Desktop to control Halcyon playback.
-- Enable it from Settings → MCP server, then connect to `http://<device-ip>:8384/mcp`.
-- Available tools: `play_song`, `search_music`, `get_now_playing`, `skip_next`, `skip_previous`, `toggle_play_pause`, `toggle_shuffle`, `seek_to`, `get_queue`, and `get_library_stats`.
-- Available read-only resources: `halcyon://playback/current` and `halcyon://library/stats`.
-- The MCP server runs as an Android Foreground Service and stops when the setting is turned off.
+- The built-in MCP server has been removed; control playback directly on the head unit.
 
 ---
 
@@ -147,19 +134,22 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 
 | Item | Requirement                                                             |
 |:--|:------------------------------------------------------------------------|
-| Android Version | Android 11 / API 30 or higher                                           |
+| Android Version | **Android 9.0 / API 28 or higher (car branch)**                          |
 | Target SDK | Android 17 / API 37                                                     |
 | Supported ABIs | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`, `Universal`              |
-| Network | Required for WebDAV, online sources, and online lyrics                  |
+| Network | Required for WebDAV backup, DLNA casting, AI interpretation, and artist info |
 | Video Permission | Android 13+ may require video media permission for dynamic video covers |
-| Overlay Permission | Required when using floating lyrics                                     |
 | Notification Permission | Required on Android 13 and above                                        |
 
 ---
 
 ## 📦 Download
 
-Download the latest version from [Releases](https://github.com/Kifranei/Halcyon/releases).
+Download the latest version from [Releases](https://github.com/DrSkyFree/Halcyon_For_Car/releases).
+
+The car branch ships two ABI packages: `arm64-v8a` (mainstream head units) and `armeabi-v7a` (older head units). Every release uses the same fixed signing key, so later versions install over earlier ones without losing data.
+
+`x86_64` is only used for emulator testing — real head units are ARM — so it is not built by default. To get an emulator package, trigger the `Release` workflow manually and set `include_emulator` to `true`.
 
 Recommended first-time setup:
 
