@@ -179,6 +179,7 @@ internal fun UsbFoldersCard(
     usbFolderUris: List<String>,
     highlight: Boolean = false,
     onRemove: (String) -> Unit,
+    onAdd: () -> Unit,
     scanEnabled: Boolean,
     onScan: () -> Unit
 ) {
@@ -217,6 +218,15 @@ internal fun UsbFoldersCard(
                     iconSize = 22.dp,
                     contentDescription = stringResource(R.string.folder_full_scan)
                 )
+                // SAF 授权入口：车机 ROM 没有「所有文件访问」设置页时，用户仍可授权 U 盘目录。
+                IconButton(onClick = onAdd) {
+                    Icon(
+                        imageVector = MiuixIcons.Regular.Add,
+                        contentDescription = stringResource(R.string.folder_add_custom_directory),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
             usbFolderUris.forEach { uri ->
                 val displayName = runCatching {

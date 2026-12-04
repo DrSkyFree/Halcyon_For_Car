@@ -202,8 +202,13 @@ fun ScanSettingsScreen(
                         }
                     },
                     onAllFilesAccessClick = {
-                        runCatching {
-                            allFilesAccessLauncher.launch(AllFilesAccess.settingsIntent(context))
+                        // 车机 ROM 常没有「所有文件访问」设置页，逐级降级；
+                        // 全部失败时退回 SAF 目录授权（不依赖该权限也能扫 U 盘）。
+                        val launched = AllFilesAccess.settingsIntents(context).any { intent ->
+                            runCatching { allFilesAccessLauncher.launch(intent) }.isSuccess
+                        }
+                        if (!launched) {
+                            folderPicker.launch(null)
                         }
                     },
                     onForceFullRescan = { confirmForceFullRescan = true }
@@ -256,16 +261,16 @@ fun ScanSettingsScreen(
                 )
             }
 
-            if (usbFolderUris.isNotEmpty()) {
-                item {
-                    UsbFoldersCard(
-                        usbFolderUris = usbFolderUris,
-                        highlight = highlightKey == "scan_usb_folders",
-                        onRemove = { uri -> pendingRemoveUsbUri = uri },
-                        scanEnabled = !isScanning,
-                        onScan = { mainViewModel.scanMusic() }
-                    )
-                }
+            // 常驻显示：没有「所有文件访问」权限时，SAF 目录授权是扫 U 盘的唯一入口。
+            item {
+                UsbFoldersCard(
+                    usbFolderUris = usbFolderUris,
+                    highlight = highlightKey == "scan_usb_folders",
+                    onRemove = { uri -> pendingRemoveUsbUri = uri },
+                    onAdd = { folderPicker.launch(null) },
+                    scanEnabled = !isScanning,
+                    onScan = { mainViewModel.scanMusic() }
+                )
             }
         }
 

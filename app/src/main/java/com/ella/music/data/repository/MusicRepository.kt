@@ -447,6 +447,8 @@ class MusicRepository(private val context: Context) {
             excludeFolders = emptyList(),
             filesystemFallbackFolders = normalizedFolders,
             filterVideoFiles = filterVideoFiles,
+            // 文件夹歌单刷新只针对指定目录，不应该把整个 U 盘卷拉进来。
+            includeExternalVolumes = false,
             deepMetadataEnabled = deepMetadata,
             forceClearCache = false,
             previousSongs = existingSongs,

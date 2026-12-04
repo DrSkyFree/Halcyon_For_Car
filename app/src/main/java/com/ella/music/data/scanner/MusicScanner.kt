@@ -12,6 +12,8 @@ import com.ella.music.data.metadata.LyricoAudioTagReaderWriter
 import com.ella.music.data.LibraryNormalizer
 import com.ella.music.data.model.Album
 import com.ella.music.data.model.Song
+import com.ella.music.storage.DualChannelFs
+import com.ella.music.storage.StorageRoots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -34,7 +36,8 @@ class MusicScanner(private val context: Context) {
         excludeFolders: List<String> = emptyList(),
         filesystemFallbackFolders: List<String> = includeFolders,
         filterVideoFiles: Boolean = true,
-        refreshMediaStore: Boolean = false
+        refreshMediaStore: Boolean = false,
+        includeExternalVolumes: Boolean = true
     ): List<MediaStoreAudioItem> = withContext(Dispatchers.IO) {
         // Normal refreshes stay incremental. A whole-tree MediaScanner pass is reserved for the
         // explicit/full scan path below; byte stamps in MusicRepository catch edits whose mtime
@@ -66,12 +69,62 @@ class MusicScanner(private val context: Context) {
         val filteredFallbackItems = (fallbackItems + indexedItems)
             .filterNot { filterVideoFiles && isVideoFile(it.path, it.mimeType) }
         val (merged, stats) = mergeMediaStoreAndFilesystemItems(filteredItems, filteredFallbackItems)
-        val snapshotted = merged.map { it.withLocalFileSnapshot() }
+        // 双通道 FS 层：Android 9 的 MediaStore 看不到 U 盘，外置卷只能靠直读 / SAF 补齐。
+        val fsEntries = if (includeExternalVolumes) {
+            fsChannelAudioEntries(excludeFolders = excludeFolders)
+        } else {
+            emptyList()
+        }
+        val (mergedWithFs, fsStats) = mergeMediaStoreWithFsEntries(merged, fsEntries)
+        val snapshotted = mergedWithFs.map { it.withLocalFileSnapshot() }
         Log.i(
             TAG,
-            "enumerateAudioFiles mediaStore=${stats.mediaStoreItemCount} filesystemFallback=${stats.filesystemFallbackItemCount} merged=${stats.mergedItemCount}"
+            "enumerateAudioFiles mediaStore=${stats.mediaStoreItemCount} filesystemFallback=${stats.filesystemFallbackItemCount} fs=${fsStats.fsItemCount} fsDuplicated=${fsStats.fsDuplicateCount} merged=${fsStats.mergedItemCount}"
         )
         snapshotted
+    }
+
+    /**
+     * 扫描双通道 FS 层（直读 + SAF），产出外置卷上的音频条目。
+     *
+     * 直读通道负责整卷（只读外置可移除卷，主卷仍交给 MediaStore），
+     * SAF 通道负责用户授权过的目录（用户只授权 U 盘某个子目录时，直读看不到授权边界，
+     * 但直读能整卷覆盖，因此两者互补）。
+     *
+     * 失败不抛出：一条通道挂掉（授权过期、U 盘刚被拔出）不应该让整张曲库清空。
+     */
+    internal suspend fun fsChannelAudioEntries(
+        excludeFolders: List<String> = emptyList()
+    ): List<FsAudioEntry> {
+        val roots = runCatching { StorageRoots.discover(context) }.getOrDefault(emptyList())
+        val dual = DualChannelFs.create(context, roots, persistedExternalTreeUris()) ?: return emptyList()
+        val entries = runCatching { dual.scan() }.getOrDefault(emptyList())
+        val normalizedExclude = excludeFolders.mapNotNull { it.normalizedFolderPath() }
+        return entries
+            .map { it.toFsAudioEntry() }
+            .filter { entry ->
+                entry.item.path.isAllowedByFolderFilters(emptyList(), normalizedExclude)
+            }
+    }
+
+    /**
+     * 已持久授权的「非主卷」SAF 目录。
+     *
+     * 主卷目录不取：主卷由 MediaStore 覆盖，重复遍历既慢又会引入同一首歌的第二条记录。
+     */
+    private fun persistedExternalTreeUris(): List<Uri> {
+        val persisted = runCatching {
+            context.contentResolver.persistedUriPermissions.map { it.uri }
+        }.getOrDefault(emptyList())
+        return persisted
+            .filter { DocumentsContract.isTreeUri(it) }
+            .filter { uri ->
+                val volumeId = runCatching {
+                    DocumentsContract.getTreeDocumentId(uri).substringBefore(':').trim()
+                }.getOrDefault("")
+                volumeId.isNotEmpty() && !volumeId.equals("primary", ignoreCase = true)
+            }
+            .distinctBy { it.toString() }
     }
 
     fun isVideoFile(path: String, mimeType: String): Boolean {

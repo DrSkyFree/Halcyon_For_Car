@@ -419,6 +419,20 @@
             android:name="androidx.mediarouter.media.MediaTransferReceiver"
             android:exported="false" />
 
+        <!-- U 盘热插拔：静态注册，进程被杀时也能感知卷挂载变化；
+             MEDIA_MOUNTED 是系统保护广播，普通应用无法伪造。 -->
+        <receiver
+            android:name=".data.scanner.UsbMountEventReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_MOUNTED" />
+                <action android:name="android.intent.action.MEDIA_UNMOUNTED" />
+                <action android:name="android.intent.action.MEDIA_EJECTED" />
+                <action android:name="android.intent.action.MEDIA_SCANNER_FINISHED" />
+                <data android:scheme="file" />
+            </intent-filter>
+        </receiver>
+
         <!-- 车机熄屏播放门闩：必须静态注册，车机熄火时只销毁 Activity、
              不杀播放服务进程，动态注册会漏收 SCREEN_OFF。 -->
         <receiver

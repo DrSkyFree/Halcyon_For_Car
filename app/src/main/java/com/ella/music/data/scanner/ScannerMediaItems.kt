@@ -4,6 +4,30 @@ import com.ella.music.data.LibraryNormalizer
 import com.ella.music.data.model.Song
 import java.io.File
 
+/**
+ * 条目的来源通道。
+ *
+ * MediaStore 在 Android 9 上看不到 U 盘，外置卷的条目只能来自双通道 FS 层，
+ * 因此需要区分来源：文件夹过滤策略对不同来源并不相同。
+ */
+enum class MediaStoreAudioItemSource {
+    /** 来自 MediaStore 查询。 */
+    MEDIA_STORE,
+
+    /** 来自用户自定义目录的文件系统兜底扫描。 */
+    FILESYSTEM_FALLBACK,
+
+    /** 来自双通道 FS 层的直读通道。 */
+    FS_DIRECT,
+
+    /** 来自双通道 FS 层的 SAF 通道。 */
+    FS_SAF;
+
+    /** 是否为外置卷 FS 通道条目（U 盘 / SD 卡）。 */
+    val isExternalFsChannel: Boolean
+        get() = this == FS_DIRECT || this == FS_SAF
+}
+
 data class MediaStoreAudioItem(
     val id: Long,
     val title: String,
@@ -18,7 +42,8 @@ data class MediaStoreAudioItem(
     val dateAdded: Long,
     val dateModified: Long,
     val trackNumber: Int,
-    val discNumber: Int
+    val discNumber: Int,
+    val source: MediaStoreAudioItemSource = MediaStoreAudioItemSource.MEDIA_STORE
 )
 
 internal data class ScannerMergeStats(

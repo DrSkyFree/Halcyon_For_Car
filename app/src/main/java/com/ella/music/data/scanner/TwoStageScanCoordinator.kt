@@ -60,6 +60,7 @@ internal object TwoStageScanCoordinator {
         filterVideoFiles: Boolean = true,
         refreshMediaStore: Boolean = false,
         deepMetadataEnabled: Boolean = true,
+        includeExternalVolumes: Boolean = true,
         forceClearCache: Boolean = false,
         previousSongs: List<Song> = emptyList(),
         folderNameAsAlbumWhenMissing: Boolean = false,
@@ -84,7 +85,8 @@ internal object TwoStageScanCoordinator {
                 excludeFolders = excludeFolders,
                 filesystemFallbackFolders = filesystemFallbackFolders,
                 filterVideoFiles = filterVideoFiles,
-                refreshMediaStore = refreshMediaStore
+                refreshMediaStore = refreshMediaStore,
+                includeExternalVolumes = includeExternalVolumes
             )
         } catch (e: Exception) {
             Log.w(TAG, "enumerateAudioFiles failed", e)
@@ -102,7 +104,14 @@ internal object TwoStageScanCoordinator {
 
         for (item in items) {
             coroutineContext.ensureActive()
-            if (!item.path.isAllowedByFolderFilters(includeFolders, excludeFolders)) continue
+            // 外置卷 FS 通道条目不参与「自定义目录」筛选：U 盘是独立来源，
+            // 用户选了某个内置目录并不代表不要 U 盘上的歌；但排除目录仍然生效。
+            val folderAllowed = if (item.source.isExternalFsChannel) {
+                item.path.isAllowedByFolderFilters(emptyList(), excludeFolders)
+            } else {
+                item.path.isAllowedByFolderFilters(includeFolders, excludeFolders)
+            }
+            if (!folderAllowed) continue
             val normalizedPath = item.path.trim().lowercase()
             if (normalizedPath.isBlank() || !seenPaths.add(normalizedPath)) continue
 

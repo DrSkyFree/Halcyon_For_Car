@@ -28,6 +28,7 @@ import com.ella.music.data.model.Album
 import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.data.repository.RemoteAudioCache
+import com.ella.music.data.scanner.UsbMountWatcher
 import com.ella.music.data.model.SongTagInfo
 import com.ella.music.data.metadata.AudioTagInfo
 import com.ella.music.data.metadata.AudioCoverInfo
@@ -51,6 +52,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -61,6 +63,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    companion object {
+        /** U 盘事件去抖窗口：一次插拔的多个广播合并成一次重扫。 */
+        private const val USB_VOLUME_RESCAN_DEBOUNCE_MS = 1_500L
+    }
 
     val repository = MusicRepository.getInstance(application)
     val settingsManager = SettingsManager.getInstance(application)
@@ -256,6 +263,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var searchSnapshotPrewarmJob: Job? = null
     private var webDavMetadataHydrationJob: Job? = null
     private var autoScanRequested = false
+    @Volatile private var usbVolumeRescanJob: Job? = null
     @Volatile private var incrementalRescanPending = false
     private val metadataCategoryItemsCache = ConcurrentHashMap<String, MetadataCategoryItemsCacheEntry>()
 
@@ -285,6 +293,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // collections once and then visibly rebuilt them from cache.
         loadCachedLibrary()
         scanMusicIfAutoEnabled()
+        // U 盘热插拔：卷挂载 / 拔出 / 内容变化后自动重扫，10 秒内生效。
+        viewModelScope.launch {
+            UsbMountWatcher.events.collect {
+                // 一次插拔会连发多个广播与轮询事件，这里做去抖，避免反复重扫。
+                usbVolumeRescanJob?.cancel()
+                usbVolumeRescanJob = viewModelScope.launch {
+                    delay(USB_VOLUME_RESCAN_DEBOUNCE_MS)
+                    if (settingsManager.librarySource.first() == SettingsManager.LIBRARY_SOURCE_LOCAL) {
+                        scanMusic(refreshMediaStore = false)
+                    }
+                }
+            }
+        }
     }
 
     fun scanMusic(

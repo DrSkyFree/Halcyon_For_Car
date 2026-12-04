@@ -541,7 +541,9 @@ class MainActivity : ComponentActivity() {
             requestPermissionLauncher.launch(audioPermission)
             return false
         }
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q &&
+        // 写标签需要 WRITE_EXTERNAL_STORAGE，Android 9（API 28）同样如此。
+        // 原实现只在 API 29 申请，API 28 上写标签必然失败。
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
             PackageManager.PERMISSION_GRANTED
         ) {
