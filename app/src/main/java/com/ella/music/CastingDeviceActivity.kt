@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.view.ContextThemeWrapper
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -38,14 +37,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import androidx.media3.cast.MediaRouteButtonFactory
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.mediarouter.app.MediaRouteButton
 import com.ella.music.data.SettingsManager
 import com.ella.music.player.DlnaCastManager
 import com.ella.music.player.DlnaRenderer
@@ -186,33 +181,6 @@ private fun CastingDeviceScreen(controller: MediaController?, onBack: () -> Unit
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                CastingSectionTitle(stringResource(R.string.casting_chromecast))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 20.dp,
-                    colors = CardDefaults.defaultColors(color = cardColor)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.casting_chromecast),
-                                fontSize = 18.sp,
-                                color = MiuixTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.casting_chromecast_summary),
-                                fontSize = 13.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                        }
-                        CastRouteButton(modifier = Modifier.size(52.dp))
-                    }
-                }
-            }
-            item {
                 CastingRouteRow(
                     title = stringResource(R.string.casting_system_output),
                     summary = stringResource(R.string.casting_system_output_summary),
@@ -276,20 +244,6 @@ private fun CastingDeviceScreen(controller: MediaController?, onBack: () -> Unit
             item { Spacer(Modifier.height(24.dp).navigationBarsPadding()) }
         }
     }
-}
-
-@Composable
-@androidx.annotation.OptIn(UnstableApi::class)
-private fun CastRouteButton(modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = { context ->
-            val themedContext = ContextThemeWrapper(context, R.style.Theme_Ella_MediaRouterBridge)
-            MediaRouteButton(themedContext).also { button ->
-                MediaRouteButtonFactory.setUpMediaRouteButton(themedContext, button)
-            }
-        },
-        modifier = modifier
-    )
 }
 
 @Composable

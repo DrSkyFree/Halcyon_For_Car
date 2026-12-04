@@ -42,7 +42,6 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.data.AudioQualitySummary
 import com.ella.music.data.DOLBY_MARK
 import com.ella.music.data.model.formatPlaybackDuration
-import com.ella.music.oem.MiPlayAudioSupport
 import top.yukonga.miuix.kmp.basic.Icon
 
 @Composable
@@ -217,8 +216,6 @@ internal fun openSystemOutputSwitcher(context: Context) {
 }
 
 internal fun openPlatformOutputSwitcher(context: Context) {
-    if (MiPlayAudioSupport.openMiPlayDetailIfSupported(context)) return
-
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         val shown = runCatching {
             MediaRouter2.getInstance(context).showSystemOutputSwitcher()

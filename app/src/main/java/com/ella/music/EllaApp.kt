@@ -9,9 +9,7 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.data.webdav.WebDavClient
 import com.ella.music.data.repository.RemoteAudioCache
 import com.ella.music.data.scanner.UsbMountWatcher
-import com.ella.music.oem.AppMemoryTrimAdapter
 import com.ella.music.player.PlaybackWidgetUpdater
-import com.ella.music.oem.HyperOsFairMemoryAdapter
 import com.ella.music.ui.LibrarySortUiState
 import com.ella.music.ui.settings.WebDavAutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +39,7 @@ class EllaApp : Application() {
             previousHandler?.uncaughtException(thread, throwable)
         }
         AppLogStore.info(this, "EllaApp", "Application started")
-        HyperOsFairMemoryAdapter.initialize(this)
-        AppMemoryTrimAdapter.initialize(this)
+        // 车机版不接入厂商专属内存策略（HyperOS / MiPlay 等），D-05 已移除对应适配器。
         com.ella.music.plugin.i18n.PluginLocales.initialize(this)
 
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

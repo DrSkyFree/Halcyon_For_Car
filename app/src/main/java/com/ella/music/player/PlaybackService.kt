@@ -20,8 +20,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.Player
-import androidx.media3.cast.CastPlayer
-import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -50,7 +48,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
-import com.ella.music.oem.HonorHdAudioSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -155,9 +152,7 @@ class PlaybackService : MediaLibraryService() {
     private var sessionPresentationPlayer: SessionPresentationPlayer? = null
     private var crossfadePlaybackCoordinator: CrossfadePlaybackCoordinator? = null
     private var crossfadePresentationSettlementJob: kotlinx.coroutines.Job? = null
-    private var castMediaServer: LocalCastMediaServer? = null
     private lateinit var notificationProvider: NoArtworkMediaNotificationProvider
-    private var originOsMediaIslandController: OriginOsMediaIslandController? = null
     private lateinit var settingsManager: SettingsManager
     private lateinit var musicRepository: MusicRepository
     private lateinit var desktopLyricBridge: DesktopLyricBridge
@@ -171,7 +166,6 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var equalizerAudioProcessor: EqualizerAudioProcessor
     private lateinit var karaokeAccompanimentProcessor: CenterChannelSuppressorAudioProcessor
     private lateinit var usbAudioController: UsbAudioController
-    private var honorHdAudioSupport: HonorHdAudioSupport? = null
     private lateinit var oplusLyricHandler: OPlusLyricHandler
     @Volatile
     private var colorOsLockScreenLyricEnabled = false
@@ -201,7 +195,6 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
-        honorHdAudioSupport = HonorHdAudioSupport(this).also { it.initialize() }
         notificationProvider = NoArtworkMediaNotificationProvider(this)
         setMediaNotificationProvider(notificationProvider)
         settingsManager = SettingsManager.getInstance(this)
@@ -456,24 +449,8 @@ class PlaybackService : MediaLibraryService() {
         // Pre-buffer the next queue item so skipToNext is decode-ready instead of a cold open.
         player.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(/* targetPreloadDurationUs= */ 5_000_000L))
         val localPlayer = SwitchableLocalPlayer(player)
-        val mediaServer = LocalCastMediaServer(this)
-        val sessionPlayer: Player = runCatching {
-            val remotePlayer = RemoteCastPlayer.Builder(this)
-                .setMediaItemConverter(HalcyonCastMediaItemConverter(mediaServer))
-                .build()
-            bindRemotePlayerReplayGain(remotePlayer, settingsManager, musicRepository, serviceScope)
-            CastPlayer.Builder(this)
-                .setLocalPlayer(localPlayer)
-                .setRemotePlayer(remotePlayer)
-                .build()
-        }.onSuccess {
-            castMediaServer = mediaServer
-            AppLogStore.info(this, TAG, "Chromecast player initialized")
-        }.getOrElse { error ->
-            mediaServer.release()
-            AppLogStore.warn(this, TAG, "Chromecast unavailable; using local player: ${error.message}")
-            localPlayer
-        }
+        // 车机版删除 GMS Cast（依赖 GMS 的 media3-cast），会话播放器直接使用本地播放器。
+        val sessionPlayer: Player = localPlayer
         serviceScope.launch {
             settingsManager.openPlayerFromNotification.collect { enabled ->
                 openPlayerFromNotification = enabled
@@ -846,12 +823,6 @@ class PlaybackService : MediaLibraryService() {
         )
             .setSessionActivity(pendingIntent)
             .build()
-        if (OriginOsMediaIslandAccess.isSupportedDevice()) {
-            originOsMediaIslandController = OriginOsMediaIslandController(
-                this, presentationPlayer, settingsManager.vivoMediaIslandEnabled,
-                settingsManager.vivoMediaIslandOnly, serviceScope
-            )
-        }
         scheduleLegacyArtworkCompat(presentationPlayer.mediaMetadata)
 
         updateMediaButtonPreferences()
@@ -983,11 +954,6 @@ class PlaybackService : MediaLibraryService() {
         return mediaSession
     }
 
-    internal fun updateOriginOsMediaIslandArtwork(session: MediaSession, artwork: android.graphics.Bitmap?) {
-        if (session !== mediaSession) return
-        originOsMediaIslandController?.updateArtwork(session.player.currentMediaItem?.mediaId, artwork)
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         mediaSession?.player?.let { player ->
@@ -1037,8 +1003,6 @@ class PlaybackService : MediaLibraryService() {
         AudioEffectState.publish(null)
         crossfadePresentationSettlementJob?.cancel()
         crossfadePresentationSettlementJob = null
-        originOsMediaIslandController?.close()
-        originOsMediaIslandController = null
         crossfadePlaybackCoordinator?.release()
         crossfadePlaybackCoordinator = null
         mediaSession?.run {
@@ -1048,11 +1012,7 @@ class PlaybackService : MediaLibraryService() {
         }
         mediaSession = null
         sessionPresentationPlayer = null
-        castMediaServer?.release()
-        castMediaServer = null
         usbAudioController.clearUsbRouting()
-        honorHdAudioSupport?.release()
-        honorHdAudioSupport = null
         PlaybackAudioSession.clear()
         PlaybackAudioOutputState.clear()
         serviceScope.cancel()
