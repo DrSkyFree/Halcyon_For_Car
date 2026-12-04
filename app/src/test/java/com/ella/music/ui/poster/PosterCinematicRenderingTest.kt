@@ -56,7 +56,17 @@ class PosterCinematicRenderingTest {
         canvas.drawRect(-300f, -200f, 300f, 200f, paint); canvas.restore()
         assertEquals(android.graphics.Color.WHITE, bitmap.getPixel(200, 80))
         assertEquals(android.graphics.Color.BLACK, bitmap.getPixel(200, 110))
-        // Individually dark translucent bands must not turn type black.
-        assertTrue(cinematicInkRegion(Size(400f, 200f), 0f, 2).isEmpty)
+        // Individually dark translucent strips must not turn type black. Seed 2 now inverts
+        // the type only on its brightest paper strip, so the darkest strip stays untouched.
+        val seed2 = cinematicInkRegion(Size(400f, 200f), 0f, 2)
+        assertFalse("The brightest paper strip still needs ink", seed2.isEmpty)
+        val darkestStrip = android.graphics.Path().apply {
+            addRect(-80f, 24f, 480f, 60f, android.graphics.Path.Direction.CW)
+            transform(android.graphics.Matrix().apply { setRotate(-17f, 200f, 96f) })
+        }
+        val overlap = android.graphics.Path(seed2).apply {
+            op(darkestStrip, android.graphics.Path.Op.INTERSECT)
+        }
+        assertTrue("Individually dark translucent strips must not turn type black", overlap.isEmpty)
     }
 }

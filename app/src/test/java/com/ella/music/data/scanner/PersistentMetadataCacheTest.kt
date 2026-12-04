@@ -123,6 +123,7 @@ class PersistentMetadataCacheTest {
             composer = "Composer",
             arranger = "Arranger",
             lyricist = "Lyricist",
+            producer = "Cached Producer",
             trackNumber = 5,
             discNumber = 2
         )
@@ -150,6 +151,7 @@ class PersistentMetadataCacheTest {
         assertEquals("Composer", enriched.composer)
         assertEquals("Arranger", enriched.arranger)
         assertEquals("Lyricist", enriched.lyricist)
+        assertEquals("Cached Producer", enriched.producer)
         assertEquals(5, enriched.trackNumber)
         assertEquals(2, enriched.discNumber)
     }
