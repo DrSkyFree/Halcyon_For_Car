@@ -253,60 +253,10 @@ internal fun DetailMusicVideoScreen(
                     .build(),
                 true
             )
-            if (source.scheme != "halcyon-netease-mv" && source.scheme != "halcyon-plugin-mv") {
-                setMediaItem(context.buildMusicVideoMediaItem(source, song.mimeType.takeIf { source.toString() == song.path && it.isNotBlank() }))
-                prepare()
-                playWhenReady = true
-            }
-        }
-    }
-    // Per-playback MV quality; starts from the saved default and can be switched from the top bar.
-    var neteaseMvResolution by remember(source) { mutableStateOf<Int?>(null) }
-    var showMvQualitySheet by remember { mutableStateOf(false) }
-    LaunchedEffect(player, source, neteaseMvResolution) {
-        if (source.scheme == "halcyon-plugin-mv") {
-            try {
-                val pluginId = source.host.orEmpty()
-                val mvId = android.net.Uri.decode(source.lastPathSegment.orEmpty())
-                val config = com.ella.music.data.sourceplugin.SourcePluginRegistry.config(context, pluginId)
-                    ?: throw com.ella.music.data.sourceplugin.SourcePluginException(
-                        context.getString(R.string.source_plugin_not_installed))
-                val result = com.ella.music.data.sourceplugin.SourcePluginRegistry.client(context)
-                    .getMvUrl(config, song, mvId, neteaseMvResolution ?: 720)
-                val url = result.optString("url")
-                if (url.isBlank()) throw com.ella.music.data.sourceplugin.SourcePluginException(
-                    context.getString(R.string.source_plugin_no_url))
-                val headers = org.json.JSONObject().apply {
-                    result.optJSONObject("headers")?.let { put("headers", it) }
-                }
-                val marked = com.ella.music.data.musicfree.MusicFreeStreamHeaders
-                    .getInstance(context).register(url, headers)
-                val resumeAt = player.currentPosition.takeIf { player.mediaItemCount > 0 } ?: 0L
-                player.setMediaItem(context.buildMusicVideoMediaItem(Uri.parse(marked)), resumeAt)
-                player.prepare()
-                player.playWhenReady = true
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                Toast.makeText(context, R.string.music_video_play_failed, Toast.LENGTH_LONG).show()
-            }
-            return@LaunchedEffect
-        }
-        if (source.scheme == "halcyon-netease-mv") {
-            try {
-                val resolution = neteaseMvResolution ?: settingsManager.neteaseMvResolution.first().also { neteaseMvResolution = it }
-                val url = com.ella.music.data.netease.CatClawNeteaseClient(context)
-                    .musicVideoUrl(source.lastPathSegment.orEmpty(), resolution)
-                // Switching quality keeps the current position instead of restarting the video.
-                val resumeAt = player.currentPosition.takeIf { player.mediaItemCount > 0 } ?: 0L
-                player.setMediaItem(context.buildMusicVideoMediaItem(Uri.parse(url)), resumeAt)
-                player.prepare()
-                player.playWhenReady = true
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                Toast.makeText(context, R.string.music_video_play_failed, Toast.LENGTH_LONG).show()
-            }
+            // 车机版裁剪（D-03/D-04）：在线 MV（网易云 / JS 插件）下线，只播放本地 MV。
+            setMediaItem(context.buildMusicVideoMediaItem(source, song.mimeType.takeIf { source.toString() == song.path && it.isNotBlank() }))
+            prepare()
+            playWhenReady = true
         }
     }
     LaunchedEffect(player, speedState.effective) { player.setPlaybackSpeed(speedState.effective) }
@@ -506,11 +456,6 @@ internal fun DetailMusicVideoScreen(
                     }
                 },
                 onShare = { MusicVideoLauncher.share(context, source, song.title) },
-                onDownload = if (source.scheme == "halcyon-netease-mv") ({
-                    com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, song, source.lastPathSegment.orEmpty())
-                }) else null,
-                qualityLabel = neteaseMvResolution?.takeIf { source.scheme == "halcyon-netease-mv" }?.let { "${it}P" },
-                onQuality = { showMvQualitySheet = true },
                 onControlsVisibleChange = { controlsVisible = it }
             )
         } else {
@@ -548,29 +493,8 @@ internal fun DetailMusicVideoScreen(
                     landscape = true
                 },
                 onShare = { MusicVideoLauncher.share(context, source, song.title) },
-                onDownload = if (source.scheme == "halcyon-netease-mv") ({
-                    com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, song, source.lastPathSegment.orEmpty())
-                }) else null,
-                qualityLabel = neteaseMvResolution?.takeIf { source.scheme == "halcyon-netease-mv" }?.let { "${it}P" },
-                onQuality = { showMvQualitySheet = true },
                 onControlsVisibleChange = { controlsVisible = it }
             )
-        }
-        com.ella.music.ui.components.EllaMiuixBottomSheet(
-            show = showMvQualitySheet,
-            title = stringResource(R.string.netease_mv_resolution_title),
-            onDismissRequest = { showMvQualitySheet = false }
-        ) {
-            com.ella.music.ui.components.EllaMiuixSheetColumn(spacing = 8.dp, showHandle = false, scrollable = false) {
-                com.ella.music.ui.components.EllaCheckOptionGroup(
-                    options = listOf(1080, 720, 480, 240).map { it to "${it}P" },
-                    selected = neteaseMvResolution ?: 720,
-                    onSelect = { resolution ->
-                        showMvQualitySheet = false
-                        if (neteaseMvResolution != resolution) neteaseMvResolution = resolution
-                    }
-                )
-            }
         }
         androidx.activity.compose.BackHandler(enabled = showSpeedSettings) { showSpeedSettings = false }
         if (speedState.held != null && !inPictureInPictureMode) {
@@ -700,7 +624,7 @@ private fun PortraitMusicVideoLayout(
     onSeek: (Long) -> Unit,
     onLandscape: () -> Unit,
     onShare: () -> Unit,
-    onDownload: (() -> Unit)?,
+    onDownload: (() -> Unit)? = null,
     qualityLabel: String? = null,
     onQuality: () -> Unit = {},
     onControlsVisibleChange: (Boolean) -> Unit
@@ -835,7 +759,7 @@ private fun LandscapeMusicVideoLayout(
     onCapture: () -> Unit,
     onPictureInPicture: () -> Unit,
     onShare: () -> Unit,
-    onDownload: (() -> Unit)?,
+    onDownload: (() -> Unit)? = null,
     qualityLabel: String? = null,
     onQuality: () -> Unit = {},
     onControlsVisibleChange: (Boolean) -> Unit

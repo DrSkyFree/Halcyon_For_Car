@@ -9,8 +9,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ella.music.data.AppLogStore
 import com.ella.music.data.CategoryResumeStore
-import com.ella.music.data.lastfm.LastFmHistoryStore
-import com.ella.music.data.lastfm.ListeningHistorySource
 import com.ella.music.data.PlaylistStore
 import com.ella.music.data.PlaybackStatsStore
 import com.ella.music.data.SettingsManager
@@ -20,16 +18,10 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.model.shiftedBy
-import com.ella.music.data.remote.OpenSubsonicCollectionsStore
-import com.ella.music.data.remote.NavidromeService
-import com.ella.music.data.remote.RemoteMusicProvider
-import com.ella.music.data.remote.SavedRemoteServer
-import com.ella.music.data.remote.isSubsonicLike
 import com.ella.music.data.repository.CoverUsage
 import com.ella.music.data.repository.MusicRepository
 import com.ella.music.data.repository.isWebDavRemoteSong
 import com.ella.music.data.repository.isFileLibraryRemoteSong
-import com.ella.music.player.DesktopLyricBridge
 import com.ella.music.player.ExoPlayerManager
 import com.ella.music.player.LyricGetterBridge
 import com.ella.music.player.LiveLyricNotificationBridge
@@ -116,40 +108,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val tickerBridge = TickerBridge(application)
     private val liveLyricNotificationBridge = LiveLyricNotificationBridge(application)
     private val xiaomiSuperIslandLyricBridge = XiaomiSuperIslandLyricBridge(application, viewModelScope)
-    val desktopLyricBridge = DesktopLyricBridge(application)
     val superLyricBridge = SuperLyricBridge()
     val lyricGetterBridge = LyricGetterBridge(application)
     private val playlistStore = PlaylistStore.getInstance(application)
-    private val openSubsonicCollectionsStore = OpenSubsonicCollectionsStore.getInstance(application)
     private val playbackStatsStore = PlaybackStatsStore.getInstance(application)
-    private val lastFmHistoryStore = LastFmHistoryStore.getInstance(application)
-    private val navidromeService = NavidromeService(application)
+    // 车机版裁剪（D-02/D-03）：Subsonic 打卡与 Last.fm 打卡全部下线
     private val playbackStatsTracker = PlayerPlaybackStatsTracker(
-        playbackStatsStore = playbackStatsStore,
-        onPlayCounted = { song ->
-            // Never hold the 10 Hz position/lyrics loop on a network request.
-            viewModelScope.launch(Dispatchers.IO) {
-                val config = when (song.onlineSource) {
-                    RemoteMusicProvider.Navidrome.id -> settingsManager.navidromeConfig.first()
-                    RemoteMusicProvider.OpenSubsonic.id -> settingsManager.openSubsonicConfig.first()
-                    else -> null
-                }
-                if (config?.isConfigured == true && song.onlineId.isNotBlank()) {
-                    runCatching { navidromeService.scrobble(config, song.onlineId) }
-                        .onFailure { AppLogStore.warn(application, "SubsonicScrobble", "Failed to scrobble ${song.title}", it) }
-                }
-            }
-        },
-        onLastFmScrobbleEligible = { song, startedAt ->
-            viewModelScope.launch(Dispatchers.IO) {
-                val source = ListeningHistorySource.fromPreference(settingsManager.listeningHistorySource.first())
-                if (source.usesLastFm) {
-                    lastFmHistoryStore.enqueueScrobble(song, startedAt)
-                }
-            }
-        }
+        playbackStatsStore = playbackStatsStore
     )
-    private val lazyOnlineQueueController = PlayerLazyOnlineQueueController(viewModelScope, playerManager)
     private val playbackSettingsBridge = PlayerPlaybackSettingsBridge(
         application = application,
         scope = viewModelScope,
@@ -211,19 +177,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val _abRepeatState = MutableStateFlow(AbRepeatState())
     internal val abRepeatState: StateFlow<AbRepeatState> = _abRepeatState.asStateFlow()
     val userPlaylists: StateFlow<List<UserPlaylist>> = playlistStore.playlists
-    val favoriteSongKeys: StateFlow<Set<String>> = combine(
-        playlistStore.playlists.map { playlists ->
+    // 车机版裁剪（D-02/D-03）：远程收藏（OpenSubsonic / 网易云）下线，只保留本地收藏
+    val favoriteSongKeys: StateFlow<Set<String>> = playlistStore.playlists
+        .map { playlists ->
             playlists
                 .firstOrNull { it.isFavorites }
                 ?.songs
                 ?.mapTo(mutableSetOf()) { it.key }
                 ?: emptySet()
-        },
-        openSubsonicCollectionsStore.favoriteSongKeys,
-        com.ella.music.data.netease.NeteaseLibraryStore.getInstance(application).favorites
-    ) { localFavorites, remoteFavorites, neteaseFavorites ->
-        localFavorites + remoteFavorites + neteaseFavorites.map { it.playlistIdentityKey() }
-    }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, playlistStore.favoriteSongKeys())
 
     private val _rawLyrics = MutableStateFlow<List<LyricLine>>(emptyList())
@@ -253,52 +215,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentLyricOffsetMs = MutableStateFlow(0L)
     val currentLyricOffsetMs: StateFlow<Long> = _currentLyricOffsetMs.asStateFlow()
 
-    fun cycleRemoteStreamQuality() {
-        val song = currentSong.value ?: return
-        val provider = RemoteMusicProvider.fromId(song.onlineSource)
-        if (!provider.isSubsonicLike) return
-        viewModelScope.launch {
-            val activeId: String
-            val servers: List<SavedRemoteServer>
-            when (provider) {
-                RemoteMusicProvider.Navidrome -> {
-                    activeId = settingsManager.navidromeActiveServerId.first()
-                    servers = settingsManager.navidromeServers.first()
-                }
-                RemoteMusicProvider.OpenSubsonic -> {
-                    activeId = settingsManager.openSubsonicActiveServerId.first()
-                    servers = settingsManager.openSubsonicServers.first()
-                }
-                else -> return@launch
-            }
-            val server = servers.firstOrNull { it.id == activeId } ?: return@launch
-            val nextBitRate = when (server.config.streamMaxBitRate) {
-                0 -> 320
-                320 -> 192
-                192 -> 128
-                else -> 0
-            }
-            val updatedServer = server.copy(config = server.config.copy(streamMaxBitRate = nextBitRate))
-            when (provider) {
-                RemoteMusicProvider.Navidrome -> settingsManager.upsertNavidromeServer(updatedServer)
-                RemoteMusicProvider.OpenSubsonic -> settingsManager.upsertOpenSubsonicServer(updatedServer)
-            }
-
-            val currentIndex = playlist.value.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
-            val position = currentPosition.value
-            val wasPlaying = isPlaying.value
-            val updatedQueue = playlist.value.map { queued ->
-                if (queued.onlineSource == provider.id && queued.onlineId.isNotBlank()) {
-                    queued.copy(path = navidromeService.streamUrl(updatedServer.config, queued.onlineId, nextBitRate))
-                } else {
-                    queued
-                }
-            }
-            playerManager.replacePlaylistPreservingQueueLock(updatedQueue, currentIndex)
-            playerManager.seekTo(position)
-            if (!wasPlaying) playerManager.pause()
-        }
-    }
 
     private val _lyricFormatAvailability = MutableStateFlow(MusicRepository.LyricFormatAvailability())
     val lyricFormatAvailability: StateFlow<MusicRepository.LyricFormatAvailability> =
@@ -383,9 +299,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var liveUpdateLyricDisplayMode = SettingsManager.LIVE_UPDATE_LYRIC_DISPLAY_MODE_COMPACT
     private var liveUpdateLyricSecondaryMode = SettingsManager.LIVE_UPDATE_LYRIC_SECONDARY_MODE_SONG
     private var xiaomiSuperIslandLyricEnabled = false
-    private var desktopLyricHideWhenPausedEnabled = false
-    private var desktopLyricStatusBarModeEnabled = false
-    private var desktopLyricStatusBarHideWhenPausedEnabled = false
     private var superLyricTranslationEnabled = true
     private var superLyricPronunciationEnabled = false
     private var lyricSourceMode = SettingsManager.LYRIC_SOURCE_AUTO
@@ -430,7 +343,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         initTicker()
         initLiveUpdateLyric()
         initXiaomiSuperIslandLyric()
-        initDesktopLyric()
         initSuperLyric()
         initLyricGetter()
         initLyricPageTranslation()
@@ -453,7 +365,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         initLyricOpeningTemplate()
         playbackSettingsBridge.initBluetoothAutoPlay()
         playbackSettingsBridge.initExternalPlaybackSync()
-        lazyOnlineQueueController.observePlaybackEnd()
     }
 
     private fun initLyricon() {
@@ -612,49 +523,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun initDesktopLyric() {
-        viewModelScope.launch {
-            desktopLyricStatusBarModeEnabled = settingsManager.desktopLyricStatusBarMode.first()
-            desktopLyricHideWhenPausedEnabled = settingsManager.desktopLyricHideWhenPaused.first()
-            desktopLyricStatusBarHideWhenPausedEnabled = settingsManager.desktopLyricStatusBarHideWhenPaused.first()
-        }
-        viewModelScope.launch {
-            settingsManager.desktopLyricEnabled.distinctUntilChanged().collect { enabled ->
-                desktopLyricBridge.setEnabled(enabled)
-                if (enabled) {
-                    resendDesktopLyric()
-                }
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.desktopLyricHideWhenPaused.distinctUntilChanged().collect { enabled ->
-                desktopLyricHideWhenPausedEnabled = enabled
-                if (!desktopLyricStatusBarModeEnabled && enabled && !isPlaying.value) {
-                    desktopLyricBridge.clearLyric()
-                } else {
-                    resendDesktopLyric()
-                }
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.desktopLyricStatusBarMode.distinctUntilChanged().collect { statusBarMode ->
-                desktopLyricStatusBarModeEnabled = statusBarMode
-                if (activeDesktopLyricHideWhenPaused() && !isPlaying.value) desktopLyricBridge.clearLyric()
-                else resendDesktopLyric()
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.desktopLyricStatusBarHideWhenPaused.distinctUntilChanged().collect { enabled ->
-                desktopLyricStatusBarHideWhenPausedEnabled = enabled
-                if (desktopLyricStatusBarModeEnabled && enabled && !isPlaying.value) desktopLyricBridge.clearLyric()
-                else resendDesktopLyric()
-            }
-        }
-    }
 
-    private fun activeDesktopLyricHideWhenPaused(): Boolean =
-        if (desktopLyricStatusBarModeEnabled) desktopLyricStatusBarHideWhenPausedEnabled
-        else desktopLyricHideWhenPausedEnabled
 
     private fun initSuperLyric() {
         viewModelScope.launch {
@@ -962,7 +831,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     if (lyriconBridge.isEnabled()) {
                         lyriconBridge.sendPosition(playerManager.currentPosition.value)
                     }
-                    updateDesktopLyricFrame()
                 }.onFailure { error ->
                     AppLogStore.warn(
                         getApplication(),
@@ -1045,12 +913,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 val songSource = activeSong.playbackSourceKey
                 _playbackSourceKey.value = songSource
                 com.ella.music.data.PlaybackSourceNavigation.updateSource(songSource)
-                viewModelScope.launch(Dispatchers.IO) {
-                    val source = ListeningHistorySource.fromPreference(settingsManager.listeningHistorySource.first())
-                    if (source.usesLastFm) {
-                        lastFmHistoryStore.updateNowPlaying(activeSong)
-                    }
-                }
+
                 val loadedKey = activeSong.lyricIdentityKey()
                 if (_lyricsSongKey.value != loadedKey) {
                     // Keep the backing list for a possible transient controller emission, but
@@ -1167,11 +1030,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         liveLyricNotificationBridge.clear()
                         lastLiveUpdateLyricPayload = null
                         xiaomiSuperIslandLyricBridge.onPlaybackPaused()
-                        if (activeDesktopLyricHideWhenPaused()) {
-                            desktopLyricBridge.clearLyric()
-                        } else {
-                            resendDesktopLyric()
-                        }
+
                         superLyricBridge.sendStop()
                         lyricGetterBridge.clearLyric()
                         playerManager.clearBluetoothLyric()
@@ -1306,7 +1165,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         resendTickerLyric(force)
         resendLiveUpdateLyric(force)
         resendXiaomiSuperIslandLyric()
-        resendDesktopLyric()
         resendSuperLyric(force)
         resendLyricGetter(force)
     }
@@ -1424,46 +1282,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         return desktopInterludeWindows.firstOrNull { it.isActiveAt(position) }
     }
 
-    private fun resendDesktopLyric() {
-        if (!desktopLyricBridge.isEnabled()) return
-        if (activeDesktopLyricHideWhenPaused() && !isPlaying.value) return
-        val index = _currentLyricIndex.value
-        val currentLyrics = loadedLyricsForCurrentSong()
-        if (currentLyrics.isEmpty()) return
-        desktopLyricBridge.sendLyric(
-            line = currentLyrics.getOrNull(index),
-            positionMs = effectiveLyricPositionMs(),
-            showTranslation = _showLyricTranslation.value,
-            showPronunciation = _showLyricPronunciation.value,
-            interlude = desktopInterludeAt(currentLyrics, effectiveLyricPositionMs()),
-            songHasPronunciation = desktopLyricSetHasPronunciation(currentLyrics),
-            songHasTranslation = desktopLyricSetHasTranslation(currentLyrics)
-        )
-    }
 
-    private fun updateDesktopLyricFrame() {
-        if (!desktopLyricBridge.isEnabled()) return
-        if (activeDesktopLyricHideWhenPaused() && !isPlaying.value) return
-        val index = _currentLyricIndex.value
-        val currentLyrics = loadedLyricsForCurrentSong()
-        val position = effectiveLyricPositionMs()
-        desktopLyricBridge.sendLyric(
-            currentLyrics.getOrNull(index), position,
-            _showLyricTranslation.value, _showLyricPronunciation.value,
-            desktopInterludeAt(currentLyrics, position),
-            songHasPronunciation = desktopLyricSetHasPronunciation(currentLyrics),
-            songHasTranslation = desktopLyricSetHasTranslation(currentLyrics)
-        )
-    }
 
     // The floating desktop lyric reserves secondary rows so the original text never shifts when
     // a line lacks a row other lines have (#727). Only report presence the user opted to display:
     // the view reserves slots unconditionally once a flag says the song has them.
-    private fun desktopLyricSetHasPronunciation(lyrics: List<LyricLine>): Boolean =
-        lyrics.any { !it.pronunciation.isNullOrBlank() || it.pronunciationWords.isNotEmpty() }
-
-    private fun desktopLyricSetHasTranslation(lyrics: List<LyricLine>): Boolean =
-        lyrics.any { !it.translation.isNullOrBlank() }
 
     /**
      * The lyric page and Live Update already use [lastLyricPositionMs], which filters the small
@@ -1552,7 +1375,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             resendTickerLyric(force = true)
             resendLiveUpdateLyric(force = true)
-            resendDesktopLyric()
             resendSuperLyric(force = true)
             resendLyricGetter(force = true)
             resendBluetoothLyric(force = true)
@@ -1590,7 +1412,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         tickerBridge.clearLyric()
         liveLyricNotificationBridge.clear()
         xiaomiSuperIslandLyricBridge.clear()
-        desktopLyricBridge.clearLyric()
         lyricGetterBridge.clearLyric()
         playerManager.clearBluetoothLyric()
         if (clearLyricon) lyriconBridge.clearSong()
@@ -1616,7 +1437,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         songSources: Map<String, String>? = null,
         startPlayback: Boolean = true
     ) {
-        lazyOnlineQueueController.clear()
         if (!songSources.isNullOrEmpty()) {
             com.ella.music.data.PlaybackSourceNavigation.recordSongSources(songSources)
         }
@@ -1654,7 +1474,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val randomStartIndex = if (!preserveOrder && songs.size > 1 && startIndex == 0) songs.indices.random()
         else startIndex.coerceIn(songs.indices)
-        lazyOnlineQueueController.clear()
         if (!songSources.isNullOrEmpty()) {
             com.ella.music.data.PlaybackSourceNavigation.recordSongSources(songSources)
         }
@@ -1675,23 +1494,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         CategoryResumeStore.getInstance(getApplication()).record(categoryKey, song)
     }
 
-    fun setLazyOnlinePlaylist(
-        songs: List<Song>,
-        startIndex: Int,
-        resolvedStartSong: Song,
-        resolver: suspend (Song) -> Song
-    ) {
-        activeResumeCategoryKey = null
-        _playbackSourceKey.value = null
-        com.ella.music.data.PlaybackSourceNavigation.updateSource(null)
-        playerManager.setQueueLocked(false)
-        lazyOnlineQueueController.setQueue(
-            songs = songs,
-            startIndex = startIndex,
-            resolvedStartSong = resolvedStartSong,
-            resolver = resolver
-        )
-    }
 
     fun playSong(song: Song) {
         playerManager.playSong(song)
@@ -1699,7 +1501,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Plays a home-history item as an independent selection, not as any browse category. */
     fun playSongUncategorized(song: Song) {
-        lazyOnlineQueueController.clear()
         activeResumeCategoryKey = null
         _playbackSourceKey.value = null
         val navigation = com.ella.music.data.PlaybackSourceNavigation
@@ -1721,9 +1522,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val wasPaused = !playWhenReady.value
         val shouldPlayOnSwitch = wasPaused && pausedSwitchMode == SettingsManager.PAUSED_SWITCH_MODE_PLAY
         val targetPlayState = if (wasPaused) shouldPlayOnSwitch else playWhenReady.value
-        if (!lazyOnlineQueueController.playOffset(1, shouldPlay = targetPlayState)) {
-            playerManager.skipToNext(autoPlayIfPaused = shouldPlayOnSwitch)
-        }
+        playerManager.skipToNext(autoPlayIfPaused = shouldPlayOnSwitch)
     }
 
     fun skipToPrevious() {
@@ -1735,9 +1534,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         manualSeekAfterPreviousButton = false
         val targetPlayState = if (wasPaused) shouldPlayOnSwitch else playWhenReady.value
-        if (!lazyOnlineQueueController.playOffset(-1, shouldPlay = targetPlayState)) {
-            playerManager.skipToPrevious(autoPlayIfPaused = shouldPlayOnSwitch)
-        }
+        playerManager.skipToPrevious(autoPlayIfPaused = shouldPlayOnSwitch)
     }
 
     /**
@@ -1750,9 +1547,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val wasPaused = !playWhenReady.value
         val shouldPlayOnSwitch = wasPaused && pausedSwitchMode == SettingsManager.PAUSED_SWITCH_MODE_PLAY
         val targetPlayState = if (wasPaused) shouldPlayOnSwitch else playWhenReady.value
-        if (!lazyOnlineQueueController.playOffset(-1, shouldPlay = targetPlayState)) {
-            playerManager.skipToPrevious(autoPlayIfPaused = shouldPlayOnSwitch)
-        }
+        playerManager.skipToPrevious(autoPlayIfPaused = shouldPlayOnSwitch)
     }
 
     private fun shouldReplayCurrentFromPreviousButton(): Boolean {
@@ -1877,7 +1672,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
     fun addToPlaylist(songs: List<Song>, songSources: Map<String, String>? = null) {
         if (queueLocked.value) return
-        lazyOnlineQueueController.clear()
         val sourceAwareSongs = songs.withPlaybackSources(
             songSources = songSources,
             fallbackSource = com.ella.music.data.PlaybackSourceNavigation.activeScreen()
@@ -1893,7 +1687,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun playNext(songs: List<Song>, songSources: Map<String, String>? = null) {
         if (queueLocked.value) return
-        lazyOnlineQueueController.clear()
         val sourceAwareSongs = songs.withPlaybackSources(
             songSources = songSources,
             fallbackSource = com.ella.music.data.PlaybackSourceNavigation.activeScreen()
@@ -1948,30 +1741,26 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun livePositionMs(): Long = playerManager.livePositionMs()
 
     fun playQueueIndex(index: Int, startPlayback: Boolean = true) {
-        if (!lazyOnlineQueueController.playIndex(index, shouldPlay = startPlayback)) playerManager.playQueueIndex(index, startPlayback)
+        playerManager.playQueueIndex(index, startPlayback)
     }
 
     fun removeFromPlaylist(index: Int) {
         if (queueLocked.value) return
-        lazyOnlineQueueController.clear()
         playerManager.removeFromPlaylist(index)
     }
 
     fun movePlaylistItem(fromIndex: Int, toIndex: Int) {
         if (queueLocked.value) return
-        lazyOnlineQueueController.clear()
         playerManager.movePlaylistItem(fromIndex, toIndex)
     }
 
     fun randomizePlaylistOrder(): Boolean {
         if (queueLocked.value) return false
-        lazyOnlineQueueController.clear()
         return playerManager.randomizePlaylistOrder()
     }
 
     fun clearPlaylist() {
         if (queueLocked.value) return
-        lazyOnlineQueueController.clear()
         playerManager.clearPlaylist()
     }
 
@@ -2147,29 +1936,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleCurrentSongFavorite() {
         val song = currentSong.value ?: return
         viewModelScope.launch {
-            if (song.onlineSource == SettingsManager.LIBRARY_SOURCE_NETEASE) {
-                runCatching { com.ella.music.data.netease.NeteaseLibraryStore.getInstance(getApplication()).toggleFavorite(song) }
-                    .onFailure { error ->
-                        if (error is CancellationException) throw error
-                        android.widget.Toast.makeText(getApplication(), getApplication<Application>().getString(com.ella.music.R.string.netease_sync_failed), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-            } else if (com.ella.music.data.sourceplugin.isSourcePluginKey(song.onlineSource)) {
-                val store = com.ella.music.data.sourceplugin.SourcePluginRegistry
-                    .libraryStore(getApplication(), com.ella.music.data.sourceplugin.sourcePluginKeyOf(song.onlineSource))
-                if (store != null) {
-                    runCatching { store.toggleFavorite(song) }
-                        .onFailure { error ->
-                            if (error is CancellationException) throw error
-                            android.widget.Toast.makeText(getApplication(), getApplication<Application>().getString(com.ella.music.R.string.netease_sync_failed), android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                } else {
-                    playlistStore.toggleFavorite(song)
-                }
-            } else if (openSubsonicCollectionsStore.isManagedFavorite(song)) {
-                runCatching { openSubsonicCollectionsStore.toggleFavorite(song) }
-            } else {
-                playlistStore.toggleFavorite(song)
-            }
+            // 车机版裁剪（D-02/D-03）：在线账号收藏同步下线，只保留本地收藏
+            playlistStore.toggleFavorite(song)
         }
     }
 
@@ -2226,7 +1994,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             if (tickerBridge.isEnabled()) resendTickerLyric(force = true)
             if (liveUpdateLyricEnabled) resendLiveUpdateLyric(force = true)
-            if (desktopLyricBridge.isEnabled()) resendDesktopLyric()
             if (superLyricBridge.isEnabled()) resendSuperLyric(force = true)
             if (lyricGetterBridge.isEnabled()) resendLyricGetter(force = true)
             if (bluetoothLyricEnabled) resendBluetoothLyric(force = true)
@@ -2274,7 +2041,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setLyricPagePronunciation(enabled: Boolean) {
         _showLyricPronunciation.value = enabled
-        resendDesktopLyric()
     }
 
     fun setLyriconEnabled(enabled: Boolean) {
@@ -2432,31 +2198,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun setDesktopLyricEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setDesktopLyricEnabled(enabled)
-            desktopLyricBridge.setEnabled(enabled)
-            if (enabled) resendDesktopLyric()
-        }
-    }
 
-    fun setDesktopLyricHideWhenPaused(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setDesktopLyricHideWhenPaused(enabled)
-            desktopLyricHideWhenPausedEnabled = enabled
-            desktopLyricBridge.applySettings()
-            if (!desktopLyricStatusBarModeEnabled && enabled && !isPlaying.value) {
-                desktopLyricBridge.clearLyric()
-            } else {
-                resendDesktopLyric()
-            }
-        }
-    }
 
-    fun applyDesktopLyricSettings() {
-        desktopLyricBridge.applySettings()
-        resendDesktopLyric()
-    }
 
     fun setSuperLyricEnabled(enabled: Boolean) {
         viewModelScope.launch {

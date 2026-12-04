@@ -10,26 +10,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.ella.music.MusicVideoLauncher
 import com.ella.music.data.SettingsManager
-import com.ella.music.data.decodeNeteaseKey
 import com.ella.music.data.model.Song
-import com.ella.music.data.repository.MusicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** MV reachable from the player "查看 MV" action: a local MV file wins over a NetEase MV id. */
 @Immutable
 internal data class PlayerMusicVideoTarget(
-    val localSource: DynamicCoverSource? = null,
-    val neteaseMvId: String = ""
+    val localSource: DynamicCoverSource? = null
 ) {
-    val available: Boolean get() = localSource != null || neteaseMvId.isNotBlank()
+    val available: Boolean get() = localSource != null
 
     fun open(context: Context, song: Song?) {
         val local = localSource
-        when {
-            local != null -> MusicVideoLauncher.open(context, song, local)
-            neteaseMvId.isNotBlank() -> MusicVideoLauncher.openNetease(context, song, neteaseMvId)
-        }
+        if (local != null) MusicVideoLauncher.open(context, song, local)
     }
 }
 
@@ -40,8 +34,7 @@ internal data class PlayerMusicVideoTarget(
 @Composable
 internal fun rememberPlayerMusicVideoTarget(
     song: Song?,
-    enabled: Boolean = true,
-    knownNeteaseMvId: String? = null
+    enabled: Boolean = true
 ): PlayerMusicVideoTarget {
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
@@ -53,8 +46,7 @@ internal fun rememberPlayerMusicVideoTarget(
         song?.onlineMvId,
         dynamicFolders,
         videoFolders,
-        enabled,
-        knownNeteaseMvId
+        enabled
     ) {
         // Clear first so the previous song's MV never lingers while the next lookup runs.
         value = PlayerMusicVideoTarget()
@@ -68,18 +60,7 @@ internal fun rememberPlayerMusicVideoTarget(
                     musicVideoCustomFolders = videoFolders
                 )
             }.getOrNull()
-            val mvId = if (localSource != null) {
-                ""
-            } else {
-                (knownNeteaseMvId ?: if (current.onlineSource == "netease") {
-                    current.onlineMvId
-                } else {
-                    runCatching {
-                        decodeNeteaseKey(MusicRepository.getInstance(context).getSongTagInfo(current).neteaseKey)?.mvId
-                    }.getOrNull().orEmpty()
-                }).takeIf { (it.toLongOrNull() ?: 0L) > 0L }.orEmpty()
-            }
-            PlayerMusicVideoTarget(localSource, mvId)
+            PlayerMusicVideoTarget(localSource)
         }
     }
     return target

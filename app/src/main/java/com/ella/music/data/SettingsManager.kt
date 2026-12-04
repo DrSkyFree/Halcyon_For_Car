@@ -35,15 +35,6 @@ private fun String.parseRecentPlaybackMap(): Map<String, String> =
         }
         .toMap()
 
-data class MusicFreePluginConfig(val id: String, val url: String, val name: String, val script: String)
-
-data class LxSourceConfig(
-    val id: String,
-    val url: String,
-    val name: String,
-    val script: String
-)
-
 enum class BottomBarGlassEffect {
     Blur,
     LiquidGlass
@@ -72,92 +63,6 @@ class SettingsManager(private val context: Context) :
     RemoteSourceSettingsAccess by RemoteSourceSettingsAccessImpl(context) {
 
     internal val applicationContext: Context get() = context.applicationContext
-
-    val musicFreePlugins: Flow<List<MusicFreePluginConfig>> = context.dataStore.data.map { it.musicFreePlugins() }
-    val selectedMusicFreePluginId: Flow<String> = context.dataStore.data.map { it[KEY_MUSICFREE_SELECTED_PLUGIN_ID].orEmpty() }
-    suspend fun setMusicFreePlugin(url: String, name: String, script: String) {
-        context.dataStore.edit {
-            val plugin = MusicFreePluginConfig(
-                id = url.toMusicFreePluginId(script),
-                url = url.trim(),
-                name = name.ifBlank { "MusicFree 插件" },
-                script = script
-            )
-            val plugins = it.musicFreePlugins().filterNot { existing -> existing.id == plugin.id } + plugin
-            it[KEY_MUSICFREE_PLUGINS_JSON] = plugins.toMusicFreeJson()
-            it[KEY_MUSICFREE_SELECTED_PLUGIN_ID] = plugin.id
-        }
-    }
-
-    suspend fun setMusicFreePlugins(importedPlugins: List<MusicFreePluginConfig>) {
-        if (importedPlugins.isEmpty()) return
-        context.dataStore.edit { prefs ->
-            val existing = prefs.musicFreePlugins()
-            val merged = (existing + importedPlugins)
-                .asReversed()
-                .distinctBy { it.id }
-                .asReversed()
-            prefs[KEY_MUSICFREE_PLUGINS_JSON] = merged.toMusicFreeJson()
-            prefs[KEY_MUSICFREE_SELECTED_PLUGIN_ID] = importedPlugins.first().id
-        }
-    }
-
-    suspend fun selectMusicFreePlugin(id: String) {
-        context.dataStore.edit { prefs ->
-            val plugin = prefs.musicFreePlugins().firstOrNull { it.id == id } ?: return@edit
-            prefs[KEY_MUSICFREE_SELECTED_PLUGIN_ID] = plugin.id
-        }
-    }
-
-    suspend fun removeMusicFreePlugin(id: String) {
-        context.dataStore.edit { prefs ->
-            val plugins = prefs.musicFreePlugins().filterNot { it.id == id }
-            if (plugins.isEmpty()) {
-                prefs.remove(KEY_MUSICFREE_PLUGINS_JSON)
-                prefs.remove(KEY_MUSICFREE_SELECTED_PLUGIN_ID)
-            } else {
-                val selected = plugins.firstOrNull { it.id == prefs[KEY_MUSICFREE_SELECTED_PLUGIN_ID] } ?: plugins.first()
-                prefs[KEY_MUSICFREE_PLUGINS_JSON] = plugins.toMusicFreeJson()
-                prefs[KEY_MUSICFREE_SELECTED_PLUGIN_ID] = selected.id
-            }
-        }
-    }
-
-    private fun Preferences.musicFreePlugins(): List<MusicFreePluginConfig> {
-        val json = this[KEY_MUSICFREE_PLUGINS_JSON].orEmpty()
-        if (json.isBlank()) return emptyList()
-        return runCatching {
-            val array = JSONArray(json)
-            List(array.length()) { index ->
-                val item = array.getJSONObject(index)
-                MusicFreePluginConfig(
-                    id = item.optString("id"),
-                    url = item.optString("url"),
-                    name = item.optString("name").ifBlank { "MusicFree 插件" },
-                    script = item.optString("script")
-                )
-            }.filter { it.id.isNotBlank() && it.script.isNotBlank() }
-        }.getOrDefault(emptyList())
-    }
-
-    private fun List<MusicFreePluginConfig>.toMusicFreeJson(): String {
-        val array = JSONArray()
-        forEach { plugin ->
-            array.put(
-                JSONObject()
-                    .put("id", plugin.id)
-                    .put("url", plugin.url)
-                    .put("name", plugin.name)
-                    .put("script", plugin.script)
-            )
-        }
-        return array.toString()
-    }
-
-    private fun String.toMusicFreePluginId(script: String): String {
-        val source = trim().ifBlank { script.take(64) }
-        return "musicfree_${source.hashCode()}"
-    }
 
     suspend fun resetToDefaults() {
         context.dataStore.edit { preferences -> preferences.clear() }
@@ -364,14 +269,6 @@ class SettingsManager(private val context: Context) :
         val KEY_VIVO_MEDIA_ISLAND_ONLY = booleanPreferencesKey("vivo_media_island_only")
         val KEY_SAMSUNG_FLOATING_LYRIC_TRANSLATION = booleanPreferencesKey("samsung_floating_lyric_translation")
         val KEY_STATUS_BAR_ALLOW_PHONETIC = booleanPreferencesKey("status_bar_allow_phonetic")
-        val KEY_DESKTOP_LYRIC_ENABLED = booleanPreferencesKey("desktop_lyric_enabled")
-        val KEY_DESKTOP_LYRIC_WORD_LIFT = booleanPreferencesKey("desktop_lyric_word_lift")
-        val KEY_SMB_URL = stringPreferencesKey("smb_url")
-        val KEY_SMB_USERNAME = stringPreferencesKey("smb_username")
-        val KEY_SMB_DOMAIN = stringPreferencesKey("smb_domain")
-        val KEY_SMB_PROTOCOL = stringPreferencesKey("smb_protocol")
-        val KEY_FTP_CONFIG = stringPreferencesKey("ftp_config")
-        val KEY_SFTP_CONFIG = stringPreferencesKey("sftp_config")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
         val KEY_MV_DOWNLOAD_LOCATION = stringPreferencesKey("mv_download_location")
         val KEY_MV_DOWNLOAD_TEMPLATE = stringPreferencesKey("mv_download_template")
@@ -379,44 +276,6 @@ class SettingsManager(private val context: Context) :
         val KEY_POSTER_WALL_SOURCE = stringPreferencesKey("poster_wall_source")
         val KEY_POSTER_WALL_STACK_LAYOUTS = stringPreferencesKey("poster_wall_stack_layouts")
         val KEY_POSTER_WALL_STACKED = booleanPreferencesKey("poster_wall_stacked")
-        val KEY_SPOTIFY_CANVAS_ENABLED = booleanPreferencesKey("spotify_canvas_enabled")
-        val KEY_SPOTIFY_CANVAS_AUTO_HIDE = booleanPreferencesKey("spotify_canvas_auto_hide_controls")
-        val KEY_DESKTOP_LYRIC_HIDE_WHEN_PAUSED = booleanPreferencesKey("desktop_lyric_hide_when_paused")
-        val KEY_DESKTOP_LYRIC_HIDE_IN_LANDSCAPE = booleanPreferencesKey("desktop_lyric_hide_in_landscape")
-        val KEY_DESKTOP_LYRIC_HIDE_ON_PLAYER_PAGE = booleanPreferencesKey("desktop_lyric_hide_on_player_page")
-        val KEY_DESKTOP_LYRIC_HIDE_ON_LYRICS_PAGE = booleanPreferencesKey("desktop_lyric_hide_on_lyrics_page")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_MODE = booleanPreferencesKey("desktop_lyric_status_bar_mode")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_HIDE_WHEN_PAUSED = booleanPreferencesKey("desktop_lyric_status_bar_hide_when_paused")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_HIDE_IN_LANDSCAPE = booleanPreferencesKey("desktop_lyric_status_bar_hide_in_landscape")
-        val KEY_DESKTOP_LYRIC_WIDTH = intPreferencesKey("desktop_lyric_width")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_TOP_OFFSET = intPreferencesKey("desktop_lyric_status_bar_top_offset")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_POSITION = intPreferencesKey("desktop_lyric_status_bar_position")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_WIDTH = intPreferencesKey("desktop_lyric_status_bar_width")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_X_OFFSET = intPreferencesKey("desktop_lyric_status_bar_x_offset")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_TEXT_ALIGN = intPreferencesKey("desktop_lyric_status_bar_text_align")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_VERTICAL_ALIGN = intPreferencesKey("desktop_lyric_status_bar_vertical_align")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_SECONDARY = intPreferencesKey("desktop_lyric_status_bar_secondary")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_SECONDARY_OPACITY = intPreferencesKey("desktop_lyric_status_bar_secondary_opacity")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_MERGE_SECONDARY = booleanPreferencesKey("desktop_lyric_status_bar_merge_secondary")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_FONT_SCALE = intPreferencesKey("desktop_lyric_status_bar_font_scale")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_TRANSLATION_SCALE = intPreferencesKey("desktop_lyric_status_bar_translation_scale")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_OPACITY = intPreferencesKey("desktop_lyric_status_bar_opacity")
-        val KEY_DESKTOP_LYRIC_STATUS_BAR_TEXT_COLOR = intPreferencesKey("desktop_lyric_status_bar_text_color")
-        val KEY_DESKTOP_LYRIC_LOCKED = booleanPreferencesKey("desktop_lyric_locked")
-        val KEY_DESKTOP_LYRIC_FONT_SCALE = intPreferencesKey("desktop_lyric_font_scale")
-        val KEY_DESKTOP_LYRIC_TRANSLATION_SCALE = intPreferencesKey("desktop_lyric_translation_scale")
-        val KEY_DESKTOP_LYRIC_OPACITY = intPreferencesKey("desktop_lyric_opacity")
-        val KEY_DESKTOP_LYRIC_TEXT_COLOR = intPreferencesKey("desktop_lyric_text_color")
-        val KEY_DESKTOP_LYRIC_GLOW_ENABLED = booleanPreferencesKey("desktop_lyric_glow_enabled")
-        val KEY_DESKTOP_LYRIC_OUTLINE_ENABLED = booleanPreferencesKey("desktop_lyric_outline_enabled")
-        val KEY_DESKTOP_LYRIC_BACKGROUND_MODE = intPreferencesKey("desktop_lyric_background_mode")
-        val KEY_DESKTOP_LYRIC_BACKGROUND_OPACITY = intPreferencesKey("desktop_lyric_background_opacity")
-        val KEY_DESKTOP_LYRIC_SYNC_COVER_CONTENT_COLOR = booleanPreferencesKey("desktop_lyric_sync_cover_content_color")
-        val KEY_DESKTOP_LYRIC_GLOW_RADIUS_TENTHS = intPreferencesKey("desktop_lyric_glow_radius_tenths")
-        val KEY_DESKTOP_LYRIC_CURRENT_LINE_POSITION = intPreferencesKey("desktop_lyric_current_line_position")
-        val KEY_DESKTOP_LYRIC_UNSUNG_OPACITY = intPreferencesKey("desktop_lyric_unsung_opacity_tenths")
-        val KEY_DESKTOP_LYRIC_X = intPreferencesKey("desktop_lyric_x")
-        val KEY_DESKTOP_LYRIC_Y = intPreferencesKey("desktop_lyric_y")
         val KEY_SUPER_LYRIC_ENABLED = booleanPreferencesKey("super_lyric_enabled")
         val KEY_SUPER_LYRIC_TRANSLATION = booleanPreferencesKey("super_lyric_translation")
         val KEY_SUPER_LYRIC_PRONUNCIATION = booleanPreferencesKey("super_lyric_pronunciation")
@@ -439,7 +298,6 @@ class SettingsManager(private val context: Context) :
         val KEY_PAUSED_SWITCH_MODE = intPreferencesKey("paused_switch_mode")
         val KEY_LYRIC_SOURCE_MODE = intPreferencesKey("lyric_source_mode")
         val KEY_LYRIC_SOURCE_PRIORITY = stringPreferencesKey("lyric_source_priority")
-        val KEY_LYRICO_PLUGIN_ENABLED_IDS = stringPreferencesKey("lyrico_plugin_enabled_ids")
         val KEY_LYRIC_MATCH_SAVE_DESTINATION = intPreferencesKey("lyric_match_save_destination")
         val KEY_IGNORE_LYRIC_HEADER_TAGS = booleanPreferencesKey("ignore_lyric_header_tags")
         val KEY_HIDE_LYRIC_EXTRA_INFO = booleanPreferencesKey("hide_lyric_extra_info")
@@ -731,35 +589,6 @@ class SettingsManager(private val context: Context) :
         val KEY_WEBDAV_RESTORE_DEFAULT_TYPES = stringPreferencesKey("webdav_restore_default_types")
         val KEY_WEBDAV_UPLOAD_TYPES = stringPreferencesKey("webdav_upload_types")
         val KEY_WEBDAV_RESTORE_LAST_SEEN_AT = stringPreferencesKey("webdav_restore_last_seen_at")
-        val KEY_MUSICFREE_PLUGINS_JSON = stringPreferencesKey("musicfree_plugins_json")
-        val KEY_MUSICFREE_SELECTED_PLUGIN_ID = stringPreferencesKey("musicfree_selected_plugin_id")
-        val KEY_ONLINE_PLAYBACK_QUALITY = stringPreferencesKey("online_playback_quality")
-        val KEY_NETEASE_DOWNLOAD_QUALITY = stringPreferencesKey("netease_download_quality")
-        val KEY_NETEASE_MV_RESOLUTION = intPreferencesKey("netease_mv_resolution")
-        val KEY_NETEASE_MV_DOWNLOAD_RESOLUTION = intPreferencesKey("netease_mv_download_resolution")
-        val KEY_NETEASE_QUALITY = stringPreferencesKey("netease_quality")
-        val KEY_NETEASE_PLAYBACK_PROVIDER = stringPreferencesKey("netease_playback_provider")
-        val KEY_LX_SOURCE_URL = stringPreferencesKey("lx_source_url")
-        val KEY_LX_SOURCE_NAME = stringPreferencesKey("lx_source_name")
-        val KEY_LX_SOURCE_SCRIPT = stringPreferencesKey("lx_source_script")
-        val KEY_LX_SOURCES_JSON = stringPreferencesKey("lx_sources_json")
-        val KEY_LX_SELECTED_SOURCE_ID = stringPreferencesKey("lx_selected_source_id")
-        val KEY_LX_SELECTED_SEARCH_PLATFORM = stringPreferencesKey("lx_selected_search_platform")
-        val KEY_ONLINE_SELECTED_PROVIDER = stringPreferencesKey("online_selected_provider")
-        val KEY_NAVIDROME_URL = stringPreferencesKey("navidrome_url")
-        val KEY_NAVIDROME_USERNAME = stringPreferencesKey("navidrome_username")
-        val KEY_NAVIDROME_PASSWORD = stringPreferencesKey("navidrome_password")
-        val KEY_EMBY_URL = stringPreferencesKey("emby_url")
-        val KEY_EMBY_USERNAME = stringPreferencesKey("emby_username")
-        val KEY_EMBY_TOKEN = stringPreferencesKey("emby_token")
-        val KEY_EMBY_USER_ID = stringPreferencesKey("emby_user_id")
-        val KEY_EMBY_SERVER_NAME = stringPreferencesKey("emby_server_name")
-        val KEY_NAVIDROME_SERVERS = stringPreferencesKey("navidrome_servers")
-        val KEY_NAVIDROME_ACTIVE_ID = stringPreferencesKey("navidrome_active_id")
-        val KEY_OPENSUBSONIC_SERVERS = stringPreferencesKey("opensubsonic_servers")
-        val KEY_OPENSUBSONIC_ACTIVE_ID = stringPreferencesKey("opensubsonic_active_id")
-        val KEY_EMBY_SERVERS = stringPreferencesKey("emby_servers")
-        val KEY_EMBY_ACTIVE_ID = stringPreferencesKey("emby_active_id")
         const val LEGACY_NAVIDROME_SERVER_ID = "navidrome-legacy"
         const val LEGACY_EMBY_SERVER_ID = "emby-legacy"
         val KEY_OPENAI_API_KEY = stringPreferencesKey("openai_api_key")
@@ -1281,18 +1110,11 @@ class SettingsManager(private val context: Context) :
         const val LIBRARY_SOURCE_FTP = "ftp"
         const val LIBRARY_SOURCE_SFTP = "sftp"
 
-        fun normalizeLibrarySource(source: String): String = when {
-            source == LIBRARY_SOURCE_NETEASE -> LIBRARY_SOURCE_NETEASE
-            source == LIBRARY_SOURCE_NAVIDROME -> LIBRARY_SOURCE_NAVIDROME
-            source == LIBRARY_SOURCE_OPENSUBSONIC -> LIBRARY_SOURCE_OPENSUBSONIC
-            source == LIBRARY_SOURCE_EMBY -> LIBRARY_SOURCE_EMBY
-            source == LIBRARY_SOURCE_WEBDAV -> LIBRARY_SOURCE_WEBDAV
-            source == LIBRARY_SOURCE_SMB -> LIBRARY_SOURCE_SMB
-            source == LIBRARY_SOURCE_FTP -> LIBRARY_SOURCE_FTP
-            source == LIBRARY_SOURCE_SFTP -> LIBRARY_SOURCE_SFTP
-            com.ella.music.data.sourceplugin.isSourcePluginKey(source) -> source
-            else -> LIBRARY_SOURCE_LOCAL
-        }
+        // 车机版裁剪（D-02/D-03）：远程曲库（Navidrome / OpenSubsonic / Emby / WebDAV 曲库 /
+        // SMB / FTP / SFTP）、在线账号曲库（网易云）与脚本插件曲库全部下线，
+        // 曲库来源统一归一化为「本地」，历史备份里残留的旧来源值也会被纠正。
+        @Suppress("UNUSED_PARAMETER")
+        fun normalizeLibrarySource(source: String): String = LIBRARY_SOURCE_LOCAL
 
         const val APP_LANGUAGE_ZH_CN = "zh-CN"
         const val APP_LANGUAGE_ZH_TW = "zh-TW"
@@ -1345,12 +1167,6 @@ class SettingsManager(private val context: Context) :
         const val BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MIN_PERCENT = 0
         const val BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MAX_PERCENT = 100
         const val DEFAULT_BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_PERCENT = 0
-        const val DESKTOP_LYRIC_STATUS_POSITION_LEFT = 0
-        const val DESKTOP_LYRIC_STATUS_POSITION_CENTER = 1
-        const val DESKTOP_LYRIC_STATUS_POSITION_RIGHT = 2
-        const val DESKTOP_LYRIC_STATUS_ALIGN_LEFT = 0
-        const val DESKTOP_LYRIC_STATUS_ALIGN_CENTER = 1
-        const val DESKTOP_LYRIC_STATUS_ALIGN_RIGHT = 2
         const val PLAYER_LYRIC_ALIGN_LEFT = 0
         const val PLAYER_LYRIC_ALIGN_CENTER = 1
         const val PLAYER_LYRIC_ALIGN_RIGHT = 2
@@ -1366,17 +1182,6 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_PLAYER_LYRIC_DIMMED_OPACITY = 240
         const val PLAYER_MINI_LYRIC_VERTICAL_ALIGN_TOP = 0
         const val PLAYER_MINI_LYRIC_VERTICAL_ALIGN_CENTER = 1
-        const val DESKTOP_LYRIC_STATUS_VERTICAL_TOP = 0
-        const val DESKTOP_LYRIC_STATUS_VERTICAL_CENTER = 1
-        const val DESKTOP_LYRIC_STATUS_VERTICAL_BOTTOM = 2
-        const val DESKTOP_LYRIC_LINE_POSITION_TOP = 0
-        const val DESKTOP_LYRIC_LINE_POSITION_CENTER = 1
-        const val DESKTOP_LYRIC_LINE_POSITION_BOTTOM = 2
-        /** Floating-lyric mode only: anchor the main lyric row's center on the window center. */
-        const val DESKTOP_LYRIC_LINE_POSITION_MAIN = 3
-        const val DESKTOP_LYRIC_STATUS_SECONDARY_OFF = 0
-        const val DESKTOP_LYRIC_STATUS_SECONDARY_TRANSLATION = 1
-        const val DESKTOP_LYRIC_STATUS_SECONDARY_PRONUNCIATION = 2
         const val LYRIC_SECONDARY_OFF = 0
         const val LYRIC_SECONDARY_TRANSLATION = 1
         const val LYRIC_SECONDARY_PRONUNCIATION = 2
@@ -1393,7 +1198,6 @@ class SettingsManager(private val context: Context) :
         const val LIBRARY_LAYOUT_GRID = 2
         const val LIBRARY_LAYOUT_DETAILS = 3
         const val MEDIA_NOTIFICATION_BUTTON_PLAYBACK_MODE = "playback_mode"
-        const val MEDIA_NOTIFICATION_BUTTON_DESKTOP_LYRIC = "desktop_lyric"
         const val MEDIA_NOTIFICATION_BUTTON_FAVORITE = "favorite"
         val DEFAULT_MEDIA_NOTIFICATION_BUTTON_IDS = listOf(
             MEDIA_NOTIFICATION_BUTTON_PLAYBACK_MODE,
@@ -1401,7 +1205,6 @@ class SettingsManager(private val context: Context) :
         )
         private val MEDIA_NOTIFICATION_BUTTON_IDS = setOf(
             MEDIA_NOTIFICATION_BUTTON_PLAYBACK_MODE,
-            MEDIA_NOTIFICATION_BUTTON_DESKTOP_LYRIC,
             MEDIA_NOTIFICATION_BUTTON_FAVORITE
         )
 
@@ -1633,62 +1436,11 @@ class SettingsManager(private val context: Context) :
                 .toList()
     }
 
-    private val desktopLyricSettings = DesktopLyricSettings(context.dataStore)
-
-    val desktopLyricEnabled get() = desktopLyricSettings.desktopLyricEnabled
-    val desktopLyricHideWhenPaused get() = desktopLyricSettings.desktopLyricHideWhenPaused
-    val desktopLyricHideInLandscape get() = desktopLyricSettings.desktopLyricHideInLandscape
-    val desktopLyricHideOnPlayerPage get() = desktopLyricSettings.desktopLyricHideOnPlayerPage
-    val desktopLyricHideOnLyricsPage get() = desktopLyricSettings.desktopLyricHideOnLyricsPage
-    val desktopLyricStatusBarMode get() = desktopLyricSettings.desktopLyricStatusBarMode
-    val desktopLyricStatusBarHideWhenPaused get() = desktopLyricSettings.desktopLyricStatusBarHideWhenPaused
-    val desktopLyricStatusBarHideInLandscape get() = desktopLyricSettings.desktopLyricStatusBarHideInLandscape
-    val desktopLyricWidth get() = desktopLyricSettings.desktopLyricWidth
-    val desktopLyricStatusBarTopOffset get() = desktopLyricSettings.desktopLyricStatusBarTopOffset
-    val desktopLyricStatusBarPosition get() = desktopLyricSettings.desktopLyricStatusBarPosition
-    val desktopLyricStatusBarWidth get() = desktopLyricSettings.desktopLyricStatusBarWidth
-    val desktopLyricStatusBarXOffset get() = desktopLyricSettings.desktopLyricStatusBarXOffset
-    val desktopLyricStatusBarTextAlign get() = desktopLyricSettings.desktopLyricStatusBarTextAlign
-    val desktopLyricStatusBarVerticalAlign get() = desktopLyricSettings.desktopLyricStatusBarVerticalAlign
-    val desktopLyricStatusBarSecondary get() = desktopLyricSettings.desktopLyricStatusBarSecondary
-    val desktopLyricStatusBarSecondaryOpacity get() = desktopLyricSettings.desktopLyricStatusBarSecondaryOpacity
-    val desktopLyricStatusBarMergeSecondary get() = desktopLyricSettings.desktopLyricStatusBarMergeSecondary
-    val desktopLyricStatusBarFontScale get() = desktopLyricSettings.desktopLyricStatusBarFontScale
-    val desktopLyricStatusBarTranslationScale get() = desktopLyricSettings.desktopLyricStatusBarTranslationScale
-    val desktopLyricStatusBarOpacity get() = desktopLyricSettings.desktopLyricStatusBarOpacity
-    val desktopLyricStatusBarTextColor get() = desktopLyricSettings.desktopLyricStatusBarTextColor
-    val desktopLyricLocked get() = desktopLyricSettings.desktopLyricLocked
-    val desktopLyricFontScale get() = desktopLyricSettings.desktopLyricFontScale
-    val desktopLyricTranslationScale get() = desktopLyricSettings.desktopLyricTranslationScale
-    val desktopLyricOpacity get() = desktopLyricSettings.desktopLyricOpacity
-    val desktopLyricTextColor get() = desktopLyricSettings.desktopLyricTextColor
-    val desktopLyricGlowEnabled get() = desktopLyricSettings.desktopLyricGlowEnabled
-    val desktopLyricWordLift get() = desktopLyricSettings.desktopLyricWordLift
-    internal fun transferLibraryConfig(source: String): Flow<com.ella.music.data.ftp.TransferLibraryConfig> {
-        require(source in setOf(LIBRARY_SOURCE_FTP, LIBRARY_SOURCE_SFTP))
-        val key = if (source == LIBRARY_SOURCE_SFTP) KEY_SFTP_CONFIG else KEY_FTP_CONFIG
-        return context.dataStore.data.map { com.ella.music.data.ftp.TransferLibraryConfig.parse(it[key].orEmpty()) }
-    }
-    internal suspend fun setTransferLibraryConfig(source: String, config: com.ella.music.data.ftp.TransferLibraryConfig) {
-        require(source in setOf(LIBRARY_SOURCE_FTP, LIBRARY_SOURCE_SFTP))
-        val location = com.ella.music.data.ftp.TransferLocation.parse(config.url)
-        require((source == LIBRARY_SOURCE_SFTP) == (location.scheme == "sftp"))
-        val key = if (source == LIBRARY_SOURCE_SFTP) KEY_SFTP_CONFIG else KEY_FTP_CONFIG
-        context.dataStore.edit { it[key] = config.copy(url = location.url()).json() }
-    }
     val metadataEditorKeepModifiedTime: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_METADATA_EDITOR_KEEP_MODIFIED_TIME] ?: false }
     suspend fun setMetadataEditorKeepModifiedTime(value: Boolean) {
         context.dataStore.edit { it[KEY_METADATA_EDITOR_KEEP_MODIFIED_TIME] = value }
     }
-    val smbUrl: Flow<String> = context.dataStore.data.map { it[KEY_SMB_URL] ?: "" }
-    val smbProtocol: Flow<String> = context.dataStore.data.map { it[KEY_SMB_PROTOCOL] ?: "auto" }
-    suspend fun setSmbProtocol(value: String) { context.dataStore.edit { it[KEY_SMB_PROTOCOL] = value } }
-    val smbUsername: Flow<String> = context.dataStore.data.map { it[KEY_SMB_USERNAME] ?: "" }
-    val smbDomain: Flow<String> = context.dataStore.data.map { it[KEY_SMB_DOMAIN] ?: "" }
-    suspend fun setSmbConfig(url: String, username: String, domain: String) { context.dataStore.edit {
-        it[KEY_SMB_URL] = url.trim(); it[KEY_SMB_USERNAME] = username.trim(); it[KEY_SMB_DOMAIN] = domain.trim()
-    } }
     val artistImageSaveLocation: Flow<String> = context.dataStore.data.map { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] ?: "default" }
     val musicVideoDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_MV_DOWNLOAD_LOCATION] ?: "default" }
     val musicVideoDownloadTemplate: Flow<String> = context.dataStore.data.map { it[KEY_MV_DOWNLOAD_TEMPLATE] ?: "{artist} - {title}" }
@@ -1713,60 +1465,6 @@ class SettingsManager(private val context: Context) :
     val songDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_SONG_DOWNLOAD_LOCATION] ?: "default" }
     suspend fun setSongDownloadLocation(value: String) { context.dataStore.edit { it[KEY_SONG_DOWNLOAD_LOCATION] = value.trim() } }
     suspend fun setPosterWallStacked(enabled: Boolean) { context.dataStore.edit { it[KEY_POSTER_WALL_STACKED] = enabled } }
-    val spotifyCanvasEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_SPOTIFY_CANVAS_ENABLED] ?: false }
-    suspend fun setSpotifyCanvasEnabled(enabled: Boolean) { context.dataStore.edit { it[KEY_SPOTIFY_CANVAS_ENABLED] = enabled } }
-    val spotifyCanvasAutoHideControls: Flow<Boolean> = context.dataStore.data.map { it[KEY_SPOTIFY_CANVAS_AUTO_HIDE] ?: false }
-    suspend fun setSpotifyCanvasAutoHideControls(enabled: Boolean) { context.dataStore.edit { it[KEY_SPOTIFY_CANVAS_AUTO_HIDE] = enabled } }
-    suspend fun setDesktopLyricWordLift(enabled: Boolean) = desktopLyricSettings.setDesktopLyricWordLift(enabled)
-    val desktopLyricOutlineEnabled get() = desktopLyricSettings.desktopLyricOutlineEnabled
-    val desktopLyricBackgroundMode get() = desktopLyricSettings.desktopLyricBackgroundMode
-    val desktopLyricBackgroundOpacity get() = desktopLyricSettings.desktopLyricBackgroundOpacity
-    val desktopLyricSyncCoverContentColor get() = desktopLyricSettings.desktopLyricSyncCoverContentColor
-    val desktopLyricGlowRadiusTenths get() = desktopLyricSettings.desktopLyricGlowRadiusTenths
-    val desktopLyricCurrentLinePosition get() = desktopLyricSettings.desktopLyricCurrentLinePosition
-    val desktopLyricUnsungOpacityTenths get() = desktopLyricSettings.desktopLyricUnsungOpacityTenths
-    val desktopLyricX get() = desktopLyricSettings.desktopLyricX
-    val desktopLyricY get() = desktopLyricSettings.desktopLyricY
-
-    suspend fun setDesktopLyricEnabled(enabled: Boolean) = desktopLyricSettings.setDesktopLyricEnabled(enabled)
-    suspend fun setDesktopLyricHideWhenPaused(enabled: Boolean) = desktopLyricSettings.setDesktopLyricHideWhenPaused(enabled)
-    suspend fun setDesktopLyricHideInLandscape(enabled: Boolean) = desktopLyricSettings.setDesktopLyricHideInLandscape(enabled)
-    suspend fun setDesktopLyricHideOnPlayerPage(enabled: Boolean) = desktopLyricSettings.setDesktopLyricHideOnPlayerPage(enabled)
-    suspend fun setDesktopLyricHideOnLyricsPage(enabled: Boolean) = desktopLyricSettings.setDesktopLyricHideOnLyricsPage(enabled)
-    suspend fun setDesktopLyricStatusBarMode(enabled: Boolean) = desktopLyricSettings.setDesktopLyricStatusBarMode(enabled)
-    suspend fun setDesktopLyricStatusBarHideWhenPaused(enabled: Boolean) = desktopLyricSettings.setDesktopLyricStatusBarHideWhenPaused(enabled)
-    suspend fun setDesktopLyricStatusBarHideInLandscape(enabled: Boolean) = desktopLyricSettings.setDesktopLyricStatusBarHideInLandscape(enabled)
-    suspend fun setDesktopLyricWidth(widthPercent: Int) = desktopLyricSettings.setDesktopLyricWidth(widthPercent)
-    suspend fun setDesktopLyricStatusBarTopOffset(offsetDp: Int) = desktopLyricSettings.setDesktopLyricStatusBarTopOffset(offsetDp)
-    suspend fun setDesktopLyricStatusBarPosition(position: Int) = desktopLyricSettings.setDesktopLyricStatusBarPosition(position)
-    suspend fun setDesktopLyricStatusBarWidth(widthPercent: Int) = desktopLyricSettings.setDesktopLyricStatusBarWidth(widthPercent)
-    suspend fun setDesktopLyricStatusBarXOffset(offsetDp: Int) = desktopLyricSettings.setDesktopLyricStatusBarXOffset(offsetDp)
-    suspend fun setDesktopLyricStatusBarTextAlign(align: Int) = desktopLyricSettings.setDesktopLyricStatusBarTextAlign(align)
-    suspend fun setDesktopLyricStatusBarVerticalAlign(align: Int) = desktopLyricSettings.setDesktopLyricStatusBarVerticalAlign(align)
-    suspend fun setDesktopLyricStatusBarSecondary(mode: Int) = desktopLyricSettings.setDesktopLyricStatusBarSecondary(mode)
-    suspend fun setDesktopLyricStatusBarSecondaryOpacity(opacity: Int) = desktopLyricSettings.setDesktopLyricStatusBarSecondaryOpacity(opacity)
-    suspend fun setDesktopLyricStatusBarMergeSecondary(enabled: Boolean) = desktopLyricSettings.setDesktopLyricStatusBarMergeSecondary(enabled)
-    suspend fun setDesktopLyricStatusBarFontScale(scale: Int) = desktopLyricSettings.setDesktopLyricStatusBarFontScale(scale)
-    suspend fun setDesktopLyricStatusBarTranslationScale(scale: Int) = desktopLyricSettings.setDesktopLyricStatusBarTranslationScale(scale)
-    suspend fun setDesktopLyricStatusBarOpacity(opacity: Int) = desktopLyricSettings.setDesktopLyricStatusBarOpacity(opacity)
-    suspend fun setDesktopLyricStatusBarTextColor(color: Int) = desktopLyricSettings.setDesktopLyricStatusBarTextColor(color)
-    suspend fun setDesktopLyricLocked(locked: Boolean) = desktopLyricSettings.setDesktopLyricLocked(locked)
-    suspend fun setDesktopLyricFontScale(scale: Int) = desktopLyricSettings.setDesktopLyricFontScale(scale)
-    suspend fun setDesktopLyricTranslationScale(scale: Int) = desktopLyricSettings.setDesktopLyricTranslationScale(scale)
-    suspend fun setDesktopLyricOpacity(opacity: Int) = desktopLyricSettings.setDesktopLyricOpacity(opacity)
-    suspend fun setDesktopLyricTextColor(color: Int) = desktopLyricSettings.setDesktopLyricTextColor(color)
-    suspend fun setDesktopLyricGlowEnabled(enabled: Boolean) = desktopLyricSettings.setDesktopLyricGlowEnabled(enabled)
-    suspend fun setDesktopLyricOutlineEnabled(enabled: Boolean) = desktopLyricSettings.setDesktopLyricOutlineEnabled(enabled)
-    suspend fun setDesktopLyricBackgroundMode(mode: Int) = desktopLyricSettings.setDesktopLyricBackgroundMode(mode)
-    suspend fun setDesktopLyricBackgroundOpacity(opacity: Int) = desktopLyricSettings.setDesktopLyricBackgroundOpacity(opacity)
-    suspend fun setDesktopLyricSyncCoverContentColor(enabled: Boolean) =
-        desktopLyricSettings.setDesktopLyricSyncCoverContentColor(enabled)
-    suspend fun setDesktopLyricGlowRadiusTenths(tenths: Int) = desktopLyricSettings.setDesktopLyricGlowRadiusTenths(tenths)
-    suspend fun setDesktopLyricCurrentLinePosition(position: Int) = desktopLyricSettings.setDesktopLyricCurrentLinePosition(position)
-    suspend fun setDesktopLyricUnsungOpacityTenths(tenths: Int) = desktopLyricSettings.setDesktopLyricUnsungOpacityTenths(tenths)
-    suspend fun setDesktopLyricPosition(x: Int, y: Int) = desktopLyricSettings.setDesktopLyricPosition(x, y)
-    suspend fun resetDesktopLyricPosition() = desktopLyricSettings.resetDesktopLyricPosition()
-
     /**
      * Exports settings for the legacy JSON format by default. Device-local artwork is only
      * included when the caller is building an archive that also carries the actual file.
@@ -1812,9 +1510,6 @@ class SettingsManager(private val context: Context) :
                 is String -> payload.put(key.name, value)
             }
         }
-        com.ella.music.data.netease.NeteaseLinks.exportBackup(context).let { links ->
-            links.keys().forEach { key -> payload.put(key, links.opt(key)) }
-        }
         AuxiliarySettingsBackup.export(context).let { auxiliary ->
             auxiliary.keys().forEach { key -> payload.put(key, auxiliary.opt(key)) }
         }
@@ -1848,7 +1543,6 @@ class SettingsManager(private val context: Context) :
             }
         }
         refreshPinnedStateAfterRestore(restoredPreferences, payload.keys().asSequence().filter { it.startsWith("pinned_") }.toSet())
-        com.ella.music.data.netease.NeteaseLinks.restoreBackup(context, payload)
         AuxiliarySettingsBackup.restore(context, payload)
     }
 
@@ -1864,7 +1558,6 @@ class SettingsManager(private val context: Context) :
             payload = JSONObject(),
             restoreDeviceLocalAssets = true
         ) { name, type -> schema[name] = type }
-        schema.putAll(com.ella.music.data.netease.NeteaseLinks.backupSchema())
         schema.putAll(AuxiliarySettingsBackup.schema())
         return schema
     }
@@ -1920,33 +1613,13 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_VIVO_MEDIA_ISLAND_ONLY)
             setBoolean(KEY_SAMSUNG_FLOATING_LYRIC_TRANSLATION)
             setBoolean(KEY_STATUS_BAR_ALLOW_PHONETIC)
-            setBoolean(KEY_DESKTOP_LYRIC_ENABLED)
-            setBoolean(KEY_DESKTOP_LYRIC_WORD_LIFT)
-            setBoolean(KEY_SPOTIFY_CANVAS_ENABLED)
-            setBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
-            setString(KEY_SMB_URL)
-            setString(KEY_SMB_USERNAME)
-            setString(KEY_SMB_DOMAIN)
-            setString(KEY_SMB_PROTOCOL)
             setString(KEY_MV_DOWNLOAD_LOCATION)
             setString(KEY_MV_DOWNLOAD_TEMPLATE)
             setString(KEY_SONG_DOWNLOAD_LOCATION)
             setBoolean(KEY_POSTER_WALL_STACKED)
             setString(KEY_POSTER_WALL_STACK_LAYOUTS)
             setString(KEY_POSTER_WALL_SOURCE)
-            setBoolean(KEY_DESKTOP_LYRIC_HIDE_WHEN_PAUSED)
-            setBoolean(KEY_DESKTOP_LYRIC_HIDE_IN_LANDSCAPE)
-            setBoolean(KEY_DESKTOP_LYRIC_HIDE_ON_PLAYER_PAGE)
-            setBoolean(KEY_DESKTOP_LYRIC_HIDE_ON_LYRICS_PAGE)
-            setBoolean(KEY_DESKTOP_LYRIC_STATUS_BAR_MODE)
-            setBoolean(KEY_DESKTOP_LYRIC_STATUS_BAR_HIDE_WHEN_PAUSED)
-            setBoolean(KEY_DESKTOP_LYRIC_STATUS_BAR_HIDE_IN_LANDSCAPE)
-            setBoolean(KEY_DESKTOP_LYRIC_STATUS_BAR_MERGE_SECONDARY)
-            setBoolean(KEY_DESKTOP_LYRIC_LOCKED)
-            setBoolean(KEY_DESKTOP_LYRIC_GLOW_ENABLED)
-            setBoolean(KEY_DESKTOP_LYRIC_OUTLINE_ENABLED)
-            setBoolean(KEY_DESKTOP_LYRIC_SYNC_COVER_CONTENT_COLOR)
             setBoolean(KEY_SUPER_LYRIC_ENABLED)
             setBoolean(KEY_SUPER_LYRIC_TRANSLATION)
             setBoolean(KEY_SUPER_LYRIC_PRONUNCIATION)
@@ -2198,18 +1871,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_BOTTOM_BAR_LIQUID_REFRACTION_AMOUNT)
             setInt(KEY_BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION)
             setInt(KEY_TOP_BAR_BLUR_STYLE)
-            setInt(KEY_DESKTOP_LYRIC_FONT_SCALE)
-            setInt(KEY_DESKTOP_LYRIC_WIDTH)
-            setInt(KEY_DESKTOP_LYRIC_TRANSLATION_SCALE)
-            setInt(KEY_DESKTOP_LYRIC_OPACITY)
-            setInt(KEY_DESKTOP_LYRIC_TEXT_COLOR)
-            setInt(KEY_DESKTOP_LYRIC_BACKGROUND_MODE)
-            setInt(KEY_DESKTOP_LYRIC_BACKGROUND_OPACITY)
-            setInt(KEY_DESKTOP_LYRIC_GLOW_RADIUS_TENTHS)
-            setInt(KEY_DESKTOP_LYRIC_CURRENT_LINE_POSITION)
-            setInt(KEY_DESKTOP_LYRIC_UNSUNG_OPACITY)
-            setInt(KEY_DESKTOP_LYRIC_X)
-            setInt(KEY_DESKTOP_LYRIC_Y)
             setInt(KEY_DECODER_MODE)
             setInt(KEY_AUDIO_OUTPUT_BACKEND)
             setInt(KEY_AUDIO_OUTPUT_BIT_DEPTH)
@@ -2246,18 +1907,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_LYRIC_UNSUNG_OPACITY)
             setInt(KEY_PLAYER_LYRIC_DIMMED_OPACITY)
             setInt(KEY_SEARCH_CLICK_PLAYBACK_MODE)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_TOP_OFFSET)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_POSITION)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_WIDTH)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_X_OFFSET)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_TEXT_ALIGN)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_VERTICAL_ALIGN)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_SECONDARY)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_SECONDARY_OPACITY)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_FONT_SCALE)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_TRANSLATION_SCALE)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_OPACITY)
-            setInt(KEY_DESKTOP_LYRIC_STATUS_BAR_TEXT_COLOR)
             setInt(KEY_SLEEP_TIMER_CUSTOM_MINUTES)
             setInt(KEY_STARTUP_POSTER_DURATION_MS)
             setInt(KEY_APP_WALLPAPER_OPACITY)
@@ -2303,8 +1952,6 @@ class SettingsManager(private val context: Context) :
                 }
             }
 
-            setString(KEY_FTP_CONFIG)
-            setString(KEY_SFTP_CONFIG)
             setString(KEY_WEBDAV_URL)
             setString(KEY_WEBDAV_USERNAME)
             setString(KEY_WEBDAV_PASSWORD)
@@ -2325,35 +1972,6 @@ class SettingsManager(private val context: Context) :
             setString(KEY_LIST_ACTION_MENU_LAYOUT)
             setString(KEY_SONG_INFO_LAYOUT)
             setString(KEY_QUEUE_TOOLBAR_LAYOUT)
-            setString(KEY_MUSICFREE_PLUGINS_JSON)
-            setString(KEY_MUSICFREE_SELECTED_PLUGIN_ID)
-            setString(KEY_NETEASE_QUALITY)
-            setString(KEY_NETEASE_PLAYBACK_PROVIDER)
-            setString(KEY_ONLINE_PLAYBACK_QUALITY)
-            setString(KEY_NETEASE_DOWNLOAD_QUALITY)
-            setInt(KEY_NETEASE_MV_RESOLUTION)
-            setInt(KEY_NETEASE_MV_DOWNLOAD_RESOLUTION)
-            setString(KEY_LX_SOURCE_URL)
-            setString(KEY_LX_SOURCE_NAME)
-            setString(KEY_LX_SOURCE_SCRIPT)
-            setString(KEY_LX_SOURCES_JSON)
-            setString(KEY_LX_SELECTED_SOURCE_ID)
-            setString(KEY_LX_SELECTED_SEARCH_PLATFORM)
-            setString(KEY_ONLINE_SELECTED_PROVIDER)
-            setString(KEY_NAVIDROME_URL)
-            setString(KEY_NAVIDROME_USERNAME)
-            setString(KEY_NAVIDROME_PASSWORD)
-            setString(KEY_NAVIDROME_SERVERS)
-            setString(KEY_NAVIDROME_ACTIVE_ID)
-            setString(KEY_OPENSUBSONIC_SERVERS)
-            setString(KEY_OPENSUBSONIC_ACTIVE_ID)
-            setString(KEY_EMBY_URL)
-            setString(KEY_EMBY_USERNAME)
-            setString(KEY_EMBY_TOKEN)
-            setString(KEY_EMBY_USER_ID)
-            setString(KEY_EMBY_SERVER_NAME)
-            setString(KEY_EMBY_SERVERS)
-            setString(KEY_EMBY_ACTIVE_ID)
             setString(KEY_OPENAI_API_KEY)
             setString(KEY_OPENAI_BASE_URL)
             setString(KEY_OPENAI_MODEL)
@@ -2393,7 +2011,6 @@ class SettingsManager(private val context: Context) :
             setString(KEY_SHORTCUT_PLAYLISTS_LABEL)
             setString(KEY_SHORTCUT_FOLDER_LABEL)
             setString(KEY_APP_SHORTCUT_ORDER)
-            setString(KEY_LYRICO_PLUGIN_ENABLED_IDS)
             setString(KEY_SCAN_INCLUDE_FOLDERS)
             setString(KEY_SCAN_EXCLUDE_FOLDERS)
             setString(KEY_USB_FOLDER_URIS)

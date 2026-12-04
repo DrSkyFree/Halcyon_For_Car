@@ -146,7 +146,6 @@ internal fun CoverPageContent(
     onAiSheetSongChange: (Song?) -> Unit,
     onTagEditorSongChange: (Song?) -> Unit,
     onTagEditorKindChange: (TagEditorOptionKind) -> Unit,
-    onLyricMatchSongChange: (Song?) -> Unit,
     onOpenEqualizer: () -> Unit,
     onRequestDeleteSong: (Song) -> Unit,
     onNavigateToAlbum: (Long) -> Unit,
@@ -397,19 +396,12 @@ internal fun CoverPageContent(
             onNavigateToAlbumId = onNavigateToAlbum,
             onNavigateToArtistName = onNavigateToArtist,
             onDownload = {
+                // 车机版裁剪（D-03/D-04）：在线下载下线，只保留本地文件下载。
                 onMenuExpandedChange(false)
                 val current = song
                 if (current != null) {
-                    when {
-                        current.onlineSource == "netease" ->
-                            com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, current)
-                        com.ella.music.data.sourceplugin.sourcePluginKeyOf(current.onlineSource).isNotBlank() ->
-                            com.ella.music.data.sourceplugin.SourcePluginDownloadService.enqueue(context, current)
-                        else -> {
-                            enqueuePlayerDownload(context, current)
-                            Toast.makeText(context, context.getString(R.string.player_download_started), Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                    enqueuePlayerDownload(context, current)
+                    Toast.makeText(context, context.getString(R.string.player_download_started), Toast.LENGTH_SHORT).show()
                 }
             },
             onLandscape = {
@@ -510,15 +502,6 @@ internal fun CoverPageContent(
             },
             onLyricTiming = {
                 openTagEditor(TagEditorOptionKind.LyricTiming)
-            },
-            onMatchOnlineLyrics = {
-                val current = song
-                if (current != null) {
-                    onMenuExpandedChange(false)
-                    onLyricMatchSongChange(current)
-                } else {
-                    Toast.makeText(context, context.getString(R.string.player_no_song_playing), Toast.LENGTH_SHORT).show()
-                }
             },
             onStopAfterCurrent = {
                 scope.launch { settingsManager.setSleepTimerStopAfterCurrent(it) }
@@ -777,7 +760,6 @@ internal fun DetailPageContent(
     onNavigateToAlbum: (Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToMetadataCategory: (String, String) -> Unit,
-    openNetease: (String?) -> Unit,
     musicVideoEnabled: Boolean,
     musicVideoCustomFolders: List<String>,
     dynamicCoverCustomFolders: List<String>,
@@ -785,17 +767,6 @@ internal fun DetailPageContent(
     drawBackground: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    var neteaseCommentsSongId by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    var commentsSnapshot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.ella.music.data.model.Song?>(null) }
-    val commentsSong = commentsSnapshot ?: song
-    if (commentsSong != null) {
-        NeteaseCommentsSheet(
-            show = neteaseCommentsSongId != null,
-            song = commentsSong,
-            onDismiss = { neteaseCommentsSongId = null; commentsSnapshot = null },
-            songIdOverride = neteaseCommentsSongId
-        )
-    }
     PlayerDetailPage(
         song = song,
         embeddedCover = embeddedCover,
@@ -831,35 +802,6 @@ internal fun DetailPageContent(
         onProducer = { name -> onNavigateToMetadataCategory("producer", name) },
         onYear = { year -> onNavigateToMetadataCategory("year", year) },
         onGenre = { genre -> onNavigateToMetadataCategory("genre", genre) },
-        onNeteaseSong = {
-            neteaseInfo?.musicId?.takeIf { it.isNotBlank() }?.let {
-                com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Song, it)
-            }
-        },
-        onNeteaseComments = {
-            neteaseInfo?.musicId?.takeIf { it.isNotBlank() }?.let { id ->
-                if (com.ella.music.data.netease.NeteaseLinks.commentsOpenExternally(context)) {
-                    com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Comment, id)
-                } else {
-                    commentsSnapshot = song
-                    neteaseCommentsSongId = id
-                }
-            }
-        },
-        onNeteaseArtistWiki = { id ->
-            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.ArtistWiki, id)
-        },
-        onNeteaseMusicVideo = {
-            neteaseInfo?.mvId?.let { com.ella.music.MusicVideoLauncher.openNetease(context, song, it) }
-        },
-        onNeteaseArtist = { id ->
-            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Artist, id)
-        },
-        onNeteaseAlbum = {
-            neteaseInfo?.albumId?.takeIf { it.isNotBlank() }?.let {
-                com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Album, it)
-            }
-        },
         musicVideoEnabled = musicVideoEnabled,
         musicVideoCustomFolders = musicVideoCustomFolders,
         dynamicCoverCustomFolders = dynamicCoverCustomFolders,

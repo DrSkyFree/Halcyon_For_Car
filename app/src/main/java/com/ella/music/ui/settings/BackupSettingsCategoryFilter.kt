@@ -55,7 +55,6 @@ internal fun JSONObject.availableBackupTypes(includeDeviceLocalAssets: Boolean =
     if (has("playlists")) available += BackupType.Playlists
     if (has("playback")) available += BackupType.PlaybackStats
     if (has("aiChat")) available += BackupType.AiConfigAndChat
-    if (has(BACKUP_LYRICO_PLUGINS_FIELD)) available += BackupType.OnlineSources
     return available
 }
 

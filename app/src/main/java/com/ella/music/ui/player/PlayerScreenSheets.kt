@@ -44,8 +44,6 @@ internal fun PlayerScreenSheetHost(
     onAiSheetSongChange: (Song?) -> Unit,
     deleteConfirmSong: Song?,
     onDeleteConfirmSongChange: (Song?) -> Unit,
-    lyricMatchSong: Song?,
-    onLyricMatchSongChange: (Song?) -> Unit,
     tagEditorSong: Song?,
     onTagEditorSongChange: (Song?) -> Unit,
     tagEditorKind: TagEditorOptionKind,
@@ -164,33 +162,6 @@ internal fun PlayerScreenSheetHost(
         }
     }
 
-    lyricMatchSong?.let { currentSong ->
-        EllaMiuixBottomSheet(
-            show = true,
-            enableNestedScroll = false,
-            title = stringResource(R.string.player_match_online_lyrics),
-            onDismissRequest = { onLyricMatchSongChange(null) }
-        ) {
-            PluginLyricsMatchSheet(
-                song = currentSong,
-                mainViewModel = mainViewModel,
-                onWriteMetadata = { targetSong, tags ->
-                    playerViewModel.writeMetadataWithoutInterruptingPlayback(targetSong) {
-                        mainViewModel.writeSongMetadata(targetSong, tags)
-                    }
-                },
-                onDismiss = { onLyricMatchSongChange(null) },
-                onWritePermissionRequired = onWritePermissionRequired,
-                onSongUpdated = {},
-                onSidecarSaved = { savedSong ->
-                    val current = playerViewModel.currentSong.value
-                    if (current != null && current.path == savedSong.path) {
-                        playerViewModel.reloadCurrentLyrics()
-                    }
-                }
-            )
-        }
-    }
 
     PlayerPlaylistSheets(
         context = context,

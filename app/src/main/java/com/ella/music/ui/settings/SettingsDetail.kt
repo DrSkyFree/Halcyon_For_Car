@@ -76,8 +76,6 @@ fun SettingsDetailScreen(
     onNavigateToSmbConfig: (() -> Unit)? = null,
     onNavigateToTransferConfig: ((String) -> Unit)? = null,
     onNavigateToSourcePlugins: (() -> Unit)? = null,
-    onNavigateToLyricPluginSources: () -> Unit = {},
-    onNavigateToLastFmSettings: () -> Unit = {},
     onNavigateToBottomNavigationSettings: () -> Unit = {},
     onNavigateToPlayerShortcutSettings: (String) -> Unit = {},
     onNavigateToAppearancePage: (String) -> Unit = {},
@@ -312,16 +310,11 @@ fun SettingsDetailScreen(
                 SettingsDetailMode.Integrations -> {
                     SettingsAiInterpretationSection(highlightKey = highlightKey)
                     SettingsMcpSection(highlightKey = highlightKey)
-                    SettingsLastFmSection(
-                        highlightKey = highlightKey,
-                        onOpenLastFmSettings = onNavigateToLastFmSettings
-                    )
                 }
                 SettingsDetailMode.Lyrics -> {
                     SettingsLyricsSection(
                         playerViewModel = playerViewModel,
                         highlightKey = highlightKey,
-                        onNavigateToLyricPluginSources = onNavigateToLyricPluginSources
                     )
                     SettingsLyricShareSection(highlightKey = highlightKey)
                 }

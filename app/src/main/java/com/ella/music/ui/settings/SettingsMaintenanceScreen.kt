@@ -97,40 +97,6 @@ internal fun SettingsMaintenanceScreen(
                     )
                     } // search-anchor:end
 
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_clear_online_cache) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_clear_online_cache),
-                        summary = stringResource(R.string.settings_clear_online_cache_summary),
-                        onClick = {
-                            scope.launch {
-                                mainViewModel.clearOnlineMetadataCache()
-                                playerViewModel.clearOnlineMetadataCache()
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.settings_clear_online_cache_done),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_clear_remote_audio_cache) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_clear_remote_audio_cache),
-                        summary = stringResource(R.string.settings_clear_remote_audio_cache_summary),
-                        onClick = {
-                            mainViewModel.clearRemoteAudioCache()
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.settings_clear_remote_audio_cache_done),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-                    } // search-anchor:end
 
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_performance_diagnostics) {

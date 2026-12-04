@@ -82,12 +82,10 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WIDE_PRIMARY_TEXT_SIZE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WIDE_SECONDARY_TEXT_SIZE
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRICO_PLUGIN_ENABLED_IDS
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_MATCH_SAVE_DESTINATION
 import com.ella.music.data.SettingsManager.Companion.LYRIC_MATCH_SAVE_EMBEDDED
 import com.ella.music.data.SettingsManager.Companion.LYRIC_MATCH_SAVE_SIDECAR_TTML
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_LYRIC_TEXT_ALIGN
-import com.ella.music.plugin.source.LyricoPluginManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
@@ -105,7 +103,6 @@ import org.json.JSONObject
 interface LyricSettingsAccess {
     val lyricSourceMode: Flow<Int>
     val lyricSourcePriority: Flow<String>
-    val lyricoPluginEnabledIds: Flow<Set<String>>
     val lyricMatchSaveDestination: Flow<Int>
     val ignoreLyricHeaderTags: Flow<Boolean>
     val hideLyricExtraInfo: Flow<Boolean>
@@ -197,7 +194,6 @@ interface LyricSettingsAccess {
     suspend fun setHideLyricExtraInfo(enabled: Boolean)
     suspend fun setLyricSourceMode(mode: Int)
     suspend fun setLyricSourcePriority(priority: String)
-    suspend fun setLyricoPluginEnabled(id: String, enabled: Boolean)
     suspend fun setLyricMatchSaveDestination(destination: Int)
     suspend fun setLyricOffsetOverride(songKey: String, offsetMs: Long)
     suspend fun setLyricPageTranslation(enabled: Boolean)
@@ -245,12 +241,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
     override val lyricSourcePriority: Flow<String> =
         context.dataStore.data.map {
             normalizeLyricSourcePriority(it[KEY_LYRIC_SOURCE_PRIORITY] ?: DEFAULT_LYRIC_SOURCE_PRIORITY)
-        }
-    override val lyricoPluginEnabledIds: Flow<Set<String>> =
-        context.dataStore.data.map { preferences ->
-            preferences[KEY_LYRICO_PLUGIN_ENABLED_IDS]
-                ?.let(LyricoPluginManager::normalizeEnabledIds)
-                ?: LyricoPluginManager.DEFAULT_ENABLED_SOURCE_IDS
         }
     override val lyricMatchSaveDestination: Flow<Int> =
         context.dataStore.data.map {
@@ -481,17 +471,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
 
     override suspend fun setLyricSourcePriority(priority: String) {
         context.dataStore.edit { it[KEY_LYRIC_SOURCE_PRIORITY] = normalizeLyricSourcePriority(priority) }
-    }
-
-    override suspend fun setLyricoPluginEnabled(id: String, enabled: Boolean) {
-        val pluginId = id.trim()
-        if (pluginId.isBlank()) return
-        context.dataStore.edit { prefs ->
-            val current = (prefs[KEY_LYRICO_PLUGIN_ENABLED_IDS]?.let(LyricoPluginManager::normalizeEnabledIds)
-                ?: LyricoPluginManager.DEFAULT_ENABLED_SOURCE_IDS).toMutableSet()
-            if (enabled) current += pluginId else current -= pluginId
-            prefs[KEY_LYRICO_PLUGIN_ENABLED_IDS] = current.joinToString(",")
-        }
     }
 
     override suspend fun setLyricOffsetOverride(songKey: String, offsetMs: Long) {

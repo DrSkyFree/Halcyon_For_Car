@@ -82,7 +82,6 @@ fun SettingsScreen(
     onNavigateToScanFolders: () -> Unit = onNavigateToLibrarySettings,
     onNavigateToHighlightedScanFolders: (String) -> Unit = { onNavigateToScanFolders() },
     onNavigateToLyricFont: () -> Unit = onNavigateToLyricSettings,
-    onNavigateToLyricPluginSources: () -> Unit = onNavigateToLyricSettings,
     onNavigateToHighlightedLyricSettings: (String) -> Unit = { onNavigateToLyricSettings() },
     onNavigateToHighlightedAppearanceSettings: (String) -> Unit = { onNavigateToAppearanceSettings() },
     onNavigateToHighlightedLibrarySettings: (String) -> Unit = { onNavigateToLibrarySettings() },
@@ -170,7 +169,6 @@ fun SettingsScreen(
             is SettingsSearchTarget.Scan -> onNavigateToHighlightedScanFolders(target.highlight)
             is SettingsSearchTarget.Lyrics -> onNavigateToHighlightedLyricSettings(target.highlight)
             SettingsSearchTarget.LyricFont -> onNavigateToLyricFont()
-            SettingsSearchTarget.LyricPlugins -> onNavigateToLyricPluginSources()
             is SettingsSearchTarget.Audio -> onNavigateToHighlightedAudioSettings(target.highlight)
             is SettingsSearchTarget.Equalizer -> onNavigateToHighlightedEqualizer(target.highlight)
             is SettingsSearchTarget.Integrations -> onNavigateToHighlightedIntegrationSettings(target.highlight)

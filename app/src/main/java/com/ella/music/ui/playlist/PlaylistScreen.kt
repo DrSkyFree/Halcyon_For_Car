@@ -89,8 +89,8 @@ fun PlaylistScreen(
     val context = LocalContext.current
     val playlists by mainViewModel.playlists.collectAsState()
     val librarySource by mainViewModel.settingsManager.librarySource.collectAsState(initial = "")
-    val neteaseLibrary = librarySource == com.ella.music.data.SettingsManager.LIBRARY_SOURCE_NETEASE ||
-        com.ella.music.data.sourceplugin.isSourcePluginKey(librarySource)
+    // 车机版裁剪（D-03/D-04）：在线账号歌单下线，只保留本地歌单。
+    val neteaseLibrary = false
     val librarySongs by mainViewModel.songs.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()

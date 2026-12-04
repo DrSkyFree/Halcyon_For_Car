@@ -58,7 +58,6 @@ import com.ella.music.data.ArtistImageSearch
 import com.ella.music.data.ArtistImageSearchConfig
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.lastfm.DEFAULT_LAST_FM_WIKI_REGION
-import com.ella.music.data.lastfm.LastFmSecureStore
 import com.ella.music.ui.components.CoverPreviewDialog
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
 import com.ella.music.ui.components.EllaSmallTopAppBar
@@ -144,14 +143,14 @@ private fun ArtistImageSearchScreen(initialArtist: String, initialSource: String
         if (initialSource != null) listOf(initialSource)
         else SettingsManager.normalizeArtistImageSources(sourceOrder)
     }
-    val lastFm by LastFmSecureStore.getInstance(context).credentials.collectAsState()
     val lastFmRegion by settings.artistImageRegion.collectAsState(initial = DEFAULT_LAST_FM_WIKI_REGION)
     val spotifyRegion by settings.artistSpotifyRegion.collectAsState(initial = "US")
     val spotifyClientId by settings.spotifyClientId.collectAsState(initial = "")
     val spotifyClientSecret by settings.spotifyClientSecret.collectAsState(initial = "")
     val config = ArtistImageSearchConfig(
         sources = availableSources,
-        lastFmApiKey = lastFm.apiKey, lastFmRegion = lastFmRegion,
+        // 车机版裁剪（D-03）：Last.fm 账号与 API Key 已下线，取图走公开页面解析
+        lastFmApiKey = "", lastFmRegion = lastFmRegion,
         spotifyClientId = spotifyClientId, spotifyClientSecret = spotifyClientSecret, spotifyRegion = spotifyRegion
     )
     var query by rememberSaveable { mutableStateOf(initialArtist) }

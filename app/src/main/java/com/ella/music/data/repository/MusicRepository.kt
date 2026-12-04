@@ -36,9 +36,6 @@ import com.ella.music.data.scanner.MediaStoreAudioItem
 import com.ella.music.data.scanner.MusicScanner
 import com.ella.music.data.scanner.TwoStageScanCoordinator
 import com.ella.music.data.scanner.TwoStageScanEvent
-import com.ella.music.data.webdav.WebDavClient
-import com.ella.music.data.webdav.WebDavConfig
-import com.ella.music.data.smb.toLibrarySong
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -49,8 +46,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import com.ella.music.data.remote.EmbyService
-import com.ella.music.data.remote.NavidromeService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
@@ -202,17 +197,8 @@ class MusicRepository(private val context: Context) {
         audioTagRepository,
         metadataPathResolver = { song -> song.effectiveLocalPathForMetadata() },
         qualityCacheFile = File(context.filesDir, "audio_quality_cache.json"),
-        onlineStreamInfo = { song ->
-            when {
-                song.onlineSource == SettingsManager.LIBRARY_SOURCE_NETEASE && song.onlineId.isNotBlank() ->
-                    com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context).audioInfoFor(song.onlineId)
-                song.onlineId.isNotBlank() ->
-                    com.ella.music.data.sourceplugin.SourcePluginRegistry
-                        .libraryStore(context, com.ella.music.data.sourceplugin.sourcePluginKeyOf(song.onlineSource))
-                        ?.audioInfoFor(song.onlineId)
-                else -> null
-            }
-        }
+        // 车机版裁剪（D-03/D-04）：在线账号与脚本插件曲库下线，没有在线流信息
+        onlineStreamInfo = { null }
     )
     private val tagWriter = MusicTagWriter(
         context,
@@ -642,202 +628,12 @@ class MusicRepository(private val context: Context) {
         }
     }
 
-    /**
-     * Load the whole library from a remote source (Navidrome / Emby / WebDAV) into [_songs] /
-     * [_albums] so all the local library views (artist / album / genre / year …) work against
-     * streamed songs.
-     *
-     * With [forceRefresh] = false a cached snapshot is loaded instantly (and only fetched over the
-     * network when there is no cache); the library refresh button passes true to re-fetch. The
-     * remote library is cached per-source so switching back is instant and works offline.
-     */
-    suspend fun loadRemoteLibrary(source: String, forceRefresh: Boolean): MusicScanSummary = withContext(Dispatchers.IO) {
-        val generation = beginLibrarySnapshotLoad()
-        refreshFolderAlbumSetting()
-        if (!isCurrentLibrarySnapshotLoad(generation)) {
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        }
-
-        val cacheFile = libraryCacheStore.remoteLibraryCacheFile(source)
-        val previousSongs = _songs.value.takeIf { it.isNotEmpty() }
-            ?: runCatching { readLibraryCacheSongs(cacheFile) }.getOrDefault(emptyList())
-
-        fun applyCache(): Boolean {
-            if (!hasLibraryCache(cacheFile)) return false
-            val cached = runCatching { readLibraryCacheSongs(cacheFile) }.getOrDefault(emptyList())
-            if (cached.isEmpty()) return false
-            return publishLibrarySnapshot(generation, cached)
-        }
-
-        if (source != SettingsManager.LIBRARY_SOURCE_NETEASE &&
-            !com.ella.music.data.sourceplugin.isSourcePluginKey(source) &&
-            !forceRefresh && applyCache()) {
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        }
-        if (!isCurrentLibrarySnapshotLoad(generation)) {
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        }
-
-        val remoteSongs = runCatching {
-            when {
-                source == SettingsManager.LIBRARY_SOURCE_NETEASE -> {
-                    com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context).refresh(forceRefresh)
-                }
-                com.ella.music.data.sourceplugin.isSourcePluginKey(source) -> {
-                    val store = com.ella.music.data.sourceplugin.SourcePluginRegistry.libraryStoreForSource(context, source)
-                        ?: return@runCatching null
-                    store.refresh(forceRefresh)
-                }
-                source == SettingsManager.LIBRARY_SOURCE_NAVIDROME -> {
-                    val config = settingsManager.navidromeConfig.first()
-                    if (!config.isConfigured) return@runCatching null
-                    NavidromeService(context).listSongs(config) { page ->
-                        // Publish partial pages so a multi-hour sync shows songs instead of a blank library.
-                        val partial = page.map { it.song }
-                        publishLibrarySnapshot(generation, partial)
-                    }.map { it.song }
-                }
-                source == SettingsManager.LIBRARY_SOURCE_OPENSUBSONIC -> {
-                    val config = settingsManager.openSubsonicConfig.first()
-                    if (!config.isConfigured) return@runCatching null
-                    NavidromeService(context).listSongs(config) { page ->
-                        val partial = page.map { it.song }
-                        publishLibrarySnapshot(generation, partial)
-                    }.map { it.song }
-                }
-                source == SettingsManager.LIBRARY_SOURCE_EMBY -> {
-                    val config = settingsManager.embyConfig.first()
-                    if (!config.isConfigured) return@runCatching null
-                    EmbyService(context).listSongs(config).map { it.song }
-                }
-                source == SettingsManager.LIBRARY_SOURCE_WEBDAV -> {
-                    val config = loadWebDavConfig(settingsManager) ?: return@runCatching null
-                    listWebDavLibrarySongs(config, forceRefresh = forceRefresh) { publishLibrarySnapshot(generation, it) }
-                }
-                source == SettingsManager.LIBRARY_SOURCE_FTP || source == SettingsManager.LIBRARY_SOURCE_SFTP -> {
-                    if (settingsManager.transferLibraryConfig(source).first().url.isBlank()) return@runCatching null
-                    val account = com.ella.music.data.ftp.transferAccount(context, source)
-                    com.ella.music.data.ftp.transferSession(account).use { session ->
-                        com.ella.music.data.remote.scanRemoteFileLibrary(account.root.url(), list = { url ->
-                            session.list(com.ella.music.data.ftp.TransferLocation.parse(url)).map { entry ->
-                                com.ella.music.data.remote.RemoteFileLibraryEntry(entry.location.url(), entry.directory,
-                                    entry.takeIf { !it.directory && WebDavClient.isAudioFile(it.name) }?.toSong())
-                            }
-                        }, onSongs = { publishLibrarySnapshot(generation, it) })
-                    }
-                }
-                source == SettingsManager.LIBRARY_SOURCE_SMB -> {
-                    if (settingsManager.smbUrl.first().isBlank()) return@runCatching null
-                    val account = com.ella.music.data.smb.smbAccount(context)
-                    com.ella.music.data.smb.SmbSession(account).use { session ->
-                        com.ella.music.data.remote.scanRemoteFileLibrary(account.root.url(), list = { url ->
-                            session.list(com.ella.music.data.smb.SmbLocation.parse(url)).map { entry ->
-                                com.ella.music.data.remote.RemoteFileLibraryEntry(entry.location.url(), entry.directory,
-                                    entry.takeIf { !it.directory && WebDavClient.isAudioFile(it.name) }?.toLibrarySong())
-                            }
-                        }, onSongs = { publishLibrarySnapshot(generation, it) })
-                    }
-                }
-                else -> return@withContext MusicScanSummary(total = _songs.value.size)
-            }
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
-            Log.w("MusicRepo", "Failed to load remote library ($source)", error)
-            // Never wipe a usable in-memory / on-disk library after a failed huge sync —
-            // that left users on a blank library (and a subsequent cold start could hang
-            // retrying the same multi-GB Navidrome pull).
-            if (!applyCache() && previousSongs.isEmpty()) {
-                Log.w("MusicRepo", "No remote cache/previous songs to keep after failure ($source)")
-            } else if (_songs.value.isEmpty() && previousSongs.isNotEmpty()) {
-                publishLibrarySnapshot(generation, previousSongs)
-            }
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        } ?: run {
-            // Not configured yet — fall back to any cache; keep whatever is already loaded.
-            if (!applyCache() && previousSongs.isEmpty()) {
-                Log.w("MusicRepo", "Remote source not configured and no cache ($source)")
-            } else if (_songs.value.isEmpty() && previousSongs.isNotEmpty()) {
-                publishLibrarySnapshot(generation, previousSongs)
-            }
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        }
-
-        currentCoroutineContext().ensureActive()
-        if (!publishLibrarySnapshot(generation, remoteSongs)) {
-            return@withContext MusicScanSummary(total = _songs.value.size)
-        }
-        libraryCacheStore.saveLibraryCacheTo(cacheFile, remoteSongs, remoteSongs.toAlbums())
-        buildLibraryDeltaSummary(previousSongs, remoteSongs)
-    }
-
-    private suspend fun listWebDavLibrarySongs(config: WebDavConfig, forceRefresh: Boolean, onSongs: (List<Song>) -> Unit): List<Song> {
-        if (forceRefresh) WebDavClient.clearListCache()
-        val songs = com.ella.music.data.remote.scanRemoteFileLibrary(WebDavClient.normalizeFileUrl(config.url.trim()),
-            list = { url -> WebDavClient.list(config, url, forceRefresh = forceRefresh).map { item ->
-                com.ella.music.data.remote.RemoteFileLibraryEntry(WebDavClient.normalizeFileUrl(item.url), item.isDirectory,
-                    item.takeIf { !it.isDirectory && WebDavClient.isAudioFile(it.name) }?.toWebDavLibrarySong())
-            } }, onSongs = onSongs)
-        return if (songs.size <= WEBDAV_EAGER_METADATA_LIMIT) {
-            songs.map { it.withRepositoryTags(allowFullDownload = false) }
-        } else {
-            songs.map { song ->
-                if (song.hasUsableWebDavMetadataCache(remoteAudioCacheDir, remoteMetadataHeaderCacheDir)) {
-                    song.withRepositoryTags(allowFullDownload = false)
-                } else {
-                    song.withFinalLibraryFallbacks()
-                }
-            }
-        }
-    }
-
-    private fun com.ella.music.data.webdav.WebDavItem.toWebDavLibrarySong(): Song {
-        val playbackUrl = WebDavClient.normalizeFileUrl(url)
-        val fileName = name.ifBlank { playbackUrl.substringBefore('?').substringBefore('#').substringAfterLast('/') }
-        val title = fileName.substringBeforeLast('.', fileName).ifBlank { fileName }
-        val parentAlbum = runCatching {
-            java.net.URI(playbackUrl).path
-                .trimEnd('/')
-                .substringBeforeLast('/', "")
-                .substringAfterLast('/')
-                .ifBlank { "WebDAV" }
-        }.getOrDefault("WebDAV")
-        return Song(
-            id = stableRemoteSongId("webdav:$playbackUrl"),
-            title = title,
-            artist = "",
-            album = parentAlbum,
-            albumId = 0L,
-            duration = 0L,
-            path = playbackUrl,
-            fileName = fileName,
-            fileSize = size,
-            mimeType = mimeType.substringBefore(';').trim().lowercase(),
-            dateAdded = System.currentTimeMillis(),
-            dateModified = 0L
-        )
-    }
-
-    private fun stableRemoteSongId(key: String): Long {
-        val value = key.hashCode().toLong()
-        return if (value == Long.MIN_VALUE) 1L else kotlin.math.abs(value).takeIf { it != 0L } ?: 1L
-    }
-
-    private suspend fun neteaseLyricsSong(song: Song): Song {
-        if (song.onlineSource == SettingsManager.LIBRARY_SOURCE_NETEASE) {
-            return com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context).lyrics(song)
-        }
-        val pluginStore = com.ella.music.data.sourceplugin.SourcePluginRegistry
-            .libraryStore(context, com.ella.music.data.sourceplugin.sourcePluginKeyOf(song.onlineSource))
-        if (pluginStore != null) return pluginStore.lyrics(song)
-        return song
-    }
-
     suspend fun getLyrics(
         song: Song,
         sourceMode: Int = SettingsManager.LYRIC_SOURCE_AUTO
-    ): List<LyricLine> = lyricsManager.getLyrics(neteaseLyricsSong(song), sourceMode)
+    ): List<LyricLine> = lyricsManager.getLyrics(song, sourceMode)
 
-    suspend fun reloadLyrics(song: Song, sourceMode: Int): List<LyricLine> = lyricsManager.reloadLyrics(neteaseLyricsSong(song), sourceMode)
+    suspend fun reloadLyrics(song: Song, sourceMode: Int): List<LyricLine> = lyricsManager.reloadLyrics(song, sourceMode)
 
     suspend fun getLyricFormatAvailability(song: Song): LyricFormatAvailability = lyricsManager.getLyricFormatAvailability(song)
 
@@ -1367,12 +1163,6 @@ class MusicRepository(private val context: Context) {
         com.ella.music.ui.analytics.invalidateLibraryAnalysisCache(context)
         tagInfoCache.removeKeysMatching { it.startsWith(metadataPrefix) || it.startsWith("${song.id}:") }
         audioTagRepository.clear(song.effectiveLocalPathForMetadataBlocking(settingsManager, httpClient, remoteAudioCacheDir, remoteMetadataHeaderCacheDir))
-        if (song.isWebDavRemoteSong()) {
-            val headerCache = song.webDavHeaderCacheFile(remoteMetadataHeaderCacheDir)
-            headerCache.delete()
-            WebDavClient.clearFlacMetadataCacheMarker(headerCache)
-            song.webDavFullCacheFile(remoteAudioCacheDir).delete()
-        }
     }
 
     fun clearRemoteMetadataCache() {
@@ -1385,7 +1175,6 @@ class MusicRepository(private val context: Context) {
             if (remoteMetadataHeaderCacheDir.exists()) {
                 remoteMetadataHeaderCacheDir.deleteRecursively()
             }
-            RemoteAudioCache.clearAll()
         }.onFailure {
             Log.w("MusicRepo", "Failed to clear online metadata cache", it)
         }
@@ -1397,9 +1186,6 @@ class MusicRepository(private val context: Context) {
                 remoteAudioCacheDir.deleteRecursively()
                 remoteAudioCacheDir.mkdirs()
             }
-            RemoteAudioCache.clearAll()
-            com.ella.music.data.netease.NeteaseStreamCache.clear(context)
-            com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context).clearServedQuality()
         }.onFailure {
             Log.w("MusicRepo", "Failed to clear remote audio cache", it)
         }
@@ -1411,42 +1197,9 @@ class MusicRepository(private val context: Context) {
     }
 
     suspend fun resolveSongForPlayback(song: Song): Song = withContext(Dispatchers.IO) {
-        // Media3 resolves this stable URI at each open, including queue advance and seek.
-        if (song.onlineSource == SettingsManager.LIBRARY_SOURCE_NETEASE) return@withContext song
-        if (com.ella.music.data.sourceplugin.isSourcePluginKey(song.onlineSource)) return@withContext song
+        // 车机版裁剪（D-02）：远程曲库下线，播放前只需读取本地文件标签
         try {
-            val fileSource = when {
-                song.path.startsWith("smb://", true) -> SettingsManager.LIBRARY_SOURCE_SMB
-                song.path.startsWith("sftp://", true) -> SettingsManager.LIBRARY_SOURCE_SFTP
-                song.path.startsWith("ftp://", true) || song.path.startsWith("ftps://", true) -> SettingsManager.LIBRARY_SOURCE_FTP
-                song.isWebDavRemoteSong() -> SettingsManager.LIBRARY_SOURCE_WEBDAV
-                else -> null
-            }
-            val hadMetadata = fileSource == null || song.effectiveLocalPathForMetadata() != song.path
-            if (RemoteAudioCache.localFileIfCached(song) == null) when (fileSource) {
-                SettingsManager.LIBRARY_SOURCE_SMB -> com.ella.music.data.smb.SmbMetadataCache.metadataFile(context, song, allowNetwork = true)
-                SettingsManager.LIBRARY_SOURCE_FTP, SettingsManager.LIBRARY_SOURCE_SFTP ->
-                    com.ella.music.data.ftp.TransferMetadataCache.metadataFile(context, song, allowNetwork = true)
-                SettingsManager.LIBRARY_SOURCE_WEBDAV -> {
-                    try { song.ensureWebDavMetadataCached(allowFullDownload = false) }
-                    finally { com.ella.music.data.remote.RemoteMetadataCachePolicy.trim(remoteMetadataHeaderCacheDir,
-                        song.webDavHeaderCacheFile(remoteMetadataHeaderCacheDir).takeIf { it.isFile }) }
-                }
-            }
-            val resolved = song.withRepositoryTags()
-            if (fileSource != null) {
-                val snapshot = _songs.value
-                val index = snapshot.indexOfFirst { it.path == song.path }
-                if (index >= 0 && snapshot[index] != resolved && _songs.value === snapshot) {
-                    val enriched = snapshot.toMutableList().apply { set(index, resolved) }
-                    _songs.value = enriched
-                    val albums = enriched.toAlbums()
-                    _albums.value = albums
-                    libraryCacheStore.saveLibraryCacheTo(libraryCacheStore.remoteLibraryCacheFile(fileSource), enriched, albums)
-                }
-            }
-            if (!hadMetadata && song.effectiveLocalPathForMetadata() != song.path) _webDavMetadataRevision.value += 1L
-            resolved
+            song.withRepositoryTags()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Throwable) {
@@ -1455,112 +1208,8 @@ class MusicRepository(private val context: Context) {
         }
     }
 
-    fun trimRemoteMetadataCaches() {
-        for (name in listOf("smb_metadata", "ftp_metadata", "webdav_metadata_headers")) {
-            com.ella.music.data.remote.RemoteMetadataCachePolicy.trim(File(context.cacheDir, name))
-        }
-    }
-
-    private fun Song.effectiveLocalPathForMetadata(allowFullDownload: Boolean = false): String {
-        RemoteAudioCache.localFileIfCached(this)?.let { return it.absolutePath }
-        if (path.startsWith("ftp://", true) || path.startsWith("ftps://", true) || path.startsWith("sftp://", true))
-            return com.ella.music.data.ftp.TransferMetadataCache.metadataFile(context, this)?.absolutePath ?: path
-        if (path.startsWith("smb://", true)) return com.ella.music.data.smb.SmbMetadataCache.metadataFile(context, this)?.absolutePath ?: path
-        if (path.isContentAudioSource()) return path
-        if (!isWebDavRemoteSong()) return path
-        val fullCache = webDavFullCacheFile(remoteAudioCacheDir)
-        if (fullCache.exists() && fullCache.length() > 0L) return fullCache.absolutePath
-        val headerCache = webDavHeaderCacheFile(remoteMetadataHeaderCacheDir)
-        if (headerCache.exists() && headerCache.length() > 0L) {
-            val usable = when {
-                isLikelyFlacAudio() -> WebDavClient.isFlacMetadataCacheUsable(headerCache, fileSize)
-                supportsSparseWebDavMetadataWindow() -> fileSize <= 0L || headerCache.length() >= fileSize
-                else -> false
-            }
-            if (usable) return headerCache.absolutePath
-        }
-        return path
-    }
-
-    private suspend fun Song.ensureWebDavMetadataCached(allowFullDownload: Boolean) {
-        if (!isWebDavRemoteSong()) return
-        val lock = webDavMetadataLocks.getOrPut(path) { Mutex() }
-        lock.withLock {
-            val fullCache = webDavFullCacheFile(remoteAudioCacheDir)
-            val fullCacheIsUsable = fullCache.exists() && fullCache.length() > 0L &&
-                (fileSize <= 0L || fullCache.length() == fileSize)
-            if (fullCacheIsUsable) return@withLock
-
-            val headerCache = webDavHeaderCacheFile(remoteMetadataHeaderCacheDir)
-            val flacAudio = isLikelyFlacAudio()
-            val sparseWindowSupported = supportsSparseWebDavMetadataWindow()
-            if (!flacAudio && fileSize > com.ella.music.data.remote.RemoteMetadataCachePolicy.MAX_WINDOW_BYTES) return@withLock
-            if (!flacAudio && !sparseWindowSupported && headerCache.exists()) {
-                // Never pass an old partial/sparse cache for DSF/APE/DTS/etc. to native TagLib.
-                // These formats need a complete file for reliable parsing.
-                headerCache.delete()
-                WebDavClient.clearFlacMetadataCacheMarker(headerCache)
-                if (!allowFullDownload) return@withLock
-            }
-            val headerCacheIsUsable = headerCache.exists() && headerCache.length() > 0L &&
-                if (flacAudio) {
-                    WebDavClient.isFlacMetadataCacheUsable(headerCache, fileSize)
-                } else if (sparseWindowSupported) {
-                    fileSize <= 0L || headerCache.length() >= fileSize
-                } else {
-                    false
-                }
-            if (headerCacheIsUsable) return@withLock
-
-            val config = loadWebDavConfig(settingsManager) ?: return@withLock
-            val attemptKey = "$path:$fileSize"
-            if (fileSize > 0L && (flacAudio || sparseWindowSupported) && webDavMetadataWindowAttempts.add(attemptKey)) {
-                val window = try {
-                    if (flacAudio) {
-                        WebDavClient.downloadFlacMetadataPrefixToFileCancellable(
-                            url = path,
-                            config = config,
-                            target = headerCache,
-                            remoteSize = fileSize
-                        )
-                    } else {
-                        WebDavClient.downloadMetadataWindowToFileCancellable(
-                            url = path,
-                            config = config,
-                            target = headerCache,
-                            remoteSize = fileSize
-                        )
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Throwable) {
-                    Log.w("MusicRepo", "Failed to cache WebDAV metadata window for ${path.webDavSafeLogUrl()}", error)
-                    null
-                }
-                if (window != null) return@withLock
-            }
-
-            if (!flacAudio && !sparseWindowSupported) {
-                if (!allowFullDownload) return@withLock
-                WebDavClient.downloadToFile(path, config, fullCache)
-                return@withLock
-            }
-
-            // A partial head cache is still useful for non-FLAC tags when the server has no Range
-            // support. FLAC must keep the contiguous-prefix marker, otherwise an old sparse or
-            // truncated cache would be handed to the tag reader as if it were complete.
-            if (!flacAudio && headerCache.exists() && headerCache.length() > 0L) return@withLock
-            val header = WebDavClient.downloadHeaderToFileCancellable(path, config, headerCache)
-            if (!flacAudio) {
-                if (header != null || !allowFullDownload) return@withLock
-                WebDavClient.downloadToFile(path, config, fullCache)
-            } else {
-                if (header != null && WebDavClient.isFlacMetadataCacheUsable(header, fileSize)) return@withLock
-                if (!allowFullDownload) return@withLock
-                WebDavClient.downloadToFile(path, config, fullCache)
-            }
-        }
-    }
+    // 车机版裁剪（D-02）：远程曲库下线后，元数据只从本地文件读取
+    private fun Song.effectiveLocalPathForMetadata(allowFullDownload: Boolean = false): String = path
 
     private fun List<Song>.toAlbums(): List<Album> {
         return LibraryAlbumAggregator.toAlbums(this)
@@ -1645,9 +1294,7 @@ class MusicRepository(private val context: Context) {
         }
     }
 
-    private fun Song.canReadTagsWithoutNetwork(): Boolean =
-        !path.isHttpAudioSource() ||
-            (isWebDavRemoteSong() && hasUsableWebDavMetadataCache(remoteAudioCacheDir, remoteMetadataHeaderCacheDir))
+    private fun Song.canReadTagsWithoutNetwork(): Boolean = !path.isHttpAudioSource()
 
     /**
      * @param albumFromTag true when [Song.album] was just read from the file's own tags; such an

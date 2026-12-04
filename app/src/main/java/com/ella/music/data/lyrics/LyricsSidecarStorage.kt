@@ -308,3 +308,68 @@ internal object LyricsSidecarStorage {
         return String(payload, Charsets.UTF_8)
     }
 }
+
+/** External lyric file formats that can be written next to a song as a sidecar file. */
+enum class LyricsSidecarFormat(val extension: String) {
+    LRC("lrc"),
+    TTML("ttml")
+}
+
+/** Pure document-id / file-name helpers for sidecar files (no Android framework calls). */
+object LyricsSidecarPaths {
+
+    /** `song.flac` -> `song.lrc`; a name without extension just gets one appended. */
+    fun sidecarFileName(audioFileName: String, format: LyricsSidecarFormat): String? {
+        val name = audioFileName.substringAfterLast('/').trim()
+        if (name.isEmpty()) return null
+        val base = name.substringBeforeLast('.', name).ifEmpty { name }
+        return "$base.${format.extension}"
+    }
+
+    /**
+     * Maps a filesystem path to an ExternalStorageProvider document id:
+     * `/storage/emulated/0/Music/A` -> `primary:Music/A`, `/storage/1234-ABCD/Music` -> `1234-ABCD:Music`.
+     */
+    fun storagePathToDocumentId(path: String): String? {
+        var normalized = path.replace('\\', '/').trimEnd('/')
+        if (normalized.equals("/sdcard", ignoreCase = true) || normalized.startsWith("/sdcard/", ignoreCase = true)) {
+            normalized = "/storage/emulated/0" + normalized.substring("/sdcard".length)
+        }
+        val primaryPrefix = "/storage/emulated/0"
+        if (normalized.equals(primaryPrefix, ignoreCase = true) ||
+            normalized.startsWith("$primaryPrefix/", ignoreCase = true)
+        ) {
+            val relative = normalized.substring(primaryPrefix.length).trimStart('/')
+            return "primary:$relative"
+        }
+        val match = Regex("""^/storage/([^/]+)(?:/(.*))?$""").matchEntire(normalized) ?: return null
+        val volume = match.groupValues[1]
+        if (volume.equals("emulated", ignoreCase = true) || volume.equals("self", ignoreCase = true)) return null
+        return "$volume:${match.groupValues[2].trim('/')}"
+    }
+
+    /** `vol:Music/a.flac` -> `vol:Music`; `vol:a.flac` -> `vol:`. */
+    fun parentDocumentId(documentId: String): String? {
+        val colon = documentId.indexOf(':')
+        if (colon < 0) return null
+        val relative = documentId.substring(colon + 1).trim('/')
+        if (relative.isEmpty()) return null
+        val volume = documentId.substring(0, colon + 1)
+        val parentRelative = relative.substringBeforeLast('/', "")
+        return volume + parentRelative
+    }
+
+    fun childDocumentId(parentDocumentId: String, childName: String): String =
+        if (parentDocumentId.endsWith(':')) parentDocumentId + childName else "$parentDocumentId/$childName"
+
+    /** Whether a granted tree (by its tree document id) contains [documentId]. */
+    fun treeCovers(treeDocumentId: String, documentId: String): Boolean {
+        val tree = treeDocumentId.trimEnd('/')
+        if (documentId.equals(tree, ignoreCase = true)) return true
+        return if (tree.endsWith(':')) {
+            documentId.startsWith(tree, ignoreCase = true)
+        } else {
+            documentId.startsWith("$tree/", ignoreCase = true)
+        }
+    }
+}

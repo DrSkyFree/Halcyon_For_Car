@@ -262,7 +262,6 @@ fun FolderScreen(
             )
         }
 
-        NeteaseDownloadsEntryCard(onClick = { onFolderClick(com.ella.music.data.netease.NeteaseOfflineDownloads.path) })
         AnimatedVisibility(
             visible = searchExpanded,
             enter = expandVertically(),

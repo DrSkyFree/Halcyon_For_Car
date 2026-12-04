@@ -13,7 +13,6 @@ import com.ella.music.data.ArtistImageRepository
 import com.ella.music.data.ResolvedArtistImage
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.lastfm.DEFAULT_LAST_FM_WIKI_REGION
-import com.ella.music.data.lastfm.LastFmSecureStore
 import com.ella.music.data.lastfm.isWifiConnected
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.ArtworkUsage
@@ -93,7 +92,6 @@ internal fun rememberArtistCoverResolution(
     val artistImageSourceOrder by settingsManager.artistImageSourceOrder.collectAsState(
         initial = SettingsManager.DEFAULT_ARTIST_IMAGE_SOURCES
     )
-    val lastFmCredentials by LastFmSecureStore.getInstance(context).credentials.collectAsState()
     val lastFmRegion by settingsManager.artistImageRegion.collectAsState(
         initial = DEFAULT_LAST_FM_WIKI_REGION
     )
@@ -147,7 +145,7 @@ internal fun rememberArtistCoverResolution(
         artistImageDownload,
         artistImageSourceOrder,
         networkDownloadAllowed,
-        lastFmCredentials.apiKey,
+        "",
         lastFmRegion,
         spotifyRegion,
         spotifyClientId,
@@ -172,7 +170,7 @@ internal fun rememberArtistCoverResolution(
                 context = context.applicationContext,
                 artistName = artistName,
                 sourceOrder = artistImageSourceOrder,
-                lastFmApiKey = lastFmCredentials.apiKey,
+                lastFmApiKey = "",
                 lastFmRegion = lastFmRegion,
                 spotifyClientId = spotifyClientId,
                 spotifyClientSecret = spotifyClientSecret,

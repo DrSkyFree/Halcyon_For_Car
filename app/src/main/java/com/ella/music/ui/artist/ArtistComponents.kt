@@ -76,8 +76,6 @@ import com.ella.music.data.lastfm.normalizeArtistBioSource
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.data.lastfm.ArtistWikiSource
 import com.ella.music.data.lastfm.LastFmArtistWiki
-import com.ella.music.data.lastfm.LastFmVerificationRequiredException
-import com.ella.music.data.lastfm.LastFmSecureStore
 import com.ella.music.data.lastfm.artistBioDownloadAllowed
 import com.ella.music.data.lastfm.fetchLastFmArtistWiki
 import com.ella.music.data.lastfm.isWifiConnected
@@ -116,13 +114,10 @@ internal fun ArtistJumpActions(
     hasArrangerCategory: Boolean,
     hasLyricistCategory: Boolean,
     hasProducerCategory: Boolean,
-    hasNeteaseArtist: Boolean,
-    onNeteaseWikiClick: (() -> Unit)? = null,
     onComposerClick: () -> Unit,
     onArrangerClick: () -> Unit,
     onLyricistClick: () -> Unit,
-    onProducerClick: () -> Unit,
-    onNeteaseClick: () -> Unit
+    onProducerClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -141,10 +136,6 @@ internal fun ArtistJumpActions(
         }
         if (hasProducerCategory) {
             ArtistJumpChip(stringResource(R.string.artist_producer_page), onProducerClick)
-        }
-        if (hasNeteaseArtist) {
-            ArtistJumpChip(stringResource(R.string.artist_netease_artist_page), onNeteaseClick)
-            onNeteaseWikiClick?.let { ArtistJumpChip(stringResource(R.string.netease_link_artist_wiki), it) }
         }
     }
 }
@@ -175,14 +166,12 @@ internal fun ArtistBiographyPanel(
     artistName: String,
     songs: List<Song> = emptyList(),
     downloadMode: Int,
-    onOpenLastFmSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val descriptionStore = remember(context) { ArtistDescriptionStore.getInstance(context) }
-    val lastFmApiKey by LastFmSecureStore.getInstance(context).credentials.collectAsState()
     val regionCode by settingsManager.artistBioLastFmLang.collectAsState(initial = DEFAULT_LAST_FM_WIKI_REGION)
     val bioSourceId by settingsManager.artistBioSource.collectAsState(initial = ArtistBioMenuSource.Wikipedia.id)
     val biographyRules by settingsManager.artistBiographyMatchRules.collectAsState(initial = emptyList())
@@ -209,28 +198,25 @@ internal fun ArtistBiographyPanel(
     var loading by remember(artistName, selectedRegion, selectedSource) { mutableStateOf(allowed) }
     var failed by remember(artistName, selectedRegion, selectedSource) { mutableStateOf(false) }
     var errorMessage by remember(artistName, selectedRegion, selectedSource) { mutableStateOf<String?>(null) }
-    var challengeUrl by remember(artistName, selectedRegion, selectedSource) { mutableStateOf<String?>(null) }
-    var showVerificationSheet by remember { mutableStateOf(false) }
     var retryTrigger by remember { mutableIntStateOf(0) }
     var saving by remember(artistName, selectedRegion, selectedSource) { mutableStateOf(false) }
-    LaunchedEffect(artistName, allowed, selectedRegion, selectedSource, lastFmApiKey.apiKey, retryTrigger, biographyRules) {
+    LaunchedEffect(artistName, allowed, selectedRegion, selectedSource, retryTrigger, biographyRules) {
         if (!allowed) {
             loading = false
             failed = false
             errorMessage = null
-            challengeUrl = null
             wiki = null
             return@LaunchedEffect
         }
         loading = true
         failed = false
         errorMessage = null
-        challengeUrl = null
         val result = runCatching {
             fetchLastFmArtistWiki(
                 artistName = artistName,
                 regionCode = selectedRegion,
-                apiKey = lastFmApiKey.apiKey,
+                // 车机版裁剪（D-03）：Last.fm API Key 入口下线，取词走公开页面解析
+                apiKey = "",
                 preferredSource = selectedSource,
                 matchRules = biographyRules
             )
@@ -243,9 +229,6 @@ internal fun ArtistBiographyPanel(
             }
         }.onFailure { error ->
             failed = true
-            if (error is LastFmVerificationRequiredException) {
-                challengeUrl = error.url
-            }
             errorMessage = error.message?.takeIf { it.isNotBlank() }
                 ?: error.localizedMessage?.takeIf { it.isNotBlank() }
                 ?: error.toString()
@@ -421,26 +404,6 @@ internal fun ArtistBiographyPanel(
                         fontSize = 11.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
-                    if (selectedSource == ArtistBioMenuSource.LastFm) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = stringResource(R.string.lastfm_biography_api_hint),
-                            fontSize = 13.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
-                        Button(onClick = onOpenLastFmSettings, modifier = Modifier.fillMaxWidth()) {
-                            Text(text = stringResource(R.string.lastfm_biography_api_settings))
-                        }
-                    }
-                    if (challengeUrl != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = { showVerificationSheet = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(text = stringResource(R.string.lastfm_verification_button))
-                        }
-                    }
                 }
             }
             wiki?.text.isNullOrBlank() -> Text(
@@ -516,20 +479,6 @@ internal fun ArtistBiographyPanel(
                 )
             }
         }
-    }
-    if (showVerificationSheet && challengeUrl != null) {
-        LastFmVerificationSheet(
-            url = challengeUrl!!,
-            onDismissRequest = { showVerificationSheet = false },
-            onOpenApiSettings = {
-                showVerificationSheet = false
-                onOpenLastFmSettings()
-            },
-            onVerified = {
-                showVerificationSheet = false
-                retryTrigger++
-            }
-        )
     }
 }
 

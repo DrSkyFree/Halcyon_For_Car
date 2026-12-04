@@ -76,12 +76,6 @@ internal fun PlayerDetailPage(
     onProducer: (String) -> Unit,
     onYear: (String) -> Unit,
     onGenre: (String) -> Unit,
-    onNeteaseSong: () -> Unit,
-    onNeteaseMusicVideo: () -> Unit,
-    onNeteaseArtist: (String) -> Unit,
-    onNeteaseAlbum: () -> Unit,
-    onNeteaseComments: () -> Unit = {},
-    onNeteaseArtistWiki: (String) -> Unit = {},
     musicVideoEnabled: Boolean = false,
     musicVideoCustomFolders: List<String> = emptyList(),
     dynamicCoverCustomFolders: List<String> = emptyList(),
@@ -89,7 +83,6 @@ internal fun PlayerDetailPage(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val neteaseLinkSettings by com.ella.music.data.netease.NeteaseLinks.settings(context).collectAsState()
     val showAlbumArtists by mainViewModel.settingsManager.showAlbumArtists.collectAsState(initial = true)
     val parseFeaturedArtists by mainViewModel.settingsManager.parseFeaturedArtists.collectAsState(initial = false)
     val composerNames = remember(tagInfo?.composer, song?.composer) {
@@ -111,11 +104,6 @@ internal fun PlayerDetailPage(
         } else {
             emptyList()
         }).distinctBy { it.lowercase(java.util.Locale.ROOT) }
-    }
-    var showNeteaseArtistPicker by remember(neteaseInfo) { mutableStateOf(false) }
-    var neteaseArtistPickerForWiki by remember(neteaseInfo) { mutableStateOf(false) }
-    val neteaseArtists = remember(neteaseInfo) {
-        neteaseInfo?.artists.orEmpty().filter { it.id.isNotBlank() }
     }
     val songTitle = song?.title.orEmpty()
     val aliasText = remember(neteaseInfo?.aliases, songTitle) {
@@ -240,17 +228,6 @@ internal fun PlayerDetailPage(
         value = currentSource?.let { source ->
             withContext(Dispatchers.IO) { context.readMusicVideoPreviewFrame(source.uri) }
         }
-    }
-
-    if (showNeteaseArtistPicker) {
-        PlayerDetailNeteaseArtistPickerSheet(
-            artists = neteaseArtists,
-            onDismiss = { showNeteaseArtistPicker = false },
-            onArtistSelected = { artistId ->
-                showNeteaseArtistPicker = false
-                if (neteaseArtistPickerForWiki) onNeteaseArtistWiki(artistId) else onNeteaseArtist(artistId)
-            }
-        )
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -488,87 +465,6 @@ internal fun PlayerDetailPage(
                 }
             }
 
-            if (neteaseInfo?.hasDecodedContent == true) {
-                item {
-                    PlayerDetailGroupCard(title = stringResource(R.string.player_netease_section)) {
-                        if (neteaseInfo.musicId.isNotBlank()) {
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.player_netease_song_page),
-                                summary = neteaseInfo.musicName.ifBlank { neteaseInfo.musicId },
-                                onClick = onNeteaseSong
-                            )
-                            if ((neteaseLinkSettings?.target ?: com.ella.music.data.netease.NeteaseLinkTarget.Web) != com.ella.music.data.netease.NeteaseLinkTarget.Web) {
-                                PlayerDetailGroupedActionRow(
-                                    title = stringResource(R.string.netease_link_song_wiki),
-                                    summary = neteaseInfo.musicName.ifBlank { neteaseInfo.musicId },
-                                    onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.SongWiki, neteaseInfo.musicId) }
-                                )
-                            }
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.netease_link_song_comments),
-                                summary = neteaseInfo.musicName.ifBlank { neteaseInfo.musicId },
-                                onClick = onNeteaseComments
-                            )
-                        }
-                        neteaseInfo.artists
-                            .joinToString(" / ") { it.name.ifBlank { it.id } }
-                            .takeIf { it.isNotBlank() }
-                            ?.let { artistSummary ->
-                                PlayerDetailGroupedActionRow(
-                                    title = stringResource(R.string.player_netease_artist_page),
-                                    summary = artistSummary,
-                                    enabled = neteaseArtists.isNotEmpty(),
-                                    onClick = {
-                                        if (neteaseArtists.size == 1) {
-                                            onNeteaseArtist(neteaseArtists.first().id)
-                                        } else {
-                                            neteaseArtistPickerForWiki = false
-                                            showNeteaseArtistPicker = true
-                                        }
-                                    }
-                                )
-                                if (neteaseArtists.isNotEmpty()) {
-                                    PlayerDetailGroupedActionRow(
-                                        title = stringResource(R.string.netease_link_artist_wiki),
-                                        summary = artistSummary,
-                                        onClick = {
-                                            if (neteaseArtists.size == 1) {
-                                                onNeteaseArtistWiki(neteaseArtists.first().id)
-                                            } else {
-                                                neteaseArtistPickerForWiki = true
-                                                showNeteaseArtistPicker = true
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        if (neteaseInfo.albumId.isNotBlank()) {
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.player_netease_album_page),
-                                summary = neteaseInfo.albumName.ifBlank { neteaseInfo.albumId },
-                                onClick = onNeteaseAlbum
-                            )
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.netease_link_album_comments),
-                                summary = neteaseInfo.albumName.ifBlank { neteaseInfo.albumId },
-                                onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.AlbumComment, neteaseInfo.albumId) }
-                            )
-                        }
-                        neteaseInfo.mvId.takeIf(String::isNotBlank)?.let { mvId ->
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.player_detail_music_video),
-                                summary = neteaseInfo.musicName.ifBlank { mvId },
-                                onClick = onNeteaseMusicVideo
-                            )
-                            PlayerDetailGroupedActionRow(
-                                title = stringResource(R.string.netease_link_mv_comments),
-                                summary = neteaseInfo.musicName.ifBlank { mvId },
-                                onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.MusicVideoComment, mvId) }
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

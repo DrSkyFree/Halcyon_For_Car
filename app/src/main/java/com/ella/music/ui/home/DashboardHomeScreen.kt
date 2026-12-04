@@ -1,6 +1,5 @@
 package com.ella.music.ui.home
 
-import com.ella.music.data.netease.toNeteaseHistorySong
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,9 +94,6 @@ fun HomeScreen(
     onNavigateToFolder: () -> Unit,
     onNavigateToFolderPlaylists: () -> Unit,
     onNavigateToPlaylists: () -> Unit,
-    onNavigateToMusicFreeOnline: () -> Unit,
-    onNavigateToLxOnline: () -> Unit,
-    onNavigateToWebDav: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
     onNavigateToRecentPlayback: () -> Unit = {},
     onNavigateToPosterWall: () -> Unit = {},
@@ -117,22 +113,10 @@ fun HomeScreen(
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val librarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     var showLibrarySourceMenu by remember { mutableStateOf(false) }
-    var showNeteaseAccount by remember { mutableStateOf(false) }
-    val installedSourcePlugins by com.ella.music.data.sourceplugin.SourcePluginRegistry
-        .plugins(context).collectAsState(initial = emptyList())
+    // 车机版裁剪（D-02/D-03/D-04）：远程曲库、在线账号与 JS 插件来源下线，只保留本地曲库。
     val librarySourceOptions = listOf(
-        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local),
-        SettingsManager.LIBRARY_SOURCE_NETEASE to stringResource(R.string.netease_title),
-        SettingsManager.LIBRARY_SOURCE_NAVIDROME to stringResource(R.string.remote_source_navidrome),
-        SettingsManager.LIBRARY_SOURCE_OPENSUBSONIC to stringResource(R.string.remote_source_opensubsonic),
-        SettingsManager.LIBRARY_SOURCE_EMBY to stringResource(R.string.remote_source_emby),
-        SettingsManager.LIBRARY_SOURCE_WEBDAV to stringResource(R.string.webdav_library_title),
-        SettingsManager.LIBRARY_SOURCE_SMB to stringResource(R.string.smb_title),
-        SettingsManager.LIBRARY_SOURCE_FTP to stringResource(R.string.ftp_library_title),
-        SettingsManager.LIBRARY_SOURCE_SFTP to stringResource(R.string.sftp_library_title)
-    ) + installedSourcePlugins.map {
-        com.ella.music.data.sourceplugin.sourcePluginSourceKey(it.id) to it.name
-    }
+        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local)
+    )
     val initialSettings = remember(settingsManager) {
         runBlocking(Dispatchers.IO) {
             HomeInitialSettings(
@@ -220,7 +204,7 @@ fun HomeScreen(
                     song.title.equals(entry.title, ignoreCase = true) &&
                         song.artist.equals(entry.artist, ignoreCase = true) &&
                         song.album.equals(entry.album, ignoreCase = true)
-                } ?: entry.toNeteaseHistorySong()
+                }
             }
             .distinctBy { it.id to it.path }
             .take(5)
@@ -238,12 +222,6 @@ fun HomeScreen(
     }
 
     val homeBackdrop = rememberLayerBackdrop()
-    if (showNeteaseAccount) {
-        com.ella.music.ui.online.NeteaseAccountScreen(
-            onDismiss = { showNeteaseAccount = false },
-            mainViewModel = mainViewModel
-        )
-    }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = pageBackground,
@@ -268,11 +246,6 @@ fun HomeScreen(
                         onSelect = { source ->
                             showLibrarySourceMenu = false
                             if (source == librarySource) return@HomeLibrarySourceMenu
-                            if (source == SettingsManager.LIBRARY_SOURCE_NETEASE &&
-                                !com.ella.music.data.netease.NeteaseAccountStore.getInstance(context).account.value.loggedIn
-                            ) {
-                                showNeteaseAccount = true
-                            }
                             mainViewModel.setLibrarySource(source)
                         }
                     )
@@ -537,14 +510,6 @@ fun HomeScreen(
                 }
                 tileOrder.mapNotNull { all[it] ?: customTiles[it] }
             }
-            val onlineTiles = remember(context, onlineTileOrder, hiddenOnlineTiles) {
-                val all = mapOf(
-                    "musicfree" to HomeTileSpec("musicfree", "MusicFree", context.getString(R.string.home_import_api_source), Screen.MusicFreeOnline.route, onNavigateToMusicFreeOnline),
-                    "lx" to HomeTileSpec("lx", "LX Music", context.getString(R.string.home_import_api_source), Screen.LxOnline.route, onNavigateToLxOnline)
-                )
-                onlineTileOrder.mapNotNull { all[it] }.filterNot { it.id in hiddenOnlineTiles }
-            }
-
             sectionOrder.filterNot { it in hiddenSections }.forEach { section ->
                 when (section) {
                     "library" -> HomeTileSection(
@@ -554,17 +519,7 @@ fun HomeScreen(
                         homeTilePinButtonsVisible,
                         cardColor = homeTileCardColor
                     )
-                    "online" -> {
-                        if (onlineTiles.isNotEmpty()) {
-                            SectionTitle(stringResource(R.string.home_online_music))
-                            HomeTileGrid(
-                                tiles = onlineTiles,
-                                context = context,
-                                showPinButtons = homeTilePinButtonsVisible,
-                                cardColor = homeTileCardColor
-                            )
-                        }
-                    }
+                    // 车机版裁剪（D-02/D-03/D-04）：在线音乐来源区块整体下线。
                     "recent_playback" -> {
                         if ("recent_playback" !in tileOrder) {
                             RecentPlaybackFeatureCard(

@@ -104,7 +104,6 @@ fun ArtistScreen(
     onAlbumClick: (Long) -> Unit,
     onArtistClick: (String) -> Unit = {},
     onMetadataCategoryClick: (String, String) -> Unit = { _, _ -> },
-    onOpenLastFmSettings: () -> Unit = {},
     onNavigateToPlayer: () -> Unit
 ) {
     val context = LocalContext.current
@@ -305,9 +304,6 @@ fun ArtistScreen(
     val hasProducerCategory = remember(songs, artistName) {
         mainViewModel.hasMetadataCategory("producer", artistName)
     }
-    val neteaseArtistUrl by produceState<String?>(initialValue = null, artistName, songs) {
-        value = mainViewModel.getNeteaseArtistUrlForArtist(artistName)
-    }
     val artistBioDownload by mainViewModel.settingsManager.artistBioDownload.collectAsState(
         initial = com.ella.music.data.SettingsManager.DEFAULT_ARTIST_BIO_DOWNLOAD
     )
@@ -329,7 +325,7 @@ fun ArtistScreen(
     // the screen — so result scrolling can never overwrite the page position.
     val searchListState = rememberSearchListState(searchExpanded, searchQuery)
     val activeListState = if (searchExpanded) searchListState else listState
-    val hasArtistJumpActions = hasComposerCategory || hasArrangerCategory || hasLyricistCategory || hasProducerCategory || !neteaseArtistUrl.isNullOrBlank()
+    val hasArtistJumpActions = hasComposerCategory || hasArrangerCategory || hasLyricistCategory || hasProducerCategory
     val artistDetailListBodyStartIndex = 3 + if (hasArtistJumpActions) 1 else 0
     val activeArtistListSize = when (selectedArtistTab) {
         ArtistTab.Songs -> sortedArtistSongs.size
@@ -557,7 +553,6 @@ fun ArtistScreen(
         ArtistIntroductionScreen(
             artistName = artistName,
             songs = artistSongs,
-            onOpenLastFmSettings = onOpenLastFmSettings,
             coverModel = customArtistCoverAssets
                 .firstOrNull { it.kind == ArtistCoverKind.Image }
                 ?.uri
@@ -666,24 +661,10 @@ fun ArtistScreen(
                         hasArrangerCategory = hasArrangerCategory,
                         hasLyricistCategory = hasLyricistCategory,
                         hasProducerCategory = hasProducerCategory,
-                        hasNeteaseArtist = !neteaseArtistUrl.isNullOrBlank(),
                         onComposerClick = { onMetadataCategoryClick("composer", artistName) },
                         onArrangerClick = { onMetadataCategoryClick("arranger", artistName) },
                         onLyricistClick = { onMetadataCategoryClick("lyricist", artistName) },
-                        onProducerClick = { onMetadataCategoryClick("producer", artistName) },
-                        onNeteaseClick = { neteaseArtistUrl?.let { com.ella.music.data.netease.NeteaseLinks.openWebUrl(context, it) } },
-                        // 艺人百科 follows 网易云歌手页, using the same artist id.
-                        onNeteaseWikiClick = neteaseArtistUrl
-                            ?.let(com.ella.music.data.netease.NeteaseLinks::parseWebUrl)
-                            ?.takeIf { it.first == com.ella.music.data.netease.NeteaseLinkKind.Artist }
-                            ?.second
-                            ?.let { artistId ->
-                                {
-                                    com.ella.music.data.netease.NeteaseLinks.open(
-                                        context, com.ella.music.data.netease.NeteaseLinkKind.ArtistWiki, artistId
-                                    )
-                                }
-                            }
+                        onProducerClick = { onMetadataCategoryClick("producer", artistName) }
                     )
                 }
             }
@@ -950,7 +931,6 @@ fun ArtistScreen(
                             artistName = artistName,
                             songs = artistSongs,
                             downloadMode = artistBioDownload,
-                            onOpenLastFmSettings = onOpenLastFmSettings
                         )
                     }
                 }

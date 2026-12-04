@@ -45,38 +45,6 @@ internal object MusicVideoLauncher {
             .apply { clipData = ClipData.newUri(context.contentResolver, title, uri) })
     }
 
-    fun openNetease(context: Context, song: Song?, mvId: String) {
-        if ((mvId.toLongOrNull() ?: 0L) <= 0L) return
-        if (com.ella.music.data.netease.NeteaseLinks.current(context).openMusicVideoExternally) {
-            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.MusicVideo, mvId)
-            return
-        }
-        open(context, song, DynamicCoverSource(
-            uri = Uri.parse("halcyon-netease-mv://mv/$mvId"),
-            failureKey = "netease-mv:$mvId",
-            role = com.ella.music.ui.player.PlayerVideoRole.MusicVideo
-        ))
-    }
-
-    /** Online-MV entry point for list rows: dispatches by the URL scheme the row produced. */
-    fun openOnline(context: Context, song: Song?, url: String) {
-        val uri = Uri.parse(url)
-        if (uri.scheme == "halcyon-plugin-mv") {
-            openSourcePlugin(context, song, uri.host.orEmpty(), uri.lastPathSegment.orEmpty())
-        } else {
-            openNetease(context, song, uri.getQueryParameter("id").orEmpty())
-        }
-    }
-
-    fun openSourcePlugin(context: Context, song: Song?, pluginId: String, mvId: String) {
-        if (pluginId.isBlank() || mvId.isBlank()) return
-        open(context, song, DynamicCoverSource(
-            uri = Uri.parse("halcyon-plugin-mv://$pluginId/${Uri.encode(mvId)}"),
-            failureKey = "plugin-mv:$pluginId:$mvId",
-            role = com.ella.music.ui.player.PlayerVideoRole.MusicVideo
-        ))
-    }
-
     fun isMusicVideo(intent: Intent): Boolean = !intent.getBooleanExtra(EXTRA_GENERIC_VIDEO, false)
 
     fun songFrom(intent: Intent): Song? = intent.getStringExtra(EXTRA_SONG)

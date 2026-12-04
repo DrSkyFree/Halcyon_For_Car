@@ -140,9 +140,7 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "settings_bottom_navigation" ||
         path == "library_settings" ||
         path == "integration_settings" ||
-        path == "lastfm_settings" ||
         path == "lyric_settings" ||
-        path == "lyric_plugin_sources" ||
         path == "lyric_font" ||
         path == "settings_player_shortcut" ||
         path == "audio_settings" ||

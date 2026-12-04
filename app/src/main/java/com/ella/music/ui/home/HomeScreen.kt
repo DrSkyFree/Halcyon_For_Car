@@ -83,7 +83,6 @@ import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
 import com.ella.music.data.model.Song
-import com.ella.music.data.repository.RemoteAudioCache
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.splitArtistNames
@@ -258,21 +257,6 @@ internal fun LibraryScreen(
     var aiInterpretationSong by remember { mutableStateOf<Song?>(null) }
     var listCoversEnabled by remember { mutableStateOf(false) }
     var pendingConfirmDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    val remoteCacheProgress by mainViewModel.remoteAudioCacheProgress.collectAsState()
-    LaunchedEffect(remoteCacheProgress.active, remoteCacheProgress.completed, remoteCacheProgress.failed, remoteCacheProgress.cancelled) {
-        val p = remoteCacheProgress
-        if (p.active || p.total <= 0) return@LaunchedEffect
-        if (p.cancelled) {
-            Toast.makeText(context, R.string.library_cache_cancelled, Toast.LENGTH_SHORT).show()
-        } else if (p.completed > 0 || p.failed > 0) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.library_cache_done, p.completed, p.failed),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
     var scrollToTopRequest by remember { mutableStateOf(0) }
     var libraryTopBarHeightPx by remember { mutableIntStateOf(0) }
     val libraryDensity = LocalDensity.current
@@ -1322,27 +1306,6 @@ internal fun LibraryScreen(
                                 batchEditSongs = selectedSongs
                             }
                         })
-                        IconButton(onClick = {
-                            val selectedSongs = sortedSongs.filter { it.id in selection.selectedIds }
-                            val cacheable = selectedSongs.filter(RemoteAudioCache::isCacheableRemoteSong)
-                            if (cacheable.isEmpty()) {
-                                Toast.makeText(context, R.string.library_cache_nothing, Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.library_cache_started, cacheable.size),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                mainViewModel.cacheSongsToLocal(cacheable)
-                            }
-                        }) {
-                            Icon(
-                                imageVector = MiuixIcons.Regular.Download,
-                                contentDescription = stringResource(R.string.library_cache_to_local),
-                                tint = MiuixTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
                         IconButton(onClick = {
                             val selectedSongs = sortedSongs.filter { it.id in selection.selectedIds }
                             if (selectedSongs.isEmpty()) {

@@ -86,15 +86,6 @@ fun SongInfoSheet(
     var editingModifiedTime by remember { mutableStateOf(false) }
     var modifiedTimeDraft by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue()) }
     var displayedModifiedMs by remember(song.id, song.dateModified) { mutableStateOf(song.dateModified) }
-    var showNeteaseArtistPicker by remember(song.id) { mutableStateOf(false) }
-    var neteaseArtistPickerForWiki by remember(song.id) { mutableStateOf(false) }
-    var neteaseCommentsSongId by remember(song.id) { mutableStateOf<String?>(null) }
-    com.ella.music.ui.player.NeteaseCommentsSheet(
-        show = neteaseCommentsSongId != null,
-        song = song,
-        onDismiss = { neteaseCommentsSongId = null },
-        songIdOverride = neteaseCommentsSongId
-    )
     var namePicker by remember(song.id) { mutableStateOf<SongInfoNamePicker?>(null) }
     LaunchedEffect(namePicker?.title) { onPickerTitleChange?.invoke(namePicker?.title) }
     val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, song.dateModified, song.fileSize) {
@@ -103,10 +94,8 @@ fun SongInfoSheet(
     val tagInfo by produceState<SongTagInfo?>(initialValue = null, song.id, song.dateModified, song.fileSize) {
         value = withContext(Dispatchers.IO) { tagInfoLoader(song) }
     }
+    // 车机版裁剪（D-03）：保留本地 neteaseKey 解码（用于别名 / 译名展示），在线链接入口下线。
     val neteaseInfo = remember(tagInfo?.neteaseKey) { decodeNeteaseKey(tagInfo?.neteaseKey.orEmpty()) }
-    val neteaseArtists = remember(neteaseInfo) {
-        neteaseInfo?.artists.orEmpty().filter { it.id.isNotBlank() }
-    }
     val jumpTo: (String?) -> Unit = { route ->
         if (!route.isNullOrBlank()) {
             onDismiss()
@@ -158,25 +147,6 @@ fun SongInfoSheet(
         return
     }
 
-    if (showNeteaseArtistPicker && neteaseArtists.isNotEmpty()) {
-        SongSheetColumn {
-            Text(
-                text = stringResource(R.string.player_choose_netease_artist),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-            )
-            neteaseArtists.forEach { artist ->
-                SongMenuItem(artist.name.ifBlank { "ID ${artist.id}" }, onClick = {
-                    com.ella.music.data.netease.NeteaseLinks.open(context, if (neteaseArtistPickerForWiki) com.ella.music.data.netease.NeteaseLinkKind.ArtistWiki else com.ella.music.data.netease.NeteaseLinkKind.Artist, artist.id)
-                })
-            }
-            SongMenuItem(stringResource(R.string.song_more_back_to_netease_key), onClick = { showNeteaseArtistPicker = false })
-        }
-        return
-    }
-
     if (showNeteaseKeyInfo && neteaseInfo != null) {
         SongSheetColumn {
             Text(
@@ -199,50 +169,7 @@ fun SongInfoSheet(
                 ?.let { SongInfoRow(stringResource(R.string.player_detail_artist), it) }
             neteaseInfo.albumName.takeIf { it.isNotBlank() }?.let { SongInfoRow(stringResource(R.string.player_detail_album), it) }
             neteaseInfo.comment.takeIf { it.isNotBlank() }?.let { SongInfoRow(stringResource(R.string.player_detail_comment), it) }
-            // Order: 歌曲页 → 歌曲评论 → 歌手页 → 艺人百科 → 专辑页 → MV.
-            neteaseInfo.musicId.takeIf { it.isNotBlank() }?.let { id ->
-                SongMenuItem(stringResource(R.string.player_netease_song_page), onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Song, id) })
-                SongMenuItem(stringResource(R.string.netease_link_song_wiki), onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.SongWiki, id) })
-                SongMenuItem(stringResource(R.string.netease_link_song_comments), onClick = {
-                    if (com.ella.music.data.netease.NeteaseLinks.commentsOpenExternally(context)) com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Comment, id)
-                    else neteaseCommentsSongId = id
-                })
-            }
-            if (neteaseArtists.isNotEmpty()) {
-                SongMenuItem(
-                    title = stringResource(R.string.player_netease_artist_page),
-                    onClick = {
-                        if (neteaseArtists.size == 1) {
-                            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Artist, neteaseArtists.first().id)
-                        } else {
-                            neteaseArtistPickerForWiki = false
-                            showNeteaseArtistPicker = true
-                        }
-                    }
-                )
-                SongMenuItem(
-                    title = stringResource(R.string.netease_link_artist_wiki),
-                    onClick = {
-                        if (neteaseArtists.size == 1) {
-                            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.ArtistWiki, neteaseArtists.first().id)
-                        } else {
-                            neteaseArtistPickerForWiki = true
-                            showNeteaseArtistPicker = true
-                        }
-                    }
-                )
-            }
-            neteaseInfo.albumId.takeIf { it.isNotBlank() }?.let { id ->
-                SongMenuItem(stringResource(R.string.player_netease_album_page), onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Album, id) })
-                SongMenuItem(stringResource(R.string.netease_link_album_comments), onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.AlbumComment, id) })
-            }
-            neteaseInfo.mvId.takeIf { it.isNotBlank() }?.let { id ->
-                SongMenuItem(
-                    stringResource(R.string.player_netease_music_video),
-                    onClick = { com.ella.music.MusicVideoLauncher.openNetease(context, song, id) }
-                )
-                SongMenuItem(stringResource(R.string.netease_link_mv_comments), onClick = { com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.MusicVideoComment, id) })
-            }
+            // 车机版裁剪（D-03）：网易云在线页面 / 评论 / MV 入口下线，仅保留本地解码信息展示。
             SongInfoRow(stringResource(R.string.song_more_raw_netease_key), neteaseInfo.raw)
             neteaseInfo.decodedJson.takeIf { it.isNotBlank() }?.let {
                 SongInfoRow(stringResource(R.string.library_decoded_json), it)

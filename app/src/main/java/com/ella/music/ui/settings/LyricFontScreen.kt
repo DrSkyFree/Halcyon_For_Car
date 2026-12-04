@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.SettingsManager
-import com.ella.music.player.DesktopLyricService
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -725,15 +724,11 @@ private enum class LyricFontTarget {
     TranslationCjk
 }
 
+// 车机版裁剪（D-06）：桌面悬浮歌词下线，字体变更无需再通知该服务。
 private suspend fun notifyDesktopLyricFontChanged(
     context: Context,
     settingsManager: SettingsManager
 ) {
-    if (!settingsManager.desktopLyricEnabled.first()) return
-    context.startService(
-        Intent(context, DesktopLyricService::class.java)
-            .setAction(DesktopLyricService.ACTION_APPLY_SETTINGS)
-    )
 }
 
 private suspend fun clearImportedFontReferences(settingsManager: SettingsManager, path: String) {

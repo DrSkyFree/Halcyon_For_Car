@@ -436,7 +436,6 @@ private fun LyricShareOptionsToggle(
         listOf(
             LyricShareCardStyle.Current to stringResource(R.string.lyric_share_style_current),
             LyricShareCardStyle.LegacyTopMetadata to stringResource(R.string.lyric_share_style_legacy),
-            LyricShareCardStyle.NetEase to stringResource(R.string.lyric_share_style_netease),
             LyricShareCardStyle.Historical127 to stringResource(R.string.lyric_share_style_historical127),
             LyricShareCardStyle.Spotify to stringResource(R.string.lyric_share_style_spotify),
             LyricShareCardStyle.Magazine to stringResource(R.string.lyric_share_style_magazine),

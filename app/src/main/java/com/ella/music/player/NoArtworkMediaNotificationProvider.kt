@@ -143,14 +143,6 @@ internal class NoArtworkMediaNotificationProvider(
         val playbackModeAction = player.playbackModeAction()
         val selectedButtons = service.mediaNotificationButtonIds.toSet()
 
-        if (SettingsManager.MEDIA_NOTIFICATION_BUTTON_DESKTOP_LYRIC in selectedButtons) {
-            addCustomAction(
-                PlaybackService.ACTION_TOGGLE_DESKTOP_LYRIC,
-                service.desktopLyricNotificationIcon(),
-                service.getString(R.string.notification_action_desktop_lyric),
-                compact = false
-            )
-        }
         if (SettingsManager.MEDIA_NOTIFICATION_BUTTON_FAVORITE in selectedButtons) {
             addCustomAction(
                 PlaybackService.ACTION_TOGGLE_FAVORITE,

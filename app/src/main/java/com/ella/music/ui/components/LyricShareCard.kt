@@ -32,9 +32,7 @@ internal data class LyricShareCardContent(
     val backgroundColors: List<Int>,
     val appendEllipsis: Boolean = false,
     val style: LyricShareCardStyle = LyricShareCardStyle.Current,
-    /** NetEase song id used for the QR code of [LyricShareCardStyle.NetEase]; blank when unknown. */
-    val neteaseSongId: String = "",
-    /** Brand label drawn in the footer of [LyricShareCardStyle.NetEase]. */
+    /** Brand label drawn in the footer of the share card. */
     val brandText: String = "Halcyon"
 )
 
@@ -42,8 +40,6 @@ internal data class LyricShareCardContent(
 enum class LyricShareCardStyle {
     Current,
     LegacyTopMetadata,
-    /** NetEase Cloud Music style: solid cover-tinted card, big lyrics, QR code footer. */
-    NetEase,
     Historical127, Spotify, Magazine, Cinematic, Polaroid, Calligraphy,
     Vinyl, Receipt, Journal, Minimal, Cyberpunk, Swiss, AncientBook, StickyNote, Ticket, CD
 }
@@ -166,7 +162,6 @@ internal fun buildLyricShareCardContent(
         backgroundColors = backgroundColors,
         appendEllipsis = appendEllipsis,
         style = style,
-        neteaseSongId = shareCardNeteaseSongId(context, song),
         brandText = lyricShareBrandName(context, customInfo)
     )
 }
@@ -356,22 +351,4 @@ private fun lyricShareFooter(context: Context, customInfo: String): String {
     } else {
         context.getString(R.string.lyric_share_footer_custom, normalized)
     }
-}
-
-/**
- * QR target for the NetEase-style card: the song id of a NetEase library song, or the musicId in a
- * local file's 163 key. Other songs get no QR code. Reads only cached tag info (no file I/O here);
- * the share picker warms that cache in the background before building the card.
- */
-internal fun shareCardNeteaseSongId(context: Context, song: Song?): String {
-    song ?: return ""
-    val online = song.onlineId.trim().takeIf { song.onlineSource == "netease" }
-    val fromKey = if (online == null) {
-        com.ella.music.data.repository.MusicRepository.getInstance(context).peekSongTagInfo(song)
-            ?.neteaseKey
-            ?.let { key -> com.ella.music.data.decodeNeteaseKey(key) }
-            ?.musicId
-            ?.trim()
-    } else null
-    return (online ?: fromKey)?.takeIf { id -> id.isNotEmpty() && id.all(Char::isDigit) }.orEmpty()
 }

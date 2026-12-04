@@ -50,9 +50,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import com.ella.music.data.lastfm.ArtistBioMenuSource
-import com.ella.music.data.lastfm.LastFmVerificationRequiredException
 import com.ella.music.data.lastfm.fetchLastFmArtistWiki
-import com.ella.music.data.lastfm.LastFmSecureStore
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -76,7 +74,6 @@ internal fun ArtistIntroductionScreen(
     artistName: String,
     songs: List<Song>,
     coverModel: Any?,
-    onOpenLastFmSettings: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,12 +96,9 @@ internal fun ArtistIntroductionScreen(
     var editing by remember(contentKey) { mutableStateOf(false) }
     var draft by remember(contentKey) { mutableStateOf("") }
     var saving by remember(contentKey) { mutableStateOf(false) }
-    val lastFmCredentials by LastFmSecureStore.getInstance(context).credentials.collectAsState()
     var showFetchSheet by remember { mutableStateOf(false) }
     var fetching by remember { mutableStateOf(false) }
     var pendingFetchOption by remember { mutableStateOf<ArtistBioSourceOption?>(null) }
-    var challengeUrl by remember { mutableStateOf<String?>(null) }
-    var showVerificationSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(contentKey) {
         record = withContext(Dispatchers.IO) { store.load(artistName, songs) }
@@ -323,7 +317,8 @@ internal fun ArtistIntroductionScreen(
                     fetchLastFmArtistWiki(
                         artistName = artistName,
                         regionCode = option.regionCode,
-                        apiKey = lastFmCredentials.apiKey,
+                        // 车机版裁剪（D-03）：Last.fm API Key 入口下线，取词走公开页面解析
+                        apiKey = "",
                         preferredSource = option.source,
                         matchRules = biographyRules
                     )
@@ -364,18 +359,13 @@ internal fun ArtistIntroductionScreen(
             }.onFailure { error ->
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 android.util.Log.w("ArtistBiography", "Fetch failed; artist=$artistName; source=${option.source.id}; language=${option.regionCode}", error)
-                if (error is LastFmVerificationRequiredException) {
-                    pendingFetchOption = option
-                    challengeUrl = error.url
-                    showVerificationSheet = true
-                } else {
-                    val errorMsg = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
-                    Toast.makeText(
-                        context,
-                        "${context.getString(R.string.artist_introduction_fetch_failed)}: $errorMsg",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+                // 车机版裁剪（D-03）：Last.fm 验证面板下线，统一按普通失败提示
+                val errorMsg = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                Toast.makeText(
+                    context,
+                    "${context.getString(R.string.artist_introduction_fetch_failed)}: $errorMsg",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -479,46 +469,10 @@ internal fun ArtistIntroductionScreen(
                         }
                     }
                 }
-                Text(
-                    text = stringResource(R.string.lastfm_biography_api_hint),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                Button(
-                    onClick = {
-                        showFetchSheet = false
-                        onOpenLastFmSettings()
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                ) {
-                    Text(text = stringResource(R.string.lastfm_biography_api_settings))
-                }
             }
         }
     }
 
-    if (showVerificationSheet && challengeUrl != null) {
-        LastFmVerificationSheet(
-            url = challengeUrl!!,
-            onOpenApiSettings = {
-                showVerificationSheet = false
-                pendingFetchOption = null
-                onOpenLastFmSettings()
-            },
-            onDismissRequest = {
-                showVerificationSheet = false
-                pendingFetchOption = null
-            },
-            onVerified = {
-                showVerificationSheet = false
-                val pending = pendingFetchOption
-                pendingFetchOption = null
-                if (pending != null) {
-                    executeFetch(pending)
-                }
-            }
-        )
-    }
 }
 
 private data class ArtistBioSourceOption(
