@@ -131,10 +131,8 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.equalizer_surround_360_enable, R.string.equalizer_surround_360_summary, "360 环绕音 空间音频 spatial 音场", SettingsSearchTarget.Equalizer("equalizer")),
     SettingsSearchDefinition(R.string.equalizer_crossfeed_enable, R.string.equalizer_crossfeed_summary, "串音 耳机 crossfeed", SettingsSearchTarget.Equalizer("equalizer")),
 
-    SettingsSearchDefinition(R.string.settings_integrations, R.string.settings_integrations_summary, "AI Anthropic DeepSeek MCP Last.fm 集成 API", SettingsSearchTarget.Integrations("ai")),
+    SettingsSearchDefinition(R.string.settings_integrations, R.string.settings_integrations_summary, "AI Anthropic DeepSeek Last.fm 集成 API", SettingsSearchTarget.Integrations("ai")),
     SettingsSearchDefinition(R.string.settings_ai_interpretation, R.string.settings_openai_api_key_summary, "AI 供应商 模型 API Anthropic DeepSeek", SettingsSearchTarget.Integrations("ai")),
-    SettingsSearchDefinition(R.string.settings_mcp_server, R.string.settings_mcp_server_summary, "MCP 服务 本地 端口 集成", SettingsSearchTarget.Integrations("mcp")),
-    SettingsSearchDefinition(R.string.web_music_beta_title, R.string.web_music_beta_summary, "Web 网页 局域网 上传 播放", SettingsSearchTarget.Integrations("web_music")),
     SettingsSearchDefinition(R.string.settings_lastfm, R.string.settings_lastfm_summary, "Last.fm scrobble 听歌记录", SettingsSearchTarget.Integrations("lastfm")),
     SettingsSearchDefinition(R.string.settings_backup, R.string.settings_backup_summary, "备份 恢复 WebDAV 自动备份 播放记录 设置", SettingsSearchTarget.Backup("backup_settings")),
     SettingsSearchDefinition(R.string.settings_logs, R.string.settings_logs_summary, "日志 logcat 崩溃 警告 调试", SettingsSearchTarget.Logs),
