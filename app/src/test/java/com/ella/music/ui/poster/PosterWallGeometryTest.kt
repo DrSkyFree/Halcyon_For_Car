@@ -1,16 +1,27 @@
 package com.ella.music.ui.poster
 
+import com.ella.music.data.model.Song
 import org.junit.Assert.*
 import org.junit.Test
 import kotlin.math.abs
 
 class PosterWallGeometryTest {
-    @org.junit.Test fun pendingSwipeRejectsOldPlaybackAndChecksDuplicateQueueOccurrence() {
-        org.junit.Assert.assertFalse(posterPlaybackConfirmed("next" to -1, "old", 0))
-        org.junit.Assert.assertTrue(posterPlaybackConfirmed("next" to -1, "next", 0))
-        org.junit.Assert.assertFalse(posterPlaybackConfirmed("same" to 2, "same", 1))
-        org.junit.Assert.assertTrue(posterPlaybackConfirmed("same" to 2, "same", 2))
-        org.junit.Assert.assertTrue(posterPlaybackConfirmed(null, "external", 3))
+    @Test fun duplicateQueueOccurrencesKeepTheirOwnPosterSlotAndResolveToTheirOwnQueueIndex() {
+        val first = Song(id = 1L, title = "First", artist = "Artist", album = "Album", albumId = 1L,
+            duration = 1000L, path = "/music/first.mp3", fileName = "first.mp3")
+        val second = Song(id = 2L, title = "Second", artist = "Artist", album = "Album", albumId = 1L,
+            duration = 1000L, path = "/music/second.mp3", fileName = "second.mp3")
+        // The same file queued twice must keep two separate poster slots.
+        val queue = listOf(first, second, first.copy(id = 3L))
+
+        val items = buildPosterWallItems(queue, source = "queue", query = "")
+        assertEquals(3, items.size)
+        assertEquals(3, items.map { it.stackKey }.distinct().size)
+
+        // The hint keeps the exact queue occurrence instead of jumping to the first match.
+        assertEquals(2, resolvePosterQueueIndex(queue, queue[2], hint = 2))
+        // A stale hint falls back to the real index of the requested song.
+        assertEquals(1, resolvePosterQueueIndex(queue, second, hint = 0))
     }
 
     @Test fun stackedPostersKeepEverySongAndStayVisibleAcrossInfiniteRebases() {
