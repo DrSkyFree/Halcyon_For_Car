@@ -37,12 +37,10 @@ import com.ella.music.player.buildLiveLyricSecondaryText
 import com.ella.music.player.buildLiveLyricNotificationText
 import com.ella.music.player.LyriconBridge
 import com.ella.music.player.MediaNotificationLyricPatchPolicy
-import com.ella.music.player.OriginOsMediaIslandLyrics
 import com.ella.music.player.PlaybackService
 import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.player.SuperLyricBridge
 import com.ella.music.player.TickerBridge
-import com.ella.music.player.XiaomiSuperIslandLyricBridge
 import com.ella.music.player.adjacentPlaylistIndex
 import com.ella.music.player.isSamePlaybackIdentity
 import androidx.media3.common.Player
@@ -115,7 +113,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val lyriconBridge = LyriconBridge(application)
     val tickerBridge = TickerBridge(application)
     private val liveLyricNotificationBridge = LiveLyricNotificationBridge(application)
-    private val xiaomiSuperIslandLyricBridge = XiaomiSuperIslandLyricBridge(application, viewModelScope)
     val desktopLyricBridge = DesktopLyricBridge(application)
     val superLyricBridge = SuperLyricBridge()
     val lyricGetterBridge = LyricGetterBridge(application)
@@ -382,7 +379,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var liveUpdateLyricMode = SettingsManager.LIVE_UPDATE_LYRIC_MODE_ORIGINAL
     private var liveUpdateLyricDisplayMode = SettingsManager.LIVE_UPDATE_LYRIC_DISPLAY_MODE_COMPACT
     private var liveUpdateLyricSecondaryMode = SettingsManager.LIVE_UPDATE_LYRIC_SECONDARY_MODE_SONG
-    private var xiaomiSuperIslandLyricEnabled = false
     private var desktopLyricHideWhenPausedEnabled = false
     private var desktopLyricStatusBarModeEnabled = false
     private var desktopLyricStatusBarHideWhenPausedEnabled = false
@@ -429,7 +425,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         initLyricon()
         initTicker()
         initLiveUpdateLyric()
-        initXiaomiSuperIslandLyric()
         initDesktopLyric()
         initSuperLyric()
         initLyricGetter()
@@ -587,27 +582,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 liveUpdateLyricSecondaryMode = mode
                 lastLiveUpdateLyricPayload = null
                 if (liveUpdateLyricEnabled) resendLiveUpdateLyric(force = true)
-            }
-        }
-    }
-
-    private fun initXiaomiSuperIslandLyric() {
-        viewModelScope.launch {
-            settingsManager.xiaomiSuperIslandSettings.distinctUntilChanged().collect { settings ->
-                xiaomiSuperIslandLyricBridge.setSettings(settings)
-                if (xiaomiSuperIslandLyricEnabled) resendXiaomiSuperIslandLyric()
-            }
-        }
-        viewModelScope.launch {
-            xiaomiSuperIslandLyricEnabled = settingsManager.xiaomiSuperIslandLyricEnabled.first()
-            xiaomiSuperIslandLyricBridge.setEnabled(xiaomiSuperIslandLyricEnabled)
-            if (xiaomiSuperIslandLyricEnabled) resendXiaomiSuperIslandLyric()
-        }
-        viewModelScope.launch {
-            settingsManager.xiaomiSuperIslandLyricEnabled.distinctUntilChanged().collect { enabled ->
-                xiaomiSuperIslandLyricEnabled = enabled
-                xiaomiSuperIslandLyricBridge.setEnabled(enabled)
-                if (enabled) resendXiaomiSuperIslandLyric()
             }
         }
     }
@@ -1166,7 +1140,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         tickerBridge.clearLyric()
                         liveLyricNotificationBridge.clear()
                         lastLiveUpdateLyricPayload = null
-                        xiaomiSuperIslandLyricBridge.onPlaybackPaused()
                         if (activeDesktopLyricHideWhenPaused()) {
                             desktopLyricBridge.clearLyric()
                         } else {
@@ -1203,7 +1176,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // The backing list may still contain the previous song while the replacement is being
             // fetched. Never advance/send that list against the new song's position.
             if (_currentLyricIndex.value != -1) _currentLyricIndex.value = -1
-            OriginOsMediaIslandLyrics.clear()
             liveLyricNotificationBridge.clear()
             lastLiveUpdateLyricPayload = null
             lastLyricPositionSongKey = songKey
@@ -1212,7 +1184,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         val currentLyrics = _lyrics.value
         if (currentLyrics.isEmpty()) {
-            OriginOsMediaIslandLyrics.clear()
             liveLyricNotificationBridge.clear()
             lastLiveUpdateLyricPayload = null
             lastLyricPositionSongKey = songKey
@@ -1263,11 +1234,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // helper deduplicates unchanged results, so this stays a 10 Hz calculation rather
             // than a 10 Hz notification stream.
             sendLiveUpdateLyric(index, currentLyrics, effectivePosition)
-            sendXiaomiSuperIslandLyric(index, currentLyrics, effectivePosition)
         }
-        // Whole-line island text is independent of notification/translation lyric settings.
-        // StateFlow suppresses the unchanged line during the existing position ticker.
-        OriginOsMediaIslandLyrics.update(currentSong.value, currentLyrics.getOrNull(index))
         lastLyricPositionSongKey = songKey
         lastLyricPositionMs = effectivePosition
     }
@@ -1305,7 +1272,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         resendTickerLyric(force)
         resendLiveUpdateLyric(force)
-        resendXiaomiSuperIslandLyric()
         resendDesktopLyric()
         resendSuperLyric(force)
         resendLyricGetter(force)
@@ -1329,34 +1295,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             index = _currentLyricIndex.value,
             lyrics = currentLyrics,
             positionMs = effectiveLyricPositionMs()
-        )
-    }
-
-    private fun resendXiaomiSuperIslandLyric() {
-        if (!xiaomiSuperIslandLyricEnabled || !isPlaying.value) return
-        val currentLyrics = loadedLyricsForCurrentSong()
-        if (currentLyrics.isEmpty()) return
-        sendXiaomiSuperIslandLyric(
-            index = _currentLyricIndex.value,
-            lyrics = currentLyrics,
-            positionMs = effectiveLyricPositionMs()
-        )
-    }
-
-    private fun sendXiaomiSuperIslandLyric(
-        index: Int,
-        lyrics: List<LyricLine>,
-        positionMs: Long
-    ) {
-        if (!xiaomiSuperIslandLyricEnabled || !isPlaying.value) return
-        val song = currentSong.value ?: return
-        val line = lyrics.getOrNull(index) ?: return
-        xiaomiSuperIslandLyricBridge.sendLyric(
-            song = song,
-            line = line,
-            positionMs = positionMs,
-            durationMs = duration.value,
-            artwork = liveUpdateArtwork
         )
     }
 
@@ -1507,7 +1445,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // again only after the display-time offset/blacklist pipeline has completed.
         _lyricsSongKey.value = null
         _currentLyricIndex.value = -1
-        OriginOsMediaIslandLyrics.clear()
         _rawLyrics.value = rawLyrics
         applyCurrentLyricOffset(song = song, notifyExternal = notifyExternal)
         _lyricsSongKey.value = song.lyricIdentityKey()
@@ -1589,7 +1526,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         lastBluetoothLyricPayload = null
         tickerBridge.clearLyric()
         liveLyricNotificationBridge.clear()
-        xiaomiSuperIslandLyricBridge.clear()
         desktopLyricBridge.clearLyric()
         lyricGetterBridge.clearLyric()
         playerManager.clearBluetoothLyric()
@@ -1789,7 +1725,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             suppressLeadingZero = positionMs in 0L until LEADING_ZERO_LYRIC_SUPPRESSION_MS
         ).index
         _currentLyricIndex.value = index
-        OriginOsMediaIslandLyrics.update(currentSong.value, lyrics.getOrNull(index))
         scheduleSeekExternalLyricSync(positionMs)
     }
 
@@ -2328,15 +2263,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun setXiaomiSuperIslandLyricEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setXiaomiSuperIslandLyricEnabled(enabled)
-            xiaomiSuperIslandLyricEnabled = enabled
-            xiaomiSuperIslandLyricBridge.setEnabled(enabled)
-            if (enabled) resendXiaomiSuperIslandLyric()
-        }
-    }
-
     fun setLiveUpdateLyricMode(mode: Int) {
         viewModelScope.launch {
             settingsManager.setLiveUpdateLyricMode(mode)
@@ -2573,12 +2499,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         super.onCleared()
         externalLyricResendJob?.cancel()
         positionUpdateJob?.cancel()
-        OriginOsMediaIslandLyrics.clear()
         seekExternalLyricSyncJob?.cancel()
         sleepTimerController.dispose()
         tickerBridge.clearLyric()
         liveLyricNotificationBridge.clear()
-        xiaomiSuperIslandLyricBridge.destroy()
         lyricGetterBridge.clearLyric()
         superLyricBridge.destroy()
         lyriconBridge.destroy()

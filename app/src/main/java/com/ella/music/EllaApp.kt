@@ -9,11 +9,7 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.data.webdav.WebDavClient
 import com.ella.music.data.repository.RemoteAudioCache
 import com.ella.music.data.scanner.UsbMountWatcher
-import com.ella.music.mcp.McpServerService
-import com.ella.music.web.WebMusicService
-import com.ella.music.oem.AppMemoryTrimAdapter
 import com.ella.music.player.PlaybackWidgetUpdater
-import com.ella.music.oem.HyperOsFairMemoryAdapter
 import com.ella.music.ui.LibrarySortUiState
 import com.ella.music.ui.settings.WebDavAutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class EllaApp : Application() {
@@ -44,8 +39,7 @@ class EllaApp : Application() {
             previousHandler?.uncaughtException(thread, throwable)
         }
         AppLogStore.info(this, "EllaApp", "Application started")
-        HyperOsFairMemoryAdapter.initialize(this)
-        AppMemoryTrimAdapter.initialize(this)
+        // 车机版不接入厂商专属内存策略（HyperOS / MiPlay 等），D-05 已移除对应适配器。
         com.ella.music.plugin.i18n.PluginLocales.initialize(this)
 
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -60,19 +54,8 @@ class EllaApp : Application() {
             runCatching { LibrarySortUiState.warmUp(settingsManager) }
         }
 
-        // Auto-start MCP server if previously enabled
-        appScope.launch {
-            if (settingsManager.mcpServerEnabled.first()) {
-                McpServerService.start(this@EllaApp)
-            }
-        }
-        appScope.launch {
-            if (settingsManager.webMusicServerEnabled.first()) {
-                if (!WebMusicService.start(this@EllaApp)) {
-                    settingsManager.setWebMusicServerEnabled(false)
-                }
-            }
-        }
+        // 车机版不需要本地 MCP 服务与 Ktor Web 播放服务（无端口监听、无桌面浏览器场景），
+        // 对应的自启动逻辑已随 D-01 阶段一并移除。
         appScope.launch {
             settingsManager.appIconStyle
                 .distinctUntilChanged()

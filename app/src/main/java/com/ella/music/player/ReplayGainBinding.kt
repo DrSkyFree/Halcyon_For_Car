@@ -33,20 +33,6 @@ internal fun bindPlayerReplayGain(
     bindReplayGain(player, settings, repository, scope) { processor.replayGain = it }
 }
 
-/** Remote outputs do not pass through the local PCM processors. Keep their gain independent. */
-@UnstableApi
-internal fun bindRemotePlayerReplayGain(
-    player: Player,
-    settings: SettingsManager,
-    repository: MusicRepository,
-    scope: CoroutineScope
-) {
-    bindReplayGain(player, settings, repository, scope) { multiplier ->
-        val volume = multiplier.coerceIn(0f, 1f)
-        if (player.volume != volume) player.volume = volume
-    }
-}
-
 private fun bindReplayGain(
     player: Player,
     settings: SettingsManager,

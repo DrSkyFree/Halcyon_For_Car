@@ -311,7 +311,6 @@ fun SettingsDetailScreen(
                 }
                 SettingsDetailMode.Integrations -> {
                     SettingsAiInterpretationSection(highlightKey = highlightKey)
-                    SettingsMcpSection(highlightKey = highlightKey)
                     SettingsLastFmSection(
                         highlightKey = highlightKey,
                         onOpenLastFmSettings = onNavigateToLastFmSettings

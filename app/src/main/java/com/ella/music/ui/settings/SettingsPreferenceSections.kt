@@ -1,8 +1,5 @@
 package com.ella.music.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -510,109 +506,6 @@ internal fun SettingsAiInterpretationSection(
                         }
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SettingsMcpSection(
-    highlightKey: String? = null
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-    val mcpServerEnabled by settingsManager.mcpServerEnabled.collectAsStateSeeded(initial = false)
-    val webMusicServerEnabled by settingsManager.webMusicServerEnabled.collectAsStateSeeded(initial = false)
-    val uriHandler = LocalUriHandler.current
-    val webAddresses = remember(webMusicServerEnabled) {
-        if (webMusicServerEnabled) com.ella.music.web.WebMusicService.accessAddresses() else emptyList()
-    }
-
-    SmallTitle(text = stringResource(R.string.settings_mcp_server))
-
-    SettingsCardGroup(highlight = highlightKey == "mcp") {
-        Column {
-            SettingsFocusAnchor(active = highlightKey == "mcp") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_mcp_server) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_mcp_server),
-                    summary = stringResource(R.string.settings_mcp_server_summary),
-                    checked = mcpServerEnabled,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            settingsManager.setMcpServerEnabled(enabled)
-                            if (enabled) {
-                                com.ella.music.mcp.McpServerService.start(context)
-                            } else {
-                                com.ella.music.mcp.McpServerService.stop(context)
-                            }
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_mcp_auth_token) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_mcp_auth_token),
-                summary = stringResource(R.string.settings_mcp_auth_token_summary),
-                onClick = {
-                    val token = com.ella.music.mcp.McpServerService.getOrCreateAuthToken(context)
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Halcyon MCP bearer token", "Bearer $token"))
-                    Toast.makeText(context, R.string.settings_mcp_auth_token_copied, Toast.LENGTH_SHORT).show()
-                }
-            )
-            } // search-anchor:end
-
-        }
-    }
-
-    SmallTitle(text = stringResource(R.string.web_music_beta_title))
-    SettingsCardGroup(highlight = highlightKey == "web_music") {
-        Column {
-            SettingsFocusAnchor(active = highlightKey == "web_music") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.web_music_beta_title) {
-                SwitchPreference(
-                    title = stringResource(R.string.web_music_beta_title),
-                    summary = stringResource(R.string.web_music_beta_summary),
-                    checked = webMusicServerEnabled,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            settingsManager.setWebMusicServerEnabled(enabled)
-                            if (enabled) {
-                                if (!com.ella.music.web.WebMusicService.start(context)) {
-                                    settingsManager.setWebMusicServerEnabled(false)
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        R.string.web_music_beta_start_failed,
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                            } else {
-                                com.ella.music.web.WebMusicService.stop(context)
-                            }
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            if (webMusicServerEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.web_music_beta_address)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.web_music_beta_address) {
-                ArrowPreference(
-                    title = stringResource(R.string.web_music_beta_address),
-                    summary = webAddresses.joinToString("\n")
-                        .ifBlank { stringResource(R.string.web_music_beta_address_unavailable) },
-                    onClick = { webAddresses.firstOrNull()?.let(uriHandler::openUri) }
-                )
-                } // search-anchor:end
-
             }
         }
     }
