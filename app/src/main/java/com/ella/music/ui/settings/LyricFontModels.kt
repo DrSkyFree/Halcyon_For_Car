@@ -150,9 +150,9 @@ internal data class BundledFontSpec(
     val assetPath: String
 )
 
+// 车机版 D-07：内置 MiSans Bold（8 MB）已移除，中文统一使用系统字体。
 internal val BUNDLED_FONT_SPECS = listOf(
-    BundledFontSpec("Inter Bold", "Inter-Bold.ttf", "fonts/Inter-Bold.ttf"),
-    BundledFontSpec("MiSans Bold", "MiSans-Bold.ttf", "fonts/MiSans-Bold.ttf")
+    BundledFontSpec("Inter Bold", "Inter-Bold.ttf", "fonts/Inter-Bold.ttf")
 )
 
 private fun Context.resolveDisplayName(uri: Uri): String {

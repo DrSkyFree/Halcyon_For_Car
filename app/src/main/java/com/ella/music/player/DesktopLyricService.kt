@@ -32,7 +32,6 @@ import androidx.media3.session.SessionToken
 import com.ella.music.R
 import com.ella.music.ui.components.ScriptFontPaths
 import com.ella.music.ui.player.ensureBundledInterPath
-import com.ella.music.ui.player.ensureBundledMiSansBoldPath
 import com.ella.music.ui.player.PlayerPalette
 import com.ella.music.ui.player.coverContentColor
 import androidx.compose.ui.graphics.toArgb
@@ -875,7 +874,7 @@ class DesktopLyricService : Service() {
         // back to the system default typeface instead of the custom lyric font.
         lyricFontPath = if (settingsManager.lyricFontApplyToDesktop.first()) {
             val defaultInterPath = ensureBundledInterPath(this@DesktopLyricService)
-            val defaultCjkPath = ensureBundledMiSansBoldPath(this@DesktopLyricService)
+            val defaultCjkPath = com.ella.music.ui.settings.SYSTEM_FONT_PATH
             val western = settingsManager.lyricOriginalWesternFontPath.first()
                 .ifBlank { settingsManager.lyricWesternFontPath.first() }
                 .ifBlank { defaultInterPath }

@@ -186,21 +186,6 @@ internal fun String.toPlayerLyricTypeface(weight: Int): Typeface? {
     }.getOrNull()
 }
 
-internal fun ensureBundledMiSansBoldPath(context: Context): String {
-    val bundledDir = File(context.filesDir, "lyric_builtin_fonts").apply { mkdirs() }
-    val target = File(bundledDir, "MiSans-Bold.ttf")
-    if (!target.exists() || target.length() <= 0L) {
-        runCatching {
-            context.assets.open("fonts/MiSans-Bold.ttf").use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
-            }
-        }.onFailure {
-            if (target.exists() && target.length() <= 0L) target.delete()
-        }
-    }
-    return target.takeIf { it.exists() && it.canRead() && it.length() > 0L }?.absolutePath.orEmpty()
-}
-
 internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

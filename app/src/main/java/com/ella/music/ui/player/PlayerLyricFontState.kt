@@ -50,7 +50,8 @@ internal fun rememberPlayerLyricFontState(
     val lyricShareUseLyricFont by settingsManager.lyricShareUseLyricFont.collectAsState(initial = true)
     val lyricFontApplyToPage by settingsManager.lyricFontApplyToPage.collectAsState(initial = true)
     val bundledInterPath = remember(context) { ensureBundledInterPath(context) }
-    val bundledCjkPath = remember(context) { ensureBundledMiSansBoldPath(context) }
+    // 车机版 D-07：不再内置 MiSans Bold，中文歌词字体回退系统字体。
+    val bundledCjkPath = com.ella.music.ui.settings.SYSTEM_FONT_PATH
     val migratedLegacyCjkPath = remember(legacyFontPath) {
         legacyFontPath.takeUnless { it.contains("Inter", ignoreCase = true) }.orEmpty()
     }

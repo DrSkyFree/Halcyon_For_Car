@@ -17,7 +17,6 @@ import com.ella.music.ui.settings.SYSTEM_FONT_PATH
 import com.ella.music.ui.components.loadAndroidTypeface
 import com.ella.music.ui.components.ScriptFontPaths
 import com.ella.music.ui.player.ensureBundledInterPath
-import com.ella.music.ui.player.ensureBundledMiSansBoldPath
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -109,22 +108,17 @@ fun EllaTheme(
     val effectiveFontPath = appFontPath ?: remember(context, legacyFont, westernFont, cjkFont) {
         ScriptFontPaths(
             westernFont.ifBlank { legacyFont.ifBlank { ensureBundledInterPath(context) } },
-            cjkFont.ifBlank { ensureBundledMiSansBoldPath(context) }
+            cjkFont.ifBlank { SYSTEM_FONT_PATH }
         ).encode()
     }
     val effectiveFontWeight = appFontWeight ?: storedFontWeight
-    val appFontFamily = remember(context) {
-        bundledMiSansBoldFontFamily(context)
-    }
     val customAppFontFamily = remember(effectiveFontPath, effectiveFontWeight) {
         effectiveFontPath.toCustomAppFontFamily(effectiveFontWeight)
     }
-    val preferMiSansByDefault = remember {
-        !isXiaomiFamilyDevice()
-    }
-    val textStyles = remember(appFontFamily, customAppFontFamily, preferMiSansByDefault) {
+    val textStyles = remember(customAppFontFamily) {
         val defaults = defaultTextStyles()
-        val effectiveFontFamily = customAppFontFamily ?: appFontFamily.takeIf { preferMiSansByDefault }
+        // 车机版 D-07：不再内置 MiSans Bold（8 MB 字体文件），未指定字体时直接用系统字体。
+        val effectiveFontFamily = customAppFontFamily
         if (effectiveFontFamily == null) {
             return@remember defaults
         } else {
@@ -154,16 +148,6 @@ fun EllaTheme(
         CompositionLocalProvider(LocalDensity provides adjustedDensity) {
             content()
         }
-    }
-}
-
-private fun isXiaomiFamilyDevice(): Boolean {
-    val brand = Build.BRAND.orEmpty()
-    val manufacturer = Build.MANUFACTURER.orEmpty()
-    return listOf(brand, manufacturer).any { value ->
-        value.contains("xiaomi", ignoreCase = true) ||
-            value.contains("redmi", ignoreCase = true) ||
-            value.contains("poco", ignoreCase = true)
     }
 }
 

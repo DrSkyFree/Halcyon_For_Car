@@ -93,7 +93,7 @@ class CastingDeviceActivity : FragmentActivity() {
             val appFontPath = remember(legacyFont, westernFont, cjkFont) {
                 com.ella.music.ui.components.ScriptFontPaths(
                     westernFont.ifBlank { legacyFont.ifBlank { com.ella.music.ui.player.ensureBundledInterPath(this@CastingDeviceActivity) } },
-                    cjkFont.ifBlank { com.ella.music.ui.player.ensureBundledMiSansBoldPath(this@CastingDeviceActivity) }
+                    cjkFont.ifBlank { com.ella.music.ui.settings.SYSTEM_FONT_PATH }
                 ).encode()
             }
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()

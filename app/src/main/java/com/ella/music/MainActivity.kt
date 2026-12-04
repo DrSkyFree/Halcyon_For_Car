@@ -63,7 +63,6 @@ import com.ella.music.ui.player.PlayerPalette
 import com.ella.music.ui.player.coverContentColor
 import com.ella.music.ui.player.loadPaletteCoverBitmap
 import com.ella.music.ui.player.ensureBundledInterPath
-import com.ella.music.ui.player.ensureBundledMiSansBoldPath
 import com.ella.music.ui.theme.EllaTheme
 import com.ella.music.ui.components.ScriptFontPaths
 import com.ella.music.ui.components.applyHalcyonSystemBars
@@ -207,7 +206,7 @@ class MainActivity : ComponentActivity() {
             val appFontWeight by settingsManager.lyricFontWeight.collectAsState(initial = startupAppearance.appFontWeight)
             val appFontPath = remember(legacyAppFontPath, globalWesternFontPath, globalCjkFontPath) {
                 val western = globalWesternFontPath.ifBlank { legacyAppFontPath.ifBlank { ensureBundledInterPath(this@MainActivity) } }
-                val cjk = globalCjkFontPath.ifBlank { ensureBundledMiSansBoldPath(this@MainActivity) }
+                val cjk = globalCjkFontPath.ifBlank { com.ella.music.ui.settings.SYSTEM_FONT_PATH }
                 ScriptFontPaths(western, cjk).encode()
             }
             val monetMode by settingsManager.monetColorMode.collectAsState(initial = startupAppearance.monetMode)

@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import com.ella.music.ui.player.ensureBundledInterPath
-import com.ella.music.ui.player.ensureBundledMiSansBoldPath
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -122,7 +121,6 @@ fun LyricFontScreen(
         systemFonts.firstOrNull { it.path == selectedFontPath }
     }
     val bundledInterPath = remember(context) { ensureBundledInterPath(context) }
-    val bundledMiSansPath = remember(context) { ensureBundledMiSansBoldPath(context) }
     val systemDefaultTitle = stringResource(R.string.settings_lyric_font_system_default)
     val globalWesternDisplayName = when {
         globalWesternFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
@@ -130,7 +128,7 @@ fun LyricFontScreen(
     }
     val globalCjkDisplayName = when {
         globalCjkFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
-        else -> globalCjkFontName.ifBlank { legacyCjkFontName.ifBlank { "MiSans Bold" } }
+        else -> globalCjkFontName.ifBlank { legacyCjkFontName.ifBlank { systemDefaultTitle } }
     }
     val originalWesternDisplayName = when {
         originalWesternFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
@@ -138,7 +136,7 @@ fun LyricFontScreen(
     }
     val originalCjkDisplayName = when {
         originalCjkFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
-        else -> originalCjkFontName.ifBlank { legacyCjkFontName.ifBlank { "MiSans Bold" } }
+        else -> originalCjkFontName.ifBlank { legacyCjkFontName.ifBlank { systemDefaultTitle } }
     }
     val translationWesternDisplayName = when {
         translationWesternFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
@@ -146,7 +144,7 @@ fun LyricFontScreen(
     }
     val translationCjkDisplayName = when {
         translationCjkFontPath == SYSTEM_FONT_PATH -> systemDefaultTitle
-        else -> translationCjkFontName.ifBlank { legacyCjkFontName.ifBlank { "MiSans Bold" } }
+        else -> translationCjkFontName.ifBlank { legacyCjkFontName.ifBlank { systemDefaultTitle } }
     }
     val listState = rememberSettingsLazyListState("settings_lyric_font")
 
@@ -292,7 +290,7 @@ fun LyricFontScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         LyricFontWeightCard(
                             westernFontPath = globalWesternFontPath.ifBlank { legacyWesternFontPath.ifBlank { bundledInterPath } },
-                            cjkFontPath = globalCjkFontPath.ifBlank { bundledMiSansPath },
+                            cjkFontPath = globalCjkFontPath.ifBlank { SYSTEM_FONT_PATH },
                             lyricFontWeight = lyricFontWeight,
                             onWeightChange = { weight ->
                                 scope.launch {
@@ -367,7 +365,7 @@ fun LyricFontScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         LyricFontWeightCard(
                             westernFontPath = originalWesternFontPath.ifBlank { legacyWesternFontPath.ifBlank { bundledInterPath } },
-                            cjkFontPath = originalCjkFontPath.ifBlank { legacyCjkFontPath.ifBlank { bundledMiSansPath } },
+                            cjkFontPath = originalCjkFontPath.ifBlank { legacyCjkFontPath.ifBlank { SYSTEM_FONT_PATH } },
                             lyricFontWeight = lyricFontWeight,
                             onWeightChange = { weight ->
                                 scope.launch {
@@ -442,7 +440,7 @@ fun LyricFontScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         LyricFontWeightCard(
                             westernFontPath = translationWesternFontPath.ifBlank { legacyWesternFontPath.ifBlank { bundledInterPath } },
-                            cjkFontPath = translationCjkFontPath.ifBlank { legacyCjkFontPath.ifBlank { bundledMiSansPath } },
+                            cjkFontPath = translationCjkFontPath.ifBlank { legacyCjkFontPath.ifBlank { SYSTEM_FONT_PATH } },
                             lyricFontWeight = lyricFontWeight,
                             onWeightChange = { weight ->
                                 scope.launch {
