@@ -216,8 +216,6 @@ android {
 
 
     buildFeatures {
-        // The Shizuku user service uses a small app-local Binder interface.
-        aidl = true
         compose = true
         buildConfig = true
         prefab = true
@@ -356,10 +354,6 @@ dependencies {
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.media3.cast)
-    // Optional on-device enhancement: enables HONOR's 96-192 kHz playback path when the
-    // device exposes HNAUDIO_SERVICE_HIGHSAMPLERATEPLAY. Unsupported devices simply no-op.
-    implementation(libs.honor.media.audio)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
@@ -385,15 +379,7 @@ dependencies {
     implementation(libs.miuix.preference)
     implementation(libs.androidx.webkit)
 
-    // MCP Server
-    implementation(libs.mcp.server)
-    implementation(libs.ktor.server.cio)
-    implementation(libs.ktor.server.content.negotiation)
-    implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.focus.api)
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
