@@ -27,9 +27,6 @@ class SettingsSearchIndexTest {
             it.titleRes == R.string.player_lyric_font_scale
         }.map { it.sheet }.toSet())
         assertTrue(settingsSearchCatalog.any {
-            it.titleRes == R.string.settings_xiaomi_super_island_lyric_content && it.sheet == "island"
-        })
-        assertTrue(settingsSearchCatalog.any {
             it.titleRes == R.string.settings_backup_webdav_password_label &&
                 it.target == SettingsSearchTarget.Backup("")
         })

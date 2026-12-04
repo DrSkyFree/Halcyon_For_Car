@@ -28,21 +28,33 @@ class AppLocaleTest {
 
     @Test
     fun systemChineseScriptAndRegionSelectTheMatchingVariant() {
+        // 车机版 D-07 只保留简体中文与英文：繁体中文资源已下线，统一回退到简体中文。
         val locale = resolveHalcyonLocale(
             SettingsManager.APP_LANGUAGE_SYSTEM,
             listOf(Locale.forLanguageTag("zh-Hant-HK"))
         )
 
-        assertEquals("TW", locale.country)
+        assertEquals(Locale.SIMPLIFIED_CHINESE, locale)
     }
 
     @Test
     fun explicitInAppChoiceOverridesDeviceLanguages() {
         val locale = resolveHalcyonLocale(
-            SettingsManager.APP_LANGUAGE_DE,
+            SettingsManager.APP_LANGUAGE_EN,
             listOf(Locale.SIMPLIFIED_CHINESE, Locale.ENGLISH)
         )
 
-        assertEquals(Locale.GERMAN, locale)
+        assertEquals(Locale.ENGLISH, locale)
+    }
+
+    @Test
+    fun retiredLanguagesFallBackToEnglish() {
+        // 已下线的语种（德语等）不再随包发布，显式选择时回退到英文。
+        val locale = resolveHalcyonLocale(
+            SettingsManager.APP_LANGUAGE_DE,
+            listOf(Locale.SIMPLIFIED_CHINESE)
+        )
+
+        assertEquals(Locale.ENGLISH, locale)
     }
 }
