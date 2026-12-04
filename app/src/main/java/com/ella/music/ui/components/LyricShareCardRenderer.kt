@@ -21,9 +21,6 @@ internal fun renderLyricShareCardBitmap(
 ): Bitmap {
     layout.historical?.let { return historicalRenderLyricShareCardBitmap(content, it, cover) }
     layout.artistic?.let { return renderArtisticShareCard(content, layout, it, cover) }
-    layout.netease?.let { netease ->
-        return renderNeteaseLyricShareCard(content, layout, netease, cover)
-    }
     val bitmap = Bitmap.createBitmap(layout.canvasWidth, layout.adaptiveCanvasHeight, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val cardRect = RectF(0f, 0f, layout.canvasWidth.toFloat(), layout.adaptiveCanvasHeight.toFloat())

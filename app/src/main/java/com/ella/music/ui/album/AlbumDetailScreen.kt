@@ -52,7 +52,6 @@ import com.ella.music.R
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
 import com.ella.music.data.model.Song
 import com.ella.music.data.SettingsManager
-import com.ella.music.data.repository.RemoteAudioCache
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.data.model.formatPlaybackDuration
 import com.ella.music.data.model.albumIdentityId
@@ -129,19 +128,6 @@ fun AlbumDetailScreen(
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
     val context = LocalContext.current
-    val remoteCacheProgress by mainViewModel.remoteAudioCacheProgress.collectAsState()
-    var previousRemoteCacheProgress by remember { mutableStateOf(remoteCacheProgress) }
-    LaunchedEffect(remoteCacheProgress) {
-        val previous = previousRemoteCacheProgress
-        previousRemoteCacheProgress = remoteCacheProgress
-        if (!previous.active || remoteCacheProgress.active || remoteCacheProgress.total <= 0) return@LaunchedEffect
-        val message = if (remoteCacheProgress.cancelled) {
-            context.getString(R.string.library_cache_cancelled)
-        } else {
-            context.getString(R.string.library_cache_done, remoteCacheProgress.completed, remoteCacheProgress.failed)
-        }
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-    }
     val currentSong by playerViewModel.currentSong.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val favoriteSongKeys by playerViewModel.favoriteSongKeys.collectAsState()
@@ -311,9 +297,6 @@ fun AlbumDetailScreen(
     val useLightAlbumPalette = MiuixTheme.colorScheme.background.luminance() > 0.5f
     val albumBackgroundPalette = remember(albumPaletteBitmap, useLightAlbumPalette) {
         PlayerPalette.from(albumPaletteBitmap, light = useLightAlbumPalette)
-    }
-    val neteaseAlbumUrl by produceState<String?>(initialValue = null, albumId, albumSongs) {
-        value = mainViewModel.getNeteaseAlbumUrlForAlbum(albumId)
     }
     val albumCopyright by produceState<String>(initialValue = "", albumId, albumSongs) {
         value = withContext(Dispatchers.IO) {
@@ -563,7 +546,7 @@ fun AlbumDetailScreen(
             songs = albumSongs,
             coverModel = albumPreviewModel,
             releaseDate = albumReleaseDate,
-            neteaseAlbumUrl = neteaseAlbumUrl,
+            neteaseAlbumUrl = null,
             onBack = { showIntroduction = false }
         )
         return
@@ -625,13 +608,6 @@ fun AlbumDetailScreen(
                 AlbumHeader(
                     album = album,
                     albumCoverModel = albumPreviewModel,
-                    hasNeteaseAlbum = !neteaseAlbumUrl.isNullOrBlank(),
-                    onNeteaseAlbumClick = { neteaseAlbumUrl?.let { com.ella.music.data.netease.NeteaseLinks.openWebUrl(context, it) } },
-                    onNeteaseCommentsClick = {
-                        neteaseAlbumUrl?.let(com.ella.music.data.netease.NeteaseLinks::parseWebUrl)?.second?.let {
-                            com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.AlbumComment, it)
-                        }
-                    },
                     onAlbumArtistClick = {
                         val albumArtist = album?.albumArtist?.takeIf { it.isNotBlank() }
                             ?: return@AlbumHeader
@@ -891,26 +867,6 @@ fun AlbumDetailScreen(
             },
             actions = {
                 if (selection.selectionMode) {
-                    IconButton(onClick = {
-                        val cacheable = selectedSongs().filter(RemoteAudioCache::isCacheableRemoteSong)
-                        if (cacheable.isEmpty()) {
-                            Toast.makeText(context, R.string.library_cache_nothing, Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.library_cache_started, cacheable.size),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            mainViewModel.cacheSongsToLocal(cacheable)
-                        }
-                    }) {
-                        Icon(
-                            imageVector = MiuixIcons.Regular.Download,
-                            contentDescription = stringResource(R.string.library_cache_to_local),
-                            tint = albumChromeTint,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
                     IconButton(onClick = {
                         val selected = selectedSongs()
                         if (selected.isNotEmpty()) playlistPickerSongs = selected

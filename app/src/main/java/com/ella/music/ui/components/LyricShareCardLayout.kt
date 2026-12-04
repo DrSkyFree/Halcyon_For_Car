@@ -63,8 +63,6 @@ internal data class LyricShareCardLayout(
     val footerText: String,
     val footerBaseline: Float,
     val style: LyricShareCardStyle,
-    /** Extra geometry used only by [LyricShareCardStyle.NetEase]. */
-    val netease: NeteaseShareCardLayout? = null,
     val historical: HistoricalLyricShareCardLayout? = null,
     val artistic: ArtisticShareCardLayout? = null
 )
@@ -93,16 +91,8 @@ internal fun calculateLyricShareLayout(
             old.lyricBlocks, old.footerPaint, old.footerText, old.viaTextBaseline,
             content.style, historical = old)
     }
-    if (content.style !in listOf(LyricShareCardStyle.Current, LyricShareCardStyle.LegacyTopMetadata, LyricShareCardStyle.NetEase)) {
+    if (content.style !in listOf(LyricShareCardStyle.Current, LyricShareCardStyle.LegacyTopMetadata)) {
         return calculateArtisticShareCard(content, canvasWidth, shareTypeface)
-    }
-    if (content.style == LyricShareCardStyle.NetEase) {
-        return calculateNeteaseLyricShareLayout(
-            content = content,
-            canvasWidth = canvasWidth,
-            maxHeight = maxHeight,
-            shareTypeface = shareTypeface
-        )
     }
     val scale = appleMusicShareCardScale(canvasWidth)
     val padding = APPLE_MUSIC_SHARE_STICKER_PADDING_DP * scale

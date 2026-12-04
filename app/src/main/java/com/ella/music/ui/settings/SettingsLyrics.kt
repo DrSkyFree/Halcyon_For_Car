@@ -51,7 +51,6 @@ import com.ella.music.ui.components.EllaSpinnerPreference
 internal fun SettingsLyricsSection(
     playerViewModel: PlayerViewModel?,
     highlightKey: String? = null,
-    onNavigateToLyricPluginSources: () -> Unit = {}
 ) {
     SmallTitle(text = stringResource(R.string.settings_lyrics))
     val context = LocalContext.current
@@ -88,20 +87,10 @@ internal fun SettingsLyricsSection(
 
     SettingsCardGroup(
         highlight = highlightKey == "lyric_basic" ||
-            highlightKey == "lyric_plugin_sources" ||
             highlightKey == "lyric_word_seek" ||
             highlightKey == "lyric_touch_feedback"
     ) {
         Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_lyric_plugin_sources) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_lyric_plugin_sources),
-                summary = stringResource(R.string.settings_lyric_plugin_sources_summary),
-                onClick = onNavigateToLyricPluginSources
-            )
-            } // search-anchor:end
-
             SettingsFocusAnchor(active = highlightKey == "lyric_basic") {
                 SettingsPlayerLyricAlignmentPreference()
             }
@@ -404,12 +393,6 @@ internal fun SettingsLyricsSection(
                 playerViewModel = playerViewModel,
                 highlightKey = highlightKey
             )
-        }
-    }
-
-    SettingsCardGroup(highlight = highlightKey == "desktop_lyric") {
-        Column {
-            SettingsDesktopLyricControls(playerViewModel = playerViewModel, highlightKey = highlightKey)
         }
     }
 

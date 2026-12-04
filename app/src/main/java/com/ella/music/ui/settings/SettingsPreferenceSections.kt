@@ -158,189 +158,23 @@ internal fun SettingsLibrarySourceSection(
     onOpenSourcePlugins: (() -> Unit)? = null,
     mainViewModel: com.ella.music.viewmodel.MainViewModel? = null
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-    val librarySource by settingsManager.librarySource.collectAsStateSeeded(initial = "")
-    var showNeteaseAccount by remember { mutableStateOf(false) }
-    val installedSourcePlugins by com.ella.music.data.sourceplugin.SourcePluginRegistry
-        .plugins(context).collectAsStateSeeded(initial = emptyList())
-    var pluginAccountTarget by remember {
-        mutableStateOf<com.ella.music.data.sourceplugin.SourcePluginConfig?>(null)
-    }
-    pluginAccountTarget?.let { target ->
-        com.ella.music.ui.online.SourcePluginAccountSheet(
-            target, onDismiss = { pluginAccountTarget = null }, mainViewModel = mainViewModel
-        )
-    }
-    val neteaseSearchRequest = SettingsSearchFocus.request
-    LaunchedEffect(neteaseSearchRequest) {
-        if (neteaseSearchRequest?.sheet == "netease_quality") showNeteaseAccount = true
-    }
-    if (showNeteaseAccount) {
-        com.ella.music.ui.online.NeteaseAccountScreen(onDismiss = { showNeteaseAccount = false }, mainViewModel = mainViewModel)
-    }
-    val librarySourceOptions = listOf(
-        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local),
-        SettingsManager.LIBRARY_SOURCE_NETEASE to stringResource(R.string.netease_title),
-        SettingsManager.LIBRARY_SOURCE_NAVIDROME to stringResource(R.string.remote_source_navidrome),
-        SettingsManager.LIBRARY_SOURCE_OPENSUBSONIC to stringResource(R.string.remote_source_opensubsonic),
-        SettingsManager.LIBRARY_SOURCE_EMBY to stringResource(R.string.remote_source_emby),
-        SettingsManager.LIBRARY_SOURCE_WEBDAV to stringResource(R.string.webdav_library_title),
-        SettingsManager.LIBRARY_SOURCE_SMB to stringResource(R.string.smb_title),
-        SettingsManager.LIBRARY_SOURCE_FTP to stringResource(R.string.ftp_library_title),
-        SettingsManager.LIBRARY_SOURCE_SFTP to stringResource(R.string.sftp_library_title)
-    ) + installedSourcePlugins.map {
-        com.ella.music.data.sourceplugin.sourcePluginSourceKey(it.id) to it.name
-    }
-    val librarySourceEntries = librarySourceOptions.map { DropdownItem(title = it.second) }
-    val selectedLibrarySourceIndex = librarySourceOptions
-        .indexOfFirst { it.first == librarySource }
-        .takeIf { it >= 0 } ?: 0
-
+    // 车机版裁剪（D-02/D-03/D-04）：车机版只保留本地曲库。
+    // 远程曲库（Navidrome / OpenSubsonic / Emby / WebDAV 曲库 / SMB / FTP / SFTP）、
+    // 在线账号（网易云）与脚本插件曲库的入口全部下线。
     SmallTitle(text = stringResource(R.string.settings_library_source))
 
     SettingsCardGroup(highlight = highlightKey == "library_source") {
         Column {
             SettingsFocusAnchor(active = highlightKey == "library_source") {
-                if (librarySource.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_library_source)) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_library_source) {
-                    EllaSpinnerPreference(
-                        title = stringResource(R.string.settings_library_source),
-                        summary = stringResource(R.string.settings_library_source_summary),
-                        items = librarySourceEntries,
-                        selectedIndex = selectedLibrarySourceIndex,
-                        onSelectedIndexChange = { index ->
-                            librarySourceOptions.getOrNull(index)?.first?.let { source ->
-                                if (source == SettingsManager.LIBRARY_SOURCE_NETEASE &&
-                                    !com.ella.music.data.netease.NeteaseAccountStore.getInstance(context).account.value.loggedIn) {
-                                    showNeteaseAccount = true
-                                }
-                                if (mainViewModel != null) {
-                                    mainViewModel.setLibrarySource(source)
-                                } else {
-                                    scope.launch { settingsManager.setLibrarySource(source) }
-                                }
-                            }
-                        }
-                    )
-                    } // search-anchor:end
-
-                }
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_scan_folders) {
+                ArrowPreference(
+                    title = stringResource(R.string.settings_scan_folders),
+                    summary = stringResource(R.string.settings_scan_folders_summary),
+                    onClick = { onOpenScanFolders?.invoke() }
+                )
+                } // search-anchor:end
             }
-            when (librarySource.ifBlank { SettingsManager.LIBRARY_SOURCE_LOCAL }) {
-                SettingsManager.LIBRARY_SOURCE_LOCAL -> SettingsSearchAnchor(R.string.settings_scan_folders) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_scan_folders) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_scan_folders),
-                        summary = stringResource(R.string.settings_scan_folders_summary),
-                        onClick = { onOpenScanFolders?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_NETEASE -> SettingsSearchAnchor(R.string.netease_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.netease_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.netease_title),
-                        summary = stringResource(R.string.netease_summary),
-                        onClick = { showNeteaseAccount = true }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_NAVIDROME -> SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.remote_server_manage_title, stringResource(R.string.remote_source_navidrome)),
-                        summary = stringResource(R.string.remote_server_manage_navidrome_summary),
-                        onClick = { onOpenNavidromeConfig?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_OPENSUBSONIC -> SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.remote_server_manage_title, stringResource(R.string.remote_source_opensubsonic)),
-                        summary = stringResource(R.string.remote_server_manage_opensubsonic_summary),
-                        onClick = { onOpenOpenSubsonicConfig?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_EMBY -> SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.remote_server_manage_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.remote_server_manage_title, stringResource(R.string.remote_source_emby)),
-                        summary = stringResource(R.string.remote_server_manage_emby_summary),
-                        onClick = { onOpenEmbyConfig?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_WEBDAV -> SettingsSearchAnchor(R.string.webdav_settings) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.webdav_settings) {
-                    ArrowPreference(
-                        title = stringResource(R.string.webdav_settings),
-                        summary = stringResource(R.string.file_library_summary),
-                        onClick = { onOpenWebDavConfig?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_SMB -> SettingsSearchAnchor(R.string.smb_settings) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.smb_settings) {
-                    ArrowPreference(
-                        title = stringResource(R.string.smb_settings),
-                        summary = stringResource(R.string.file_library_summary),
-                        onClick = { onOpenSmbConfig?.invoke() }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_FTP -> SettingsSearchAnchor(R.string.ftp_library_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.ftp_library_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.ftp_library_title),
-                        summary = stringResource(R.string.file_library_summary),
-                        onClick = { onOpenTransferConfig?.invoke(SettingsManager.LIBRARY_SOURCE_FTP) }
-                    )
-                    } // search-anchor:end
-                }
-                SettingsManager.LIBRARY_SOURCE_SFTP -> SettingsSearchAnchor(R.string.sftp_library_title) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.sftp_library_title) {
-                    ArrowPreference(
-                        title = stringResource(R.string.sftp_library_title),
-                        summary = stringResource(R.string.file_library_summary),
-                        onClick = { onOpenTransferConfig?.invoke(SettingsManager.LIBRARY_SOURCE_SFTP) }
-                    )
-                    } // search-anchor:end
-                }
-                else -> {
-                    if (com.ella.music.data.sourceplugin.isSourcePluginKey(librarySource)) {
-                        val plugin = installedSourcePlugins.firstOrNull {
-                            it.id == com.ella.music.data.sourceplugin.sourcePluginKeyOf(librarySource)
-                        }
-                        ArrowPreference(
-                            title = plugin?.name ?: stringResource(R.string.source_plugin_settings_title),
-                            summary = stringResource(R.string.source_plugin_account_summary, plugin?.author.orEmpty()),
-                            onClick = { plugin?.let { pluginAccountTarget = it } }
-                        )
-                    }
-                }
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.source_plugin_manage_entry) {
-            ArrowPreference(
-                title = stringResource(R.string.source_plugin_manage_entry),
-                summary = stringResource(R.string.source_plugin_settings_summary),
-                onClick = { onOpenSourcePlugins?.invoke() }
-            )
-            } // search-anchor:end
         }
     }
 }

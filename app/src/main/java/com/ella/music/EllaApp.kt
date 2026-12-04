@@ -7,7 +7,6 @@ import com.ella.music.data.AppLogStore
 import com.ella.music.data.AppIconManager
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.webdav.WebDavClient
-import com.ella.music.data.repository.RemoteAudioCache
 import com.ella.music.data.scanner.UsbMountWatcher
 import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.ui.LibrarySortUiState
@@ -25,12 +24,9 @@ class EllaApp : Application() {
         // Before anything touches DataStore: tells a clean install apart from an over-install.
         runCatching { com.ella.music.data.AppUpgradeNotice.capture(this) }
         WebDavClient.initContext(this)
-        RemoteAudioCache.init(this)
         // U 盘热插拔：进程级监听（挂载广播 + 卷指纹轮询）。
         runCatching { UsbMountWatcher.start(this) }
             .onFailure { AppLogStore.warn(this, "EllaApp", "UsbMountWatcher start failed", it) }
-        runCatching { com.ella.music.data.sourceplugin.SourcePluginRegistry.init(this) }
-            .onFailure { AppLogStore.warn(this, "EllaApp", "Source-plugin registry init failed", it) }
         AppLogStore.install(this)
         AppLogcatCollector.start(this)
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -39,8 +35,6 @@ class EllaApp : Application() {
             previousHandler?.uncaughtException(thread, throwable)
         }
         AppLogStore.info(this, "EllaApp", "Application started")
-        // 车机版不接入厂商专属内存策略（HyperOS / MiPlay 等），D-05 已移除对应适配器。
-        com.ella.music.plugin.i18n.PluginLocales.initialize(this)
 
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val settingsManager = SettingsManager.getInstance(this)

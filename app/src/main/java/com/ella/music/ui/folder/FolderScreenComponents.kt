@@ -111,43 +111,6 @@ internal fun FolderListRow(
     }
 }
 
-/** "本地下载" entry, styled like the library-analysis card so both sit in the same card column. */
-@Composable
-internal fun NeteaseDownloadsEntryCard(onClick: () -> Unit) {
-    val frosting = LocalSettingsCardFrosting.current
-    Card(
-        modifier = frostedCardModifier(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            cornerRadius = 16.dp,
-            frosting = frosting
-        ),
-        cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = frostedCardColor(frosting = frosting, defaultAlpha = 0.42f)),
-        onClick = onClick
-    ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.netease_local_downloads),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = com.ella.music.data.netease.NeteaseOfflineDownloads.path,
-                    fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-            }
-            Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
 
 @Composable
 internal fun LibraryAnalysisEntryCard(onClick: () -> Unit) {
@@ -194,111 +157,6 @@ internal fun LibraryAnalysisEntryCard(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun WebDavBrowserCard(
-    currentUrl: String,
-    canGoParent: Boolean,
-    loading: Boolean,
-    error: String?,
-    remoteItems: List<WebDavItem>,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onGoParent: () -> Unit,
-    onItemClick: (WebDavItem) -> Unit,
-    onAddToQueue: (WebDavItem) -> Unit,
-    onItemLongClick: (WebDavItem) -> Unit = {}
-) {
-    val frosting = LocalSettingsCardFrosting.current
-    val cardModifier = frostedCardModifier(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        cornerRadius = 16.dp,
-        frosting = frosting
-    )
-    val cardColor = frostedCardColor(frosting = frosting, defaultAlpha = 0.42f)
-    Card(
-        modifier = cardModifier,
-        cornerRadius = 16.dp,
-        colors = CardDefaults.defaultColors(color = cardColor)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.webdav_directory),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = currentUrl,
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
-                if (canGoParent) {
-                    IconButton(onClick = onGoParent) {
-                        Icon(
-                            imageVector = GlassChevronBackwardIcon,
-                            contentDescription = stringResource(R.string.folder_parent),
-                            tint = MiuixTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-                IconButton(onClick = onRefresh) {
-                    Icon(
-                        imageVector = MiuixIcons.Regular.Refresh,
-                        contentDescription = stringResource(R.string.library_refresh),
-                        tint = MiuixTheme.colorScheme.onSurface
-                    )
-                }
-            }
-            EllaSearchBar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                placeholder = stringResource(R.string.webdav_search_placeholder),
-                onSearch = {},
-                autoFocus = false,
-                modifier = Modifier.fillMaxWidth()
-            )
-            val visibleItems = remoteItems.filter { item ->
-                searchQuery.isBlank() || item.name.contains(searchQuery.trim(), ignoreCase = true)
-            }
-            when {
-                loading -> Text(stringResource(R.string.webdav_loading_directory), color = MiuixTheme.colorScheme.primary)
-                error != null -> Text(error, color = MiuixTheme.colorScheme.primary)
-                visibleItems.isEmpty() -> Text(
-                    stringResource(
-                        if (remoteItems.isEmpty()) {
-                            R.string.webdav_empty_directory
-                        } else {
-                            R.string.webdav_search_empty
-                        }
-                    ),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                else -> LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 560.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    itemsIndexed(visibleItems, key = { index, item -> "${item.url}#$index" }) { _, item ->
-                        WebDavItemRow(
-                            item = item,
-                            onClick = { onItemClick(item) },
-                            onAddToQueue = { onAddToQueue(item) },
-                            onLongClick = { onItemLongClick(item) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun FolderActionSheet(
     title: String,
     isPinned: Boolean,
@@ -328,3 +186,9 @@ internal fun FolderActionSheet(
         )
     )
 }
+
+// 车机版裁剪（D-02）：原定义在已删除的 FolderWebDavComponents.kt 中，扫描目录列表解析为通用工具函数。
+internal fun String.toFolderSettingList(): List<String> =
+    split('；', ';')
+        .map { it.trim() }
+        .filter { it.isNotBlank() }

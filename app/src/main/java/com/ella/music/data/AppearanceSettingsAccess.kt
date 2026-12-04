@@ -903,10 +903,8 @@ internal fun migratedHomeItems(order: String, hidden: String, shortcuts: Boolean
 }
 
 internal fun normalizeHomeSearchTarget(value: String): String =
-    value.takeIf { it in setOf("local", "lx", "musicfree") } ?: "local"
+    value.takeIf { it == "local" } ?: "local"
 
-internal fun resolveHomeSearchTarget(librarySource: String, preference: String): String = when {
-    librarySource == SettingsManager.LIBRARY_SOURCE_NETEASE -> "netease"
-    com.ella.music.data.sourceplugin.isSourcePluginKey(librarySource) -> "sourceplugin"
-    else -> normalizeHomeSearchTarget(preference)
-}
+// 车机版裁剪（D-03/D-04）：在线搜索（网易云 / 脚本插件）下线，只保留本地搜索
+internal fun resolveHomeSearchTarget(librarySource: String, preference: String): String =
+    normalizeHomeSearchTarget(preference)

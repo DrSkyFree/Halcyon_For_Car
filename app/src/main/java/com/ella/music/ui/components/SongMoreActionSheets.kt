@@ -41,13 +41,6 @@ internal fun SongMoreActionSheet(
 ) {
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val neteaseLinks = rememberNeteaseSongLinks(song)
-    val neteaseMvId = neteaseLinks.mvId
-    val pluginMvId = song?.let {
-        it.onlineMvId.takeIf { mvId ->
-            com.ella.music.data.sourceplugin.sourcePluginKeyOf(it.onlineSource).isNotBlank() && mvId.isNotBlank()
-        }
-    }.orEmpty()
     val savedLayout by settingsManager.listActionMenuLayout.collectAsState(initial = "")
     val visibleActions = remember(savedLayout, song) {
         ActionMenuLayout.parse(savedLayout, ActionMenuIds.listDefaults)
@@ -64,38 +57,7 @@ internal fun SongMoreActionSheet(
         EllaMiuixActionMenuGroup {
             visibleActions.forEach { actionId ->
                 when (actionId) {
-                ActionMenuIds.SONG_WIKI -> if (neteaseLinks.songId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.netease_link_song_wiki), {
-                        onDismiss()
-                        com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.SongWiki, neteaseLinks.songId)
-                    }, icon = actionMenuIcon(actionId))
-                }
-                ActionMenuIds.SONG_COMMENTS -> if (neteaseLinks.songId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.player_view_song_comments), {
-                        onDismiss()
-                        com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Comment, neteaseLinks.songId)
-                    }, icon = actionMenuIcon(actionId))
-                }
-                ActionMenuIds.VIEW_MV -> if (neteaseMvId.isNotBlank() || pluginMvId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.player_view_music_video), {
-                        onDismiss()
-                        if (pluginMvId.isNotBlank()) {
-                            com.ella.music.MusicVideoLauncher.openSourcePlugin(
-                                context, song,
-                                com.ella.music.data.sourceplugin.sourcePluginKeyOf(song?.onlineSource.orEmpty()),
-                                pluginMvId
-                            )
-                        } else {
-                            com.ella.music.MusicVideoLauncher.openNetease(context, song, neteaseMvId)
-                        }
-                    }, icon = actionMenuIcon(actionId))
-                }
-                ActionMenuIds.MV_COMMENTS -> if (neteaseMvId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.player_view_mv_comments), {
-                        onDismiss()
-                        com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.MusicVideoComment, neteaseMvId)
-                    }, icon = actionMenuIcon(actionId))
-                }
+                // 车机版裁剪（D-03/D-04）：在线 MV 与网易云链接入口下线。
                 ActionMenuIds.REMOVE_FROM_RECENT_PLAYBACK,
                 ActionMenuIds.DELETE_SINGLE_RECENT_PLAYBACK -> onDeleteSingleRecentPlayback?.let {
                     SongMenuItem(
@@ -130,31 +92,7 @@ internal fun SongMoreActionSheet(
                     onPlayNext,
                     icon = actionMenuIcon(actionId)
                 )
-                ActionMenuIds.DOWNLOAD -> when {
-                    song.onlineSource == "netease" -> {
-                        SongMenuItem(stringResource(R.string.netease_download_song), {
-                            com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, song)
-                            onDismiss()
-                        }, icon = actionMenuIcon(actionId))
-                    }
-                    com.ella.music.data.sourceplugin.sourcePluginKeyOf(song.onlineSource).isNotBlank() -> {
-                        SongMenuItem(stringResource(R.string.netease_download_song), {
-                            com.ella.music.data.sourceplugin.SourcePluginDownloadService.enqueue(context, song)
-                            onDismiss()
-                        }, icon = actionMenuIcon(actionId))
-                    }
-                }
-                ActionMenuIds.DOWNLOAD_MV -> if (neteaseMvId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.netease_download_mv), {
-                        com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, song, neteaseMvId)
-                        onDismiss()
-                    }, icon = actionMenuIcon(actionId))
-                } else if (pluginMvId.isNotBlank()) {
-                    SongMenuItem(stringResource(R.string.netease_download_mv), {
-                        com.ella.music.data.sourceplugin.SourcePluginDownloadService.enqueueMv(context, song, pluginMvId)
-                        onDismiss()
-                    }, icon = actionMenuIcon(actionId))
-                }
+                // 车机版裁剪（D-03/D-04）：在线歌曲 / MV 下载下线。
                 ActionMenuIds.SHARE -> SongMenuItem(
                     stringResource(R.string.common_share),
                     onShare,

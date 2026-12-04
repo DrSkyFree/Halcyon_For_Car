@@ -2,7 +2,6 @@ package com.ella.music.ui.analytics
 
 import com.ella.music.ui.components.dragSelectList
 import com.ella.music.ui.components.dragSelectGrid
-import com.ella.music.data.netease.toNeteaseHistorySong
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 
 import top.yukonga.miuix.kmp.icon.extended.Add
@@ -206,17 +205,9 @@ fun RecentPlaybackScreen(
     onNavigateToRoute: (String) -> Unit = {}
 ) {
     val librarySongs by mainViewModel.songs.collectAsState()
-    val neteaseHistorySongs by mainViewModel.neteaseHistorySongs.collectAsState()
-    // Cloud history can reference songs outside the favourites library; include them so rows resolve.
-    val songs = remember(librarySongs, neteaseHistorySongs) {
-        if (neteaseHistorySongs.isEmpty()) librarySongs
-        else {
-            val known = librarySongs.mapTo(HashSet()) { it.onlineId }
-            librarySongs + neteaseHistorySongs.filter { it.onlineId !in known }
-        }
-    }
+    // 车机版裁剪（D-03）：云端历史下线，只展示本地曲库歌曲。
+    val songs = librarySongs
     val history by mainViewModel.recentPlaybackHistory.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(Unit) { mainViewModel.refreshNeteaseHistory(force = true) }
     val playlists by mainViewModel.playlists.collectAsState()
     val folderPlaylists by mainViewModel.settingsManager.folderPlaylists.collectAsState(initial = emptyList())
     var selectedTab by rememberSaveable(initialType) {
@@ -1613,29 +1604,15 @@ private fun RecentPlaybackRowCard(
         if (row.kind == RecentPlaybackTab.Mv) {
             val context = LocalContext.current
             val mvUri = remember(row.mediaUri) { android.net.Uri.parse(row.mediaUri) }
-            val onlineMvId = mvUri.lastPathSegment.takeIf { mvUri.scheme == "halcyon-netease-mv" }
-            // Online MVs have no local file to grab a frame from; use the MV's own cover image.
-            val onlineCover by produceState<String?>(null, onlineMvId) {
-                value = onlineMvId?.let { id ->
-                    runCatching { com.ella.music.data.netease.CatClawNeteaseClient(context).musicVideoCover(id) }.getOrNull()
-                }
-            }
+            // 车机版裁剪（D-03）：在线 MV 下线，只保留本地 MV 预览帧。
             val preview by produceState<android.graphics.Bitmap?>(null, row.mediaUri) {
-                value = if (onlineMvId != null) null
-                else withContext(Dispatchers.IO) { context.readMusicVideoPreviewFrame(mvUri) }
+                value = withContext(Dispatchers.IO) { context.readMusicVideoPreviewFrame(mvUri) }
             }
             Box(
                 Modifier.width(120.dp).height(68.dp).clip(RoundedCornerShape(10.dp))
                     .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
             ) {
-                if (onlineCover != null) {
-                    coil3.compose.AsyncImage(
-                        model = onlineCover,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                    )
-                } else preview?.takeUnless { it.isRecycled }?.let { bitmap ->
+                preview?.takeUnless { it.isRecycled }?.let { bitmap ->
                     androidx.compose.foundation.Image(bitmap.asImageBitmap(), null, modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                 }
@@ -1700,9 +1677,6 @@ private class RecentSongLookup(songs: List<Song>) {
         val metaKey = metadataKey(entry.title, entry.artist, entry.album)
         return (if (metaKey.isNotEmpty()) songsByMeta[metaKey] else null)
             ?: songsById[entry.songId]
-            // NetEase listens outside the library: rebuild the online song so the row shows its
-            // cover, opens the more menu and plays.
-            ?: entry.toNeteaseHistorySong()
     }
 
     companion object {

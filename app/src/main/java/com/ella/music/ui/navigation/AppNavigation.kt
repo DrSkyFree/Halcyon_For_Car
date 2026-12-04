@@ -24,7 +24,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.ella.music.data.SettingsManager
-import com.ella.music.data.remote.RemoteMusicProvider
 import com.ella.music.ui.about.AboutScreen
 import com.ella.music.ui.about.UpdateScreen
 import com.ella.music.ui.analytics.AnalyticsScreen
@@ -45,15 +44,8 @@ import com.ella.music.ui.folder.FolderPlaylistDetailScreen
 import com.ella.music.ui.folder.FolderPlaylistsScreen
 import com.ella.music.ui.folder.FolderScreen
 import com.ella.music.ui.folder.ScanSettingsScreen
-import com.ella.music.ui.folder.WebDavScreen
 import com.ella.music.ui.home.HomeScreen
 import com.ella.music.ui.home.LibraryScreen
-import com.ella.music.ui.online.MusicFreeOnlineScreen
-import com.ella.music.ui.online.MusicFreePluginSettingsScreen
-import com.ella.music.ui.online.LxOnlineScreen
-import com.ella.music.ui.online.LxSourceSettingsScreen
-import com.ella.music.ui.online.RemoteServerSettingsScreen
-import com.ella.music.ui.online.RemoteServerEditorScreen
 import com.ella.music.ui.playlist.PlaylistDetailScreen
 import com.ella.music.ui.playlist.PlaylistScreen
 import com.ella.music.ui.search.LibrarySearchScreen
@@ -69,9 +61,7 @@ import com.ella.music.ui.settings.SettingsWizardScreen
 import com.ella.music.ui.settings.SettingsMaintenanceScreen
 import com.ella.music.ui.settings.PerformanceDiagnosticsScreen
 import com.ella.music.ui.settings.appearanceSubpageForHighlight
-import com.ella.music.ui.settings.LyricPluginSourceSettingsScreen
 import com.ella.music.ui.settings.LogScreen
-import com.ella.music.ui.settings.LastFmSettingsScreen
 import com.ella.music.ui.settings.SettingsDetailScreen
 import com.ella.music.ui.settings.SettingsDetailMode
 import com.ella.music.ui.settings.SettingsScreen
@@ -148,16 +138,7 @@ sealed class Screen(val route: String) {
     data object PlaylistDetail : Screen("playlist/{playlistId}") {
         fun createRoute(playlistId: String) = "playlist/${java.net.URLEncoder.encode(playlistId, "UTF-8")}"
     }
-    data object WebDav : Screen("webdav")
-    data object Smb : Screen("smb")
-    data object WebDavLibrary : Screen("webdav_library")
-    data object SmbLibrary : Screen("smb_library")
-    data object TransferLibrary : Screen("transfer_library/{source}") {
-        fun createRoute(source: String): String {
-            require(source in setOf(SettingsManager.LIBRARY_SOURCE_FTP, SettingsManager.LIBRARY_SOURCE_SFTP))
-            return "transfer_library/$source"
-        }
-    }
+
     data object FolderDetail : Screen("folder/{folderPath}") {
         fun createRoute(folderPath: String) = "folder/${java.net.URLEncoder.encode(folderPath, "UTF-8")}"
     }
@@ -195,11 +176,9 @@ sealed class Screen(val route: String) {
             return "integration_settings?highlight=$encodedHighlight"
         }
     }
-    data object LastFmSettings : Screen("lastfm_settings")
     data object LyricSettings : Screen("lyric_settings?highlight={highlight}") {
         fun createRoute(highlight: String = "") = "lyric_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
-    data object LyricPluginSources : Screen("lyric_plugin_sources")
     data object AudioSettings : Screen("audio_settings?highlight={highlight}") {
         fun createRoute(highlight: String = "") = "audio_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
@@ -227,22 +206,7 @@ sealed class Screen(val route: String) {
     }
     data object LyricFont : Screen("lyric_font")
     data object Logs : Screen("logs")
-    data object MusicFreeOnline : Screen("musicfree_online")
-    data object MusicFreePlugins : Screen("musicfree_plugins")
-    data object NeteaseSearch : Screen("netease_search")
-    data object SourcePluginSearch : Screen("source_plugin_search")
-    data object SourcePluginSettings : Screen("source_plugin_settings")
-    data object LxOnline : Screen("lx_online")
-    data object LxSourceSettings : Screen("lx_source_settings")
-    data object NavidromeServerSettings : Screen("navidrome_server_settings")
-    data object OpenSubsonicServerSettings : Screen("opensubsonic_server_settings")
-    data object EmbyServerSettings : Screen("emby_server_settings")
-    data object RemoteServerEditor : Screen("remote_server_editor/{provider}?serverId={serverId}") {
-        fun createRoute(provider: RemoteMusicProvider, serverId: String? = null): String {
-            val query = if (serverId != null) "?serverId=${java.net.URLEncoder.encode(serverId, "UTF-8")}" else ""
-            return "remote_server_editor/${provider.id}$query"
-        }
-    }
+
     data object Analytics : Screen("analytics")
     data object AnalyticsRanking : Screen("analytics_ranking/{kind}") {
         const val baseRoute = "analytics_ranking"
@@ -370,9 +334,6 @@ internal fun AppNavigation(
                     onNavigateToFolder = { navigateRestorableTopLevel(Screen.Folder.createRoute()) },
                     onNavigateToFolderPlaylists = { navigateRestorableTopLevel(Screen.FolderPlaylists.route) },
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
-                    onNavigateToMusicFreeOnline = { navController.navigate(Screen.MusicFreeOnline.route) },
-                    onNavigateToLxOnline = { navController.navigate(Screen.LxOnline.route) },
-                    onNavigateToWebDav = { navController.navigate(Screen.WebDavLibrary.route) },
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
                     onNavigateToPosterWall = { navController.navigate(Screen.PosterWall.route) },
@@ -575,8 +536,7 @@ internal fun AppNavigation(
                         navController.navigate(Screen.ScanSettings.createRoute(highlight))
                     },
                     onNavigateToLyricFont = { navController.navigate(Screen.LyricFont.route) },
-                    onNavigateToLyricPluginSources = { navController.navigate(Screen.LyricPluginSources.route) },
-                    onNavigateToHighlightedLyricSettings = { highlight ->
+                            onNavigateToHighlightedLyricSettings = { highlight ->
                         navController.navigate(Screen.LyricSettings.createRoute(highlight))
                     },
                     onNavigateToHighlightedAppearanceSettings = { highlight ->
@@ -930,32 +890,6 @@ internal fun AppNavigation(
             )
         }
 
-        navigationPage(Screen.WebDav.route) {
-            WebDavScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToPlayer = onNavigateToPlayer,
-                onNavigateToSmb = { navController.navigate(Screen.Smb.route) }
-            )
-        }
-        navigationPage(Screen.Smb.route) {
-            com.ella.music.ui.folder.SmbScreen(mainViewModel, playerViewModel,
-                onBack = { navController.popBackStack() }, onNavigateToPlayer = onNavigateToPlayer)
-        }
-        navigationPage(Screen.WebDavLibrary.route) {
-            com.ella.music.ui.settings.FileLibrarySettingsScreen(SettingsManager.LIBRARY_SOURCE_WEBDAV, mainViewModel,
-                onBack = { navController.popBackStack() }, onBrowse = { navController.navigate(Screen.WebDav.route) })
-        }
-        navigationPage(Screen.TransferLibrary.route,
-            arguments = listOf(navArgument("source") { type = NavType.StringType })) { entry ->
-            com.ella.music.ui.settings.TransferLibrarySettingsScreen(entry.arguments?.getString("source").orEmpty(), mainViewModel,
-                onBack = { navController.popBackStack() })
-        }
-        navigationPage(Screen.SmbLibrary.route) {
-            com.ella.music.ui.settings.FileLibrarySettingsScreen(SettingsManager.LIBRARY_SOURCE_SMB, mainViewModel,
-                onBack = { navController.popBackStack() }, onBrowse = { navController.navigate(Screen.Smb.route) })
-        }
 
         navigationPage(
             route = Screen.ArtistDetail.route,
@@ -969,7 +903,6 @@ internal fun AppNavigation(
                 artistName = artistName,
                 mainViewModel = mainViewModel,
                 playerViewModel = playerViewModel,
-                onOpenLastFmSettings = { navController.navigate(Screen.LastFmSettings.route) },
                 onBack = { navController.popBackStack() },
                 onAlbumClick = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
                 onArtistClick = { targetArtist -> navController.navigate(Screen.ArtistDetail.createRoute(targetArtist)) },
@@ -1190,77 +1123,15 @@ internal fun AppNavigation(
                 mode = SettingsDetailMode.LibraryScanning,
                 highlightKey = backStackEntry.arguments?.getString("highlight").orEmpty(),
                 onNavigateToScanFolders = { navController.navigate(Screen.ScanSettings.createRoute()) },
-                onNavigateToNavidromeConfig = { navController.navigate(Screen.NavidromeServerSettings.route) },
-                onNavigateToOpenSubsonicConfig = { navController.navigate(Screen.OpenSubsonicServerSettings.route) },
-                onNavigateToEmbyConfig = { navController.navigate(Screen.EmbyServerSettings.route) },
-                onNavigateToWebDavConfig = { navController.navigate(Screen.WebDavLibrary.route) },
-                onNavigateToSmbConfig = { navController.navigate(Screen.SmbLibrary.route) },
-                onNavigateToTransferConfig = { source -> navController.navigate(Screen.TransferLibrary.createRoute(source)) },
-                onNavigateToSourcePlugins = { navController.navigate(Screen.SourcePluginSettings.route) },
                 mainViewModel = mainViewModel,
                 onCloseSettings = closeSettings
             )
         }
 
-        navigationPage(Screen.NavidromeServerSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                RemoteServerSettingsScreen(
-                    provider = RemoteMusicProvider.Navidrome,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEditor = { serverId ->
-                        navController.navigate(Screen.RemoteServerEditor.createRoute(RemoteMusicProvider.Navidrome, serverId))
-                    }
-                )
-            }
-        }
 
-        navigationPage(Screen.OpenSubsonicServerSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                RemoteServerSettingsScreen(
-                    provider = RemoteMusicProvider.OpenSubsonic,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEditor = { serverId ->
-                        navController.navigate(Screen.RemoteServerEditor.createRoute(RemoteMusicProvider.OpenSubsonic, serverId))
-                    }
-                )
-            }
-        }
 
-        navigationPage(Screen.EmbyServerSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                RemoteServerSettingsScreen(
-                    provider = RemoteMusicProvider.Emby,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEditor = { serverId ->
-                        navController.navigate(Screen.RemoteServerEditor.createRoute(RemoteMusicProvider.Emby, serverId))
-                    }
-                )
-            }
-        }
 
-        navigationPage(
-            route = Screen.RemoteServerEditor.route,
-            arguments = listOf(
-                navArgument("provider") { type = NavType.StringType },
-                navArgument("serverId") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
-            )
-        ) { backStackEntry ->
-            val providerId = backStackEntry.arguments?.getString("provider").orEmpty()
-            val serverId = backStackEntry.arguments?.getString("serverId")
-            val provider = RemoteMusicProvider.fromId(providerId)
-            SettingsLevel3Or4Scope(closeSettings) {
-                RemoteServerEditorScreen(
-                    provider = provider,
-                    serverId = serverId,
-                    onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() }
-                )
-            }
-        }
+
 
         navigationPage(
             route = Screen.IntegrationSettings.route,
@@ -1271,15 +1142,8 @@ internal fun AppNavigation(
                 onNavigateToLyricFont = { navController.navigate(Screen.LyricFont.route) },
                 mode = SettingsDetailMode.Integrations,
                 highlightKey = backStackEntry.arguments?.getString("highlight").orEmpty(),
-                onNavigateToLastFmSettings = { navController.navigate(Screen.LastFmSettings.route) },
                 onCloseSettings = closeSettings
             )
-        }
-
-        navigationPage(Screen.LastFmSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                LastFmSettingsScreen(onBack = { navController.popBackStack() })
-            }
         }
 
         navigationPage(
@@ -1289,8 +1153,7 @@ internal fun AppNavigation(
             SettingsDetailScreen(
                 onBack = { navController.popBackStack() },
                 onNavigateToLyricFont = { navController.navigate(Screen.LyricFont.route) },
-                onNavigateToLyricPluginSources = { navController.navigate(Screen.LyricPluginSources.route) },
-                playerViewModel = playerViewModel,
+                    playerViewModel = playerViewModel,
                 showOnlyLyrics = true,
                 highlightKey = backStackEntry.arguments?.getString("highlight").orEmpty(),
                 onCloseSettings = closeSettings
@@ -1316,14 +1179,6 @@ internal fun AppNavigation(
             }
         }
 
-        navigationPage(Screen.LyricPluginSources.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                LyricPluginSourceSettingsScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-        }
-
         navigationPage(Screen.LyricFont.route) {
             SettingsLevel3Or4Scope(closeSettings) {
                 LyricFontScreen(
@@ -1338,70 +1193,8 @@ internal fun AppNavigation(
             )
         }
 
-        navigationPage(Screen.MusicFreeOnline.route) {
-            MusicFreeOnlineScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToPlayer = onNavigateToPlayer,
-                onNavigateToPluginSettings = { navController.navigate(Screen.MusicFreePlugins.route) },
-                onNavigateToAlbum = { navController.navigate(Screen.AlbumDetail.createRoute(it)) },
-                onNavigateToArtist = { navController.navigate(Screen.ArtistDetail.createRoute(it)) }
-            )
-        }
-        navigationPage(Screen.MusicFreePlugins.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                MusicFreePluginSettingsScreen(onBack = { navController.popBackStack() })
-            }
-        }
 
-        navigationPage(Screen.NeteaseSearch.route) {
-            com.ella.music.ui.online.NeteaseSearchScreen(
-                mainViewModel, playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToAlbum = { navController.navigate(Screen.AlbumDetail.createRoute(it)) },
-                onNavigateToArtist = { navController.navigate(Screen.ArtistDetail.createRoute(it)) },
-                onNavigateToPlayer = onNavigateToPlayer
-            )
-        }
-        navigationPage(Screen.SourcePluginSearch.route) {
-            com.ella.music.ui.online.SourcePluginSearchScreen(
-                mainViewModel, playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToAlbum = { navController.navigate(Screen.AlbumDetail.createRoute(it)) },
-                onNavigateToArtist = { navController.navigate(Screen.ArtistDetail.createRoute(it)) },
-                onNavigateToPlayer = onNavigateToPlayer
-            )
-        }
-        navigationPage(Screen.SourcePluginSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                com.ella.music.ui.settings.SourcePluginSettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    mainViewModel = mainViewModel
-                )
-            }
-        }
-        navigationPage(Screen.LxOnline.route) {
-            LxOnlineScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                providerOverride = RemoteMusicProvider.Lx,
-                titleOverride = "LX Music",
-                onBack = { navController.popBackStack() },
-                onNavigateToPlayer = onNavigateToPlayer,
-                onNavigateToSourceSettings = { navController.navigate(Screen.LxSourceSettings.route) },
-                onNavigateToAlbum = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
-                onNavigateToArtist = { artistName -> navController.navigate(Screen.ArtistDetail.createRoute(artistName)) }
-            )
-        }
 
-        navigationPage(Screen.LxSourceSettings.route) {
-            SettingsLevel3Or4Scope(closeSettings) {
-                LxSourceSettingsScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
-        }
 
         navigationPage(Screen.Analytics.route) { backStackEntry ->
             mainDestination(Screen.Analytics.route, backStackEntry)

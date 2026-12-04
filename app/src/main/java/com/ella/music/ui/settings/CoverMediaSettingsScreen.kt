@@ -2,8 +2,6 @@
 
 package com.ella.music.ui.settings
 
-import com.ella.music.data.netease.commentResource
-
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,7 +99,7 @@ fun CoverMediaSettingsScreen(
             SettingsMediaExportSection()
             SettingsArtistImageSection(highlightKey = highlightKey)
             SettingsDynamicCoverSection(highlightKey = highlightKey)
-            SettingsSpotifyCanvasSection()
+
             SettingsMusicVideoSection(highlightKey = highlightKey)
             Spacer(modifier = Modifier.height(160.dp))
         }
@@ -581,8 +579,7 @@ internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    val neteaseLinkSettings = com.ella.music.data.netease.NeteaseLinks.settings(context).collectAsState().value
-        ?: com.ella.music.data.netease.NeteaseLinks.current(context)
+
     val musicVideoSyncEnabled by settingsManager.musicVideoSyncEnabled.collectCachedAsState(
         "musicVideoSyncEnabled",
         SettingsManager.DEFAULT_MUSIC_VIDEO_SYNC_ENABLED
@@ -829,86 +826,9 @@ internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.netease_link_mv_open_mode) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.netease_link_mv_open_mode),
-                summary = stringResource(R.string.netease_link_mv_open_mode_summary),
-                items = listOf(
-                    DropdownItem(title = stringResource(R.string.netease_link_mv_open_internal)),
-                    DropdownItem(title = stringResource(R.string.netease_link_mv_open_external))
-                ),
-                selectedIndex = if (neteaseLinkSettings.openMusicVideoExternally) 1 else 0,
-                onSelectedIndexChange = { index ->
-                    com.ella.music.data.netease.NeteaseLinks.update(context) { it.copy(openMusicVideoExternally = index == 1) }
-                }
-            )
-            } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.netease_comments_default_tab) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.netease_comments_default_tab),
-                summary = stringResource(R.string.netease_comments_default_tab_summary),
-                items = listOf(
-                    DropdownItem(title = stringResource(R.string.netease_comments_sort_recommend)),
-                    DropdownItem(title = stringResource(R.string.netease_comments_sort_hot)),
-                    DropdownItem(title = stringResource(R.string.netease_comments_sort_latest))
-                ),
-                selectedIndex = com.ella.music.data.netease.NeteaseCommentSort.entries.indexOf(neteaseLinkSettings.defaultCommentSort),
-                onSelectedIndexChange = { index ->
-                    com.ella.music.data.netease.NeteaseCommentSort.entries.getOrNull(index)?.let { sort ->
-                        com.ella.music.data.netease.NeteaseLinks.update(context) { it.copy(defaultCommentSort = sort) }
-                    }
-                }
-            )
-            } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.netease_link_target) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.netease_link_target),
-                summary = stringResource(R.string.netease_link_target_summary),
-                items = com.ella.music.data.netease.NeteaseLinkTarget.entries.map { DropdownItem(title = stringResource(it.titleRes)) },
-                selectedIndex = com.ella.music.data.netease.NeteaseLinkTarget.entries.indexOf(neteaseLinkSettings.target),
-                onSelectedIndexChange = { index ->
-                    com.ella.music.data.netease.NeteaseLinkTarget.entries.getOrNull(index)?.let { target ->
-                        com.ella.music.data.netease.NeteaseLinks.update(context) { it.copy(target = target) }
-                    }
-                }
-            )
-            } // search-anchor:end
 
-            if (neteaseLinkSettings.target == com.ella.music.data.netease.NeteaseLinkTarget.Custom) {
-                listOf(
-                    com.ella.music.data.netease.NeteaseLinkKind.Song to R.string.netease_link_kind_song,
-                    com.ella.music.data.netease.NeteaseLinkKind.SongWiki to R.string.netease_link_song_wiki,
-                    com.ella.music.data.netease.NeteaseLinkKind.Comment to R.string.netease_link_song_comments,
-                    com.ella.music.data.netease.NeteaseLinkKind.Artist to R.string.netease_link_kind_artist,
-                    com.ella.music.data.netease.NeteaseLinkKind.ArtistWiki to R.string.netease_link_artist_wiki,
-                    com.ella.music.data.netease.NeteaseLinkKind.Album to R.string.netease_link_kind_album,
-                    com.ella.music.data.netease.NeteaseLinkKind.AlbumComment to R.string.netease_link_album_comments,
-                    com.ella.music.data.netease.NeteaseLinkKind.MusicVideo to R.string.netease_link_kind_mv,
-                    com.ella.music.data.netease.NeteaseLinkKind.MusicVideoComment to R.string.netease_link_mv_comments
-                ).forEach { (kind, labelRes) ->
-                    SplitSettingTextField(
-                        label = stringResource(labelRes),
-                        value = neteaseLinkSettings.custom[kind].orEmpty(),
-                        summary = if (kind.commentResource() != null) {
-                            stringResource(R.string.netease_link_custom_comments_summary)
-                        } else stringResource(
-                            R.string.netease_link_custom_summary,
-                            com.ella.music.data.netease.NeteaseLinks.defaultPrefix(com.ella.music.data.netease.NeteaseLinkTarget.Web, kind)
-                        ),
-                        singleLine = true,
-                        onValueChange = { value ->
-                            com.ella.music.data.netease.NeteaseLinks.update(context) { current ->
-                                current.copy(custom = current.custom + (kind to value))
-                            }
-                        }
-                    )
-                }
-            }
 
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_music_video_custom_folders) {

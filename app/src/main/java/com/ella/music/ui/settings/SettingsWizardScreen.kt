@@ -100,17 +100,9 @@ fun SettingsWizardScreen(
         "wizardAppNowPlayingFlow",
         false
     )
-    var showNeteaseAccount by remember { mutableStateOf(false) }
+    // 车机版裁剪（D-02/D-03）：远程曲库与在线账号下线，只保留本地曲库。
     val librarySourceOptions = listOf(
-        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local),
-        SettingsManager.LIBRARY_SOURCE_NETEASE to stringResource(R.string.netease_title),
-        SettingsManager.LIBRARY_SOURCE_NAVIDROME to stringResource(R.string.remote_source_navidrome),
-        SettingsManager.LIBRARY_SOURCE_OPENSUBSONIC to stringResource(R.string.remote_source_opensubsonic),
-        SettingsManager.LIBRARY_SOURCE_EMBY to stringResource(R.string.remote_source_emby),
-        SettingsManager.LIBRARY_SOURCE_WEBDAV to stringResource(R.string.webdav_library_title),
-        SettingsManager.LIBRARY_SOURCE_SMB to stringResource(R.string.smb_title),
-        SettingsManager.LIBRARY_SOURCE_FTP to stringResource(R.string.ftp_library_title),
-        SettingsManager.LIBRARY_SOURCE_SFTP to stringResource(R.string.sftp_library_title)
+        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local)
     )
     val bottomBarStyleOptions = listOf(
         com.ella.music.data.BottomBarStyle.Normal to stringResource(R.string.bottom_bar_style_normal),
@@ -134,10 +126,6 @@ fun SettingsWizardScreen(
     val cardBlendColors = remember(isDark) { aboutCardBlendColors(isDark) }
     val frosting = remember(backdrop, effectiveBlurEnable, cardBlendColors, isOs1) {
         if (isOs1) null else SettingsCardFrosting(backdrop, effectiveBlurEnable, cardBlendColors)
-    }
-
-    if (showNeteaseAccount) {
-        com.ella.music.ui.online.NeteaseAccountScreen(onDismiss = { showNeteaseAccount = false }, mainViewModel = mainViewModel)
     }
 
     fun completeWizard() {
@@ -222,10 +210,6 @@ fun SettingsWizardScreen(
                                 selectedIndex = librarySourceOptions.indexOfFirst { it.first == librarySource }.coerceAtLeast(0),
                                 onSelectedIndexChange = { index ->
                                     librarySourceOptions.getOrNull(index)?.first?.let { source ->
-                                        if (source == SettingsManager.LIBRARY_SOURCE_NETEASE &&
-                                            !com.ella.music.data.netease.NeteaseAccountStore.getInstance(context).account.value.loggedIn) {
-                                            showNeteaseAccount = true
-                                        }
                                         if (mainViewModel != null) mainViewModel.setLibrarySource(source)
                                         else scope.launch { settingsManager.setLibrarySource(source) }
                                     }

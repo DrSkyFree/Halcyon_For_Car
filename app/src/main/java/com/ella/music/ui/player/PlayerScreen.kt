@@ -553,13 +553,6 @@ fun PlayerScreen(
         }
     }
 
-    fun openNetease(url: String?) {
-        if (url.isNullOrBlank()) {
-            Toast.makeText(context, context.getString(R.string.player_no_netease_jump), Toast.LENGTH_SHORT).show()
-        } else {
-            uriHandler.openUri(url)
-        }
-    }
     // Read the requested entry directly: a hidden resident player may still be on its cover
     // when a poster lyric tap sets showLyrics and opens the surface in the same frame.
     val entryShowLyrics = remember(openToken, immersiveAlbumCover) { playerViewModel.showLyrics.value }
@@ -878,7 +871,6 @@ fun PlayerScreen(
                         onAiSheetSongChange = { uiState.aiSheetSong = it },
                         onTagEditorSongChange = { uiState.tagEditorSong = it },
                         onTagEditorKindChange = { uiState.tagEditorKind = it },
-                        onLyricMatchSongChange = { uiState.lyricMatchSong = it },
                         onOpenEqualizer = onNavigateToEqualizer,
                         onRequestDeleteSong = ::requestDeleteSong,
                         onNavigateToAlbum = onNavigateToAlbum,
@@ -989,7 +981,6 @@ fun PlayerScreen(
                         onNavigateToAlbum = onNavigateToAlbum,
                         onNavigateToArtist = onNavigateToArtist,
                         onNavigateToMetadataCategory = onNavigateToMetadataCategory,
-                        openNetease = ::openNetease,
                         // Detail-page MVs are an independent, audible player. The sync switch
                         // only controls the silent MV surface on the main playback page.
                         musicVideoEnabled = dynamicCoverEnabled,
@@ -1153,8 +1144,6 @@ fun PlayerScreen(
                 onAiSheetSongChange = { uiState.aiSheetSong = it },
                 deleteConfirmSong = uiState.deleteConfirmSong,
                 onDeleteConfirmSongChange = { uiState.deleteConfirmSong = it },
-                lyricMatchSong = uiState.lyricMatchSong,
-                onLyricMatchSongChange = { uiState.lyricMatchSong = it },
                 tagEditorSong = uiState.tagEditorSong,
                 onTagEditorSongChange = { uiState.tagEditorSong = it },
                 tagEditorKind = uiState.tagEditorKind,

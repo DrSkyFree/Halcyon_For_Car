@@ -1,29 +1,17 @@
-package com.ella.music.data.netease
+package com.ella.music.data.parser
 
 import com.ella.music.data.model.LyricLine
 import com.ella.music.data.model.LyricWord
-import com.ella.music.data.parser.EllaLyricsParser
-import com.ella.music.data.parser.cleanLyricText
-import com.ella.music.data.parser.hasMultipleSingableUnits
-import com.ella.music.data.parser.isIgnorableLyricText
-import com.ella.music.data.parser.stripWholeLineOnlyWordTiming
-import org.json.JSONObject
 import kotlin.math.abs
 
-internal data class NeteaseLyrics(val original: String, val translation: String, val pronunciation: String)
+/**
+ * 车机版裁剪说明（D-03）：原实现位于 data/netease/NeteaseLyrics.kt，与网易云账号耦合。
+ * 这里只保留其中与账号无关的「歌词文本解析」能力：
+ * YRC（逐字歌词）解析与译文/音译合并，保证车机版仍能解析逐字歌词与合并多语歌词。
+ */
 
-internal fun parseNeteaseLyricsResponse(root: JSONObject): NeteaseLyrics {
-    fun lyric(key: String) = root.optJSONObject(key)?.optString("lyric")?.takeUnless { it == "null" }.orEmpty()
-    val yrc = lyric("yrc").takeIf { parseNeteaseYrc(it).isNotEmpty() }.orEmpty()
-    return NeteaseLyrics(
-        original = yrc.ifBlank { lyric("lrc") },
-        translation = (if (yrc.isNotBlank()) lyric("ytlrc") else "").ifBlank { lyric("tlyric") },
-        pronunciation = (if (yrc.isNotBlank()) lyric("yromalrc") else "").ifBlank { lyric("romalrc") }
-    )
-}
-
-/** YRC word times are absolute milliseconds, unlike KRC's line-relative offsets. */
-internal fun parseNeteaseYrc(raw: String): List<LyricLine> {
+/** YRC 逐字歌词解析：行时间戳为绝对毫秒，逐字时间戳同样是绝对毫秒。 */
+internal fun parseYrcLyrics(raw: String): List<LyricLine> {
     val linePattern = Regex("""^\[(\d+),(\d+)](.*)$""")
     val wordPattern = Regex("""\((\d+),(\d+),\d+\)""")
     return raw.lineSequence().mapNotNull { line ->
@@ -62,7 +50,8 @@ internal fun parseNeteaseYrc(raw: String): List<LyricLine> {
     }.sortedBy { it.timeMs }.toList().stripWholeLineOnlyWordTiming()
 }
 
-internal fun mergeOnlineLyricCompanions(
+/** 把译文/音译行按时间戳合并进主歌词行（车机版本地歌词与在线取词都走这里）。 */
+internal fun mergeLyricCompanions(
     lines: List<LyricLine>, translation: String, pronunciation: String
 ): List<LyricLine> {
     fun parse(raw: String) = if (raw.isBlank()) emptyList() else EllaLyricsParser.parse(raw).lyrics

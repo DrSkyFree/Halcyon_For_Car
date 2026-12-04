@@ -159,26 +159,13 @@ internal fun PlayerProgressBlock(
     )
     var infoMode by remember { mutableIntStateOf(0) }
     var showAudioOutputSheet by remember { mutableStateOf(false) }
-    var showOnlineQualitySheet by remember { mutableStateOf(false) }
-    val onlineQuality by settingsManager.onlinePlaybackQuality.collectAsState(initial = "auto")
-    val neteaseQuality by settingsManager.neteaseQuality.collectAsState(initial = "auto")
-    val neteasePlaybackProvider by settingsManager.neteasePlaybackProvider.collectAsState(initial = "official")
-    val useOfficialNeteaseQuality = song?.onlineSource == "netease" &&
-        com.ella.music.data.netease.NeteasePlaybackProvider.fromId(neteasePlaybackProvider) == com.ella.music.data.netease.NeteasePlaybackProvider.Official
+    // 车机版裁剪（D-03）：在线流音质选择（网易云 / Lx / MusicFree）下线，只保留本地音质摘要。
     // #727: an externally provided preview state (lyric-row scrubs) overrides the local one so
     // every seek bar previews the same drag position.
     var previewProgress by (LocalPlayerSeekPreviewOverride.current
         ?: remember { mutableStateOf<Float?>(null) })
     val qualitySummary = remember(audioInfo) { audioInfo?.let(::audioQualitySummary) }
-    // NetEase tiers keep NetEase's own names (沉浸环绕声, 超清母带 ...) instead of generic Surround/MQ.
-    val neteaseStreams by com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context).streamInfo.collectAsState()
-    val neteaseStream = song?.takeIf { it.onlineSource == "netease" }?.let { neteaseStreams[it.onlineId] }
-    val trialLabel = if (neteaseStream?.isTrial == true && song?.path?.startsWith("halcyon-netease://") == true)
-        stringResource(R.string.netease_trial_playback_badge) else null
-    val neteaseServedTier = neteaseStream?.let { info -> com.ella.music.data.netease.NeteaseQuality.entries.firstOrNull { it.id == info.level } }
-        ?.takeUnless { it == com.ella.music.data.netease.NeteaseQuality.Auto }
-    val neteaseTierLabel = neteaseServedTier?.let { stringResource(it.titleRes) }
-    val qualityLabel = neteaseTierLabel ?: qualitySummary?.let { summary ->
+    val qualityLabel = qualitySummary?.let { summary ->
         when (summary.compactLabel) {
             "Lossless" -> stringResource(R.string.player_quality_lossless)
             "Hi-Res" -> stringResource(R.string.player_quality_hi_res)
@@ -246,10 +233,7 @@ internal fun PlayerProgressBlock(
         when (infoItem?.kind) {
             // Only the quality tier (无损 / 杜比全景声 ...) opens the tier picker for streaming sources;
             // codec details (FLAC / 44.1 kHz ...) and ReplayGain always open the song's audio info.
-            PlayerProgressInfoKind.Quality -> {
-                if (song?.onlineSource in setOf("netease", "lx", "musicfree")) showOnlineQualitySheet = true
-                else showAudioOutputSheet = true
-            }
+            PlayerProgressInfoKind.Quality -> showAudioOutputSheet = true
             PlayerProgressInfoKind.AudioInfo,
             PlayerProgressInfoKind.ReplayGain -> showAudioOutputSheet = true
             PlayerProgressInfoKind.OutputDevice -> openSystemOutputSwitcher(context)
@@ -314,7 +298,6 @@ internal fun PlayerProgressBlock(
             ) {
                 val infoItem = infoLabels.getOrNull(infoMode % infoLabels.size.coerceAtLeast(1))
                 val chipText = listOfNotNull(
-                    trialLabel,
                     infoItem?.text,
                     replayGainLabel.takeIf {
                         !separateGainChip && infoItem?.kind == PlayerProgressInfoKind.AudioInfo
@@ -332,9 +315,7 @@ internal fun PlayerProgressBlock(
                         palette = palette,
                         fontFamily = fontFamily,
                         onTap = {
-                            if (trialLabel != null) android.widget.Toast.makeText(context,
-                                R.string.netease_trial_playback_hint, android.widget.Toast.LENGTH_LONG).show()
-                            else if (!longPressCyclesInfo) cycleInfo()
+                            if (!longPressCyclesInfo) cycleInfo()
                         },
                         onLongPress = {
                             if (onInfoLongPress != null) {
@@ -361,19 +342,6 @@ internal fun PlayerProgressBlock(
             )
         }
     }
-    OnlineQualityBottomSheet(
-        show = showOnlineQualitySheet,
-        useNeteaseOptions = useOfficialNeteaseQuality,
-        selectedQuality = if (useOfficialNeteaseQuality) neteaseQuality else onlineQuality,
-        onDismiss = { showOnlineQualitySheet = false },
-        onSelect = { selected ->
-            scope.launch {
-                if (useOfficialNeteaseQuality) settingsManager.setNeteaseQuality(selected)
-                else settingsManager.setOnlinePlaybackQuality(selected)
-                showOnlineQualitySheet = false
-            }
-        }
-    )
     EllaMiuixBottomSheet(
         show = showAudioOutputSheet,
         title = stringResource(R.string.player_audio_output_info),
@@ -386,35 +354,6 @@ internal fun PlayerProgressBlock(
             audioInfo = audioInfo,
             showHeader = false
         )
-    }
-}
-
-@Composable
-private fun OnlineQualityBottomSheet(
-    show: Boolean,
-    useNeteaseOptions: Boolean,
-    selectedQuality: String,
-    onDismiss: () -> Unit,
-    onSelect: (String) -> Unit
-) {
-    val netease = useNeteaseOptions
-    val options = if (netease) {
-        com.ella.music.data.netease.NeteaseQuality.entries.map { it.id to stringResource(it.titleRes) }
-    } else {
-        listOf(
-            com.ella.music.data.OnlinePlaybackQuality.AUTO to stringResource(R.string.netease_quality_auto),
-            "128k" to stringResource(R.string.netease_quality_standard),
-            "320k" to stringResource(R.string.netease_quality_extreme),
-            "flac" to stringResource(R.string.netease_quality_lossless),
-            "flac24bit" to stringResource(R.string.netease_quality_hires)
-        )
-    }
-    val selected = if (netease) selectedQuality else com.ella.music.data.OnlinePlaybackQuality.normalize(selectedQuality)
-    val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
-    EllaMiuixBottomSheet(show = show, title = stringResource(R.string.player_remote_stream_quality, selectedLabel), onDismissRequest = onDismiss) {
-        com.ella.music.ui.components.EllaMiuixSheetColumn(spacing = 8.dp, showHandle = false) {
-            com.ella.music.ui.components.EllaCheckOptionGroup(options = options, selected = selected, onSelect = onSelect)
-        }
     }
 }
 

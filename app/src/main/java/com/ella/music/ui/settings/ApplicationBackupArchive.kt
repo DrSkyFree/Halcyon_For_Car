@@ -8,9 +8,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_HI_RES_LOGO_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_FEATURE_WALLPAPER_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSICFREE_PLUGINS_JSON
-import com.ella.music.data.SettingsManager.Companion.KEY_LX_SOURCE_SCRIPT
-import com.ella.music.data.SettingsManager.Companion.KEY_LX_SOURCES_JSON
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_ORIGINAL_CJK_FONT_PATH
@@ -21,7 +18,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_POSTER_URI
 import com.ella.music.data.model.Song
-import com.ella.music.plugin.source.PluginConfigStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -51,10 +47,6 @@ private const val EXTRACTED_ASSET_DIR_FIELD = "_portableAssetDir"
 /** Names of the Lyrico lyric-source plugin directories carried by the archive. */
 internal const val BACKUP_LYRICO_PLUGINS_FIELD = "_lyricoPlugins"
 
-private const val LYRICO_PLUGINS_DIR = "lyrico_plugins"
-private const val LYRICO_PLUGIN_ZIP_PREFIX = "plugins/lyrico/"
-private const val LYRICO_PLUGIN_ZIP_DIR = "plugins/lyrico"
-private const val LYRICO_PLUGIN_CONFIG_ENTRY = "plugins/lyrico_plugin_config.json"
 private const val MAX_BACKUP_JSON_BYTES = 16L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_BYTES = 64L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_TOTAL_BYTES = 256L * 1024L * 1024L
@@ -79,14 +71,9 @@ internal val portableFontSettingKeys = setOf(
     KEY_LYRIC_TRANSLATION_CJK_FONT_PATH.name
 )
 
-private val portableTextSettingKeys = setOf(
-    KEY_MUSICFREE_PLUGINS_JSON.name,
-    KEY_LX_SOURCE_SCRIPT.name,
-    KEY_LX_SOURCES_JSON.name
-)
-
+// 车机版裁剪（D-03/D-04）：MusicFree / Lx 脚本与 JS 插件配置键下线，无可移植文本设置。
 private val portableSettingKeys =
-    portableImageSettingKeys + portableFontSettingKeys + portableTextSettingKeys
+    portableImageSettingKeys + portableFontSettingKeys
 
 internal suspend fun buildApplicationBackupZipFile(
     context: Context,
@@ -128,12 +115,6 @@ internal suspend fun buildApplicationBackupZipFile(
             val copied = when {
                 key in portableImageSettingKeys || key in portableFontSettingKeys ->
                     context.copySettingFileToZip(value, zip, entryName)
-                key in portableTextSettingKeys -> {
-                    zip.writeEntry(entryName) { output ->
-                        output.write(value.toByteArray(StandardCharsets.UTF_8))
-                    }
-                    true
-                }
                 else -> false
             }
             if (copied) {
@@ -146,7 +127,6 @@ internal suspend fun buildApplicationBackupZipFile(
             }
         }
         packImportedFontDirectory(context, zip, manifest, selectedTypes)
-        packLyricoPlugins(context, zip, selectedTypes)
         packCustomLauncherIcons(context, zip, selectedTypes)
         packDescriptions(context, zip, selectedTypes)
         packArtistImages(context, zip, selectedTypes)
@@ -193,7 +173,6 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
     try {
         var backupJson: String? = null
         var extractedBytes = 0L
-        val pluginDirNames = sortedSetOf<String>()
         ZipInputStream(BufferedInputStream(input)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
@@ -202,8 +181,6 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
                     zip.closeEntry()
                     continue
                 }
-                val isLyricoPluginEntry = name.startsWith(LYRICO_PLUGIN_ZIP_PREFIX) ||
-                    name == LYRICO_PLUGIN_CONFIG_ENTRY
                 val isLauncherIconEntry = name.startsWith(CUSTOM_LAUNCHER_ICONS_ZIP_PREFIX)
                 val isDescriptionEntry = name.startsWith(DESCRIPTIONS_ZIP_PREFIX)
                 val isArtistImageEntry = name.startsWith(ARTIST_IMAGES_ZIP_PREFIX)
@@ -211,7 +188,7 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
                     name == BACKUP_JSON_ENTRY -> {
                         backupJson = readUtf8Bounded(zip, MAX_BACKUP_JSON_BYTES)
                     }
-                    name.startsWith("assets/") || name.startsWith("scripts/") || isLyricoPluginEntry || isLauncherIconEntry || isDescriptionEntry || isArtistImageEntry -> {
+                    name.startsWith("assets/") || isLauncherIconEntry || isDescriptionEntry || isArtistImageEntry -> {
                         val target = safeExtractedFile(extractionDir, name)
                         target.parentFile?.mkdirs()
                         val written = target.outputStream().use { output ->
@@ -220,12 +197,6 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
                         extractedBytes += written
                         require(extractedBytes <= MAX_PORTABLE_ASSET_TOTAL_BYTES) {
                             "Backup assets are too large"
-                        }
-                        if (name.startsWith(LYRICO_PLUGIN_ZIP_PREFIX)) {
-                            name.removePrefix(LYRICO_PLUGIN_ZIP_PREFIX)
-                                .substringBefore('/')
-                                .takeIf { it.isNotBlank() }
-                                ?.let { pluginDirNames.add(it) }
                         }
                     }
                     else -> skipZipEntry(zip)
@@ -236,12 +207,10 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
 
         val root = JSONObject(backupJson ?: error("Backup archive is missing backup.json"))
         val manifest = root.optJSONObject(PORTABLE_ASSETS_FIELD)
-        val hasLyricoPlugins = pluginDirNames.isNotEmpty() ||
-            File(extractionDir, LYRICO_PLUGIN_CONFIG_ENTRY).isFile
         val hasLauncherIcons = File(extractionDir, CUSTOM_LAUNCHER_ICONS_DIR_EXTRACTED).isDirectory
         val hasDescriptions = File(extractionDir, DESCRIPTIONS_DIR_EXTRACTED).isDirectory
         val hasArtistImages = File(extractionDir, ARTIST_IMAGES_DIR_EXTRACTED).isDirectory
-        if ((manifest == null || manifest.length() == 0) && !hasLyricoPlugins && !hasLauncherIcons && !hasDescriptions && !hasArtistImages) {
+        if ((manifest == null || manifest.length() == 0) && !hasLauncherIcons && !hasDescriptions && !hasArtistImages) {
             extractionDir.deleteRecursively()
             return root
         }
@@ -261,9 +230,6 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
         }
         root.put(EXTRACTED_ASSET_FILES_FIELD, extractedFiles)
         root.put(EXTRACTED_ASSET_DIR_FIELD, extractionDir.absolutePath)
-        if (pluginDirNames.isNotEmpty()) {
-            root.put(BACKUP_LYRICO_PLUGINS_FIELD, JSONArray(pluginDirNames.toList()))
-        }
         keepExtraction = true
         return root
     } finally {
@@ -278,7 +244,6 @@ internal suspend fun materializeApplicationBackupAssets(
     selectedTypes: Set<BackupType>
 ) = withContext(Dispatchers.IO) {
     val extractedFiles = root.optJSONObject(EXTRACTED_ASSET_FILES_FIELD) ?: return@withContext
-    restoreLyricoPluginsFromArchive(context, root, selectedTypes)
     restoreCustomLauncherIconsFromArchive(context, root, selectedTypes)
     restoreDescriptionsFromArchive(context, root, selectedTypes)
     restoreArtistImagesFromArchive(context, root, selectedTypes)
@@ -318,9 +283,6 @@ internal suspend fun materializeApplicationBackupAssets(
                     source.copyTo(target, overwrite = true)
                     settings.put(key, remapRestoredFontPath(context, target.absolutePath))
                 }
-                key in portableTextSettingKeys -> {
-                    settings.put(key, source.readText(Charsets.UTF_8))
-                }
             }
         }.onFailure {
             settings.remove(key)
@@ -348,7 +310,6 @@ internal fun cleanupApplicationBackupAssets(context: Context, root: JSONObject) 
     }
     root.remove(EXTRACTED_ASSET_FILES_FIELD)
     root.remove(EXTRACTED_ASSET_DIR_FIELD)
-    root.remove(BACKUP_LYRICO_PLUGINS_FIELD)
 }
 
 internal fun JSONObject.hasPortableBackupAssets(): Boolean =
@@ -395,9 +356,6 @@ private fun portableAssetEntryName(context: Context, key: String, value: String)
             "assets/images/$key.${sourceExtension(context, value, "jpg")}"
         key in portableFontSettingKeys ->
             "assets/fonts/$key.${sourceExtension(context, value, "ttf")}"
-        key == KEY_MUSICFREE_PLUGINS_JSON.name -> "scripts/musicfree_plugins.json"
-        key == KEY_LX_SOURCE_SCRIPT.name -> "scripts/lx_source_script.js"
-        key == KEY_LX_SOURCES_JSON.name -> "scripts/lx_sources.json"
         else -> "assets/$key.bin"
     }
 }
@@ -610,72 +568,6 @@ private fun packImportedFontDirectory(
                 manifest.put("imported_font_${file.name}", entryName)
             }
         }
-}
-
-/**
- * Packs every imported Lyrico lyric-source plugin directory plus its config values. Only bundled
- * (first-party) plugins are skipped — the target device already ships those.
- */
-private fun packLyricoPlugins(context: Context, zip: ZipOutputStream, selectedTypes: Set<BackupType>) {
-    if (BackupType.OnlineSources !in selectedTypes) return
-    val root = File(context.filesDir, LYRICO_PLUGINS_DIR)
-    root.listFiles { file -> file.isDirectory }?.forEach { pluginDir ->
-        pluginDir.walkTopDown()
-            .filter { it.isFile && it.canRead() && it.length() in 1..MAX_PORTABLE_ASSET_BYTES }
-            .forEach { file ->
-                val relative = file.relativeTo(pluginDir).path.replace(File.separatorChar, '/')
-                val entryName = "$LYRICO_PLUGIN_ZIP_PREFIX${pluginDir.name}/$relative"
-                runCatching {
-                    file.inputStream().use { input ->
-                        zip.writeEntry(entryName) { output -> input.copyTo(output) }
-                    }
-                }
-            }
-    }
-    val config = PluginConfigStore(context).exportAll()
-    if (config.isNotEmpty()) {
-        zip.writeEntry(LYRICO_PLUGIN_CONFIG_ENTRY) { output ->
-            output.write(JSONObject(config).toString().toByteArray(StandardCharsets.UTF_8))
-        }
-    }
-}
-
-/** Installs plugin directories and config carried by the archive into this installation. */
-private fun restoreLyricoPluginsFromArchive(
-    context: Context,
-    root: JSONObject,
-    selectedTypes: Set<BackupType>
-) {
-    if (BackupType.OnlineSources !in selectedTypes) return
-    val extractionPath = root.optString(EXTRACTED_ASSET_DIR_FIELD, "")
-    if (extractionPath.isBlank()) return
-    val extractionDir = File(extractionPath)
-    val pluginRoot = File(extractionDir, LYRICO_PLUGIN_ZIP_DIR)
-    val targetRoot = File(context.filesDir, LYRICO_PLUGINS_DIR)
-    pluginRoot.listFiles { file -> file.isDirectory }?.forEach { pluginDir ->
-        // Directories without a manifest cannot be loaded by the plugin manager; skip them so a
-        // half-written archive does not leave broken plugin folders behind.
-        if (!File(pluginDir, "manifest.json").isFile) return@forEach
-        runCatching {
-            val target = File(targetRoot, pluginDir.name)
-            target.deleteRecursively()
-            pluginDir.copyRecursively(target)
-        }
-    }
-    val configFile = File(extractionDir, LYRICO_PLUGIN_CONFIG_ENTRY)
-    if (configFile.isFile && configFile.canRead()) {
-        runCatching {
-            val values = JSONObject(configFile.readText(StandardCharsets.UTF_8))
-            val config = HashMap<String, String>()
-            val keys = values.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                val value = values.opt(key)
-                if (value is String) config[key] = value
-            }
-            if (config.isNotEmpty()) PluginConfigStore(context).restoreAll(config)
-        }
-    }
 }
 
 internal fun remapRestoredFontPath(context: Context, path: String): String {

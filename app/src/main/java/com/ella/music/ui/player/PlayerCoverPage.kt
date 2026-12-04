@@ -125,8 +125,6 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.repository.MusicRepository
-import com.ella.music.data.remote.RemoteMusicProvider
-import com.ella.music.data.remote.RemoteMusicSourceConfig
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.AbRepeatState
 import com.ella.music.viewmodel.PlayerViewModel
@@ -303,7 +301,6 @@ internal fun CoverPlayerPage(
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
     onLyricTiming: () -> Unit,
-    onMatchOnlineLyrics: () -> Unit,
     onOpenTimer: () -> Unit,
     onOpenMetadataEditor: () -> Unit,
     onStopAfterCurrent: (Boolean) -> Unit,
@@ -422,17 +419,6 @@ internal fun CoverPlayerPage(
     )
     val bluetoothDeviceName = rememberBluetoothOutputName()
     val queueLocked by playerViewModel.queueLocked.collectAsState()
-    val navidromeConfig by playerViewModel.settingsManager.navidromeConfig.collectAsState(
-        initial = RemoteMusicSourceConfig(RemoteMusicProvider.Navidrome, "")
-    )
-    val openSubsonicConfig by playerViewModel.settingsManager.openSubsonicConfig.collectAsState(
-        initial = RemoteMusicSourceConfig(RemoteMusicProvider.OpenSubsonic, "")
-    )
-    val remoteStreamMaxBitRate = when (song?.onlineSource) {
-        RemoteMusicProvider.Navidrome.id -> navidromeConfig.streamMaxBitRate
-        RemoteMusicProvider.OpenSubsonic.id -> openSubsonicConfig.streamMaxBitRate
-        else -> null
-    }
     val rawNonImmersiveShortcuts by playerViewModel.settingsManager.nonImmersivePlayerShortcutItems
         .collectAsState(initial = SettingsManager.DEFAULT_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS)
     val nonImmersiveShortcutIds = remember(rawNonImmersiveShortcuts) {
@@ -484,7 +470,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.VISUALIZER -> localActionMenuPage = PlayerActionSheetPage.Visualizer
             ActionMenuIds.EDIT_TAGS -> onOpenMetadataEditor()
             ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
-            ActionMenuIds.ONLINE_LYRICS -> onMatchOnlineLyrics()
             ActionMenuIds.LYRIC_OFFSET -> localActionMenuPage = PlayerActionSheetPage.LyricOffset
             ActionMenuIds.KEEP_SCREEN_ON -> if (showPlayerKeepScreenOnAction) onPlayerKeepScreenOnChange(!playerKeepScreenOn)
             ActionMenuIds.DOWNLOAD -> onDownload()
@@ -1103,7 +1088,6 @@ internal fun CoverPlayerPage(
                             useAppleIcons = appleMusicUseAppleFavorite,
                             onClick = onToggleFavorite
                         )
-                        if (!centerTitle) PlayerCommentHeaderAction(song = song, useAppleIcons = appleMusicUseAppleFavorite)
                         PlayerHeaderAction(
                             kind = PlayerHeaderActionKind.More,
                             useAppleIcons = appleMusicUseAppleFavorite,
@@ -1627,7 +1611,6 @@ internal fun CoverPlayerPage(
                             selected = isFavorite,
                             onClick = onToggleFavorite
                         )
-                        if (!centerTitle) PlayerCommentHeaderAction(song = song)
                         PlayerHeaderAction(
                             kind = PlayerHeaderActionKind.More,
                             onClick = onToggleMenu
@@ -1979,7 +1962,6 @@ internal fun CoverPlayerPage(
                             selected = isFavorite,
                             onClick = onToggleFavorite
                         )
-                        if (!centerTitle) PlayerCommentHeaderAction(song = song)
                         PlayerHeaderAction(
                             kind = PlayerHeaderActionKind.More,
                             onClick = onToggleMenu
@@ -2287,7 +2269,6 @@ internal fun CoverPlayerPage(
                             selected = isFavorite,
                             onClick = onToggleFavorite
                         )
-                        PlayerCommentHeaderAction(song = song)
                         PlayerHeaderAction(
                             kind = PlayerHeaderActionKind.More,
                             onClick = onToggleMenu
@@ -3339,8 +3320,7 @@ internal fun CoverPlayerPage(
                                 useAppleIcons = appleMusicUseAppleFavorite,
                                 onClick = onToggleFavorite
                             )
-                            if (!centerTitle) PlayerCommentHeaderAction(song = song, useAppleIcons = appleMusicUseAppleFavorite)
-                            PlayerHeaderAction(
+                                PlayerHeaderAction(
                                 kind = PlayerHeaderActionKind.More,
                                 useAppleIcons = appleMusicUseAppleFavorite,
                                 onClick = onToggleMenu
@@ -3890,8 +3870,7 @@ internal fun CoverPlayerPage(
                                 selected = isFavorite,
                                 onClick = onToggleFavorite
                             )
-                            if (!centerTitle) PlayerCommentHeaderAction(song = song)
-                            PlayerHeaderAction(kind = PlayerHeaderActionKind.More, onClick = onToggleMenu)
+                                PlayerHeaderAction(kind = PlayerHeaderActionKind.More, onClick = onToggleMenu)
                         }
 
                         if (effectiveMiniLyricLine != null) {
@@ -4389,7 +4368,6 @@ internal fun CoverPlayerPage(
             sleepTimerSongKeys = sleepTimerSongKeys,
             queueSongs = playlist,
             currentQueueIndex = currentQueueIndexHint,
-            remoteStreamMaxBitRate = remoteStreamMaxBitRate,
             onCyclePlaybackMode = onCyclePlaybackMode,
             abRepeatState = abRepeatState,
             onAbRepeat = onAbRepeat,
@@ -4415,7 +4393,6 @@ internal fun CoverPlayerPage(
             onDeleteSong = onDeleteSong,
             onEditMetadata = onEditMetadata,
             onLyricTiming = onLyricTiming,
-            onMatchOnlineLyrics = onMatchOnlineLyrics,
             onMatchDynamicCover = onMatchDynamicCover,
             onStopAfterCurrent = onStopAfterCurrent,
             onTimer = onTimer,
@@ -4439,7 +4416,6 @@ internal fun CoverPlayerPage(
             onVisualizerEnabled = onVisualizerEnabled,
             onVisualizerOpacityChange = onVisualizerOpacityChange,
             onPlayerKeepScreenOnChange = onPlayerKeepScreenOnChange,
-            onCycleRemoteStreamQuality = playerViewModel::cycleRemoteStreamQuality,
             onPreviewCover = {
                 (resolvedStaticCoverPreviewModel ?: resolveCoverPreviewModel(song, embeddedCover))?.let { model ->
                     previewCover = PlayerCoverPreview(
@@ -4546,7 +4522,6 @@ internal fun PlayerCoverTitleRow(
             onClick = onToggleFavorite
         )
         onToggleMenu?.let { onClick ->
-            if (!centerTitle) PlayerCommentHeaderAction(song = song)
             PlayerHeaderAction(
                 kind = PlayerHeaderActionKind.More,
                 onClick = onClick
@@ -4590,10 +4565,8 @@ internal val LocalSpotifyCanvasChrome = staticCompositionLocalOf<SpotifyCanvasCh
 
 @Composable
 internal fun rememberSpotifyCanvasChrome(active: Boolean, paused: Boolean): SpotifyCanvasChrome {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val settings = remember(context) { SettingsManager.getInstance(context) }
-    val autoHide by settings.spotifyCanvasAutoHideControls.collectAsState(initial = false)
-    val scope = rememberCoroutineScope()
+    // 车机版裁剪（D-03）：Spotify Canvas 相关的自动隐藏控件开关下线，常量关闭。
+    val autoHide = false
     var visible by remember { mutableStateOf(true) }
     var generation by remember { mutableIntStateOf(0) }
     LaunchedEffect(active) {
@@ -4615,9 +4588,7 @@ internal fun rememberSpotifyCanvasChrome(active: Boolean, paused: Boolean): Spot
             visible = true
             generation++
         },
-        toggleAutoHide = {
-            scope.launch { settings.setSpotifyCanvasAutoHideControls(!autoHide) }
-        }
+        toggleAutoHide = {}
     )
 }
 

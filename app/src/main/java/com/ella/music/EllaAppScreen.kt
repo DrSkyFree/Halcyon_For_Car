@@ -112,7 +112,6 @@ import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ACTION
 import com.ella.music.ui.navigation.SHORTCUT_ACTION_PLAY
 import com.ella.music.ui.navigation.SHORTCUT_ACTION_SHUFFLE_ALL
-import com.ella.music.player.DesktopLyricService
 import com.ella.music.ui.player.PlayerScreen
 import com.ella.music.ui.player.AppNowPlayingFlowBackground
 import com.ella.music.ui.player.rememberAppNowPlayingArtwork
@@ -407,19 +406,9 @@ fun EllaApp(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            playerViewModel.desktopLyricBridge.setHostPage(DesktopLyricService.HOST_PAGE_NONE)
         }
     }
-    LaunchedEffect(isPlayerVisible, showLyrics, appInForeground) {
-        playerViewModel.desktopLyricBridge.setHostPage(
-            when {
-                !appInForeground -> DesktopLyricService.HOST_PAGE_NONE
-                isPlayerVisible && showLyrics -> DesktopLyricService.HOST_PAGE_LYRICS
-                isPlayerVisible -> DesktopLyricService.HOST_PAGE_PLAYER
-                else -> DesktopLyricService.HOST_PAGE_NONE
-            }
-        )
-    }
+
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
     val setupWizardCompleted by settingsManager.setupWizardCompleted.collectAsState(initial = true)
     val fullTagSearchPromptHandled by settingsManager.fullTagSearchPromptHandled.collectAsState(initial = true)
@@ -834,13 +823,8 @@ fun EllaApp(
 
     val homeSearchPreference by settingsManager.homeSearchTarget.collectAsState(initial = "local")
     val searchLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
-    val homeSearchRoute = when (com.ella.music.data.resolveHomeSearchTarget(searchLibrarySource, homeSearchPreference)) {
-        "netease" -> Screen.NeteaseSearch.route
-        "sourceplugin" -> Screen.SourcePluginSearch.route
-        "lx" -> Screen.LxOnline.route
-        "musicfree" -> Screen.MusicFreeOnline.route
-        else -> Screen.LibrarySearch.createRoute(localOnly = true)
-    }
+    // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
+    val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)
     val wallpaperVisible = appWallpaperEnabled && appWallpaperUri.isNotBlank()
     val nowPlayingFlowVisible = !wallpaperVisible &&
         appNowPlayingFlowBackground &&

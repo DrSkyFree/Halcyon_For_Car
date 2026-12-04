@@ -65,7 +65,6 @@ internal fun PlayerCoverActionSheet(
     sleepTimerSongKeys: Set<String> = emptySet(),
     queueSongs: List<Song> = emptyList(),
     currentQueueIndex: Int = -1,
-    remoteStreamMaxBitRate: Int?,
     onCyclePlaybackMode: () -> Unit,
     abRepeatState: AbRepeatState,
     onAbRepeat: () -> Unit,
@@ -88,7 +87,6 @@ internal fun PlayerCoverActionSheet(
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
     onLyricTiming: () -> Unit,
-    onMatchOnlineLyrics: () -> Unit,
     onMatchDynamicCover: () -> Unit,
     onStopAfterCurrent: (Boolean) -> Unit,
     onTimer: (Int) -> Unit,
@@ -112,7 +110,6 @@ internal fun PlayerCoverActionSheet(
     onVisualizerEnabled: (Boolean) -> Unit,
     onVisualizerOpacityChange: (Int) -> Unit,
     onPlayerKeepScreenOnChange: (Boolean) -> Unit,
-    onCycleRemoteStreamQuality: () -> Unit,
     onPreviewCover: () -> Unit,
     initialPage: PlayerActionSheetPage
 ) {
@@ -207,7 +204,6 @@ internal fun PlayerCoverActionSheet(
             sleepTimerSongKeys = sleepTimerSongKeys,
             queueSongs = queueSongs,
             currentQueueIndex = currentQueueIndex,
-            remoteStreamMaxBitRate = remoteStreamMaxBitRate,
             onCyclePlaybackMode = onCyclePlaybackMode,
             abRepeatState = abRepeatState,
             onAbRepeat = onAbRepeat,
@@ -230,7 +226,6 @@ internal fun PlayerCoverActionSheet(
             onDeleteSong = onDeleteSong,
             onEditMetadata = onEditMetadata,
             onLyricTiming = onLyricTiming,
-            onMatchOnlineLyrics = onMatchOnlineLyrics,
             onMatchDynamicCover = onMatchDynamicCover,
             onStopAfterCurrent = onStopAfterCurrent,
             onTimer = onTimer,
@@ -254,7 +249,6 @@ internal fun PlayerCoverActionSheet(
             onVisualizerEnabled = onVisualizerEnabled,
             onVisualizerOpacityChange = onVisualizerOpacityChange,
             onPlayerKeepScreenOnChange = onPlayerKeepScreenOnChange,
-            onCycleRemoteStreamQuality = onCycleRemoteStreamQuality,
             onPreviewCover = onPreviewCover,
             initialPage = initialPage
         )

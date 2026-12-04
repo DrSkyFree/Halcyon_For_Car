@@ -70,7 +70,6 @@ internal fun PlayerActionMenu(
     sleepTimerSongKeys: Set<String> = emptySet(),
     queueSongs: List<Song> = emptyList(),
     currentQueueIndex: Int = -1,
-    remoteStreamMaxBitRate: Int?,
     onCyclePlaybackMode: () -> Unit,
     abRepeatState: AbRepeatState,
     onAbRepeat: () -> Unit,
@@ -93,7 +92,6 @@ internal fun PlayerActionMenu(
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
     onLyricTiming: () -> Unit,
-    onMatchOnlineLyrics: () -> Unit,
     onMatchDynamicCover: () -> Unit,
     onStopAfterCurrent: (Boolean) -> Unit,
     onTimer: (Int) -> Unit,
@@ -117,7 +115,6 @@ internal fun PlayerActionMenu(
     onVisualizerEnabled: (Boolean) -> Unit,
     onVisualizerOpacityChange: (Int) -> Unit,
     onPlayerKeepScreenOnChange: (Boolean) -> Unit,
-    onCycleRemoteStreamQuality: () -> Unit,
     onPreviewCover: () -> Unit,
     initialPage: PlayerActionSheetPage = PlayerActionSheetPage.Main,
     page: PlayerActionSheetPage? = null,
@@ -128,15 +125,7 @@ internal fun PlayerActionMenu(
     val navigate = com.ella.music.ui.navigation.LocalAppNavigator.current
     val openPosterWall = { onClose(); navigate(com.ella.music.ui.navigation.Screen.PosterWall.route) }
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val commentIds by androidx.compose.runtime.produceState<Pair<String, String>>("" to "", song?.path, song?.dateModified, song?.onlineId, song?.onlineMvId) {
-        value = if (song == null) "" to "" else if (song.onlineSource == "netease") song.onlineId to song.onlineMvId else
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val info = com.ella.music.data.decodeNeteaseKey(MusicRepository.getInstance(context).getSongTagInfo(song).neteaseKey)
-                info?.musicId.orEmpty() to info?.mvId.orEmpty()
-            }
-    }
-    val neteaseMvId = com.ella.music.ui.components.rememberNeteaseMvId(song)
-    val musicVideoTarget = rememberPlayerMusicVideoTarget(song, knownNeteaseMvId = neteaseMvId)
+    val musicVideoTarget = rememberPlayerMusicVideoTarget(song)
     val openMusicVideo: () -> Unit = {
         onClose()
         musicVideoTarget.open(context, song)
@@ -247,7 +236,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.VISUALIZER -> if (visualizerAvailable) setPage(PlayerActionSheetPage.Visualizer)
                                     ActionMenuIds.EDIT_TAGS -> onEditMetadata()
                                     ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
-                                    ActionMenuIds.ONLINE_LYRICS -> onMatchOnlineLyrics()
                                     ActionMenuIds.LYRIC_OFFSET -> setPage(PlayerActionSheetPage.LyricOffset)
                                     ActionMenuIds.KEEP_SCREEN_ON -> if (showPlayerKeepScreenOnAction) onPlayerKeepScreenOnChange(!playerKeepScreenOn)
                                     ActionMenuIds.DOWNLOAD -> onDownload()
@@ -266,27 +254,6 @@ internal fun PlayerActionMenu(
                             ActionMenuIds.POSTER_WALL -> PlayerActionMenuItem(
                                 stringResource(R.string.poster_wall_title), openPosterWall, icon = icon
                             )
-                            ActionMenuIds.SONG_WIKI -> if ((commentIds.first.toLongOrNull() ?: 0L) > 0L) {
-                                PlayerActionMenuItem(
-                                    stringResource(R.string.netease_link_song_wiki),
-                                    { onClose(); com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.SongWiki, commentIds.first) },
-                                    icon = icon
-                                )
-                            }
-                            ActionMenuIds.SONG_COMMENTS -> if ((commentIds.first.toLongOrNull() ?: 0L) > 0L) {
-                                PlayerActionMenuItem(
-                                    stringResource(R.string.player_view_song_comments),
-                                    { onClose(); com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.Comment, commentIds.first) },
-                                    icon = icon
-                                )
-                            }
-                            ActionMenuIds.MV_COMMENTS -> if ((commentIds.second.toLongOrNull() ?: 0L) > 0L) {
-                                PlayerActionMenuItem(
-                                    stringResource(R.string.player_view_mv_comments),
-                                    { onClose(); com.ella.music.data.netease.NeteaseLinks.open(context, com.ella.music.data.netease.NeteaseLinkKind.MusicVideoComment, commentIds.second) },
-                                    icon = icon
-                                )
-                            }
                             // Fallback rows for horizontal shortcuts that are turned off.
                             // Without these branches the ids stay in visibleActions but render nothing.
                             ActionMenuIds.SPEED -> PlayerActionMenuItem(
@@ -347,16 +314,6 @@ internal fun PlayerActionMenu(
                                 onAbRepeat,
                                 icon = icon
                             )
-                            ActionMenuIds.REMOTE_QUALITY -> remoteStreamMaxBitRate?.let { bitRate ->
-                                PlayerActionMenuItem(
-                                    stringResource(
-                                        R.string.player_remote_stream_quality,
-                                        if (bitRate == 0) stringResource(R.string.player_remote_stream_original) else "$bitRate kbps"
-                                    ),
-                                    onCycleRemoteStreamQuality,
-                                    icon = icon
-                                )
-                            }
                             ActionMenuIds.LANDSCAPE -> PlayerActionMenuItem(
                                 stringResource(R.string.player_landscape_lyrics),
                                 onLandscape,
@@ -411,11 +368,6 @@ internal fun PlayerActionMenu(
                                 onLyricTiming,
                                 icon = icon
                             )
-                            ActionMenuIds.ONLINE_LYRICS -> PlayerActionMenuItem(
-                                stringResource(R.string.player_match_online_lyrics),
-                                onMatchOnlineLyrics,
-                                icon = icon
-                            )
                             ActionMenuIds.LYRIC_OFFSET -> PlayerActionMenuItem(
                                 text = stringResource(R.string.player_lyric_offset),
                                 onClick = { setPage(PlayerActionSheetPage.LyricOffset) },
@@ -431,17 +383,11 @@ internal fun PlayerActionMenu(
                                     icon = icon
                                 )
                             }
-                            ActionMenuIds.DOWNLOAD -> if (song?.onlineSource == "netease" || (song?.onlineSource == "kw" && song.path.startsWith("http"))) {
-                                PlayerActionMenuItem(
-                                    stringResource(R.string.netease_download_song),
-                                    onDownload,
-                                    icon = icon
-                                )
-                            }
-                            ActionMenuIds.DOWNLOAD_MV -> if (song != null && neteaseMvId.isNotBlank()) {
-                                PlayerActionMenuItem(stringResource(R.string.netease_download_mv),
-                                    { com.ella.music.data.netease.NeteaseDownloadService.enqueue(context, song, neteaseMvId) }, icon = icon)
-                            }
+                            ActionMenuIds.DOWNLOAD -> PlayerActionMenuItem(
+                                stringResource(R.string.netease_download_song),
+                                onDownload,
+                                icon = icon
+                            )
                             ActionMenuIds.VIEW_MV -> if (musicVideoTarget.available) {
                                 PlayerActionMenuItem(
                                     stringResource(R.string.player_view_music_video),

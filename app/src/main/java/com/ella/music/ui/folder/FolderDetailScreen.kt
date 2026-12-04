@@ -114,15 +114,8 @@ fun FolderDetailScreen(
 ) {
     val context = LocalContext.current
     val librarySongs by mainViewModel.songs.collectAsState()
-    val downloadRevision by com.ella.music.data.netease.NeteaseOfflineDownloads.revision.collectAsState()
-    val downloadedSongs by produceState<List<Song>>(emptyList(), folderPath, downloadRevision) {
-        if (folderPath.trimEnd('/') == com.ella.music.data.netease.NeteaseOfflineDownloads.path) {
-            value = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.ella.music.data.netease.NeteaseOfflineDownloads.songs(context)
-            }
-        }
-    }
-    val songs = if (folderPath.trimEnd('/') == com.ella.music.data.netease.NeteaseOfflineDownloads.path) downloadedSongs else librarySongs
+    // 车机版裁剪（D-03）：网易云本地下载目录下线，只展示本地曲库。
+    val songs = librarySongs
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
     val folderPlaylists by mainViewModel.settingsManager.folderPlaylists.collectAsState(initial = emptyList())
@@ -244,10 +237,8 @@ fun FolderDetailScreen(
     }
 
     val folderRootName = stringResource(R.string.folder_root)
-    val downloadsName = stringResource(R.string.netease_local_downloads)
     val folderName = remember(normalizedFolderPath, folderRootName) {
-        if (normalizedFolderPath == com.ella.music.data.netease.NeteaseOfflineDownloads.path) downloadsName
-        else normalizedFolderPath.folderDisplayName(folderRootName)
+        normalizedFolderPath.folderDisplayName(folderRootName)
     }
     val deleteSelectedSongs = rememberSongDeleteResultHandler(mainViewModel) { selection.finishSelectionMode() }
 

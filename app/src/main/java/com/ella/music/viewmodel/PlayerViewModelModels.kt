@@ -2,12 +2,6 @@ package com.ella.music.viewmodel
 
 import com.ella.music.data.model.Song
 
-internal data class LazyOnlineQueue(
-    val songs: List<Song>,
-    var index: Int,
-    val resolver: suspend (Song) -> Song
-)
-
 internal enum class AbRepeatPhase {
     IDLE,
     A_SET,

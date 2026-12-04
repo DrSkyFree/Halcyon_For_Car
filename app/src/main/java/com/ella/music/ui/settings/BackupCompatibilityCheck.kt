@@ -26,7 +26,6 @@ private val backupRootMetadataKeys = setOf(
     BACKUP_APP_VERSION_CODE_FIELD,
     BACKUP_SETTINGS_KEYS_FIELD,
     PORTABLE_ASSETS_FIELD,
-    BACKUP_LYRICO_PLUGINS_FIELD,
     "_portableAssetFiles",
     "_portableAssetDir"
 )

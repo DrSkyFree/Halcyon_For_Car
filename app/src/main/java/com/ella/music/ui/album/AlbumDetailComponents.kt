@@ -524,15 +524,6 @@ private fun AlbumTrackRow(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
-            videoActions.onlineUrl?.takeUnless { videoActions.localSource != null }?.let { url ->
-                MusicVideoListAction(
-                    label = stringResource(R.string.online_mv),
-                    contentDescription = stringResource(R.string.online_mv),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    onClick = { MusicVideoLauncher.openOnline(context, song, url) }
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
         }
         Text(
             text = song.duration.formatPlaybackDuration(),
@@ -569,9 +560,6 @@ private fun AlbumTrackRow(
 internal fun AlbumHeader(
     album: Album?,
     albumCoverModel: Any?,
-    hasNeteaseAlbum: Boolean,
-    onNeteaseAlbumClick: () -> Unit,
-    onNeteaseCommentsClick: () -> Unit = {},
     onAlbumArtistClick: () -> Unit,
     onIntroductionClick: () -> Unit,
     onCoverClick: () -> Unit,
@@ -591,9 +579,6 @@ internal fun AlbumHeader(
         ImmersiveAlbumHeader(
             album = album,
             albumCoverModel = albumCoverModel,
-            hasNeteaseAlbum = hasNeteaseAlbum,
-            onNeteaseAlbumClick = onNeteaseAlbumClick,
-            onNeteaseCommentsClick = onNeteaseCommentsClick,
             onAlbumArtistClick = onAlbumArtistClick,
             onIntroductionClick = onIntroductionClick,
             onCoverClick = onCoverClick,
@@ -607,9 +592,6 @@ internal fun AlbumHeader(
         CompactAlbumHeader(
             album = album,
             albumCoverModel = albumCoverModel,
-            hasNeteaseAlbum = hasNeteaseAlbum,
-            onNeteaseAlbumClick = onNeteaseAlbumClick,
-            onNeteaseCommentsClick = onNeteaseCommentsClick,
             onAlbumArtistClick = onAlbumArtistClick,
             onIntroductionClick = onIntroductionClick,
             onCoverClick = onCoverClick,
@@ -628,9 +610,6 @@ internal fun AlbumHeader(
 private fun CompactAlbumHeader(
     album: Album?,
     albumCoverModel: Any?,
-    hasNeteaseAlbum: Boolean,
-    onNeteaseAlbumClick: () -> Unit,
-    onNeteaseCommentsClick: () -> Unit = {},
     onAlbumArtistClick: () -> Unit,
     onIntroductionClick: () -> Unit,
     onCoverClick: () -> Unit,
@@ -762,15 +741,6 @@ private fun CompactAlbumHeader(
                 Icon(MiuixIcons.Regular.Play, null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.album_play_all), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-            if (hasNeteaseAlbum) {
-                Box(Modifier.width(1.dp).height(14.dp).background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
-                Text(stringResource(R.string.netease_album_comment_button), fontSize = 13.sp,
-                    modifier = Modifier.clickable(onClick = onNeteaseCommentsClick).padding(horizontal = 12.dp, vertical = 10.dp))
-                Box(Modifier.width(1.dp).height(14.dp).background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
-                Text(stringResource(R.string.player_netease_album_page), fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onNeteaseAlbumClick).padding(horizontal = 12.dp, vertical = 10.dp))
-            }
         }
     }
 }
@@ -780,9 +750,6 @@ private fun CompactAlbumHeader(
 private fun ImmersiveAlbumHeader(
     album: Album?,
     albumCoverModel: Any?,
-    hasNeteaseAlbum: Boolean,
-    onNeteaseAlbumClick: () -> Unit,
-    onNeteaseCommentsClick: () -> Unit = {},
     onAlbumArtistClick: () -> Unit,
     onIntroductionClick: () -> Unit,
     onCoverClick: () -> Unit,
@@ -941,21 +908,6 @@ private fun ImmersiveAlbumHeader(
                     contentDescription = null,
                     tint = headerSubTextColor,
                     modifier = Modifier.size(16.dp)
-                )
-            }
-            if (hasNeteaseAlbum) {
-                Text(stringResource(R.string.netease_album_comment_button), color = Color.White,
-                    modifier = Modifier.clickable(onClick = onNeteaseCommentsClick).padding(10.dp))
-                Text(
-                    text = stringResource(R.string.player_netease_album_page),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .clickable(onClick = onNeteaseAlbumClick)
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
                 )
             }
         }

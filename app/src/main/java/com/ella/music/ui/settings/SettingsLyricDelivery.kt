@@ -469,26 +469,17 @@ internal fun SettingsLyricOutputControls(
     val mediaNotificationButtonIds by settingsManager.mediaNotificationButtonIds.collectAsState(
         initial = SettingsManager.DEFAULT_MEDIA_NOTIFICATION_BUTTON_IDS
     )
+    // 车机版裁剪（D-06）：桌面悬浮歌词下线，通知按钮只剩「播放模式 / 收藏」组合。
     val mediaNotificationButtonPairs = remember {
         listOf(
             listOf(
                 SettingsManager.MEDIA_NOTIFICATION_BUTTON_PLAYBACK_MODE,
-                SettingsManager.MEDIA_NOTIFICATION_BUTTON_DESKTOP_LYRIC
-            ),
-            listOf(
-                SettingsManager.MEDIA_NOTIFICATION_BUTTON_PLAYBACK_MODE,
-                SettingsManager.MEDIA_NOTIFICATION_BUTTON_FAVORITE
-            ),
-            listOf(
-                SettingsManager.MEDIA_NOTIFICATION_BUTTON_DESKTOP_LYRIC,
                 SettingsManager.MEDIA_NOTIFICATION_BUTTON_FAVORITE
             )
         )
     }
     val mediaNotificationButtonLabels = listOf(
-        stringResource(R.string.settings_media_notification_buttons_playback_desktop),
-        stringResource(R.string.settings_media_notification_buttons_playback_favorite),
-        stringResource(R.string.settings_media_notification_buttons_desktop_favorite)
+        stringResource(R.string.settings_media_notification_buttons_playback_favorite)
     )
     val mediaNotificationButtonEntries = remember(mediaNotificationButtonLabels) {
         mediaNotificationButtonLabels.map { DropdownItem(title = it) }
@@ -496,7 +487,7 @@ internal fun SettingsLyricOutputControls(
     val selectedMediaNotificationButtonPair = mediaNotificationButtonPairs
         .indexOfFirst { it.toSet() == mediaNotificationButtonIds.toSet() }
         .takeIf { it >= 0 }
-        ?: 1
+        ?: 0
     // search-anchor:start
     SettingsSearchAnchor(R.string.settings_media_notification_buttons) {
     EllaSpinnerPreference(

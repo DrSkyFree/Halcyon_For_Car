@@ -24,7 +24,7 @@ internal object EllaLyricsParser {
     private const val krcLanguagePrefix = "[language:"
 
     fun parse(content: String, ignoreHeaderTags: Boolean = false): LrcParser.LrcResult {
-        com.ella.music.data.netease.parseNeteaseYrc(content).takeIf { it.isNotEmpty() }?.let { return LrcParser.LrcResult(lyrics = it) }
+        parseYrcLyrics(content).takeIf { it.isNotEmpty() }?.let { return LrcParser.LrcResult(lyrics = it) }
         parseTtml(content)?.let { return it }
         val normalized = preprocessLyricContent(content)
         parseQrc(normalized)?.let { return it }

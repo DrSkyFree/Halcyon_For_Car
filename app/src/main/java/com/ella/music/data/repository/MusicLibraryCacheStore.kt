@@ -22,35 +22,6 @@ internal class MusicLibraryCacheStore(
     val libraryCacheFile = File(context.filesDir, "music_library_cache.json")
     val localScanBaselineFile = File(context.filesDir, "music_local_scan_baseline.json")
 
-    suspend fun remoteLibraryCacheFile(source: String): File {
-        if (source == SettingsManager.LIBRARY_SOURCE_WEBDAV || source == SettingsManager.LIBRARY_SOURCE_SMB) {
-            val identity = if (source == SettingsManager.LIBRARY_SOURCE_WEBDAV) listOf(
-                settingsManager.webDavUrl.first().trim().trimEnd('/'), settingsManager.webDavUsername.first(),
-                settingsManager.webDavCustomHeaders.first().toString()
-            ) else listOf(settingsManager.smbUrl.first().trim().trimEnd('/'), settingsManager.smbUsername.first(),
-                settingsManager.smbDomain.first(), settingsManager.smbProtocol.first())
-            val key = java.security.MessageDigest.getInstance("SHA-256")
-                .digest(identity.joinToString("\u0000").toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }.take(24)
-            return File(context.filesDir, "remote_library_${source}_$key.json")
-        }
-        if (source in setOf(SettingsManager.LIBRARY_SOURCE_FTP, SettingsManager.LIBRARY_SOURCE_SFTP)) {
-            val config = settingsManager.transferLibraryConfig(source).first()
-            val key = java.security.MessageDigest.getInstance("SHA-256")
-                .digest("${config.url}\u0000${config.username}\u0000${config.hostKey}".toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }.take(24)
-            return File(context.filesDir, "remote_library_${source}_$key.json")
-        }
-        val pluginId = com.ella.music.data.sourceplugin.sourcePluginKeyOf(source)
-        if (pluginId.isNotBlank()) {
-            val userId = com.ella.music.data.sourceplugin.SourcePluginRegistry
-                .accountStore(context).account(pluginId)?.userId.orEmpty()
-            return File(context.filesDir, "remote_library_plugin_${pluginId}_$userId.json")
-        }
-        return File(context.filesDir, if (source == SettingsManager.LIBRARY_SOURCE_NETEASE)
-            "remote_library_netease_${com.ella.music.data.netease.NeteaseAccountStore.getInstance(context).account.value.userId}.json"
-        else "remote_library_$source.json")
-    }
 
     fun saveLibraryCacheTo(file: File, songs: List<Song>, albums: List<Album>) {
         runCatching {
@@ -64,12 +35,8 @@ internal class MusicLibraryCacheStore(
         // Persist to the source-appropriate cache: keep the local cache intact while a remote
         // library is active so mutations (e.g. remove-from-library) don't clobber the local cache
         // that restores when switching back to Local.
-        val source = settingsManager.librarySource.first()
-        val targetFile = if (source == SettingsManager.LIBRARY_SOURCE_LOCAL) {
-            libraryCacheFile
-        } else {
-            remoteLibraryCacheFile(source)
-        }
+        // 车机版裁剪（D-02/D-03）：只剩本地曲库，统一写入本地曲库缓存
+        val targetFile = libraryCacheFile
         runCatching {
             writeLibrarySnapshot(targetFile, songs, albums)
         }.onFailure {

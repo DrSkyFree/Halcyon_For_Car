@@ -76,8 +76,6 @@ fun SettingsDetailScreen(
     onNavigateToSmbConfig: (() -> Unit)? = null,
     onNavigateToTransferConfig: ((String) -> Unit)? = null,
     onNavigateToSourcePlugins: (() -> Unit)? = null,
-    onNavigateToLyricPluginSources: () -> Unit = {},
-    onNavigateToLastFmSettings: () -> Unit = {},
     onNavigateToBottomNavigationSettings: () -> Unit = {},
     onNavigateToPlayerShortcutSettings: (String) -> Unit = {},
     onNavigateToAppearancePage: (String) -> Unit = {},
@@ -310,17 +308,13 @@ fun SettingsDetailScreen(
                     SettingsTagScrapingSection(highlightKey = highlightKey)
                 }
                 SettingsDetailMode.Integrations -> {
+                    // 车机版裁剪：MCP 服务与 Last.fm 打卡都已下线，此处只剩 AI 解读设置。
                     SettingsAiInterpretationSection(highlightKey = highlightKey)
-                    SettingsLastFmSection(
-                        highlightKey = highlightKey,
-                        onOpenLastFmSettings = onNavigateToLastFmSettings
-                    )
                 }
                 SettingsDetailMode.Lyrics -> {
                     SettingsLyricsSection(
                         playerViewModel = playerViewModel,
                         highlightKey = highlightKey,
-                        onNavigateToLyricPluginSources = onNavigateToLyricPluginSources
                     )
                     SettingsLyricShareSection(highlightKey = highlightKey)
                 }

@@ -132,7 +132,6 @@ fun SongItem(
     }
     val videoActions = rememberSongListVideoActions(song, loadSongTagInfo, enabled = !selectionMode)
     val localMusicVideoSource = videoActions.localSource
-    val onlineMusicVideoUrl = videoActions.onlineUrl
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val rating by produceState<Int>(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
         value = withContext(Dispatchers.IO) { loadSongRating?.invoke(song) ?: 0 }
@@ -382,15 +381,6 @@ fun SongItem(
                     onClick = { MusicVideoLauncher.open(context, song, source) }
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-            }
-            onlineMusicVideoUrl?.takeUnless { localMusicVideoSource != null }?.let { url ->
-                MusicVideoListAction(
-                    label = stringResource(R.string.online_mv),
-                    contentDescription = onlineMusicVideoDescription,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    onClick = { MusicVideoLauncher.openOnline(context, song, url) }
-                )
-                Spacer(modifier = Modifier.width(8.dp))
             }
             if (onMusicVideo != null) {
                 MusicVideoListAction(
