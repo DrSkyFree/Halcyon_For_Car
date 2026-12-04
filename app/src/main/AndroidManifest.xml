@@ -28,7 +28,6 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
@@ -349,10 +348,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_playback_expanded_info" />
         </receiver>
-
-        <service
-            android:name=".player.DesktopLyricService"
-            android:exported="false" />
 
         <!-- U 盘热插拔：静态注册，进程被杀时也能感知卷挂载变化；
              MEDIA_MOUNTED 是系统保护广播，普通应用无法伪造。 -->

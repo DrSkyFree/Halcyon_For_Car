@@ -300,12 +300,12 @@
     <string name="settings_library_source_summary">歌曲、歌手、专辑、流派、年份等库内容来自本地，还是 Navidrome / Emby / WebDAV（可缓存到本地，用刷新按钮更新缓存）</string>
     <string name="settings_library_source_local">本地</string>
     <string name="settings_integrations">AI 与集成</string>
-    <string name="settings_integrations_summary">Ella 助手、AI 接口和 MCP 服务器</string>
+    <string name="settings_integrations_summary">Ella 助手与 AI 接口</string>
     <string name="settings_library_source">音乐来源</string>
     <string name="settings_scan_folders">扫描文件夹</string>
     <string name="settings_scan_folders_summary">管理本地目录、USB 目录和隐藏文件夹</string>
     <string name="settings_lyrics">歌词</string>
-    <string name="settings_lyrics_summary">词幕、桌面歌词、状态栏歌词和车载歌词</string>
+    <string name="settings_lyrics_summary">词幕、状态栏歌词和车载歌词</string>
     <string name="settings_player_lyric_text_align">播放页歌词对齐</string>
     <string name="settings_player_lyric_text_align_summary">选择歌词水平对齐方式</string>
     <string name="player_output_bluetooth">蓝牙设备</string>

@@ -298,12 +298,12 @@
     <string name="settings_library_source_summary">Whether library content such as songs, artists, albums, genres, and years comes from local storage or Navidrome / Emby / WebDAV (cached locally, refresh with the refresh button)</string>
     <string name="settings_library_source_local">Local</string>
     <string name="settings_integrations">AI and integrations</string>
-    <string name="settings_integrations_summary">Ella assistant, AI endpoints, and MCP server</string>
+    <string name="settings_integrations_summary">Ella assistant and AI endpoints</string>
     <string name="settings_library_source">Music sources</string>
     <string name="settings_scan_folders">Scan folders</string>
     <string name="settings_scan_folders_summary">Manage local directories, USB directories, and hidden folders</string>
     <string name="settings_lyrics">Lyrics</string>
-    <string name="settings_lyrics_summary">Lyricon, desktop lyrics, status bar lyrics, and car lyrics</string>
+    <string name="settings_lyrics_summary">Lyricon, status bar lyrics, and car lyrics</string>
     <string name="settings_player_lyric_text_align">Player lyric alignment</string>
     <string name="settings_player_lyric_text_align_summary">Choose lyric horizontal alignment</string>
     <string name="player_output_bluetooth">Bluetooth device</string>

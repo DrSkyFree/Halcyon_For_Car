@@ -346,25 +346,6 @@ internal fun SettingsAiInterpretationSection(
 }
 
 @Composable
-internal fun SettingsLastFmSection(
-    highlightKey: String? = null,
-    onOpenLastFmSettings: () -> Unit
-) {
-    SmallTitle(text = stringResource(R.string.settings_lastfm))
-    SettingsCardGroup(highlight = highlightKey == "lastfm") {
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_lastfm) {
-        ArrowPreference(
-            title = stringResource(R.string.settings_lastfm),
-            summary = stringResource(R.string.settings_lastfm_summary),
-            onClick = onOpenLastFmSettings
-        )
-        } // search-anchor:end
-
-    }
-}
-
-@Composable
 internal fun SettingsLyricShareSection(
     highlightKey: String? = null
 ) {

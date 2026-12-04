@@ -114,7 +114,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_lyric_word_seek, R.string.settings_lyric_word_seek_summary, "歌词 逐字 精确 定位 点击 跳转", SettingsSearchTarget.Lyrics("lyric_word_seek")),
     SettingsSearchDefinition(R.string.settings_lyric_touch_feedback, R.string.settings_lyric_touch_feedback_summary, "歌词 点击 按下 轮廓 泛光 水波纹 触控", SettingsSearchTarget.Lyrics("lyric_touch_feedback")),
     SettingsSearchDefinition(R.string.settings_mini_player_lyrics, R.string.settings_mini_player_lyrics_summary, "迷你歌词 小窗 翻译 音译 迷你播放器", SettingsSearchTarget.Lyrics("mini_lyrics")),
-    SettingsSearchDefinition(R.string.desktop_lyric_status_bar_mode, R.string.desktop_lyric_status_bar_mode_summary, "桌面歌词 悬浮窗 状态栏 暂停隐藏 横屏隐藏 宽度 位置", SettingsSearchTarget.Lyrics("desktop_lyric")),
     SettingsSearchDefinition(R.string.settings_mini_player_swipe_to_open_player, R.string.settings_mini_player_swipe_to_open_player_summary, "迷你播放条 上滑 播放页 手势", SettingsSearchTarget.Lyrics("mini_player_swipe_to_open_player")),
     SettingsSearchDefinition(R.string.settings_mini_player_cover_rotation, R.string.settings_mini_player_cover_rotation_summary, "迷你播放器 封面 旋转", SettingsSearchTarget.Lyrics("mini_player_cover_rotation")),
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, "迷你播放条 右侧 下一首 队列", SettingsSearchTarget.Lyrics("mini_player_right_button")),
@@ -129,9 +128,8 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.equalizer_surround_360_enable, R.string.equalizer_surround_360_summary, "360 环绕音 空间音频 spatial 音场", SettingsSearchTarget.Equalizer("equalizer")),
     SettingsSearchDefinition(R.string.equalizer_crossfeed_enable, R.string.equalizer_crossfeed_summary, "串音 耳机 crossfeed", SettingsSearchTarget.Equalizer("equalizer")),
 
-    SettingsSearchDefinition(R.string.settings_integrations, R.string.settings_integrations_summary, "AI Anthropic DeepSeek Last.fm 集成 API", SettingsSearchTarget.Integrations("ai")),
+    SettingsSearchDefinition(R.string.settings_integrations, R.string.settings_integrations_summary, "AI Anthropic DeepSeek 集成 API", SettingsSearchTarget.Integrations("ai")),
     SettingsSearchDefinition(R.string.settings_ai_interpretation, R.string.settings_openai_api_key_summary, "AI 供应商 模型 API Anthropic DeepSeek", SettingsSearchTarget.Integrations("ai")),
-    SettingsSearchDefinition(R.string.settings_lastfm, R.string.settings_lastfm_summary, "Last.fm scrobble 听歌记录", SettingsSearchTarget.Integrations("lastfm")),
     SettingsSearchDefinition(R.string.settings_backup, R.string.settings_backup_summary, "备份 恢复 WebDAV 自动备份 播放记录 设置", SettingsSearchTarget.Backup("backup_settings")),
     SettingsSearchDefinition(R.string.settings_logs, R.string.settings_logs_summary, "日志 logcat 崩溃 警告 调试", SettingsSearchTarget.Logs),
     SettingsSearchDefinition(R.string.settings_maintenance, R.string.settings_maintenance_summary, "维护 清理 修复 重置", SettingsSearchTarget.Maintenance),

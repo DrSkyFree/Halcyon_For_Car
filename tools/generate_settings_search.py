@@ -7,22 +7,21 @@ from pathlib import Path
 import re
 
 ROOT = Path('app/src/main/java/com/ella/music/ui/settings')
+# 车机版裁剪（D-02/D-03/D-04/D-06）：桌面歌词、超级岛、Spotify Canvas、歌词插件源、
+# Last.fm 打卡对应的设置页已下线，OWNERS 中不再登记这些源文件。
 OWNERS = {
  'SettingsAppearance': 'AppearancePage("theme")',
  'SettingsLyrics': 'Lyrics("")', 'SettingsMiniLyrics': 'Lyrics("")',
- 'SettingsDesktopLyrics': 'Lyrics("")', 'SettingsLyricDelivery': 'Lyrics("")',
- 'SettingsXiaomiSuperIsland': 'Lyrics("")',
+ 'SettingsLyricDelivery': 'Lyrics("")',
  'SettingsAudio': 'Audio("")', 'SettingsBackup': 'Backup("")',
- 'CoverMediaSettingsScreen': 'CoverMedia("")', 'SpotifyCanvasSettings': 'CoverMedia("")', 'MediaExportSettings': 'CoverMedia("")',
+ 'CoverMediaSettingsScreen': 'CoverMedia("")', 'MediaExportSettings': 'CoverMedia("")',
  'SettingsHomeDisplay': 'HomeDisplay("")',
  'SettingsPreferenceSections': 'Library("")',
  'ArtistBiographyRuleSettings': 'Library("")',
  'EqualizerScreen': 'Equalizer("")',
  'LyricFontScreen': 'LyricFont', 'LyricFontComponents': 'LyricFont',
- 'LyricPluginSourceSettingsScreen': 'LyricPlugins',
  'BottomNavigationSettingsScreen': 'BottomNavigation',
  'PlayerShortcutSettingsScreen': 'PlayerShortcuts("horizontal")',
- 'LastFmSettingsScreen': 'Page("lastfm_settings")',
  'SettingsMaintenanceScreen': 'Maintenance',
  'SettingsAppShortcuts': 'AppearancePage("theme")',
  '../folder/ScanSettingsComponents': 'Scan("")',
@@ -76,7 +75,7 @@ def generate():
                 pages = list(re.finditer(r'if\s*\(page == APPEARANCE_PAGE_(\w+)\)', mask[:start]))
                 if pages: target = 'AppearancePage("' + pages[-1][1].lower() + '")'
             if stem == 'SettingsPreferenceSections':
-                if function in ('SettingsAiInterpretationSection','SettingsMcpSection','SettingsLastFmSection'):
+                if function in ('SettingsAiInterpretationSection',):
                     target = 'Integrations("")'
                 elif function == 'SettingsLyricShareSection': target = 'Lyrics("")'
                 elif function == 'SettingsHomeCustomizeSection': target = 'HomeDisplay("")'
@@ -84,7 +83,6 @@ def generate():
             if stem == 'SettingsLyrics':
                 if function in ('SettingsPlayerLyricSizingControls','SettingsPlayerLyricAlignmentPreference','PlayerLyricDisplayPreferences'): sheet = 'sizing'
                 elif function == 'SettingsPlayerMiniLyricControls': sheet = 'mini'
-            if stem == 'SettingsXiaomiSuperIsland': sheet = 'island'
             summary = re.search(r'\bsummary\s*=\s*stringResource\(\s*R\.string\.(\w+)', args)
             definitions.append((resource, summary[1] if summary else None, target, sheet))
             indent = re.match(r'[ \t]*', source[source.rfind('\n',0,start)+1:start])[0]
