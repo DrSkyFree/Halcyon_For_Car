@@ -296,7 +296,12 @@ fun FloatingBottomBar(modifier: Modifier = Modifier, selectedIndex: () -> Int,
 
     val combinedBackdrop = backdrop?.let { rememberCombinedBackdrop(it, tabsBackdrop) }
 
-    val activeIndex by remember(dampedDrag, tabsCount) { derivedStateOf { dampedDrag.value.roundToInt().coerceIn(0, tabsCount - 1) } }
+    // 车机版（D-08）：弹簧动效改为固定时长过渡后，动画当前值不再像弹簧那样紧跟拖拽目标，
+    // 用它判定激活项会让底栏指示器在拖拽过程中明显滞后。这里改用动画目标值，
+    // 让高亮跟手；指示器自身的位移仍由 value 驱动。
+    val activeIndex by remember(dampedDrag, tabsCount) {
+        derivedStateOf { dampedDrag.targetValue.roundToInt().coerceIn(0, tabsCount - 1) }
+    }
     val dragging by remember { derivedStateOf { dampedDrag.pressProgress > 0.001f } }
     val tabsContent = content
 

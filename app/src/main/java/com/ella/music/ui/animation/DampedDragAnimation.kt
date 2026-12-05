@@ -11,6 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
@@ -72,7 +75,14 @@ internal class DampedDragAnimation(
     private fun nowMillis(): Long = startMark.elapsedNow().inWholeMilliseconds
 
     val value: Float get() = valueAnimation.value
-    val targetValue: Float get() = valueAnimation.targetValue
+
+    /**
+     * 车机版（D-08）：弹簧动效改为固定时长过渡后，动画不再像弹簧那样在拖拽过程中紧跟目标。
+     * 这里单独记录「逻辑目标值」，在发起动画的同一帧同步更新，
+     * 让拖拽增量、高亮索引都基于最新目标计算，而不是等协程真正跑起来。
+     */
+    private var logicalTarget by mutableFloatStateOf(initialValue)
+    val targetValue: Float get() = logicalTarget
     val pressProgress: Float get() = pressProgressAnimation.value
     val scaleX: Float get() = scaleXAnimation.value
     val scaleY: Float get() = scaleYAnimation.value
@@ -132,12 +142,14 @@ internal class DampedDragAnimation(
 
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
+        logicalTarget = targetValue
         animationScope.launch {
             valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
         }
     }
 
     fun animateToValue(value: Float, animatePress: Boolean = true) {
+        logicalTarget = value.coerceIn(valueRange)
         animationScope.launch {
             mutatorMutex.mutate {
                 if (animatePress) press()
