@@ -19,13 +19,22 @@ plugins {
 val appVersionName = "0.2.0"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+// 默认只构建车机真正需要的两种 ARM ABI：x86_64 / x86 只用于模拟器测试，
+// 默认构建它们会额外编译两份 TagLib 并多打两个包，对发布没有任何收益。
+// 需要时显式指定：-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86
+val defaultAbis = listOf("arm64-v8a", "armeabi-v7a")
 val configuredAbis = providers.gradleProperty("ellaAbi")
     .orNull
     ?.split(",")
     ?.map { it.trim() }
     ?.filter { it.isNotEmpty() }
     ?.ifEmpty { null }
-    ?: supportedAbis
+    ?: defaultAbis
+// universal 包（一个 APK 塞进全部 ABI）只在明确需要时才生成：
+// 它要把四个 ABI 的原生库全部打进同一个包，打包与签名耗时是单 ABI 包的数倍。
+val includeUniversalApk = providers.gradleProperty("ellaUniversal")
+    .map { it.toBoolean() }
+    .getOrElse(true)
 
 fun variantChannelMarker(variantName: String): String =
     when (variantName.lowercase(Locale.US)) {
@@ -157,7 +166,7 @@ android {
             include(*configuredAbis.toTypedArray())
             // A normal build produces four ABI-specific APKs plus one universal APK. Keep
             // single-ABI overrides lean for CI/local iteration (for example -PellaAbi=arm64-v8a).
-            isUniversalApk = configuredAbis.toSet().containsAll(supportedAbis)
+            isUniversalApk = includeUniversalApk && configuredAbis.toSet().containsAll(supportedAbis)
         }
     }
 

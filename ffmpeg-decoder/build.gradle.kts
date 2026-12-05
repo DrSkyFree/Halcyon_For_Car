@@ -3,13 +3,17 @@ plugins {
 }
 
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+// 默认只构建车机真正需要的两种 ARM ABI：x86_64 / x86 只用于模拟器测试，
+// 默认构建它们会额外编译两份 TagLib 并多打两个包，对发布没有任何收益。
+// 需要时显式指定：-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86
+val defaultAbis = listOf("arm64-v8a", "armeabi-v7a")
 val configuredAbis = providers.gradleProperty("ellaAbi")
     .orNull
     ?.split(",")
     ?.map { it.trim() }
     ?.filter { it.isNotEmpty() }
     ?.ifEmpty { null }
-    ?: supportedAbis
+    ?: defaultAbis
 val buildNative = providers.gradleProperty("ellaBuildNative")
     .map { it.toBoolean() }
     // Only arm64 has a checked-in JNI prebuilt; the four static FFmpeg archives are available
