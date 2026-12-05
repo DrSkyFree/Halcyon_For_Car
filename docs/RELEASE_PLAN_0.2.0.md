@@ -24,9 +24,17 @@
 - [x] Phase D-08：弹簧动效改固定时长、液态玻璃按平台能力降级
 - [x] 集中清理：Manifest / 依赖 / 版本目录 / 失效测试 / 设置搜索索引
 - [x] 版本号递增到 0.2.0 / versionCode 43
-- [x] README.md 改写（去掉已下线功能描述、补 U 盘与体积说明）
+- [x] README.md / README_en.md 改写（去掉已下线功能描述、补 U 盘与体积说明、英文版车机说明整节）
+- [x] CHANGELOG 重写：0.2.0 中英双语 + 补回被截断的 0.1.0 完整双语段 + 上游 1.3.1→1.2.0 全历史
+- [x] 失效测试修复：相对 origin/main 删除 37 个、改写 21 个；上游自带的 17 个失效用例修掉 14 个
+- [x] 全量单测：1144 项 / 3 failed / 4 skipped（剩余 3 项为上游自带 Robolectric 弹层用例，基线同样失败）
+- [x] release APK 复测：31.18 MB（32,691,304 字节）、versionCode 43、仅 arm64-v8a、签名指纹一致
+- [x] 修复发布流水线第一步的许可校验：同步 Miuix 衍生文件来源哈希
+- [x] 推送 main（068a7e4）
 
 ## 待完成（按顺序执行）
+
+> 以下 1-6 步已在 2026-12-05 全部完成，当前只剩第 7 步（打标签 + Actions 出包 + 发 Release）。
 
 ### 1. 验证编译与单测
 
@@ -109,3 +117,20 @@ CI 跑完后检查：
 - Gradle 脚本里不要用 `file(...)`（破坏 configuration cache），用 `File(...)`；不要写 `java.io.File`。
 - `.ps1` 需 UTF-8 带 BOM；`.sh`/`.py`/json/yaml 用 UTF-8 无 BOM；`.bat` 纯 ASCII。
 - 备份文件已放到 `D:\AppData\MiniMaxCode_Space\Workspace\_build\bak-2026-12-04\`，**不要提交进仓库**。
+- **改了 Miuix 衍生文件必须同步来源哈希**：`docs/licenses/miuix-example-provenance.json` 里
+  `adaptedSha256` 是「LF 归一化后的 sha256」。改了
+  `ui/animation/DampedDragAnimation.kt`、`ui/animation/InteractiveHighlight.kt`、
+  `ui/components/FloatingBottomBar.kt` 任意一个，都要重算并更新，否则发布流水线第一步
+  `tools/check_licenses.py` 直接失败（2026-12-05 踩过）。重算脚本：
+  `hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()`。
+- **不要让定时续跑任务与主会话同时改同一个工作树**：2026-12-05 09:17 定时任务触发的新会话
+  与主会话并发写 `Halcyon_For_Car_src`，互相覆盖对方的编辑，还留下一个临时诊断测试文件
+  破坏整包编译。续跑前先确认没有别的会话正在改这个仓库；确认后立刻
+  `session_interrupt` 那个会话，并给它发停止指令。
+- **Robolectric 没有字体度量**：文本测高为 0，依赖文本高度的组件（如底栏）会塌成 0 高、
+  触摸落不到目标上。测试里要显式给高度（`requiredHeight` / `Modifier.height`）；
+  另外 `weight(1f)` 的兄弟节点会先吃光父容器空间，后面的兄弟节点只剩 0 高。
+- **单元测试里的 `println` 不会进测试报告**（Robolectric 会吞掉 stdout），要看诊断输出就写文件。
+- `DampedDragAnimation.targetValue` 已改为读同步的 `logicalTarget`（而不是
+  `Animatable.targetValue`）：动画协程真正跑起来前 `Animatable.targetValue` 仍是旧值，
+  拖拽增量会全部基于旧基准累加丢失，底栏高亮因此跟不上手指。
