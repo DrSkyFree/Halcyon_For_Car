@@ -1511,6 +1511,17 @@ private fun LibrarySongsList(
     val dragKeys = remember(songs, dragColumns) {
         songs.chunked(dragColumns).associate { (it.first().playlistIdentityKey() as Any) to it.map { song -> song.id } }
     }
+    val columnCount = libraryLayoutColumnCount(
+        multiRow = multiRow,
+        grid = grid,
+        landscape = libraryLandscape,
+        gridColumns = gridColumns
+    )
+    // 切分结果必须 remember：LazyColumn 的 content lambda 不是 @Composable 作用域，
+    // 每次重组都会重新执行；直接 chunked 会在滚动/选歌/收藏变化时反复切分整个曲库。
+    val songRows = remember(songs, columnCount, grid, multiRow) {
+        if (grid || multiRow) songs.chunked(columnCount) else emptyList()
+    }
     CompositionLocalProvider(LocalLibraryMorphLane provides LibraryMorphLane(morphScene, layout, morphLaneId)) {
     LazyColumn(
         state = listState,
@@ -1529,14 +1540,8 @@ private fun LibrarySongsList(
             headerContent?.invoke()
         }
         if (grid || multiRow) {
-            val columnCount = libraryLayoutColumnCount(
-                multiRow = multiRow,
-                grid = grid,
-                landscape = libraryLandscape,
-                gridColumns = gridColumns
-            )
             itemsIndexed(
-                items = songs.chunked(columnCount),
+                items = songRows,
                 key = { _, row -> row.first().playlistIdentityKey() }
             ) { rowIndex, rowSongs ->
                 Row(
