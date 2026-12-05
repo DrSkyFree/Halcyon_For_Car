@@ -71,7 +71,6 @@ fun SettingsScreen(
     onNavigateToSearchAppearancePage: (String) -> Unit = {},
     onNavigateToAppearanceSettings: () -> Unit,
     onNavigateToLibrarySettings: () -> Unit,
-    onNavigateToIntegrationSettings: () -> Unit,
     onNavigateToLyricSettings: () -> Unit,
     onNavigateToAudioSettings: () -> Unit,
     onNavigateToBackupSettings: () -> Unit,
@@ -85,7 +84,6 @@ fun SettingsScreen(
     onNavigateToHighlightedLyricSettings: (String) -> Unit = { onNavigateToLyricSettings() },
     onNavigateToHighlightedAppearanceSettings: (String) -> Unit = { onNavigateToAppearanceSettings() },
     onNavigateToHighlightedLibrarySettings: (String) -> Unit = { onNavigateToLibrarySettings() },
-    onNavigateToHighlightedIntegrationSettings: (String) -> Unit = { onNavigateToIntegrationSettings() },
     onNavigateToHighlightedAudioSettings: (String) -> Unit = { onNavigateToAudioSettings() },
     onNavigateToHighlightedBackupSettings: (String) -> Unit = { onNavigateToBackupSettings() },
     onNavigateToEqualizer: () -> Unit = onNavigateToAudioSettings,
@@ -171,7 +169,6 @@ fun SettingsScreen(
             SettingsSearchTarget.LyricFont -> onNavigateToLyricFont()
             is SettingsSearchTarget.Audio -> onNavigateToHighlightedAudioSettings(target.highlight)
             is SettingsSearchTarget.Equalizer -> onNavigateToHighlightedEqualizer(target.highlight)
-            is SettingsSearchTarget.Integrations -> onNavigateToHighlightedIntegrationSettings(target.highlight)
             is SettingsSearchTarget.Backup -> onNavigateToHighlightedBackupSettings(target.highlight)
             is SettingsSearchTarget.CoverMedia -> onNavigateToHighlightedCoverMediaSettings(target.highlight)
             SettingsSearchTarget.Maintenance -> onNavigateToMaintenance()
@@ -340,11 +337,6 @@ fun SettingsScreen(
 
                 SettingsCardGroup {
                     Column {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_integrations),
-                            summary = stringResource(R.string.settings_integrations_summary),
-                            onClick = onNavigateToIntegrationSettings
-                        )
                         ArrowPreference(
                             title = stringResource(R.string.settings_backup),
                             summary = stringResource(R.string.settings_backup_summary),

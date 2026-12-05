@@ -86,7 +86,7 @@ fun BackupSettingsScreen(
         } ?: error(context.getString(R.string.settings_backup_open_failed))
     }
     var showExportTypeSheet by remember { mutableStateOf(false) }
-    var showPlaybackExportFormatDialog by remember { mutableStateOf(false) }
+
     var showImportTypeSheet by remember { mutableStateOf(false) }
     var showWebDavDefaultTypeSheet by remember { mutableStateOf(false) }
     var showWebDavUploadTypeSheet by remember { mutableStateOf(false) }
@@ -263,41 +263,7 @@ fun BackupSettingsScreen(
             }
         }
     }
-    val playbackImportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        backupScope.launch {
-            runCatching {
-                val result = importPlaybackHistoryFromUri(
-                    context = context,
-                    uri = uri,
-                    librarySongs = librarySongs,
-                    store = playbackStatsStore
-                )
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        context,
-                        context.getString(
-                            R.string.settings_backup_playback_import_success,
-                            result.addedCount
-                        ),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }.onFailure { error ->
-                Log.e(TAG, "Playback history import failed", error)
-                backupScope.launch(Dispatchers.Main) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.settings_backup_restore_failed) +
-                            ": " + transferErrorMessage(error),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }
-    }
+
 
     // WebDAV backup state
     val savedWebDavUrl by settingsManager.webDavUrl.collectAsStateSeeded(initial = "")
@@ -410,45 +376,7 @@ fun BackupSettingsScreen(
                 }
             }
 
-            SmallTitle(text = stringResource(R.string.settings_backup_playback_section))
 
-            SettingsCardGroup(highlight = highlightKey == "backup_playback") {
-                Column {
-                    SettingsFocusAnchor(active = highlightKey == "backup_playback") {
-                        // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_backup_export_playback_title) {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_backup_export_playback_title),
-                            summary = stringResource(R.string.settings_backup_export_playback_summary),
-                            onClick = {
-                                showPlaybackExportFormatDialog = true
-                            }
-                        )
-                        } // search-anchor:end
-
-                    }
-                        // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_backup_restore_playback_title) {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_backup_restore_playback_title),
-                            summary = stringResource(R.string.settings_backup_restore_playback_summary),
-                            onClick = {
-                            playbackImportLauncher.launch(
-                                arrayOf(
-                                    "application/json",
-                                    "text/json",
-                                    "application/zip",
-                                    "application/octet-stream",
-                                    "application/x-zip-compressed",
-                                    "*/*"
-                                )
-                            )
-                            }
-                        )
-                        } // search-anchor:end
-
-                }
-            }
 
             SmallTitle(text = stringResource(R.string.settings_backup_webdav_section))
 
@@ -712,22 +640,6 @@ fun BackupSettingsScreen(
                             webDavDownloading = false
                         }
                     }
-                }
-            }
-        )
-    }
-
-    if (showPlaybackExportFormatDialog) {
-        BackupFormatDialog(
-            onDismissRequest = { showPlaybackExportFormatDialog = false },
-            onFormatSelected = { format ->
-                showPlaybackExportFormatDialog = false
-                pendingPlaybackExportFormat = format
-                val fileName = format.suggestedFileName()
-                if (format.transferFormat().extension == "zip") {
-                    playbackZipExportLauncher.launch(fileName)
-                } else {
-                    playbackJsonExportLauncher.launch(fileName)
                 }
             }
         )

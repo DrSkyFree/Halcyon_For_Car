@@ -50,7 +50,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 enum class SettingsDetailMode {
     AppearanceHome,
     LibraryScanning,
-    Integrations,
     Lyrics
 }
 
@@ -307,10 +306,6 @@ fun SettingsDetailScreen(
                     SettingsScanSection(highlightKey = highlightKey)
                     SettingsTagScrapingSection(highlightKey = highlightKey)
                 }
-                SettingsDetailMode.Integrations -> {
-                    // 车机版裁剪：MCP 服务与 Last.fm 打卡都已下线，此处只剩 AI 解读设置。
-                    SettingsAiInterpretationSection(highlightKey = highlightKey)
-                }
                 SettingsDetailMode.Lyrics -> {
                     SettingsLyricsSection(
                         playerViewModel = playerViewModel,
@@ -333,7 +328,6 @@ fun SettingsDetailScreen(
                     showHomeDisplayPage -> stringResource(R.string.settings_home_display)
                     effectiveMode == SettingsDetailMode.AppearanceHome -> stringResource(R.string.settings_appearance_home)
                     effectiveMode == SettingsDetailMode.LibraryScanning -> stringResource(R.string.settings_library_scan)
-                    effectiveMode == SettingsDetailMode.Integrations -> stringResource(R.string.settings_integrations)
                     else -> stringResource(R.string.settings_lyrics)
                 },
                 color = pageBackground,

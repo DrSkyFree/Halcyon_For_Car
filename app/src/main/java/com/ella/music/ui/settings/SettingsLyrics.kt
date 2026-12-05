@@ -381,27 +381,11 @@ internal fun SettingsLyricsSection(
         }
     }
 
-    SettingsCardGroup(highlight = highlightKey == "lyricon") {
+    // 车机版裁剪：词幕（Lyricon）、实时活动通知歌词等外部歌词投递入口下线，
+    // 这里只保留媒体通知栏按钮的组合设置。
+    SettingsCardGroup(highlight = highlightKey == "lyric_output") {
         Column {
-            SettingsLyriconControls(playerViewModel = playerViewModel, highlightKey = highlightKey)
-        }
-    }
-
-    SettingsCardGroup(highlight = highlightKey == "live_update_lyric") {
-        Column {
-            SettingsLiveUpdateLyricControls(
-                playerViewModel = playerViewModel,
-                highlightKey = highlightKey
-            )
-        }
-    }
-
-    SettingsCardGroup(highlight = highlightKey == "lyric_output" || highlightKey == "coloros_lock_screen_lyric") {
-        Column {
-            SettingsLyricOutputControls(
-                playerViewModel = playerViewModel,
-                highlightKey = highlightKey
-            )
+            SettingsLyricOutputControls()
         }
     }
 

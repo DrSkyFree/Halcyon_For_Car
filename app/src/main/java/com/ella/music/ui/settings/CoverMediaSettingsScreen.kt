@@ -575,7 +575,7 @@ internal fun SettingsDynamicCoverSection(highlightKey: String? = null) {
 
 @Composable
 internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
-    var confirmRemoveMvFolders by remember { mutableStateOf(false) }
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
@@ -633,27 +633,8 @@ internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
         ""
     )
     val musicVideoSyncPermissionLauncher = rememberMusicVideoSyncPermissionLauncher(settingsManager)
-    val musicVideoFolderPicker = rememberMusicVideoFolderPicker(
-        currentFolders = musicVideoCustomFolders,
-        settingsManager = settingsManager
-    )
-    val offsetPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val json = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull()
-            if (json.isNullOrBlank()) {
-                Toast.makeText(context, R.string.music_video_offsets_import_failed, Toast.LENGTH_SHORT).show()
-            } else {
-                runCatching { com.ella.music.MusicVideoOffsetsParser.parse(json) }
-                    .onSuccess { settingsManager.setMusicVideoOffsetsJson(json) }
-                    .onFailure {
-                        Toast.makeText(context, R.string.music_video_offsets_import_failed, Toast.LENGTH_SHORT).show()
-                    }
-            }
-        }
-    }
+
+
     val musicVideoOrientationOptions = listOf(
         SettingsManager.MUSIC_VIDEO_ORIENTATION_SYSTEM to stringResource(R.string.settings_music_video_orientation_system),
         SettingsManager.MUSIC_VIDEO_ORIENTATION_VIDEO to stringResource(R.string.settings_music_video_orientation_video),
@@ -802,84 +783,16 @@ internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_show_local_mv_in_lists) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_show_local_mv_in_lists),
-                summary = stringResource(R.string.settings_show_local_mv_in_lists_summary),
-                checked = showLocalMusicVideoInLists,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setShowLocalMusicVideoInLists(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_show_online_mv_in_lists) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_show_online_mv_in_lists),
-                summary = stringResource(R.string.settings_show_online_mv_in_lists_summary),
-                checked = showOnlineMusicVideoInLists,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setShowOnlineMusicVideoInLists(it) }
-                }
-            )
-            } // search-anchor:end
 
 
 
 
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_custom_folders) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_music_video_custom_folders),
-                summary = if (musicVideoCustomFolders.isBlank()) {
-                    stringResource(R.string.settings_music_video_custom_folders_summary)
-                } else {
-                    stringResource(
-                        R.string.settings_music_video_custom_folders_selected,
-                        musicVideoCustomFolders.lineSequence().filter { it.isNotBlank() }.count()
-                    )
-                },
-                onClick = { musicVideoFolderPicker.launch(null) }
-            )
-            } // search-anchor:end
 
-            if (musicVideoCustomFolders.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_music_video_custom_folders_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_music_video_custom_folders_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_music_video_custom_folders_remove),
-                    summary = stringResource(R.string.settings_music_video_custom_folders_remove_summary),
-                    onClick = {
-                        confirmRemoveMvFolders = true
-                    }
-                )
-                } // search-anchor:end
 
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_offsets) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_music_video_offsets),
-                summary = stringResource(R.string.settings_music_video_offsets_summary),
-                onClick = { offsetPicker.launch(arrayOf("application/json", "text/plain")) }
-            )
-            } // search-anchor:end
 
         }
     }
-    com.ella.music.ui.components.ConfirmDangerDialog(
-        show = confirmRemoveMvFolders,
-        title = stringResource(R.string.settings_music_video_custom_folders_remove),
-        message = stringResource(R.string.settings_mv_folder_remove_confirm),
-        confirmText = stringResource(R.string.common_confirm),
-        onDismiss = { confirmRemoveMvFolders = false },
-        onConfirm = {
-            confirmRemoveMvFolders = false
-            scope.launch { settingsManager.setMusicVideoCustomFolders("") }
-        }
-    )
+
 
 }

@@ -786,10 +786,7 @@ internal fun SettingsAppearanceSection(
         currentFolders = dynamicCoverCustomFolders,
         settingsManager = settingsManager
     )
-    val musicVideoFolderPicker = rememberMusicVideoFolderPicker(
-        currentFolders = musicVideoCustomFolders,
-        settingsManager = settingsManager
-    )
+
 
     if (page == APPEARANCE_PAGE_HUB) {
         SmallTitle(text = stringResource(R.string.settings_appearance))
@@ -1010,42 +1007,7 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            SettingsSearchAnchor(R.string.settings_recents_icon_system_theme) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_recents_icon_system_theme) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_recents_icon_system_theme),
-                    summary = stringResource(R.string.settings_recents_icon_system_theme_summary),
-                    checked = recentsIconFollowsSystemTheme,
-                    onCheckedChange = { enabled ->
-                        scope.launch { settingsManager.setRecentsIconFollowsSystemTheme(enabled) }
-                    }
-                )
-                } // search-anchor:end
-            }
-            SettingsFocusAnchor(active = highlightKey == "desktop_shortcuts") {
-                SettingsAppShortcutsPreference(
-                    shortcutIds = appShortcutOrder,
-                    onShortcutIdsChange = { ids ->
-                        scope.launch { settingsManager.setAppShortcutOrder(ids) }
-                    }
-                )
-            }
-            CustomLauncherIconPreference()
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_widget_safe_layout) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_widget_safe_layout),
-                summary = stringResource(R.string.settings_widget_safe_layout_summary),
-                checked = widgetSafeLayout,
-                onCheckedChange = { enabled ->
-                    scope.launch {
-                        settingsManager.setWidgetSafeLayout(enabled)
-                        PlaybackWidgetUpdater.setSafeLayout(context, enabled)
-                    }
-                }
-            )
-            } // search-anchor:end
+
 
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_bottom_bar_style) {

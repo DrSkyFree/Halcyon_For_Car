@@ -18,7 +18,6 @@ internal sealed interface SettingsSearchTarget {
     data object LyricFont : SettingsSearchTarget
     data class Audio(val highlight: String) : SettingsSearchTarget
     data class Equalizer(val highlight: String) : SettingsSearchTarget
-    data class Integrations(val highlight: String) : SettingsSearchTarget
     data class Backup(val highlight: String) : SettingsSearchTarget
     data class CoverMedia(val highlight: String) : SettingsSearchTarget
     data object Maintenance : SettingsSearchTarget
@@ -62,8 +61,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_theme_mode, null, "主题 深色 浅色 跟随系统 外观", SettingsSearchTarget.Appearance("theme_mode")),
     SettingsSearchDefinition(R.string.settings_language, null, "语言 language app language system 系统 英文 中文", SettingsSearchTarget.Appearance("language")),
     SettingsSearchDefinition(R.string.settings_app_icon, R.string.settings_app_icon_summary, "图标 启动器 传统 音符 海浪 icon anime loli traditional", SettingsSearchTarget.Appearance("app_icon")),
-    SettingsSearchDefinition(R.string.settings_recents_icon_system_theme, R.string.settings_recents_icon_system_theme_summary, "最近任务 图标 系统主题 MIUI 方形 recents icon theme", SettingsSearchTarget.Appearance("app_icon")),
-    SettingsSearchDefinition(R.string.settings_custom_launcher_icon, R.string.settings_custom_launcher_icon_summary, "图标 自定义 桌面 shortcut launcher", SettingsSearchTarget.Appearance("app_icon")),
     SettingsSearchDefinition(R.string.settings_app_wallpaper, R.string.settings_app_wallpaper_summary, "壁纸 图片 背景 模糊 毛玻璃 wallpaper", SettingsSearchTarget.Appearance("wallpaper")),
     SettingsSearchDefinition(R.string.settings_app_now_playing_flow_background, R.string.settings_app_now_playing_flow_background_summary, "首页 音乐库 艺术家 专辑 当前歌曲 流光 动态背景", SettingsSearchTarget.Appearance("app_now_playing_flow_background")),
     SettingsSearchDefinition(R.string.settings_system_bars_mode, null, "沉浸模式 全屏 状态栏 导航栏 隐藏 显示", SettingsSearchTarget.Appearance("system_bars")),
@@ -117,9 +114,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_mini_player_swipe_to_open_player, R.string.settings_mini_player_swipe_to_open_player_summary, "迷你播放条 上滑 播放页 手势", SettingsSearchTarget.Lyrics("mini_player_swipe_to_open_player")),
     SettingsSearchDefinition(R.string.settings_mini_player_cover_rotation, R.string.settings_mini_player_cover_rotation_summary, "迷你播放器 封面 旋转", SettingsSearchTarget.Lyrics("mini_player_cover_rotation")),
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, "迷你播放条 右侧 下一首 队列", SettingsSearchTarget.Lyrics("mini_player_right_button")),
-    SettingsSearchDefinition(R.string.settings_enable_lyricon, R.string.settings_enable_lyricon_summary, "Lyricon 外部歌词 翻译 音译", SettingsSearchTarget.Lyrics("lyricon")),
-    SettingsSearchDefinition(R.string.settings_enable_super_lyric, R.string.settings_enable_super_lyric_summary, "超级歌词 状态栏 通知 横幅 蓝牙", SettingsSearchTarget.Lyrics("lyric_output")),
-    SettingsSearchDefinition(R.string.settings_enable_coloros_lock_screen_lyric, R.string.settings_enable_coloros_lock_screen_lyric_summary, "ColorOS 锁屏岛 歌词 OPPO 一加", SettingsSearchTarget.Lyrics("coloros_lock_screen_lyric")),
 
     SettingsSearchDefinition(R.string.settings_audio, R.string.settings_audio_summary, "播放 无缝 gapless ReplayGain 随机 解码 焦点 蓝牙 伴奏", SettingsSearchTarget.Audio("audio_playback")),
     SettingsSearchDefinition(R.string.settings_usb_dac_mode, R.string.settings_usb_dac_mode_summary, "USB DAC 独占 高解析 输出 位深 采样率", SettingsSearchTarget.Audio("audio_output")),
@@ -128,8 +122,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.equalizer_surround_360_enable, R.string.equalizer_surround_360_summary, "360 环绕音 空间音频 spatial 音场", SettingsSearchTarget.Equalizer("equalizer")),
     SettingsSearchDefinition(R.string.equalizer_crossfeed_enable, R.string.equalizer_crossfeed_summary, "串音 耳机 crossfeed", SettingsSearchTarget.Equalizer("equalizer")),
 
-    SettingsSearchDefinition(R.string.settings_integrations, R.string.settings_integrations_summary, "AI Anthropic DeepSeek 集成 API", SettingsSearchTarget.Integrations("ai")),
-    SettingsSearchDefinition(R.string.settings_ai_interpretation, R.string.settings_openai_api_key_summary, "AI 供应商 模型 API Anthropic DeepSeek", SettingsSearchTarget.Integrations("ai")),
     SettingsSearchDefinition(R.string.settings_backup, R.string.settings_backup_summary, "备份 恢复 WebDAV 自动备份 播放记录 设置", SettingsSearchTarget.Backup("backup_settings")),
     SettingsSearchDefinition(R.string.settings_logs, R.string.settings_logs_summary, "日志 logcat 崩溃 警告 调试", SettingsSearchTarget.Logs),
     SettingsSearchDefinition(R.string.settings_maintenance, R.string.settings_maintenance_summary, "维护 清理 修复 重置", SettingsSearchTarget.Maintenance),

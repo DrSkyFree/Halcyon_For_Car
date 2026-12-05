@@ -170,12 +170,6 @@ sealed class Screen(val route: String) {
     data object LibrarySettings : Screen("library_settings?highlight={highlight}") {
         fun createRoute(highlight: String = "") = "library_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
-    data object IntegrationSettings : Screen("integration_settings?highlight={highlight}") {
-        fun createRoute(highlight: String = ""): String {
-            val encodedHighlight = java.net.URLEncoder.encode(highlight, "UTF-8")
-            return "integration_settings?highlight=$encodedHighlight"
-        }
-    }
     data object LyricSettings : Screen("lyric_settings?highlight={highlight}") {
         fun createRoute(highlight: String = "") = "lyric_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
@@ -273,7 +267,6 @@ internal fun AppNavigation(
             restoreState = false
         }
     }
-
 
     fun navigateRestorableTopLevel(route: String) {
         if (com.ella.music.MainPageNavigation.select(navController, route)) return
@@ -517,7 +510,6 @@ internal fun AppNavigation(
                     onNavigateToAbout = { navController.navigate(Screen.About.route) },
                     onNavigateToAppearanceSettings = { navController.navigate(Screen.SettingsDetail.createRoute()) },
                     onNavigateToLibrarySettings = { navController.navigate(Screen.LibrarySettings.createRoute()) },
-                    onNavigateToIntegrationSettings = { navController.navigate(Screen.IntegrationSettings.createRoute()) },
                     onNavigateToLyricSettings = { navController.navigate(Screen.LyricSettings.createRoute()) },
                     onNavigateToAudioSettings = { navController.navigate(Screen.AudioSettings.createRoute()) },
                     onNavigateToBackupSettings = { navController.navigate(Screen.BackupSettings.createRoute()) },
@@ -559,9 +551,6 @@ internal fun AppNavigation(
                     },
                     onNavigateToHighlightedLibrarySettings = { highlight ->
                         navController.navigate(Screen.LibrarySettings.createRoute(highlight))
-                    },
-                    onNavigateToHighlightedIntegrationSettings = { highlight ->
-                        navController.navigate(Screen.IntegrationSettings.createRoute(highlight))
                     },
                     onNavigateToHighlightedAudioSettings = { highlight ->
                         navController.navigate(Screen.AudioSettings.createRoute(highlight))
@@ -660,7 +649,6 @@ internal fun AppNavigation(
                 slideOutHorizontally(tween(300, easing = LinearEasing)) { it }
             }
         ) {
-
 
         navigationPage(com.ella.music.MAIN_PAGES_ROUTE) { backStackEntry ->
             mainPageState?.let { state ->
@@ -889,7 +877,6 @@ internal fun AppNavigation(
                 onNavigateToPlayer = onNavigateToPlayer
             )
         }
-
 
         navigationPage(
             route = Screen.ArtistDetail.route,
@@ -1128,24 +1115,6 @@ internal fun AppNavigation(
             )
         }
 
-
-
-
-
-
-        navigationPage(
-            route = Screen.IntegrationSettings.route,
-            arguments = listOf(navArgument("highlight") { defaultValue = "" })
-        ) { backStackEntry ->
-            SettingsDetailScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToLyricFont = { navController.navigate(Screen.LyricFont.route) },
-                mode = SettingsDetailMode.Integrations,
-                highlightKey = backStackEntry.arguments?.getString("highlight").orEmpty(),
-                onCloseSettings = closeSettings
-            )
-        }
-
         navigationPage(
             route = Screen.LyricSettings.route,
             arguments = listOf(navArgument("highlight") { defaultValue = "" })
@@ -1192,9 +1161,6 @@ internal fun AppNavigation(
                 onBack = { navController.popBackStack() }
             )
         }
-
-
-
 
         navigationPage(Screen.Analytics.route) { backStackEntry ->
             mainDestination(Screen.Analytics.route, backStackEntry)

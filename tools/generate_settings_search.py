@@ -23,7 +23,6 @@ OWNERS = {
  'BottomNavigationSettingsScreen': 'BottomNavigation',
  'PlayerShortcutSettingsScreen': 'PlayerShortcuts("horizontal")',
  'SettingsMaintenanceScreen': 'Maintenance',
- 'SettingsAppShortcuts': 'AppearancePage("theme")',
  '../folder/ScanSettingsComponents': 'Scan("")',
 }
 
