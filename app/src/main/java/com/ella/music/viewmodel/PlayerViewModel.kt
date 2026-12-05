@@ -187,6 +187,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _rawLyrics = MutableStateFlow<List<LyricLine>>(emptyList())
     private val _lyrics = MutableStateFlow<List<LyricLine>>(emptyList())
+
+    /**
+     * 与 [_lyrics] 同步维护的可见行下标。
+     *
+     * 播放期间每 100 ms 都要定位当前歌词行，预计算一次可见行即可把热路径上的
+     * 「逐行正则判断是否可见」去掉，只留二分查找。
+     */
+    @Volatile private var cachedVisibleLyricIndices: IntArray = IntArray(0)
     /**
      * The backing lyric list is intentionally retained while a replacement is loaded so a
      * transient controller emission does not blank every surface.  It must not, however, be
@@ -851,6 +859,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     _lyricsLoading.value = false
                     _rawLyrics.value = emptyList()
                     _lyrics.value = emptyList()
+                    cachedVisibleLyricIndices = IntArray(0)
                     _currentLyricOffsetMs.value = 0L
                     _currentLyricIndex.value = -1
                     PlaybackWidgetUpdater.clearLyrics(getApplication<Application>())
@@ -1068,6 +1077,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val indexResult = currentLyricIndexAt(
             positionMs = effectivePosition,
             lyrics = currentLyrics,
+            visibleIndices = cachedVisibleLyricIndices,
             suppressLeadingZero = suppressLeadingZeroLyric
         )
         val index = indexResult.index
@@ -1282,6 +1292,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             val nextLyrics = _rawLyrics.value.preparedForDisplay()
             if (_lyrics.value != nextLyrics) {
                 _lyrics.value = nextLyrics
+                cachedVisibleLyricIndices = visibleLyricIndices(nextLyrics)
                 _currentLyricIndex.value = -1
             }
             return
@@ -1296,6 +1307,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val lyricsChanged = _lyrics.value != nextLyrics
         if (lyricsChanged) {
             _lyrics.value = nextLyrics
+            cachedVisibleLyricIndices = visibleLyricIndices(nextLyrics)
             _currentLyricIndex.value = -1
             suppressLeadingZeroLyric = true
             updateCurrentLyricIndex()
@@ -1516,6 +1528,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val index = currentLyricIndexAt(
             positionMs = positionMs,
             lyrics = lyrics,
+            visibleIndices = cachedVisibleLyricIndices,
             suppressLeadingZero = positionMs in 0L until LEADING_ZERO_LYRIC_SUPPRESSION_MS
         ).index
         _currentLyricIndex.value = index
