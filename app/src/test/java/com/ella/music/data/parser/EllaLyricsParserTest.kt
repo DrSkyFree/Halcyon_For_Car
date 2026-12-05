@@ -466,6 +466,21 @@ class EllaLyricsParserTest {
     }
 
     @Test
+    fun lineOnlyYrcStillKeepsAbsoluteLineTimes() {
+        // 网易 YRC 的逐字词元是三字段 (start,duration,0)，QQ QRC 是两字段、酷我 KRC 用尖括号。
+        // 没有逐字词元时解析器会把内容让给行级解析分支，行时间仍按行头的绝对毫秒解释，不能丢行。
+        val result = LrcParser.parse(
+            """
+            [1000,2000]第一行
+            [3000,2000]第二行
+            """.trimIndent()
+        )
+
+        assertEquals(listOf("第一行", "第二行"), result.lyrics.map { it.text })
+        assertEquals(listOf(1000L, 3000L), result.lyrics.map { it.timeMs })
+    }
+
+    @Test
     fun ttmlPreservesLatinWordSpacesAndDropsPlaceholders() {
         val result = LrcParser.parse(
             """

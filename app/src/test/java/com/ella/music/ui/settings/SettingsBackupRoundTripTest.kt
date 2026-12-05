@@ -141,6 +141,9 @@ class SettingsBackupRoundTripTest {
         assertEquals("https://dav.example.com/backup", settings.webDavBackupUrl.first())
         assertEquals("/music", settings.webDavBackupPath.first())
         assertEquals("listener", settings.webDavBackupUsername.first())
+        // WebDAV 备份凭据沿用上游行为随设置备份一起导出（换机后可直接恢复），这里锁定该行为。
+        assertEquals("secret", backup.getString("webdav_backup_password"))
+        assertEquals("secret", settings.webDavBackupPassword.first())
         val onlineBackup = backup.filterBackupSettings(setOf(BackupType.OnlineSources))
         assertEquals("https://dav.example.com/backup", onlineBackup.getString("webdav_backup_url"))
         assertEquals(false, backup.filterBackupSettings(setOf(BackupType.Personalization)).has("webdav_backup_url"))
