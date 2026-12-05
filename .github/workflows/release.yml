@@ -19,7 +19,7 @@ on:
           - release
           - debug
       include_emulator:
-        description: 'Also build the x86_64 APK for emulator testing (adds ~5 min)'
+        description: 'Also build the x86_64 APK for emulator testing'
         required: false
         default: 'false'
         type: choice
@@ -38,10 +38,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 每个 ABI 一个独立 job 并行构建。
+  #
+  # 为什么改成矩阵并行：原先两个 ABI 是同一个 job 里两次串行的 Gradle 调用，
+  # 墙钟时间等于「两次构建之和」（实测 5.77 + 4.03 = 9.8 分钟），
+  # 而两次调用里的 Kotlin 编译、R8 混淆、资源压缩、dex、打包签名几乎完全重复。
+  # 矩阵并行后墙钟时间只剩「最慢的那一次」（约 6 分钟），
+  # 并且每个 ABI 都能单独重跑，互不牵连。
   build:
-    name: Build APKs
+    name: Build ${{ matrix.abi }}
     runs-on: ubuntu-latest
-
+    strategy:
+      # 一个 ABI 失败不影响其它 ABI 继续出包，便于单独重试。
+      fail-fast: false
+      matrix:
+        abi:
+          - arm64-v8a
+          - armeabi-v7a
+          - x86_64
+    # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
+    # 该 ABI 需要从源码编译 TagLib，耗时更长，因此默认不构建；
+    # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
+    if: ${{ matrix.abi != 'x86_64' || inputs.include_emulator == 'true' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -59,9 +77,9 @@ jobs:
           cache: gradle
 
       # runner 已预装 Android SDK 与 cmdline-tools。
-      # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 'tools' 包，
+      # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 tools 包，
       # 在新版 cmdline-tools 上会报 "Failed to find package 'tools'" 并直接失败。
-      # 注意：$GITHUB_PATH 的变更只对后续步骤生效，所以环境准备与使用分成两步。
+      # 注意：GITHUB_ENV 的变更只对后续步骤生效，所以环境准备与使用分成两步。
       - name: Locate Android SDK
         run: |
           set -euo pipefail
@@ -157,64 +175,16 @@ jobs:
             exit 1
           fi
 
-      # 三个 ABI 分别出包：arm64-v8a（车机主用）、armeabi-v7a、x86_64（模拟器）。
-      # 每构建完一个 ABI 就立刻归档：splits.abi 的产物写在同一个 variant 输出目录，
-      # 下一次构建会把上一次的包清掉，晚一步就只能拿到最后构建的那一个。
-      - name: Build arm64-v8a
+      # 一个 job 只出一种 ABI：splits.abi 的产物写在同一个 variant 输出目录，
+      # 同一 variant 的下一次构建会把上一次的包清掉，所以每个 job 内部各自归档自己的产物。
+      # 构建目标只写这一个 ABI，原生库也只编译这一个 ABI（见 app/build.gradle.kts 的 ndk.abiFilters）。
+      - name: Build ${{ matrix.abi }}
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
-        run: ./gradlew --no-daemon :app:assembleRelease -PellaAbi=arm64-v8a --stacktrace
+        run: ./gradlew :app:assembleRelease -PellaAbi=${{ matrix.abi }} --stacktrace
 
-      - name: Stage arm64-v8a APK
-        run: bash scripts/ci/stage-apk.sh arm64-v8a
-
-      - name: Build armeabi-v7a
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
-        run: ./gradlew --no-daemon :app:assembleRelease -PellaAbi=armeabi-v7a --stacktrace
-
-      - name: Stage armeabi-v7a APK
-        run: bash scripts/ci/stage-apk.sh armeabi-v7a
-
-      # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
-      # 该 ABI 需要从源码编译 TagLib / FFmpeg，耗时约 5 分钟，因此默认不构建；
-      # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
-      - name: Build x86_64 (emulator only)
-        if: ${{ inputs.include_emulator == 'true' }}
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
-        run: ./gradlew --no-daemon :app:assembleRelease -PellaAbi=x86_64 --stacktrace
-
-      - name: Stage x86_64 APK
-        if: ${{ inputs.include_emulator == 'true' }}
-        run: bash scripts/ci/stage-apk.sh x86_64
-
-      - name: Collect APKs
-        run: |
-          set -euo pipefail
-          version=$(grep -m1 'val appVersionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-          echo "Version: $version"
-          echo '--- staged APKs ---'
-          ls -lh dist
-
-          # 只发布本次真正构建出来的 ABI：车机必需的两种 ARM ABI 缺一即中止。
-          for abi in arm64-v8a armeabi-v7a; do
-            f="dist/HalcyonCar-${version}-${abi}.apk"
-            if [ ! -f "$f" ]; then
-              echo "::error::Expected APK is missing: $f"
-              exit 1
-            fi
-          done
-
-          # 逐个核对产物内部的 native-code，确保文件名与内容完全一致。
-          for apk in dist/*.apk; do
-            abis=$(python3 -c 'import sys,zipfile;print(",".join(sorted({n.split("/")[1] for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith("lib/") and n.count("/")>=2})))' "$apk")
-            echo "$apk -> native ABIs: $abis"
-            if [ -z "$abis" ]; then
-              echo "::error::$apk carries no native library"
-              exit 1
-            fi
-          done
+      - name: Stage ${{ matrix.abi }} APK
+        run: bash scripts/ci/stage-apk.sh ${{ matrix.abi }}
 
       # 固化签名的校验闸门：任何一次发布的证书指纹必须与既有指纹一致，
       # 否则用户只能卸载重装，本次发布立即中止。
@@ -260,22 +230,97 @@ jobs:
             fi
           done
 
-      - name: Upload APK artifacts
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HalcyonCar-apks
+          name: HalcyonCar-apk-${{ matrix.abi }}
           path: dist/*.apk
           if-no-files-found: error
 
+  # 汇总所有 ABI 的产物，复核指纹后再发布。
+  # 指纹在这里再验一遍，是针对「最终上传给用户的那个文件」做校验：
+  # 构建 job 已经验过各自产物，但发布的是下载回来的文件，边界上再确认一次。
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: HalcyonCar-apk-*
+          merge-multiple: true
+          path: dist
+
+      - name: Locate apksigner
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -r | head -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
+          echo "APKSIGNER=$APKSIGNER" >> "$GITHUB_ENV"
+
+      - name: Collect and verify published APKs
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 'val appVersionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "Version: $version"
+          echo '--- staged APKs ---'
+          ls -lh dist
+
+          # 只发布本次真正构建出来的 ABI：车机必需的两种 ARM ABI 缺一即中止。
+          for abi in arm64-v8a armeabi-v7a; do
+            f="dist/HalcyonCar-${version}-${abi}.apk"
+            if [ ! -f "$f" ]; then
+              echo "::error::Expected APK is missing: $f"
+              exit 1
+            fi
+          done
+
+          # 逐个核对产物内部的 native-code，确保文件名与内容完全一致。
+          for apk in dist/*.apk; do
+            abis=$(python3 -c 'import sys,zipfile;print(",".join(sorted({n.split("/")[1] for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith("lib/") and n.count("/")>=2})))' "$apk")
+            echo "$apk -> native ABIs: $abis"
+            if [ -z "$abis" ]; then
+              echo "::error::$apk carries no native library"
+              exit 1
+            fi
+          done
+
+          # 固化指纹闸门：发布出去的文件必须与项目生命周期内的固化密钥一致。
+          expected="70:12:80:CC:03:28:00:67:F3:FC:97:46:E0:55:E0:DD:94:77:C1:7C:F0:94:6D:C7:78:23:0B:D9:5B:40:9A:76"
+          for apk in dist/*.apk; do
+            echo "Checking $apk"
+            apk_actual=$("$APKSIGNER" verify --print-certs "$apk" \
+              | grep -m1 'certificate SHA-256 digest:' \
+              | sed -E 's/.*digest: *//' \
+              | tr -d '[:space:]' \
+              | sed -E 's/(..)/\1:/g' \
+              | sed -E 's/:$//' \
+              | tr 'a-f' 'A-F')
+            echo "apk_fingerprint=$apk_actual"
+            if [ "$apk_actual" != "$expected" ]; then
+              echo "::error::$apk is not signed with the permanent key."
+              echo "::error::expected=$expected"
+              echo "::error::actual=$apk_actual"
+              exit 1
+            fi
+          done
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          # 本仓库的 CHANGELOG 用一级标题分版本（`# 0.1.0`），
-          # 取到下一个一级标题之前的内容作为 Release 说明。
+          # 本仓库的 CHANGELOG 用一级标题分版本，取到下一个一级标题之前的内容作为 Release 说明。
           changelog=$(awk -v v="# $version" '
             $0 == v { found = 1; print; next }
             found && /^# / { exit }
