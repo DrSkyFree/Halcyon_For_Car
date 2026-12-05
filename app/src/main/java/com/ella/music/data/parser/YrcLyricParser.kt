@@ -14,6 +14,12 @@ import kotlin.math.abs
 internal fun parseYrcLyrics(raw: String): List<LyricLine> {
     val linePattern = Regex("""^\[(\d+),(\d+)](.*)$""")
     val wordPattern = Regex("""\((\d+),(\d+),\d+\)""")
+    // NetEase YRC marks every word with a three-field tuple `(start,duration,0)`.
+    // QQ QRC uses two fields `(start,duration)` and Kuwo KRC uses `<start,duration,0>`
+    // angle brackets, yet all three share the same `[start,duration]` line header.
+    // Without this content-level check the YRC reader swallows QRC / KRC input and the
+    // dedicated parsers in EllaLyricsParser never get a chance to run.
+    if (!wordPattern.containsMatchIn(raw)) return emptyList()
     return raw.lineSequence().mapNotNull { line ->
         val header = linePattern.matchEntire(line.trim()) ?: return@mapNotNull null
         val start = header.groupValues[1].toLongOrNull() ?: return@mapNotNull null
