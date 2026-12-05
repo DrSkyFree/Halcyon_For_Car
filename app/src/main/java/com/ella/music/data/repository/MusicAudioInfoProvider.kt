@@ -31,9 +31,15 @@ internal class MusicAudioInfoProvider(
     private val infoLocks = Array(32) { Any() }
     val qualityRevision: Long get() = revision.get()
     private val revision = java.util.concurrent.atomic.AtomicLong(epochs.incrementAndGet())
-    companion object { private val epochs = java.util.concurrent.atomic.AtomicLong() }
-    private val replayGainCache = ConcurrentHashMap<String, Float>()
-    private val replayGainMissingCache = ConcurrentHashMap.newKeySet<String>()
+    companion object {
+        private val epochs = java.util.concurrent.atomic.AtomicLong()
+
+        /** ReplayGain 缓存条目上限（每首歌一条）。 */
+        private const val REPLAY_GAIN_CACHE_MAX_ENTRIES = 1024
+    }
+    // ReplayGain 每首歌一条，必须封顶：曲库越大这两个集合只涨不跌。
+    private val replayGainCache = BoundedCache<String, Float>(REPLAY_GAIN_CACHE_MAX_ENTRIES)
+    private val replayGainMissingCache = BoundedCache<String, Boolean>(REPLAY_GAIN_CACHE_MAX_ENTRIES)
 
     fun getCachedReplayGain(song: Song, mode: Int = SettingsManager.REPLAY_GAIN_AUTO): Float? {
         val safeMode = mode.coerceIn(SettingsManager.REPLAY_GAIN_OFF, SettingsManager.REPLAY_GAIN_AUTO)
@@ -46,11 +52,11 @@ internal class MusicAudioInfoProvider(
         if (safeMode == SettingsManager.REPLAY_GAIN_OFF) return null
         val cacheKey = "${song.metadataCacheKey()}:rg=$safeMode"
         replayGainCache[cacheKey]?.let { return it }
-        if (replayGainMissingCache.contains(cacheKey)) return null
+        if (replayGainMissingCache.get(cacheKey) != null) return null
         val gain = scanner.extractReplayGain(metadataPathResolver(song), safeMode)
         if (gain == null) {
             replayGainCache.remove(cacheKey)
-            replayGainMissingCache.add(cacheKey)
+            replayGainMissingCache[cacheKey] = true
         } else {
             replayGainCache[cacheKey] = gain
             replayGainMissingCache.remove(cacheKey)
@@ -187,7 +193,7 @@ internal class MusicAudioInfoProvider(
         qualityCache.invalidate(metadataPrefix)
         revision.set(epochs.incrementAndGet())
         replayGainCache.removeKeysMatching { it.startsWith(metadataPrefix) }
-        replayGainMissingCache.removeIf { it.startsWith(metadataPrefix) }
+        replayGainMissingCache.removeKeysMatching { it.startsWith(metadataPrefix) }
     }
 
     private fun Song.estimatedBitRate(): Int {

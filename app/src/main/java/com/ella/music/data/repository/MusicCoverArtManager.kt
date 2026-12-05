@@ -1,5 +1,6 @@
 package com.ella.music.data.repository
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -26,6 +27,12 @@ import java.util.concurrent.ConcurrentHashMap
  */
 private const val MASTER_COVER_SIZE = 512
 
+/** 旁挂封面探测结果的记忆条目上限。 */
+private const val SIDECAR_MEMO_MAX_ENTRIES = 512
+
+/** 封面数据状态（找到 / 缺失 / 失败）的条目上限。 */
+private const val COVER_DATA_STATE_MAX_ENTRIES = 1024
+
 internal class MusicCoverArtManager(
     private val context: Context,
     private val audioTagRepository: AudioTagRepository,
@@ -46,12 +53,12 @@ internal class MusicCoverArtManager(
     // Large enough to keep per-song master covers plus the derived list thumbnails alive while
     // the user flips between library layouts; without the headroom grid decoding evicted every
     // list entry and each layout switch reloaded the same covers.
-    private val coverBitmapCache = object : LruCache<String, Bitmap>(64 * 1024) {
+    private val coverBitmapCache = object : LruCache<String, Bitmap>(coverBitmapBudgetKb()) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
     // Sidecar discovery walks directories and stats many candidate files; memoizing it per song
     // keeps repeated bitmap-cache hits free of disk IO.
-    private val sidecarFileMemo = ConcurrentHashMap<String, Optional<File>>()
+    private val sidecarFileMemo = BoundedCache<String, Optional<File>>(SIDECAR_MEMO_MAX_ENTRIES)
 
     private fun songSidecarFile(
         song: Song
@@ -62,8 +69,21 @@ internal class MusicCoverArtManager(
         sidecarFileMemo[memoKey] = Optional.ofNullable(file)
         return file
     }
+    /**
+     * 封面位图缓存预算（KB）。
+     *
+     * 过去写死 64 MB，而封面位图在多个缓存里各存一份（主图 + 缩略图 + UI 层副本），
+     * 车机这类小内存设备叠加后容易直接触发 OOM。这里按设备可用堆内存的四分之一动态定，
+     * 下限 8 MB、上限 64 MB。
+     */
+    private fun coverBitmapBudgetKb(): Int {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memoryClassMb = activityManager?.memoryClass ?: 128
+        return (memoryClassMb / 4).coerceIn(8, 64) * 1024
+    }
+
     private val coverArtLock = Any()
-    private val coverDataStates = ConcurrentHashMap<String, CoverDataState>()
+    private val coverDataStates = BoundedCache<String, CoverDataState>(COVER_DATA_STATE_MAX_ENTRIES)
 
     fun getCoverArt(song: Song): ByteArray? {
         val cacheKey = song.coverDataCacheKey()
@@ -332,7 +352,7 @@ internal class MusicCoverArtManager(
 
     fun clearMetadataCache(song: Song) {
         val keyPrefix = song.coverCacheKey()
-        coverDataStates.keys.removeAll { it.startsWith(keyPrefix) }
+        coverDataStates.removeKeysMatching { it.startsWith(keyPrefix) }
         coverArtCache.remove(song.coverDataCacheKey())
         val bitmapKeyPrefix = "${song.coverDataCacheKey()}:"
         val bitmapKeys = mutableListOf<String>()

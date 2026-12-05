@@ -22,6 +22,14 @@ internal class MusicSnapshotManager(
 ) {
     private val searchTextCache = ConcurrentHashMap<String, String>()
     private val ratingSnapshotCache = ConcurrentHashMap<String, RatingSnapshotEntry>()
+
+    /**
+     * 路径 -> 评分键的副索引。
+     *
+     * 旧实现在键未命中时对整张评分表做一次全表扫描（O(n)），
+     * 大曲库上每次未命中都是全表扫，这里换成 O(1) 查表。
+     */
+    private val ratingPathIndex = ConcurrentHashMap<String, String>()
     @Volatile private var searchSnapshotLoaded = false
     @Volatile private var searchSnapshotDirty = false
     @Volatile private var ratingSnapshotLoaded = false
@@ -43,10 +51,12 @@ internal class MusicSnapshotManager(
     fun getFreshSongRating(song: Song): Int? {
         ensureRatingSnapshotLoaded()
         val key = song.searchSnapshotKey()
-        val entry = ratingSnapshotCache[key] ?: ratingSnapshotCache.values.firstOrNull { entry ->
-            entry.path.isNotBlank() && entry.path == song.path
+        val entry = ratingSnapshotCache[key] ?: ratingPathIndex[song.path]?.let { pathKey ->
+            ratingSnapshotCache[pathKey]
         }?.also { migrated ->
-            ratingSnapshotCache[key] = migrated.copy(id = song.id, path = song.path)
+            val migratedEntry = migrated.copy(id = song.id, path = song.path)
+            ratingSnapshotCache[key] = migratedEntry
+            ratingPathIndex[song.path] = key
             ratingSnapshotDirty = true
         } ?: return null
         return entry.rating.takeIf { entry.isFreshFor(song) }
@@ -54,7 +64,9 @@ internal class MusicSnapshotManager(
 
     fun updateRatingSnapshot(song: Song, rating: Int, trustedLocalWrite: Boolean = true) {
         ensureRatingSnapshotLoaded()
-        ratingSnapshotCache[song.searchSnapshotKey()] = RatingSnapshotEntry(
+        val key = song.searchSnapshotKey()
+        if (song.path.isNotBlank()) ratingPathIndex[song.path] = key
+        ratingSnapshotCache[key] = RatingSnapshotEntry(
             rating = rating.coerceIn(0, 5),
             dateModified = song.dateModified,
             fileSize = song.fileSize,
@@ -94,6 +106,7 @@ internal class MusicSnapshotManager(
             val key = song.searchSnapshotKey()
             val existing = ratingSnapshotCache[key]
             if (existing == null || !existing.isFreshFor(song)) {
+                if (song.path.isNotBlank()) ratingPathIndex[song.path] = key
                 ratingSnapshotCache[key] = RatingSnapshotEntry(
                     rating = ratingProvider(song).coerceIn(0, 5),
                     dateModified = song.dateModified,
@@ -119,6 +132,7 @@ internal class MusicSnapshotManager(
 
     fun clearCache() {
         ratingSnapshotCache.clear()
+        ratingPathIndex.clear()
         ratingSnapshotLoaded = false
         ratingSnapshotDirty = false
     }
@@ -129,6 +143,7 @@ internal class MusicSnapshotManager(
         searchSnapshotDirty = false
         if (librarySearchSnapshotFile.exists()) librarySearchSnapshotFile.delete()
         ratingSnapshotCache.clear()
+        ratingPathIndex.clear()
         ratingSnapshotLoaded = true
         ratingSnapshotDirty = false
         if (libraryRatingSnapshotFile.exists()) libraryRatingSnapshotFile.delete()
@@ -210,7 +225,7 @@ internal class MusicSnapshotManager(
                     val root = JSONObject(libraryRatingSnapshotFile.readText())
                     root.keys().forEach { key ->
                         val value = root.optJSONObject(key) ?: return@forEach
-                        ratingSnapshotCache[key] = RatingSnapshotEntry(
+                        val entry = RatingSnapshotEntry(
                             rating = value.optInt("rating", 0).coerceIn(0, 5),
                             dateModified = value.optLong("dateModified", 0L),
                             fileSize = value.optLong("fileSize", 0L),
@@ -218,6 +233,8 @@ internal class MusicSnapshotManager(
                             id = value.optLong("id", 0L),
                             trustedLocalWrite = value.optBoolean("trustedLocalWrite", false)
                         )
+                        ratingSnapshotCache[key] = entry
+                        if (entry.path.isNotBlank()) ratingPathIndex[entry.path] = key
                     }
                 }.onFailure {
                     logSnapshotWarning("Failed to load library rating snapshot", it)
