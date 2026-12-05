@@ -15,6 +15,11 @@
   重新扫描，无需重启应用。
 - **两阶段扫描接入 U 盘**：Stage 1 浅层扫描秒出歌曲与封面，Stage 2 后台补全深度标签，
   U 盘曲目同样适用。
+- **车机横屏双栏曲库页**：车机（横屏）形态下音乐库改为双栏布局——左栏是歌曲列表
+  （按设计稿收窄到 660 px 当量），右栏是「正在播放」面板：大封面 + 当前 / 下一行歌词
+  + 播放控制，点击封面可进入全屏播放页。
+- **车机「封面尺寸」设置真正生效**：设置 → 外观与主页 → 屏幕缩放与边距调整里的封面尺寸
+  系数此前只写不读，现在会作用到播放页封面，封面随系统缩放一起变化。
 - 新增纯逻辑单元测试，覆盖存储通道选择、路径规范化、去重指纹与两阶段扫描。
 
 ### 变更
@@ -68,6 +73,19 @@
 - **升级提示**：此前发布的 0.1.0 与 0.2.0 安装包使用的是 Android 调试密钥。
   已经安装的用户需要先卸载再安装本版本（卸载会清除本地数据）；本版本起使用固化
   签名，后续版本可直接覆盖安装、不丢数据。
+- **修复正在播放页封面溢出**：车机横屏播放页的封面原先按「宽度百分比 + 固定 dp 上限」
+  推算高度，界面缩放后高度会超出可用区域并压住下方控件。现在改为按可用宽高取最小值
+  得到正方形，并叠加封面尺寸系数，任意缩放与横竖屏下封面都完整落在界面内。
+- **修复车机形态下顶部状态栏在夜间模式仍然发白**：车机形态顶部有一条系统状态栏留白区，
+  窗口底色是浅色，夜间模式下也顶着一条白边。现在车机形态的状态栏与窗口底色统一跟随
+  应用背景色，横屏竖屏都跟随夜间模式。
+- **修复 mini 播放器与背景融为一体**：mini 播放器改为悬浮卡片——左右留出间距、圆角、
+  描边，并使用与页面底色明显区分的一档底色；同时整体加高（封面 56 dp、按钮 44 dp、
+  歌词字号 17 / 14 sp），在任意背景下都能看清。
+- **清理设置详情页里已下线功能的残留入口**：歌词外部投递（SuperLyric / Lyric Getter /
+  词幕 / 厂商状态栏与锁屏歌词 / 通知栏歌词 / 实时活动通知歌词）、MV 入口、AI 与集成、
+  听歌历史导入导出、最近任务图标、桌面快捷方式、自定义桌面图标、小部件兼容布局等入口
+  全部移除，并同步清掉 10 个语言包里 2162 行失效文案。
 - **修复底栏滑动跟手滞后**：动画降级为固定时长后，底栏高亮索引改用动画目标值，
   拖拽增量按同一目标累加，滑动时指示器与高亮不再明显滞后。
 - 修复设置恢复缺失 10 个偏好项（专辑大小写效果、专辑合并字段、分析卡片配置、
@@ -91,6 +109,13 @@ English changelog
   de-duplicated by file fingerprint, so a drive never appears twice.
 - **USB hot-plug listener**: a `UsbMountEventReceiver` broadcast receiver triggers an
   automatic re-scan when a drive is plugged in or removed; no app restart needed.
+- **Two-column library page in the car landscape profile**: the music library now splits
+  into a song list on the left (narrowed to the 660 px column from the design) and a
+  "now playing" panel on the right with a large cover, the current and next lyric lines
+  and the transport controls. Tapping the cover opens the full-screen player.
+- **The car "cover size" setting now works**: the cover-scale factor under
+  Settings -> Appearance -> Screen scale & margins was stored but never read; it now
+  scales the player cover together with the rest of the display scaling.
 - **Two-stage scanning for USB media**: stage 1 surfaces songs and covers instantly,
   stage 2 fills in deep tags in the background — USB tracks included.
 - New pure-logic unit tests covering channel selection, path normalization,
@@ -166,6 +191,25 @@ English changelog
   Android debug key. Users who already installed them must uninstall before installing
   this version, which clears local data. This release uses the permanent key, so later
   versions install over it without losing data.
+- **Fixed cover art overflowing the now-playing page**: the car landscape player derived
+  the cover height from a width percentage plus a fixed dp cap, so after display scaling
+  the artwork grew past the available area and pushed into the controls below. The cover
+  is now the smaller of the available width and height, multiplied by the cover-size
+  factor, and always stays inside the screen.
+- **Fixed the car status bar staying light in night mode**: the car profile reserves a
+  strip for the system status bar and the window background behind it was light, so a
+  white band remained visible at night. The status bar and window background now follow
+  the app background in both orientations.
+- **Fixed the mini player blending into the background**: the mini player is now a
+  floating card with side margins, rounded corners, an outline and its own surface
+  colour, and it is taller (56 dp cover, 44 dp buttons, 17 / 14 sp lyric text) so it
+  stays readable on any background.
+- **Removed leftover entries of already-trimmed features from the settings detail
+  pages**: external lyric delivery (SuperLyric / Lyric Getter / Lyricon / vendor status
+  bar and lock-screen lyrics / notification lyrics / live-activity lyrics), MV entries,
+  AI & integrations, playback-history import & export, recent-task icon, desktop
+  shortcuts, custom home-screen icon and widget compatibility layout are gone, together
+  with 2162 lines of now-unused strings across the 10 language packs.
 - **Fixed the laggy bottom bar while swiping**: after the fixed-duration animation
   downgrade, the active index is derived from the animation target and drag deltas
   accumulate against that same target, so the indicator and the highlight no longer

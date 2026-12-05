@@ -18,7 +18,6 @@
     <string name="poster_wall_current">CURRENT TRACK</string>
     <string name="poster_wall_selected">MUSIC POSTER</string>
     <string name="poster_wall_expand">Expand music poster</string>
-    <string name="poster_wall_open_player">Open player</string>
     <string name="poster_wall_search">Search tracks, artists or albums</string>
     <string name="poster_wall_zoom_in">Zoom in</string>
     <string name="poster_wall_zoom_out">Zoom out</string>
