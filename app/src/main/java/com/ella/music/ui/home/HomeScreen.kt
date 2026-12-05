@@ -151,6 +151,9 @@ import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.extended.Undo
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import androidx.compose.foundation.layout.widthIn
+import com.ella.music.ui.display.DeviceProfile
+import com.ella.music.ui.display.LocalDisplaySettings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -177,6 +180,12 @@ internal fun LibraryScreen(
     val songs by mainViewModel.songs.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
     val currentSong by playerViewModel.currentSong.collectAsState()
+    // 车机横屏：右栏显示正在播放面板（封面 + 歌词 + 控制）。
+    val carLandscapeLayout =
+        LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
+    val isPlaying by playerViewModel.isPlaying.collectAsState()
+    val lyrics by playerViewModel.lyrics.collectAsState()
+    val currentLyricIndex by playerViewModel.currentLyricIndex.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val favoriteSongKeys by playerViewModel.favoriteSongKeys.collectAsState()
     val locateCurrentSongRequest by playerViewModel.locateCurrentSongRequest.collectAsState()
@@ -777,7 +786,17 @@ internal fun LibraryScreen(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = if (carLandscapeLayout) {
+                    // 车机横屏：左栏收窄成歌曲列表栏，右侧留给正在播放面板。
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.36f)
+                        .widthIn(max = CarLandscapeLibraryListWidth)
+                } else {
+                    Modifier.fillMaxSize()
+                }
+            ) {
                 val showScrollIndicator = sortedSongs.size > 30 && !showFastIndexBar
                 // Keep a small inset so the more button sits near, but not under, the side index bar.
                 val listEndInset = when {
@@ -1234,7 +1253,33 @@ internal fun LibraryScreen(
         }
     }
 
-        Box(modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { libraryTopBarHeightPx = it.height }) {
+        if (carLandscapeLayout) {
+            CarLandscapeNowPlayingPanel(
+                song = currentSong,
+                isPlaying = isPlaying,
+                albumArtUri = currentSong?.let { mainViewModel.getAlbumArtUri(it.albumId) },
+                lyrics = lyrics,
+                currentLyricIndex = currentLyricIndex,
+                onPlayPause = { playerViewModel.togglePlayPause() },
+                onSkipPrevious = { playerViewModel.skipToPrevious() },
+                onSkipNext = { playerViewModel.skipToNext() },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.64f)
+            )
+        }
+
+        Box(
+            modifier = (if (carLandscapeLayout) {
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(0.36f)
+                    .widthIn(max = CarLandscapeLibraryListWidth)
+            } else {
+                Modifier.align(Alignment.TopCenter)
+            }).onSizeChanged { libraryTopBarHeightPx = it.height }
+        ) {
             EllaSmallTopAppBar(
                 title = if (!selection.selectionMode && !libraryShowRatingFilter) {
                     stringResource(R.string.tab_library)

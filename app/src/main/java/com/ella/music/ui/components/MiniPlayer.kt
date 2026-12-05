@@ -1,6 +1,7 @@
 package com.ella.music.ui.components
 
 import com.ella.music.ui.player.miniPlayerOpeningGesture
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.player.miniMorphAnchor
 
 import android.graphics.Bitmap
@@ -121,6 +122,9 @@ fun MiniPlayer(
     val glassHorizontalPadding = androidx.compose.ui.unit.lerp(16.dp, 72.dp, compact)
     val isLight = MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
+    // 车机形态：mini 播放器需要与页面背景明显区分，单独用一档浮层色。
+    val isCarProfile = LocalDisplaySettings.current.isCar
+    val carSurfaceColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFF22262E)
 
     val textState = rememberMiniPlayerTextState(song, lyricText, lyricTranslation)
     var transitionDirection by remember { mutableIntStateOf(1) }
@@ -184,18 +188,32 @@ fun MiniPlayer(
     val maxTravelPx = with(LocalDensity.current) { 108.dp.toPx() }
 
     ExpandedMiniPlayerSurface(
-        glass = useGlassLayout || glassBackdrop != null,
+        glass = useGlassLayout || glassBackdrop != null || isCarProfile,
         backdrop = glassBackdrop,
-        cornerRadius = if (useGlassLayout) resolvedCornerRadiusDp else 0f,
+        cornerRadius = when {
+            useGlassLayout -> resolvedCornerRadiusDp
+            isCarProfile -> 20f
+            else -> 0f
+        },
         glassEffect = glassEffect,
         disableRefraction = disableRefraction,
         liquidConfig = liquidConfig,
-        surfaceColor = surfaceColor ?: surfaceContainer,
+        surfaceColor = surfaceColor ?: if (isCarProfile) carSurfaceColor else surfaceContainer,
+        containerColor = if (isCarProfile) carSurfaceColor else null,
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (useGlassLayout) glassHorizontalPadding else 0.dp,
-                vertical = if (useGlassLayout) 2.dp else 0.dp
+                horizontal = when {
+                    useGlassLayout -> glassHorizontalPadding
+                    // 车机形态留出左右间距，让 mini 播放器真正浮在页面上。
+                    isCarProfile -> 16.dp
+                    else -> 0.dp
+                },
+                vertical = when {
+                    useGlassLayout -> 2.dp
+                    isCarProfile -> 10.dp
+                    else -> 0.dp
+                }
             )
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {
@@ -368,7 +386,10 @@ fun MiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = if (os4Style) 4.dp else 6.dp),
+                    .padding(
+                    horizontal = 8.dp,
+                    vertical = if (isCarProfile) 12.dp else if (os4Style) 4.dp else 6.dp
+                ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isFloating) {
@@ -377,14 +398,14 @@ fun MiniPlayer(
                         isPlaying = isPlaying,
                         progress = progress,
                         coverRotationEnabled = coverRotationEnabled,
-                        coverSize = if (os4Style) 40.dp else 44.dp,
-                        ringSize = if (os4Style) 46.dp else 50.dp
+                        coverSize = if (isCarProfile) 56.dp else if (os4Style) 40.dp else 44.dp,
+                        ringSize = if (isCarProfile) 62.dp else if (os4Style) 46.dp else 50.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 } else {
                     MiniPlayerSquareCover(
                         coverState = coverState,
-                        size = 44.dp,
+                        size = if (isCarProfile) 56.dp else 44.dp,
                         shape = RoundedCornerShape(6.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -397,6 +418,8 @@ fun MiniPlayer(
             lyricPositionMs = lyricPositionMs,
             lyricTiming = lyricTiming,
             isPlaying = isPlaying,
+            primaryFontSize = if (isCarProfile) 17 else 14,
+            secondaryFontSize = if (isCarProfile) 14 else 12,
             modifier = Modifier.weight(1f)
         )
 
@@ -406,26 +429,26 @@ fun MiniPlayer(
                     transitionDirection = -1
                     onSkipPrevious()
                 },
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(if (isCarProfile) 44.dp else 36.dp)
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_skip_previous),
                     contentDescription = stringResource(R.string.common_previous),
                     tint = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(if (isCarProfile) 24.dp else 20.dp)
                 )
             }
         }
 
         IconButton(
             onClick = onPlayPause,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(if (isCarProfile) 44.dp else 36.dp)
         ) {
             Icon(
                 painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
                 contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
                 tint = MiuixTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(if (isCarProfile) 26.dp else 22.dp)
             )
         }
 
@@ -434,25 +457,25 @@ fun MiniPlayer(
                 transitionDirection = 1
                 onSkipNext()
             },
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(if (isCarProfile) 44.dp else 36.dp)
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_skip_next),
                 contentDescription = stringResource(R.string.common_next),
                 tint = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(if (isCarProfile) 24.dp else 20.dp)
             )
         }
 
         if (showQueueButton) {
             IconButton(
                 onClick = onShowQueue,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(if (isCarProfile) 48.dp else 40.dp)
             ) {
                 PlayerQueueListIcon(
                     contentDescription = stringResource(R.string.player_queue_title),
                     color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(if (isCarProfile) 30.dp else 26.dp)
                 )
             }
         }
@@ -578,9 +601,10 @@ fun CompactMiniPlayer(
     val compact = compactProgress.coerceIn(0f, 1f)
     // HyperOS-4 capsule bottom bar is 54.dp tall; match it so the collapsed player stays
     // flush with the capsule row.
-    val compactHeight = if (os4Style) 54.dp else androidx.compose.ui.unit.lerp(64.dp, 60.dp, compact)
-    val coverSize = 38.dp
-    val ringSize = 44.dp
+    val isCarProfile = LocalDisplaySettings.current.isCar
+    val compactHeight = if (isCarProfile) 68.dp else if (os4Style) 54.dp else androidx.compose.ui.unit.lerp(64.dp, 60.dp, compact)
+    val coverSize = if (isCarProfile) 48.dp else 38.dp
+    val ringSize = if (isCarProfile) 54.dp else 44.dp
     val startPadding = 12.dp
 
     GlassPill(
@@ -795,7 +819,7 @@ fun CompactMiniPlayer(
                     painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
                     contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
                     tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(if (isCarProfile) 26.dp else 22.dp)
                 )
             }
             if (showSkipButton) {
@@ -810,7 +834,7 @@ fun CompactMiniPlayer(
                         painter = painterResource(id = R.drawable.ic_skip_next),
                         contentDescription = stringResource(R.string.common_next),
                         tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(if (isCarProfile) 24.dp else 20.dp)
                     )
                 }
             }
@@ -828,6 +852,7 @@ private fun ExpandedMiniPlayerSurface(
     disableRefraction: Boolean,
     liquidConfig: BottomBarLiquidGlassConfig,
     surfaceColor: Color,
+    containerColor: Color? = null,
     modifier: Modifier,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
 ) {
@@ -840,6 +865,7 @@ private fun ExpandedMiniPlayerSurface(
             disableRefraction = disableRefraction,
             liquidGlassConfig = liquidConfig,
             touchHighlight = true,
+            containerColor = containerColor,
             content = content
         )
     } else {

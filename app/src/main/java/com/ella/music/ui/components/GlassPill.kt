@@ -113,6 +113,7 @@ fun GlassPill(
     disableRefraction: Boolean = false,
     liquidGlassConfig: BottomBarLiquidGlassConfig? = null,
     touchHighlight: Boolean = false,
+    containerColor: Color? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val resolvedShape = shape ?: RoundedCornerShape(
@@ -121,7 +122,7 @@ fun GlassPill(
     val resolvedLiquidGlassConfig = liquidGlassConfig ?: LocalBottomBarLiquidGlassConfig.current
     val isLight = MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f
     val isInDark = !isLight
-    val containerColor = bottomBarGlassContainerColor(
+    val resolvedContainerColor = containerColor ?: bottomBarGlassContainerColor(
         isLight = isLight,
         glassEffect = glassEffect,
         lightAlpha = 0.56f,
@@ -146,7 +147,7 @@ fun GlassPill(
                 )
             },
             onDrawSurface = {
-                drawRect(containerColor)
+                drawRect(resolvedContainerColor)
             }
         ).edgeStroke(
             shape = resolvedShape,
@@ -158,7 +159,7 @@ fun GlassPill(
             alpha = bottomBarGlassHighlightAlpha(isLight, glassEffect),
         )
     } else {
-        Modifier.background(containerColor, resolvedShape)
+        Modifier.background(resolvedContainerColor, resolvedShape)
     }
 
     val highlightEnabled = touchHighlight && backdrop != null
