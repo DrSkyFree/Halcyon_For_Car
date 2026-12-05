@@ -103,8 +103,8 @@ class AudioTagRepository(
     private val tagsCache = LruCache<String, AudioTagInfo>(64)
     private val qualityCache = LruCache<String, AudioQualityInfo>(64)
 
-    suspend fun readTags(path: String): AudioTagInfo? = withContext(Dispatchers.IO) {
-        val key = cacheKey(path) ?: return@withContext null
+    suspend fun readTags(path: String, contentStamp: String? = null): AudioTagInfo? = withContext(Dispatchers.IO) {
+        val key = cacheKey(path, contentStamp) ?: return@withContext null
         tagsCache.get(key)?.let { return@withContext it }
         var tags = readWithFallback("tags", path) { it.readTags(path) }?.takeIf { it.hasUsefulTagData() }
         // For WAV files, always try to supplement missing fields from WavMetadataReader
@@ -125,8 +125,8 @@ class AudioTagRepository(
         tags?.also { tagsCache.put(key, it) }
     }
 
-    suspend fun readEmbeddedCover(path: String): AudioCoverInfo? = withContext(Dispatchers.IO) {
-        val key = cacheKey(path) ?: return@withContext null
+    suspend fun readEmbeddedCover(path: String, contentStamp: String? = null): AudioCoverInfo? = withContext(Dispatchers.IO) {
+        val key = cacheKey(path, contentStamp) ?: return@withContext null
         coverDataCache.get(key)?.let { return@withContext it }
         val cover = readWithFallback("cover", path) { it.readEmbeddedCover(path) }?.takeIf { it.bytes.isNotEmpty() }
             ?: EmbeddedArtworkReader.extractCoverArt(path)?.takeIf { it.isNotEmpty() }?.let {
@@ -135,8 +135,8 @@ class AudioTagRepository(
         cover?.also { coverDataCache.put(key, it) }
     }
 
-    suspend fun readEmbeddedLyrics(path: String): String? = withContext(Dispatchers.IO) {
-        val key = cacheKey(path) ?: return@withContext null
+    suspend fun readEmbeddedLyrics(path: String, contentStamp: String? = null): String? = withContext(Dispatchers.IO) {
+        val key = cacheKey(path, contentStamp) ?: return@withContext null
         lyricsCache.get(key)?.let { return@withContext it }
         val lyrics = readWithFallback("lyrics", path) { it.readEmbeddedLyrics(path) }?.takeIf { it.isNotBlank() }
         lyrics?.also { lyricsCache.put(key, it) }
@@ -160,10 +160,11 @@ class AudioTagRepository(
     suspend fun removeEmbeddedCover(pfd: ParcelFileDescriptor, pathForCache: String): Result<Unit> =
         writer?.removeEmbeddedCover(pfd)?.onSuccess { clear(pathForCache) } ?: Result.failure(UnsupportedOperationException("No audio tag writer"))
 
-    fun readTagsBlocking(path: String): AudioTagInfo? = runBlocking(Dispatchers.IO) { readTags(path) }
+    fun readTagsBlocking(path: String, contentStamp: String? = null): AudioTagInfo? =
+        runBlocking(Dispatchers.IO) { readTags(path, contentStamp) }
 
-    fun readEmbeddedCoverDataBlocking(path: String): ByteArray? =
-        runBlocking(Dispatchers.IO) { readEmbeddedCover(path)?.bytes }
+    fun readEmbeddedCoverDataBlocking(path: String, contentStamp: String? = null): ByteArray? =
+        runBlocking(Dispatchers.IO) { readEmbeddedCover(path, contentStamp)?.bytes }
 
     fun readQualityInfoBlocking(path: String): AudioQualityInfo? {
         val key = cacheKey(path) ?: return null
@@ -241,8 +242,23 @@ class AudioTagRepository(
             }
     }
 
-    private fun cacheKey(path: String): String? {
+    /**
+     * 读取入口的缓存键。
+     *
+     * SAF 通道（U 盘授权目录）的路径是 `content://` URI，不是本地文件路径。
+     * 这里过去用 `File(path).exists()` 判断可读性，content:// 路径一律不存在，
+     * 于是标签读取在入口就被整体短路 —— U 盘里的歌曲永远拿不到歌手 / 专辑，
+     * 曲库的所有归类维度都会是 0。content:// 路径由 `withPfd` 走 ContentResolver 打开，
+     * 因此按 URI 本身做缓存键。
+     *
+     * @param contentStamp content:// 路径对应的文件指纹（大小 + 修改时间）。
+     *   文件被替换后 URI 不变但内容变了，带上指纹才能让缓存失效。
+     */
+    private fun cacheKey(path: String, contentStamp: String? = null): String? {
         if (path.isBlank() || path.isHttpAudioSource()) return null
+        if (path.isContentAudioSource()) {
+            return "content:${path}${contentStamp?.let { ":$it" } ?: ""}"
+        }
         val file = File(path)
         if (!file.exists() || !file.isFile) return null
         return "${file.absolutePath}:${file.lastModified()}:${file.length()}"
