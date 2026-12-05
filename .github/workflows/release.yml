@@ -52,14 +52,13 @@ jobs:
       # 一个 ABI 失败不影响其它 ABI 继续出包，便于单独重试。
       fail-fast: false
       matrix:
-        abi:
-          - arm64-v8a
-          - armeabi-v7a
-          - x86_64
-    # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
-    # 该 ABI 需要从源码编译 TagLib，耗时更长，因此默认不构建；
-    # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
-    if: ${{ matrix.abi != 'x86_64' || inputs.include_emulator == 'true' }}
+        # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
+        # 该 ABI 需要从源码编译 TagLib，耗时更长，因此默认不构建；
+        # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
+        #
+        # 这里必须用 fromJSON 直接算出 ABI 列表：job 级 if 在 strategy.matrix
+        # 展开之前求值，拿不到 matrix 上下文，写 matrix.abi 会让工作流直接解析失败。
+        abi: ${{ fromJSON(inputs.include_emulator == 'true' && '["arm64-v8a","armeabi-v7a","x86_64"]' || '["arm64-v8a","armeabi-v7a"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
