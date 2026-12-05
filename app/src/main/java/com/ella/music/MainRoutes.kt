@@ -105,7 +105,16 @@ internal fun resolvedCurrentRoute(
     }
 }
 
+/**
+ * NavDestination.route is the composable *pattern* (e.g. `settings?fromDock={fromDock}`), not a filled
+ * request. A pattern still carries the unresolved `{...}` placeholder, so it must never be
+ * treated as a concrete destination (it would otherwise resolve to a dock tab that was never
+ * actually navigated to).
+ */
+private fun String?.isUnresolvedRoutePattern(): Boolean = this?.contains('{') == true
+
 internal fun String?.toCurrentTabRoute(): String? {
+    if (isUnresolvedRoutePattern()) return null
     return when {
         this == null -> null
         this == Screen.Home.route -> Screen.Home.route
@@ -118,7 +127,10 @@ internal fun String?.toCurrentTabRoute(): String? {
         this.isTopLevelRoute(Screen.Album.baseRoute) -> Screen.Album.createRoute(fromDock = true)
         this.isDockSettingsRoute() -> Screen.Settings.createRoute(fromDock = true)
         this.isDockScanSettingsRoute() -> Screen.ScanSettings.createRoute(fromDock = true)
-        this.isSettingsGraphRoute() || this == Screen.About.route -> Screen.Settings.createRoute(fromDock = true)
+        // The settings home route is only a dock tab when it was opened from the dock;
+        // opened as a secondary page it must not restore the dock state.
+        (this.isSettingsGraphRoute() && !this.isSettingsHomeRoute()) || this == Screen.About.route ->
+            Screen.Settings.createRoute(fromDock = true)
         this == Screen.Analytics.route -> Screen.Analytics.route
         this == Screen.LibraryAnalysis.route -> Screen.LibraryAnalysis.route
         this.metadataCategoryType() != null -> Screen.MetadataCategory.createRoute(this.metadataCategoryType().orEmpty(), fromDock = true)
