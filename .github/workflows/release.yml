@@ -134,7 +134,21 @@ jobs:
           # 产出用公开调试密钥签名的安装包，并被当作固化签名发布出去。
           echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          # 私钥口令探测：部分部署里 KEY_PASSWORD secret 并没有填写成真正的私钥口令，
+          # 而密钥库的私钥口令与库口令一致（本地固化密钥库即如此）。
+          # 这里先用 KEY_PASSWORD 探测，失败再回退到库口令；两个都不行就直接失败，
+          # 避免再次产出签名失败或被静默换成调试签名的安装包。
+          if keytool -list -keystore release.jks -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" > /dev/null 2>&1; then
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          elif keytool -list -keystore release.jks -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" -keypass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::warning::KEY_PASSWORD cannot recover the signing key; falling back to the keystore password."
+            echo "RELEASE_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "::error::Cannot recover the signing key. Check the KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD secrets."
+            exit 1
+          fi
 
       # 三个 ABI 分别出包：arm64-v8a（车机主用）、armeabi-v7a、x86_64（模拟器）。
       # 每构建完一个 ABI 就立刻归档：splits.abi 的产物写在同一个 variant 输出目录，
