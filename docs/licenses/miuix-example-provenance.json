@@ -7,19 +7,19 @@
       "path": "app/src/main/java/com/ella/music/ui/animation/DampedDragAnimation.kt",
       "upstreamFile": "DampedDragAnimation.kt",
       "upstreamSha256": "09e528d26e2c58eafe63e80832aa0d3473d8a8676561155592577d27a26e626a",
-      "adaptedSha256": "9644441c9c625b12ac69d78cbdb1e7c4fb42033aa09f3f8bf86ca3c0f3a1dfc2"
+      "adaptedSha256": "678e225241f7fd30823efc5e5bafa502e18e313962875a31510321dc8e3bbe0e"
     },
     {
       "path": "app/src/main/java/com/ella/music/ui/animation/InteractiveHighlight.kt",
       "upstreamFile": "InteractiveHighlight.kt",
       "upstreamSha256": "bb299663f3b8c85193ef628ee1eaf38fdf07cc12f4dd8feed6f31c7d5c75a4e8",
-      "adaptedSha256": "3f9cdfda798da449e7fe468db9f31deb842d235725e20fe2390fffa52d5798b7"
+      "adaptedSha256": "1934b00901ff4ad4fb641dd9cb600ac82c384128447dabfefcd86b1ae78dfe76"
     },
     {
       "path": "app/src/main/java/com/ella/music/ui/components/FloatingBottomBar.kt",
       "upstreamFile": "LiquidGlassNavigationBar.kt",
       "upstreamSha256": "77e4cbb63909a0bf86782d3641f8aff553d6e48dc4baac3c7e8308f81812c0c4",
-      "adaptedSha256": "7ce9e75eb07df5b9c1a1a3999f69730265cb43dcc87ef8d93040f6c761d4fc6f"
+      "adaptedSha256": "7564dbe52ec1c05e6a3c87d934c6f94e8542c008fe04654f752e72d14fdaf057"
     }
   ],
   "adaptedHashNormalization": "LF"
