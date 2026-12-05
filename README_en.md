@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <b>Local Music · Online Libraries · Dynamic Player UI · Word-by-Word Lyrics · Floating Lyrics · Status Bar Lyrics · Multilingual UI</b>
+  <b>Local Music · USB Flash-Drive Music · Dynamic Player UI · Word-by-Word Lyrics · Status Bar Lyrics · Car Head-Unit Adaptation</b>
 </p>
 
 ---
@@ -136,10 +136,85 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 |:--|:------------------------------------------------------------------------|
 | Android Version | **Android 9.0 / API 28 or higher (car branch)**                          |
 | Target SDK | Android 17 / API 37                                                     |
-| Supported ABIs | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`, `Universal`              |
+| Minimum API | 28 (car branch)                                                          |
+| Supported ABIs | `arm64-v8a`, `armeabi-v7a` (the two ABIs shipped by the car release; `x86_64` is for local emulator tests only) |
 | Network | Required for WebDAV backup, DLNA casting, AI interpretation, and artist info |
 | Video Permission | Android 13+ may require video media permission for dynamic video covers |
 | Notification Permission | Required on Android 13 and above                                        |
+
+---
+
+## 🚗 Car Head-Unit Notes (HalcyonCar)
+
+This repository is the **car adaptation branch** of upstream Halcyon, targeting Android 9.0 (API 28)
+automotive center displays such as the 12-16 inch, 720P-2.5K panels found in MT8666-class head units.
+
+### Differences from upstream Halcyon
+
+| Dimension | Upstream Halcyon | This repository (car branch) |
+|:|:--|:--|
+| Minimum system | Android 11 / API 30 | **Android 9.0 / API 28** |
+| Java / Kotlin target | Java 21 | **Java 17** |
+| Device profiles | Phone / tablet | **Phone / car portrait / car landscape** |
+| Display tuning | System text size + in-app scale | **UI scale / text scale / cover size / per-edge margins / force fullscreen** |
+| Hidden APIs | Relies on the `hidden-api` module and hiddenapibypass | **Removed entirely** |
+| Signing | Upstream signing key | **Permanent fixed key in this repository (overwrite-install friendly)** |
+| Application ID | `com.ella.music` | **`com.ella.music.car`** (coexists with upstream) |
+| Version | 1.3.1 / 41 | **0.2.0 / 43** |
+| Music sources | Local + remote libraries + online accounts | **Local only (MediaStore / custom folders / USB flash drives)** |
+| UI languages | 10 | **Simplified Chinese + English** |
+| Package size | — | **About 31 MB (single-ABI release APK)** |
+
+### Device profiles
+
+| Profile | Layout | Top bar | Navigation |
+|:|:--|:--|:--|
+| Phone / tablet | Single column + bottom navigation | 56dp | Bottom navigation bar |
+| Car (portrait) | Large-screen phone layout, full-width lists | 72dp | Large bottom-button navigation |
+| Car (landscape) | Wide layout: 38% main visual on the left + 62% list on the right | 72dp + status-bar reserve | No bottom navigation |
+
+### Screen scale and margins
+
+Open **Settings → Appearance → Use device** and pick the current profile, then enter
+**Screen scale and margins** for fine-grained tuning:
+
+| Setting | Range | Description |
+|:|:--|:--|
+| Interface scale | 70% - 140% | All dp dimensions scale together |
+| Text scale | 80% - 200% | Multiplied on top of the system text size |
+| Cover size | 60% - 130% | Larger covers mean fewer columns per row |
+| Per-edge margins | 0% - 30% | Percentages of screen width/height, used to dodge the center-console status bar |
+| Force fullscreen | Switch | Hides the status and navigation bars; margins are ignored while enabled |
+
+> Car ROMs often implement the status bar as a fixed overlay layer, and WindowInsets may not be
+> reported. If top-bar buttons are hidden behind the status bar, raise the **top margin** to
+> 6% - 10% to clear it.
+
+### USB flash-drive music (dual-channel scanning)
+
+Cars commonly store music on a USB flash drive, so this release adds dual-channel USB support:
+
+- **Channel one (direct filesystem)**: when the app holds the "all files access" permission it reads
+  and writes the USB drive's original directories directly, which is the fastest path and avoids
+  the system picker's copy overhead.
+- **Channel two (SAF)**: without that permission the app falls back to the system document-picker
+  channel, which still scans and plays USB music.
+- The results of both channels are **merged automatically and de-duplicated by file fingerprint**,
+  so the same drive seen through both channels never yields duplicate songs.
+- A USB mount broadcast listener triggers a **re-scan on hot-plug**, so plugging in a drive does not
+  require restarting the app.
+
+### Car-native capabilities
+
+- **Forced fullscreen re-mount**: car voice assistants, system overlays and sleep/wake can reset the
+  system bars, so the immersive flags are re-applied when the window regains focus and when the
+  activity resumes, plus a 2000ms periodic re-apply.
+- **Screen-off playback latch**: `SCREEN_OFF` / `BOOT_COMPLETED` are registered statically, so
+  playback is paused and auto-resume is blocked after ignition-off (car ROMs usually destroy only
+  the activity when the engine is turned off, not the playback service process).
+- **Status-bar fallback**: when the status bar cannot be hidden, the top content is shifted down by
+  the measured inset height.
+- **Screen always on**: the display stays awake during playback and can be turned off at any time.
 
 ---
 
@@ -155,8 +230,9 @@ Recommended first-time setup:
 
 1. Install Halcyon.
 2. Grant music file access permission and choose a scanning mode (media library scanning or custom folder scanning).
-3. After scanning completes, the app is ready to use. To display lyrics on other pages, enable the option in the settings page.
-4. Configure WebDAV manually if using a remote library.
+3. To play music from a USB flash drive, simply plug it in; the app detects and scans it automatically.
+4. After scanning completes, the app is ready to use. To display lyrics on other pages, enable the option in the settings page.
+5. To sync data across devices, configure WebDAV under Settings → Backup.
 ---
 
 ## 🖼 Dynamic Video Covers
@@ -267,16 +343,16 @@ Each key is the full MV file name and each value is measured in seconds. Positiv
 ## 🛠 Build
 
 ```bash
-git clone https://github.com/Kifranei/Halcyon.git
-cd Halcyon
+git clone https://github.com/DrSkyFree/Halcyon_For_Car.git
+cd Halcyon_For_Car
 ./gradlew :app:assembleDebug -PellaAbi=arm64-v8a
 ```
 
 Windows PowerShell:
 
 ```powershell
-git clone https://github.com/Kifranei/Halcyon.git
-cd Halcyon
+git clone https://github.com/DrSkyFree/Halcyon_For_Car.git
+cd Halcyon_For_Car
 .\gradlew.bat :app:assembleDebug -PellaAbi=arm64-v8a
 ```
 
@@ -289,9 +365,19 @@ RELEASE_KEY_ALIAS
 RELEASE_KEY_PASSWORD
 ```
 
-If these variables are not set, the build uses `release.jks` in the project root. If no usable release keystore is available, local release builds fail by default; in CI or when `ALLOW_DEBUG_SIGNED_RELEASE=true` is set explicitly, the release APK is produced with the debug signing key for testable GitHub Actions artifacts.
+If no usable release keystore is available, the local release build is stopped at the packaging stage by the `verifyReleaseSigning` task; only when `ALLOW_DEBUG_SIGNED_RELEASE=true` is set explicitly does it fall back to debug signing for test-only release APKs. The car branch uses a permanent fixed key (its fingerprint is recorded in `scripts/SIGNING.md`), so later versions can be installed over earlier ones without losing data.
 
 For daily development, use `assembleDebug` for validation. `fastRelease` / release builds are intended for release preparation only. Native libraries are packaged from prebuilt `.so` files by default; rerun the corresponding scripts only when updating FFmpeg or lyrico-audiotag native outputs. Release commits and tags should be synchronized to GitHub and GitLab.
+
+### GitHub Actions builds
+
+Pushing a `v*` tag (for example `v0.2.0`) triggers `.github/workflows/release.yml`:
+
+1. Restores the permanent signing key (`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` are stored in the repository secrets);
+2. Builds the `arm64-v8a` and `armeabi-v7a` release APKs separately
+   (`x86_64` is emulator-only and is not built by default; trigger the workflow manually with `include_emulator` enabled);
+3. Verifies that the SHA-256 fingerprint of the signing certificate matches the recorded one, and aborts the release immediately if it differs;
+4. Uploads the artifacts to Releases and publishes the matching CHANGELOG section as the release notes.
 
 ---
 
