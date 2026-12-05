@@ -134,15 +134,22 @@ jobs:
           # 产出用公开调试密钥签名的安装包，并被当作固化签名发布出去。
           echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          # 私钥口令探测：部分部署里 KEY_PASSWORD secret 并没有填写成真正的私钥口令，
-          # 而密钥库的私钥口令与库口令一致（本地固化密钥库即如此）。
-          # 这里先用 KEY_PASSWORD 探测，失败再回退到库口令；两个都不行就直接失败，
+          # 私钥口令探测：keytool -list 根本不校验密钥口令，必须真正把私钥读出来。
+          # 这里用 keytool -importkeystore 探测：先用 KEY_PASSWORD，失败再回退到库口令
+          # （本地固化密钥库的私钥口令与库口令一致）；两个都不行就直接失败，
           # 避免再次产出签名失败或被静默换成调试签名的安装包。
-          if keytool -list -keystore release.jks -storepass "$KEYSTORE_PASSWORD" \
-              -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" > /dev/null 2>&1; then
+          probe_key_password() {
+            local candidate="$1"
+            local probe="$RUNNER_TEMP/halcyon-key-probe.p12"
+            rm -f "$probe"
+            keytool -importkeystore -srckeystore release.jks -srcstorepass "$KEYSTORE_PASSWORD" -srcalias "$KEY_ALIAS" -srckeypass "$candidate" -destkeystore "$probe" -deststoretype PKCS12 -deststorepass "$KEYSTORE_PASSWORD" -destkeypass "$KEYSTORE_PASSWORD" > /dev/null 2>&1
+            local ok=$?
+            rm -f "$probe"
+            return $ok
+          }
+          if probe_key_password "$KEY_PASSWORD"; then
             echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          elif keytool -list -keystore release.jks -storepass "$KEYSTORE_PASSWORD" \
-              -alias "$KEY_ALIAS" -keypass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+          elif probe_key_password "$KEYSTORE_PASSWORD"; then
             echo "::warning::KEY_PASSWORD cannot recover the signing key; falling back to the keystore password."
             echo "RELEASE_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           else
