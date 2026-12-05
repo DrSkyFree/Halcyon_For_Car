@@ -507,6 +507,11 @@
     <string name="settings_full_tag_search">Full tag search</string>
     <string name="settings_full_tag_search_summary_on">Read full audio tags while scanning; search includes composers, lyricists, comments, aliases, and custom tags</string>
     <string name="settings_full_tag_search_summary_off">When off, scan directly from the Android media library and search only basic metadata</string>
+    <string name="settings_file_name_parse_mode">File name parsing</string>
+    <string name="settings_file_name_parse_mode_summary">Fill in artist and title for songs without embedded tags: %s</string>
+    <string name="settings_file_name_parse_mode_off">Off</string>
+    <string name="settings_file_name_parse_mode_artist_first">Artist - Title</string>
+    <string name="settings_file_name_parse_mode_title_first">Title - Artist</string>
     <string name="folder_sort_album_count">Album count</string>
     <string name="folder_unknown_modified_time">Unknown modified time</string>
     <string name="folder_library_analysis_summary">Overview, audio format, and quality stats</string>

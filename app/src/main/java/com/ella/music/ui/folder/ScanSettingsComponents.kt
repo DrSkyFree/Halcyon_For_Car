@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.ui.components.EllaMiuixAction
 import com.ella.music.ui.components.EllaMiuixActionRow
 import com.ella.music.ui.components.EllaMiuixBottomSheet
@@ -94,15 +95,24 @@ internal fun ScanStatusCard(scanProgress: Int) {
     }
 }
 
+/** 文件名解析模式对应的选项文案。 */
+private fun FileNameParseMode.labelRes(): Int = when (this) {
+    FileNameParseMode.OFF -> R.string.settings_file_name_parse_mode_off
+    FileNameParseMode.ARTIST_FIRST -> R.string.settings_file_name_parse_mode_artist_first
+    FileNameParseMode.TITLE_FIRST -> R.string.settings_file_name_parse_mode_title_first
+}
+
 @Composable
 internal fun MediaSourceModeCard(
     useAndroidMediaLibrary: Boolean,
     fullTagSearchEnabled: Boolean,
+    fileNameParseMode: FileNameParseMode,
     customFolderCount: Int,
     allFilesAccessGranted: Boolean,
     highlight: Boolean = false,
     onUseAndroidMediaLibraryChange: (Boolean) -> Unit,
     onFullTagSearchEnabledChange: (Boolean) -> Unit,
+    onFileNameParseModeChange: (FileNameParseMode) -> Unit,
     onAllFilesAccessClick: () -> Unit,
     onForceFullRescan: () -> Unit
 ) {
@@ -145,6 +155,20 @@ internal fun MediaSourceModeCard(
                 },
                 checked = fullTagSearchEnabled,
                 onCheckedChange = onFullTagSearchEnabledChange
+            )
+            } // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_file_name_parse_mode) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_file_name_parse_mode),
+                summary = stringResource(
+                    R.string.settings_file_name_parse_mode_summary,
+                    stringResource(fileNameParseMode.labelRes())
+                ),
+                onClick = {
+                    val modes = FileNameParseMode.entries
+                    onFileNameParseModeChange(modes[(fileNameParseMode.ordinal + 1) % modes.size])
+                }
             )
             } // search-anchor:end
             // search-anchor:start

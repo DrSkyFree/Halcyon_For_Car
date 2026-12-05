@@ -355,7 +355,7 @@ internal fun SettingsScanSection(
     val coldStartAutoScan by settingsManager.coldStartAutoScan.collectAsStateSeeded(initial = SettingsManager.DEFAULT_COLD_START_AUTO_SCAN)
     val minDurationSec by settingsManager.minDurationSec.collectAsStateSeeded(initial = 15)
     val filterVideoFiles by settingsManager.filterVideoFiles.collectAsStateSeeded(initial = true)
-    val folderNameAsAlbumWhenMissing by settingsManager.folderNameAsAlbumWhenMissing.collectAsStateSeeded(initial = false)
+    val folderNameAsAlbumWhenMissing by settingsManager.folderNameAsAlbumWhenMissing.collectAsStateSeeded(initial = true)
     var confirmAutoPlaylistScan by remember { mutableStateOf(false) }
     val artistSeparators by settingsManager.artistSeparators.collectAsState(
         initial = SettingsManager.DEFAULT_ARTIST_SEPARATORS

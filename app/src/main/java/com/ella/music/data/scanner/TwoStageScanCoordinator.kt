@@ -2,6 +2,8 @@ package com.ella.music.data.scanner
 
 import android.content.Context
 import android.util.Log
+import com.ella.music.data.FileNameMetadataParser
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.data.LibraryNormalizer
 import com.ella.music.data.model.Song
 import kotlinx.coroutines.Dispatchers
@@ -64,16 +66,21 @@ internal object TwoStageScanCoordinator {
         forceClearCache: Boolean = false,
         previousSongs: List<Song> = emptyList(),
         folderNameAsAlbumWhenMissing: Boolean = false,
+        fileNameParseMode: FileNameParseMode = FileNameParseMode.ARTIST_FIRST,
         workerCount: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
         batchSize: Int = DEFAULT_ENRICH_BATCH_SIZE,
         enrichSong: suspend (Song) -> Song
     ): Flow<TwoStageScanEvent> = flow {
         val startTime = System.currentTimeMillis()
         val appContext = context.applicationContext
-        val cache = PersistentMetadataCache.load(appContext)
+        val cache = PersistentMetadataCache.load(appContext, fileNameParseMode)
         if (forceClearCache) {
             cache.clear()
         }
+        // 解析顺序变了以后，落盘缓存里的歌手 / 歌名是旧顺序的产物，已经整批作废。
+        // 这种情况下必须重新归类，哪怕这次是快速扫描，否则曲库会退回 Unknown Artist。
+        val cacheInvalidated = cache.invalidatedByModeChange
+        val enrichEnabled = deepMetadataEnabled || cacheInvalidated
 
         emit(TwoStageScanEvent.Started(0))
         emit(TwoStageScanEvent.QuickProgress(0, 0, "正在读取媒体库文件"))
@@ -148,7 +155,8 @@ internal object TwoStageScanCoordinator {
                     if (prev != null &&
                         prev.fileSize == shallow.fileSize &&
                         prev.dateModified == shallow.dateModified &&
-                        !prev.needsMetadataPlaceholderRefresh(folderNameAsAlbumWhenMissing)
+                        !prev.needsMetadataPlaceholderRefresh(folderNameAsAlbumWhenMissing) &&
+                        !prev.hasStaleFileNameDerivedValue(fileNameParseMode)
                     ) {
                         val migrated = prev.copy(
                             id = shallow.id,
@@ -157,7 +165,13 @@ internal object TwoStageScanCoordinator {
                             mimeType = shallow.mimeType.ifBlank { prev.mimeType },
                             dateAdded = if (shallow.dateAdded > 0L) shallow.dateAdded else prev.dateAdded
                         )
-                        cache.put(migrated)
+                        // 旧顺序推导出来的歌手 / 歌名不能直接写进缓存，
+                        // 否则下一轮扫描会继续命中旧分类。
+                        val needsReenrich = cacheInvalidated ||
+                            prev.hasStaleFileNameDerivedValue(fileNameParseMode)
+                        if (!needsReenrich) {
+                            cache.put(migrated)
+                        }
                         quickSongs.add(migrated)
                         cacheHits++
                     } else {
@@ -172,7 +186,7 @@ internal object TwoStageScanCoordinator {
         emit(TwoStageScanEvent.QuickCompleted(quickSongs, quickTimeMs))
 
         // If deep metadata is disabled or no songs found, finish right away
-        if (!deepMetadataEnabled || quickSongs.isEmpty()) {
+        if (!enrichEnabled || quickSongs.isEmpty()) {
             emit(TwoStageScanEvent.FullyCompleted(quickSongs, System.currentTimeMillis() - startTime, cacheHits, 0))
             return@flow
         }
@@ -288,6 +302,20 @@ internal object TwoStageScanCoordinator {
             LibraryNormalizer.isGeneratedUnknownArtistPlaceholder(artist) ||
             LibraryNormalizer.isGeneratedUnknownAlbumPlaceholder(album) ||
             (!folderAlbumConfirmed && hasFolderLookalikeAlbum(folderNameAsAlbumWhenMissing))
+
+    /**
+     * 曲库里已有的歌手 / 歌名是不是旧解析顺序的产物。
+     *
+     * 解析顺序改了以后，这类歌曲必须重新解析，否则扫描会一直沿用旧顺序的分类，
+     * 用户切换设置也看不到任何变化。
+     */
+    internal fun Song.hasStaleFileNameDerivedValue(currentMode: FileNameParseMode): Boolean {
+        val name = fileName.ifBlank { path.substringAfterLast('/') }
+        if (name.isBlank()) return false
+        val variants = FileNameMetadataParser.variants(name)
+        return FileNameMetadataParser.isStaleDerivedValue(artist, currentMode, variants.artistByMode) ||
+            FileNameMetadataParser.isStaleDerivedValue(title, currentMode, variants.titleByMode)
+    }
 
     private fun Song.hasFolderLookalikeAlbum(folderNameAsAlbumWhenMissing: Boolean): Boolean =
         !folderNameAsAlbumWhenMissing && album.isNotBlank() && album.looksLikeLastFolderName(path)

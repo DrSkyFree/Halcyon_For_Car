@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.data.PlaylistBatchImportResult
 import com.ella.music.data.PlaylistBatchExportResult
 import com.ella.music.data.PlaylistExportResult
@@ -237,6 +238,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun fullRescanMusic() {
         scanMusic(fullRescan = true, deepRescan = true)
+    }
+
+    /**
+     * 文件名解析顺序变更：先作废按旧顺序归类出来的缓存，再重扫。
+     *
+     * 不作废缓存的话，扫描会直接命中旧结果，用户看不到歌手 / 歌名的变化。
+     */
+    fun setFileNameParseMode(mode: FileNameParseMode) {
+        viewModelScope.launch {
+            settingsManager.setFileNameParseMode(mode)
+            repository.invalidateFileNameParseCache()
+            scanMusic()
+        }
     }
 
     /**

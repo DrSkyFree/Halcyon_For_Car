@@ -38,6 +38,7 @@ import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_FILTER_VIDEO_FILES
 import com.ella.music.data.SettingsManager.Companion.KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING
+import com.ella.music.data.SettingsManager.Companion.KEY_FILE_NAME_PARSE_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_PROTECTED_NAMES
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_SEPARATORS
 import com.ella.music.data.SettingsManager.Companion.KEY_INITIAL_SCAN_PROMPT_HANDLED
@@ -107,6 +108,8 @@ interface LibrarySettingsAccess {
     val minDurationSec: Flow<Int>
     val filterVideoFiles: Flow<Boolean>
     val folderNameAsAlbumWhenMissing: Flow<Boolean>
+    /** 文件名解析模式：把「歌手 - 歌名」这类文件名拆成歌手与歌名。 */
+    val fileNameParseMode: Flow<FileNameParseMode>
     val playlistSpecialEntriesVisible: Flow<Boolean>
     val showPlayNextInLists: Flow<Boolean>
     val listQualityDisplayMode: Flow<Int>
@@ -177,6 +180,7 @@ interface LibrarySettingsAccess {
     suspend fun setMinDurationSec(seconds: Int)
     suspend fun setFilterVideoFiles(enabled: Boolean)
     suspend fun setFolderNameAsAlbumWhenMissing(enabled: Boolean)
+    suspend fun setFileNameParseMode(mode: FileNameParseMode)
     suspend fun setPlaylistSpecialEntriesVisible(visible: Boolean)
     suspend fun setShowPlayNextInLists(enabled: Boolean)
     suspend fun setListQualityDisplayMode(mode: Int)
@@ -268,8 +272,16 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     override val filterVideoFiles: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_FILTER_VIDEO_FILES] ?: true }
 
+    // 车机版默认开启：U 盘音乐普遍没有内嵌专辑标签，按父文件夹归专辑才能在曲库里分组。
     override val folderNameAsAlbumWhenMissing: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING] ?: false }
+        context.dataStore.data.map { it[KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING] ?: true }
+
+    override val fileNameParseMode: Flow<FileNameParseMode> =
+        context.dataStore.data.map {
+            FileNameParseMode.fromOrdinal(
+                it[KEY_FILE_NAME_PARSE_MODE] ?: FileNameParseMode.ARTIST_FIRST.ordinal
+            )
+        }
 
     override val playlistSpecialEntriesVisible: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE] ?: false }
@@ -497,6 +509,10 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setFolderNameAsAlbumWhenMissing(enabled: Boolean) {
         context.dataStore.edit { it[KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING] = enabled }
+    }
+
+    override suspend fun setFileNameParseMode(mode: FileNameParseMode) {
+        context.dataStore.edit { it[KEY_FILE_NAME_PARSE_MODE] = mode.ordinal }
     }
 
     override suspend fun setPlaylistSpecialEntriesVisible(visible: Boolean) {

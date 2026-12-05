@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ella.music.data.AllFilesAccess
+import com.ella.music.data.FileNameParseMode
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -64,6 +65,8 @@ fun ScanSettingsScreen(
     val scanExcludeFolders by mainViewModel.settingsManager.scanExcludeFolders.collectAsState(initial = "")
     val useAndroidMediaLibrary by mainViewModel.settingsManager.useAndroidMediaLibrary.collectAsState(initial = true)
     val fullTagSearchEnabled by mainViewModel.settingsManager.fullTagSearchEnabled.collectAsState(initial = true)
+    val fileNameParseMode by mainViewModel.settingsManager.fileNameParseMode
+        .collectAsState(initial = FileNameParseMode.ARTIST_FIRST)
     var allFilesAccessGranted by remember { mutableStateOf(AllFilesAccess.isGranted(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -182,6 +185,7 @@ fun ScanSettingsScreen(
                 MediaSourceModeCard(
                     useAndroidMediaLibrary = useAndroidMediaLibrary,
                     fullTagSearchEnabled = fullTagSearchEnabled,
+                    fileNameParseMode = fileNameParseMode,
                     customFolderCount = savedFolders.size,
                     allFilesAccessGranted = allFilesAccessGranted,
                     highlight = highlightKey == "scan_media_source",
@@ -200,6 +204,11 @@ fun ScanSettingsScreen(
                             }
                             mainViewModel.scanMusic()
                         }
+                    },
+                    onFileNameParseModeChange = { mode ->
+                        // 解析顺序变了，歌手 / 歌名需要重新归类：
+                        // 作废按旧顺序归类出来的缓存后再重扫。
+                        mainViewModel.setFileNameParseMode(mode)
                     },
                     onAllFilesAccessClick = {
                         // 车机 ROM 常没有「所有文件访问」设置页，逐级降级；

@@ -306,6 +306,7 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_restore_defaults, R.string.settings_restore_defaults_summary, target = SettingsSearchTarget.Maintenance, sheet = ""),
     SettingsSearchDefinition(R.string.folder_use_android_media_library, null, target = SettingsSearchTarget.Scan(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_full_tag_search, null, target = SettingsSearchTarget.Scan(""), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_file_name_parse_mode, R.string.settings_file_name_parse_mode_summary, target = SettingsSearchTarget.Scan(""), sheet = ""),
     SettingsSearchDefinition(R.string.folder_force_full_rescan, R.string.folder_force_full_rescan_summary, target = SettingsSearchTarget.Scan(""), sheet = ""),
     SettingsSearchDefinition(R.string.folder_all_files_access, null, target = SettingsSearchTarget.Scan(""), sheet = ""),
 )

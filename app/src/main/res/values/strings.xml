@@ -533,6 +533,11 @@
     <string name="settings_full_tag_search">全标签搜索</string>
     <string name="settings_full_tag_search_summary_on">扫描时读取完整音频标签，搜索支持作曲、作词、注释、别名和自定义标签</string>
     <string name="settings_full_tag_search_summary_off">关闭后直接使用 Android 媒体库扫描，搜索仅匹配基础元数据</string>
+    <string name="settings_file_name_parse_mode">文件名解析</string>
+    <string name="settings_file_name_parse_mode_summary">给没有内嵌标签的歌曲补歌手与歌名：%s</string>
+    <string name="settings_file_name_parse_mode_off">不解析</string>
+    <string name="settings_file_name_parse_mode_artist_first">按「歌手 - 歌名」</string>
+    <string name="settings_file_name_parse_mode_title_first">按「歌名 - 歌手」</string>
     <string name="settings_search_all_categories">搜索“所有”页的分类结果</string>
     <string name="settings_search_all_categories_summary">仅控制“所有”标签页中显示的文件夹、作曲等分类结果，不影响对应独立标签页或歌曲搜索。</string>
     <string name="settings_search_all_song_match_types">搜索“所有”页的歌曲分类</string>

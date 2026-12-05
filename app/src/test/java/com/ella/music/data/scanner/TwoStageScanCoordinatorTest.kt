@@ -1,6 +1,8 @@
 package com.ella.music.data.scanner
 
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.data.model.Song
+import com.ella.music.data.scanner.TwoStageScanCoordinator.hasStaleFileNameDerivedValue
 import com.ella.music.data.scanner.TwoStageScanCoordinator.looksLikeLastFolderName
 import com.ella.music.data.scanner.TwoStageScanCoordinator.needsMetadataPlaceholderRefresh
 import org.junit.Assert.assertEquals
@@ -70,6 +72,25 @@ class TwoStageScanCoordinatorTest {
         assertEquals(5000L, completed.totalTimeMs)
         assertEquals(800, completed.cacheHits)
         assertEquals(76, completed.enrichedCount)
+    }
+
+    @Test
+    fun staleFileNameDerivedValuesAreDetected() {
+        val song = Song(
+            id = 1L,
+            title = "漂洋过海来看你",
+            artist = "周华健",
+            album = "CarTest",
+            albumId = 1L,
+            duration = 180_000L,
+            path = "/storage/emulated/0/Music/CarTest/周华健 - 漂洋过海来看你.mp3",
+            fileName = "周华健 - 漂洋过海来看你.mp3",
+            fileSize = 1024L,
+            dateModified = 1000L
+        )
+        assertTrue(song.hasStaleFileNameDerivedValue(FileNameParseMode.TITLE_FIRST))
+        assertTrue(song.hasStaleFileNameDerivedValue(FileNameParseMode.OFF))
+        assertFalse(song.hasStaleFileNameDerivedValue(FileNameParseMode.ARTIST_FIRST))
     }
 
     private fun createSong(

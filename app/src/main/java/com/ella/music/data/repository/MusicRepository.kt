@@ -14,6 +14,8 @@ import com.ella.music.data.AppLogStore
 import com.ella.music.data.AppLogType
 import com.ella.music.data.AppNetworkLoggingInterceptor
 import com.ella.music.data.LibraryAlbumAggregator
+import com.ella.music.data.FileNameMetadataParser
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.data.LibraryNormalizer
 import com.ella.music.data.NameSplitConfigStore
 import com.ella.music.data.SettingsManager
@@ -85,6 +87,9 @@ class MusicRepository(private val context: Context) {
     companion object {
         private const val WEBDAV_EAGER_METADATA_LIMIT = 300
 
+        /** 标签信息缓存条目上限（每首歌一份 SongTagInfo）。 */
+        private const val TAG_INFO_CACHE_MAX_ENTRIES = 2048
+
         @Volatile
         private var instance: MusicRepository? = null
 
@@ -123,6 +128,14 @@ class MusicRepository(private val context: Context) {
 
     /** Cached #655 toggle; refreshed at the start of each library load. */
     @Volatile private var folderNameAsAlbumWhenMissingEnabled: Boolean = false
+
+    /**
+     * 文件名解析模式（歌手在前 / 歌名在前）。每次扫库前刷新。
+     *
+     * U 盘音乐常常没有内嵌标签，只能靠文件名归类；顺序在不同来源的音乐里不统一，
+     * 因此做成可配置项，默认按行业惯例的「歌手 - 歌名」。
+     */
+    @Volatile private var fileNameParseMode: FileNameParseMode = FileNameParseMode.ARTIST_FIRST
     val songs: StateFlow<List<Song>> = _songs.asStateFlow()
     private val _webDavMetadataRevision = MutableStateFlow(0L)
     val webDavMetadataRevision: StateFlow<Long> = _webDavMetadataRevision.asStateFlow()
@@ -191,7 +204,8 @@ class MusicRepository(private val context: Context) {
     private val searchCoordinator: MusicLibrarySearchCoordinator =
         MusicLibrarySearchCoordinator(snapshotManager) { song -> getCachedSongTagInfo(song) }
 
-    private val tagInfoCache = ConcurrentHashMap<String, SongTagInfo>()
+    /** 每首歌一份 SongTagInfo（21 个字段 + 自定义标签），曲库大时必须封顶，否则常驻内存只涨不跌。 */
+    private val tagInfoCache = BoundedCache<String, SongTagInfo>(TAG_INFO_CACHE_MAX_ENTRIES)
     private val audioInfoProvider = MusicAudioInfoProvider(
         scanner,
         audioTagRepository,
@@ -254,6 +268,7 @@ class MusicRepository(private val context: Context) {
             forceClearCache = fullRescan,
             previousSongs = previousSongs,
             folderNameAsAlbumWhenMissing = folderNameAsAlbumWhenMissingEnabled,
+            fileNameParseMode = fileNameParseMode,
             enrichSong = { song -> song.withRepositoryTags() }
         ).collect { event ->
             when (event) {
@@ -417,6 +432,7 @@ class MusicRepository(private val context: Context) {
     ): MusicScanSummary = withContext(Dispatchers.IO) {
         val normalizedFolders = folders.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (normalizedFolders.isEmpty()) return@withContext MusicScanSummary(total = _songs.value.size)
+        refreshFolderAlbumSetting()
 
         val previousSummarySongs = libraryCacheStore.readLocalScanBaselineSongs()
         val existingSongs = _songs.value
@@ -439,6 +455,7 @@ class MusicRepository(private val context: Context) {
             forceClearCache = false,
             previousSongs = existingSongs,
             folderNameAsAlbumWhenMissing = folderNameAsAlbumWhenMissingEnabled,
+            fileNameParseMode = fileNameParseMode,
             enrichSong = { song -> song.withRepositoryTags() }
         ).collect { event ->
             when (event) {
@@ -1211,6 +1228,13 @@ class MusicRepository(private val context: Context) {
     // 车机版裁剪（D-02）：远程曲库下线后，元数据只从本地文件读取
     private fun Song.effectiveLocalPathForMetadata(allowFullDownload: Boolean = false): String = path
 
+    /**
+     * content:// 路径（SAF 通道）没有 File 句柄，取不到 lastModified，
+     * 用歌曲自带的大小 + 修改时间做缓存指纹，文件被替换后缓存才会失效。
+     */
+    private fun Song.contentTagCacheStamp(): String? =
+        if (path.isContentAudioSource()) "\$fileSize:\$dateModified" else null
+
     private fun List<Song>.toAlbums(): List<Album> {
         return LibraryAlbumAggregator.toAlbums(this)
     }
@@ -1218,7 +1242,7 @@ class MusicRepository(private val context: Context) {
     private fun Song.withRepositoryTags(allowFullDownload: Boolean = false): Song {
         val metadataPath = effectiveLocalPathForMetadata(allowFullDownload)
         val tagInfo = runCatching {
-            audioTagRepository.readTagsBlocking(metadataPath)
+            audioTagRepository.readTagsBlocking(metadataPath, contentTagCacheStamp())
         }.getOrElse { error ->
             Log.w("MusicRepo", "Failed to refresh library tags for $path", error)
             null
@@ -1226,9 +1250,25 @@ class MusicRepository(private val context: Context) {
         val wavMetadata = runCatching { WavMetadataReader.read(metadataPath) }
             .getOrNull()
 
-        val mergedArtist = tagInfo?.artist.takeIf { it.isUsableArtistText() }
+        // 文件名兜底：U 盘音乐大量没有内嵌标签（只有封面），
+        // 曲库因此既没有歌手也没有专辑，所有归类维度都是 0。
+        val parsedFromFileName = FileNameMetadataParser.parse(fileName, fileNameParseMode)
+        val fileStem = fileName.trim().substringBeforeLast('.').trim()
+
+        // 解析顺序改了以后，曲库里已有的歌手 / 歌名可能是旧顺序推导出来的；
+        // 这种值必须让位给新顺序的解析结果，否则切换设置看不到分类变化。
+        val tagArtist = tagInfo?.artist.takeIf { it.isUsableArtistText() }
             ?: wavMetadata?.artist.takeIf { it.isUsableArtistText() }
-            ?: artist.takeIf { it.isUsableArtistText() }
+        val incomingArtist = artist.takeIf { it.isUsableArtistText() }
+        val staleIncomingArtist = incomingArtist != null && tagArtist == null &&
+            FileNameMetadataParser.isStaleDerivedValue(
+                incomingArtist,
+                fileNameParseMode,
+                FileNameMetadataParser.variants(fileName).artistByMode
+            )
+        val mergedArtist = tagArtist
+            ?: incomingArtist?.takeIf { !staleIncomingArtist }
+            ?: parsedFromFileName.artist.takeIf { it.isNotBlank() }
             ?: "Unknown Artist"
         val tagAlbum = tagInfo?.album.takeIf { it.isUsableAlbumText() }
             ?: wavMetadata?.album.takeIf { it.isUsableAlbumText() }
@@ -1240,11 +1280,27 @@ class MusicRepository(private val context: Context) {
             ?: albumArtist.takeIf { it.isUsableArtistText() }
             ?: ""
 
+        val tagTitle = tagInfo?.title.takeIf { it.isUsableTagText() }
+            ?: wavMetadata?.title.takeIf { it.isUsableTagText() }
+        val incomingTitle = title.takeIf { it.isUsableTagText() }
+        val staleIncomingTitle = incomingTitle != null && tagTitle == null &&
+            FileNameMetadataParser.isStaleDerivedValue(
+                incomingTitle,
+                fileNameParseMode,
+                FileNameMetadataParser.variants(fileName).titleByMode
+            )
+        val rawTitle = tagTitle ?: incomingTitle?.takeIf { !staleIncomingTitle }
+        // 标签标题只是文件名副本时（「歌手 - 歌名」被整体写进 TITLE），换成解析出的歌名。
+        val resolvedTitle = when {
+            rawTitle.isNullOrBlank() ->
+                parsedFromFileName.title.ifBlank { fileStem.ifBlank { path.substringAfterLast('/') } }
+            rawTitle.equals(fileStem, ignoreCase = true) && parsedFromFileName.title.isNotBlank() ->
+                parsedFromFileName.title
+            else -> rawTitle
+        }
+
         return copy(
-            title = tagInfo?.title.takeIf { it.isUsableTagText() }
-                ?: wavMetadata?.title.takeIf { it.isUsableTagText() }
-                ?: title.takeIf { it.isUsableTagText() }
-                ?: fileName.substringBeforeLast('.').ifBlank { path.substringAfterLast('/') },
+            title = resolvedTitle,
             artist = mergedArtist,
             album = mergedAlbum,
             albumArtist = mergedAlbumArtist,
@@ -1263,7 +1319,23 @@ class MusicRepository(private val context: Context) {
 
     private suspend fun refreshFolderAlbumSetting() {
         folderNameAsAlbumWhenMissingEnabled =
-            runCatching { settingsManager.folderNameAsAlbumWhenMissing.first() }.getOrDefault(false)
+            runCatching { settingsManager.folderNameAsAlbumWhenMissing.first() }.getOrDefault(true)
+        fileNameParseMode =
+            runCatching { settingsManager.fileNameParseMode.first() }
+                .getOrDefault(FileNameParseMode.ARTIST_FIRST)
+    }
+
+    /**
+     * 文件名解析顺序变了：曲库里的歌手 / 歌名是按旧顺序推导出来的，
+     * 持久化的元数据缓存必须一起作废，否则下一次扫描会直接命中旧结果，
+     * 用户切换设置也看不到分类变化。
+     */
+    suspend fun invalidateFileNameParseCache() {
+        // 落盘的元数据缓存记录了产出它时的解析顺序，扫描时顺序不一致会自动整批作废，
+        // 这里只刷新内存里的模式并清掉标签缓存，避免旧分类被继续复用。
+        refreshFolderAlbumSetting()
+        audioTagRepository.clearCache()
+        tagInfoCache.clear()
     }
 
     /** Re-apply album fallbacks after [folderNameAsAlbumWhenMissing] changes (#658). */

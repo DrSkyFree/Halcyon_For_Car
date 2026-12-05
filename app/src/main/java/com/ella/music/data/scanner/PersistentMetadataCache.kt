@@ -2,6 +2,7 @@ package com.ella.music.data.scanner
 
 import android.content.Context
 import android.util.Log
+import com.ella.music.data.FileNameParseMode
 import com.ella.music.data.model.Song
 import com.ella.music.data.repository.writeLibraryCacheAtomically
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +14,15 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal class PersistentMetadataCache internal constructor(
     private val cacheFile: File,
-    private val records: ConcurrentHashMap<String, CachedMetadata>
+    private val records: ConcurrentHashMap<String, CachedMetadata>,
+    private val currentMode: FileNameParseMode = FileNameParseMode.ARTIST_FIRST,
+    /**
+     * 落盘缓存是按另一种解析顺序产出的，已整批作废。
+     *
+     * 作废不等于丢弃：扫描期间先用上一轮的分类顶着，避免界面闪回
+     * "Unknown Artist"，随后由补全阶段按新顺序重新归类。
+     */
+    val invalidatedByModeChange: Boolean = false
 ) {
     @Volatile private var dirty: Boolean = false
 
@@ -60,7 +69,7 @@ internal class PersistentMetadataCache internal constructor(
         val snapshot = records.values.toList()
         runCatching {
             writeLibraryCacheAtomically(cacheFile) { writer ->
-                writer.write("{\"version\":$CACHE_VERSION,\"items\":[")
+                writer.write("{\"version\":$CACHE_VERSION,\"fileNameParseMode\":\"" + currentMode.name + "\",\"items\":[")
                 snapshot.forEachIndexed { index, record ->
                     if (index > 0) writer.write(",")
                     writer.write(record.toJson().toString())
@@ -82,13 +91,17 @@ internal class PersistentMetadataCache internal constructor(
         fun cacheKey(path: String, fileSize: Long, dateModified: Long): String =
             "${path.trim().lowercase()}|$fileSize|$dateModified"
 
-        fun load(context: Context): PersistentMetadataCache {
+        fun load(context: Context, currentMode: FileNameParseMode): PersistentMetadataCache {
             val file = File(context.filesDir, FILE_NAME)
             val map = ConcurrentHashMap<String, CachedMetadata>()
+            var storedMode: FileNameParseMode? = null
             if (file.exists()) {
                 val t0 = System.currentTimeMillis()
                 runCatching {
                     val root = JSONObject(file.readText(Charsets.UTF_8))
+                    storedMode = root.optString("fileNameParseMode")
+                        .takeIf { it.isNotBlank() }
+                        ?.let { name -> runCatching { FileNameParseMode.valueOf(name) }.getOrNull() }
                     val items = root.optJSONArray("items") ?: JSONArray()
                     for (i in 0 until items.length()) {
                         val obj = items.optJSONObject(i) ?: continue
@@ -100,7 +113,18 @@ internal class PersistentMetadataCache internal constructor(
                     Log.w(TAG, "Failed to load persistent metadata cache, starting empty", error)
                 }
             }
-            return PersistentMetadataCache(file, map)
+            // 解析顺序变了以后，缓存里的歌手 / 歌名是按旧顺序推导出来的，整批作废重新归类。
+            val effectiveStoredMode = storedMode ?: FileNameParseMode.ARTIST_FIRST
+            val invalidated = effectiveStoredMode != currentMode
+            if (invalidated) {
+                Log.i(
+                    TAG,
+                    "File name parse mode changed " + effectiveStoredMode + " -> " + currentMode +
+                        ", dropping cached metadata"
+                )
+                map.clear()
+            }
+            return PersistentMetadataCache(file, map, currentMode, invalidated)
         }
     }
 
