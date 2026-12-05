@@ -2,7 +2,6 @@ package com.ella.music
 
 import android.app.Application
 import android.os.Build
-import com.ella.music.data.AppLogcatCollector
 import com.ella.music.data.AppLogStore
 import com.ella.music.data.AppIconManager
 import com.ella.music.data.SettingsManager
@@ -28,7 +27,8 @@ class EllaApp : Application() {
         runCatching { UsbMountWatcher.start(this) }
             .onFailure { AppLogStore.warn(this, "EllaApp", "UsbMountWatcher start failed", it) }
         AppLogStore.install(this)
-        AppLogcatCollector.start(this)
+        // 实时 logcat 采集改为按需启停（见 LogScreen）：常驻采集会在整个进程生命周期里
+        // 多出一个 logcat 子进程、一条读日志的常驻线程和一份环形缓冲。
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             AppLogStore.crash(this, thread.name, throwable)

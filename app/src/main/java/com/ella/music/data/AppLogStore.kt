@@ -36,6 +36,11 @@ data class AppLogEntry(
 
 object AppLogStore {
     private const val LEGACY_FILE_NAME = "ella_logs.tsv"
+
+    /** 实时采集器尚未产出内容时，一次性读取 ring buffer 的最小间隔。 */
+    private const val FALLBACK_DUMP_INTERVAL_MS = 3_000L
+
+    @Volatile private var lastFallbackDumpAt = 0L
     private const val DEVICE_PROPERTY_READ_LIMIT_BYTES = 512 * 1024
     private val BUILD_PROP_PATHS = listOf(
         "/system/build.prop",
@@ -238,7 +243,16 @@ object AppLogStore {
         }
     }
 
-    fun read(context: Context): List<AppLogEntry> = AppLogcatCollector.snapshot()
+    fun read(context: Context): List<AppLogEntry> {
+        val snapshot = AppLogcatCollector.snapshot()
+        if (snapshot.isNotEmpty()) return snapshot
+        // 采集器刚启动时还没有输出内容，这时退回一次性读取系统 ring buffer。
+        // 限流避免采集器不可用时每次轮询都拉一遍全量日志。
+        val now = System.currentTimeMillis()
+        if (now - lastFallbackDumpAt < FALLBACK_DUMP_INTERVAL_MS) return emptyList()
+        lastFallbackDumpAt = now
+        return AppLogcatCollector.dumpRawEntries()
+    }
 
     fun clear(context: Context) {
         AppLogcatCollector.clearSnapshot()

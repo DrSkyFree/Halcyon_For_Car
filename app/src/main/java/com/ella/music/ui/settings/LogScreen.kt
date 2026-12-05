@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ella.music.R
 import com.ella.music.data.AppLogEntry
+import com.ella.music.data.AppLogcatCollector
 import com.ella.music.data.AppLogStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,6 +81,12 @@ fun LogScreen(
     var crashLogFiles by remember { mutableStateOf(emptyList<File>()) }
     var selectedCrashContent by remember { mutableStateOf<String?>(null) }
     var showCrashDialog by remember { mutableStateOf(false) }
+
+    // 实时日志采集按需启停：只有日志页打开时才常驻一个 logcat 子进程。
+    DisposableEffect(Unit) {
+        AppLogcatCollector.start(context)
+        onDispose { AppLogcatCollector.stop() }
+    }
 
     LaunchedEffect(refreshKey) {
         crashLogFiles = withContext(Dispatchers.IO) { AppLogStore.getCrashLogs(context) }

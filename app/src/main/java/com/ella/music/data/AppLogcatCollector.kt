@@ -7,7 +7,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Reads this process's logcat buffer the same way `adb logcat --pid` does.
@@ -17,23 +16,46 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object AppLogcatCollector {
     private const val TAG = "AppLogcatCollector"
-    private val started = AtomicBoolean(false)
+
+    @Volatile private var liveProcess: java.lang.Process? = null
+
+    /** 采集器是否在运行（按需启动，可反复启停）。 */
+    @Volatile private var running = false
     private val lock = Any()
     private val entries = BoundedAppLogBuffer()
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "EllaLogcatCollector").apply { isDaemon = true }
     }
 
+    /**
+     * 启动实时采集。常驻采集会在整个进程生命周期里多出一个 logcat 子进程、
+     * 一条读日志的常驻线程和一份环形缓冲，因此改为按需启停：只有打开日志页时才采集。
+     */
     fun start(context: Context) {
         AppLogStore.install(context)
-        if (!started.compareAndSet(false, true)) return
+        synchronized(lock) {
+            if (running) return
+            running = true
+        }
         executor.execute {
             runCatching { collectLive() }
                 .onFailure { error ->
                     Log.w(TAG, "logcat collector unavailable", error)
                 }
+            synchronized(lock) { running = false }
         }
     }
+
+    /** 停止实时采集并回收 logcat 子进程。 */
+    fun stop() {
+        synchronized(lock) { running = false }
+        liveProcess?.destroy()
+    }
+
+    /** 一次性读取系统 logcat ring buffer 并解析成条目（不常驻采集）。 */
+    fun dumpRawEntries(): List<AppLogEntry> = runCatching {
+        AppLogcatParser.parseDump(dumpRaw())
+    }.getOrElse { emptyList() }
 
     fun snapshot(): List<AppLogEntry> = synchronized(lock) {
         entries.snapshot()
@@ -66,6 +88,7 @@ object AppLogcatCollector {
 
     private fun collectLive() {
         val process = startLogcat(dumpOnly = false)
+        liveProcess = process
         var pending: AppLogEntry? = null
         try {
             process.inputStream.bufferedReader().useLines { lines ->
@@ -76,7 +99,10 @@ object AppLogcatCollector {
                 }
             }
             pending?.let(::append)
-        } finally { process.destroy() }
+        } finally {
+            liveProcess = null
+            process.destroy()
+        }
     }
 
     private fun startLogcat(dumpOnly: Boolean, tailLines: Int = 0): java.lang.Process {
