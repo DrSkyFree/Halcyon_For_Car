@@ -193,8 +193,10 @@ class ActionMenuLayoutTest {
         assertFalse(downloadedContent.isNeteaseStream())
         assertFalse(local.isNeteaseStream())
 
+        // 车机版裁剪（D-03/D-04）：在线取词下线后，不再需要本地音频文件的
+        // 动作只剩动态封面 / 打轴 / 标签编辑 / 评分 / 频谱。
         val gated = listOf(
-            ActionMenuIds.ONLINE_LYRICS, ActionMenuIds.DYNAMIC_COVER, ActionMenuIds.LYRIC_TIMING,
+            ActionMenuIds.DYNAMIC_COVER, ActionMenuIds.LYRIC_TIMING,
             ActionMenuIds.EDIT_TAGS, ActionMenuIds.RATING, ActionMenuIds.SPECTRUM
         )
         gated.forEach { id ->

@@ -3,6 +3,7 @@ package com.ella.music.viewmodel
 import com.ella.music.data.model.LyricLine
 import com.ella.music.data.model.Song
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -31,7 +32,12 @@ class OpeningLyricMetadataTest {
         assertEquals("Artist - Song", result.first().text)
         assertEquals(0L, result.first().timeMs)
         assertEquals(8_000L, result.first().endMs)
-        assertEquals(8_000L, result.first().words.single().endMs)
+        // 上游 #727：开头行按空格拆成多个词块，整体覆盖第一句之前的空白区间。
+        val openingWords = result.first().words
+        assertEquals(8_000L, openingWords.last().endMs)
+        assertEquals(0L, openingWords.first().startMs)
+        assertTrue(openingWords.zipWithNext().all { (a, b) -> a.endMs <= b.startMs })
+        assertEquals(result.first().text, openingWords.joinToString("") { it.text })
         assertEquals(true, result.first().isOpeningMetadata)
         assertEquals(lyrics.first(), result[1])
     }

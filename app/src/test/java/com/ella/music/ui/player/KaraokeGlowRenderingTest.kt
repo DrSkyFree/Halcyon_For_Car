@@ -126,30 +126,6 @@ class KaraokeGlowRenderingTest {
         }
     }
 
-    @Test fun aCachedNeteasePreviewIsLabelledAndExplainsItsPlaybackLimit() {
-        val context = RuntimeEnvironment.getApplication()
-        val info = com.ella.music.data.netease.NeteaseStreamInfo("", "exhigh", "mp3", 320000, 44100, isTrial = true)
-        context.getSharedPreferences("netease_served_quality", android.content.Context.MODE_PRIVATE).edit()
-            .putString(com.ella.music.data.netease.NeteaseStreamCache.cacheKey("123"),
-                com.ella.music.data.netease.encodeNeteaseServedQuality(info)).commit()
-        val store = com.ella.music.data.netease.NeteaseLibraryStore.getInstance(context)
-        val audio = store.audioInfoFor("123")
-        val song = com.ella.music.data.model.Song(123, "Preview track", "Artist", "Album", 0, 180000,
-            "halcyon-netease://song/123", "Preview track.mp3", onlineSource = "netease", onlineId = "123")
-        compose.setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalPlayerSurfaceActive provides false) {
-                MiuixTheme {
-                    PlayerProgressBlock(currentPosition = 10000, duration = 30000, song = song, audioInfo = audio,
-                        bluetoothDeviceName = null, palette = PlayerPalette.Default, allowTapSeek = false,
-                        showTotalDuration = true, onSeek = {}, progressStyleOverride = SettingsManager.PLAYER_PROGRESS_STYLE_GLOW)
-                }
-            }
-        }
-        compose.onNodeWithText(context.getString(R.string.netease_trial_playback_badge), substring = true)
-            .assertIsDisplayed().performTouchInput { click(center) }
-        assertEquals(context.getString(R.string.netease_trial_playback_hint), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
-    }
-
     @Test fun lyricViewportTransitionSoftensOnlyTheConfiguredTopBoundary() {
         val feather = mutableStateOf(false)
         compose.setContent {

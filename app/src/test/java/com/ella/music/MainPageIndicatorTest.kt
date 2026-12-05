@@ -3,11 +3,14 @@ package com.ella.music
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ella.music.ui.components.FloatingBottomBar
@@ -43,14 +46,18 @@ class MainPageIndicatorTest {
                     }
                     FloatingBottomBar(selectedIndex = { routes.indexOf(state.selectedRoute) },
                         onSelected = { state.select(routes[it]) }, backdrop = null, tabsCount = 3,
-                        modifier = Modifier.testTag("bar")) {
+                        // requiredHeight: the pager above uses weight(1f) and consumes the whole column,
+                        // so the bar would otherwise be starved to zero height and have no touch target.
+                        modifier = Modifier.testTag("bar").requiredHeight(64.dp)) {
                         val active = LocalFloatingBottomBarActiveIndex.current
                         val dragging = LocalFloatingBottomBarIsDragging.current
                         SideEffect {
                             visualIndex = active
                             if (trackingPageSwipe && dragging) pressDuringPageSwipe = true
                         }
-                        routes.forEach { route -> FloatingBottomBarItem({ state.select(route) }) { BasicText(route) } }
+                        // Robolectric has no font metrics, so plain text measures zero height and the
+                        // bar would collapse to a zero-height row with no touch target to drag.
+                        routes.forEach { route -> FloatingBottomBarItem({ state.select(route) }) { BasicText(route, modifier = Modifier.height(40.dp)) } }
                     }
                 }
             }

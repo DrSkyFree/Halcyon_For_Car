@@ -36,10 +36,24 @@ class ArtistImageStorageTest {
     }
 
     @Test fun imageProvidersPreferLargerVariantsAndRetainTheOriginalFallback() {
-        val url = "https://lastfm.freetls.fastly.net/i/u/300x300/image.jpg"
-        assertEquals(listOf("https://lastfm.freetls.fastly.net/i/u/770x0/image.jpg", url), preferredArtistImageUrls(SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM, url))
+        // 上游 #764 明确：Last.fm 只把 avatar 小头像升级成 770x0，
+        // 真实尺寸图片保持原分辨率，不再折叠成 770x0。
+        val avatar = "https://lastfm.freetls.fastly.net/i/u/avatar150s/image.jpg"
+        assertEquals(
+            listOf("https://lastfm.freetls.fastly.net/i/u/770x0/image.jpg", avatar),
+            preferredArtistImageUrls(SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM, avatar)
+        )
+        val sized = "https://lastfm.freetls.fastly.net/i/u/300x300/image.jpg"
+        assertEquals(
+            listOf(sized),
+            preferredArtistImageUrls(SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM, sized)
+        )
+        // 网易云：去掉裁剪参数即返回原图，因此高分辨率变体就是不带 param 的那个 URL。
         val netease = "https://p1.music.126.net/cover.jpg?param=100y100"
-        assertEquals(listOf("https://p1.music.126.net/cover.jpg?param=1000y1000", netease), preferredArtistImageUrls(SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE, netease))
+        assertEquals(
+            listOf("https://p1.music.126.net/cover.jpg", netease),
+            preferredArtistImageUrls(SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE, netease)
+        )
     }
     @Test fun internalStorageNeverFallsBackToTheCoverFolder() {
         assertEquals("", artistImageDownloadFolder(ARTIST_IMAGE_INTERNAL_STORAGE, "content://covers"))

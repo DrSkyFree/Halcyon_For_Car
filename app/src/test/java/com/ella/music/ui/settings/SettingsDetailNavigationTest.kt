@@ -45,28 +45,24 @@ import org.robolectric.annotation.Config
 class SettingsDetailNavigationTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun librarySettingsOnlyShowTheCurrentlySelectedSource() {
+    @Test fun librarySettingsOnlyShowTheLocalScanEntry() {
+        // 车机版裁剪（D-02）：远程曲库（Navidrome / OpenSubsonic / Emby / WebDAV 曲库 /
+        // SMB / FTP / SFTP）全部下线，来源列表里只剩本地扫描文件夹一个入口。
         val context = RuntimeEnvironment.getApplication()
         SettingsManager::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
         val settings = SettingsManager.getInstance(context)
-        val rows = listOf(
-            "local" to context.getString(R.string.settings_scan_folders),
-            "navidrome" to context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_navidrome)),
-            "opensubsonic" to context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_opensubsonic)),
-            "emby" to context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_emby)),
-            "webdav" to context.getString(R.string.webdav_settings),
-            "smb" to context.getString(R.string.smb_settings),
-            "ftp" to context.getString(R.string.ftp_library_title),
-            "sftp" to context.getString(R.string.sftp_library_title)
-        )
+        val scanFolders = context.getString(R.string.settings_scan_folders)
         runBlocking { settings.setLibrarySource("local") }
         compose.setContent { MiuixTheme { Column { SettingsLibrarySourceSection(onOpenScanFolders = {}) } } }
-        for ((source, label) in rows) {
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(scanFolders).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(scanFolders).assertCountEquals(1)
+
+        // 无论当前来源是什么，都不再出现任何远程曲库入口。
+        for (source in listOf("navidrome", "opensubsonic", "emby", "webdav", "smb", "ftp", "sftp")) {
             runBlocking { settings.setLibrarySource(source) }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
-            for ((otherSource, otherLabel) in rows) {
-                if (otherSource != source) compose.onAllNodesWithText(otherLabel).assertCountEquals(0)
-            }
+            compose.waitForIdle()
+            compose.onAllNodesWithText(context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_navidrome))).assertCountEquals(0)
+            compose.onAllNodesWithText(context.getString(R.string.webdav_settings)).assertCountEquals(0)
         }
     }
 

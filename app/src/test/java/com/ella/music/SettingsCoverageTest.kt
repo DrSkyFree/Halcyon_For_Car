@@ -91,7 +91,12 @@ class SettingsCoverageTest {
     @Test
     fun nonCjkLocalesDoNotContainChineseFallbackText() {
         val resDir = moduleFile("src/main/res")
-        val checkedLocales = listOf("values-de", "values-fr", "values-ko", "values-ru", "values-tr", "values-ar")
+        // 车机版（D-07）语言包收敛到中英，这里改为动态扫描现存的非中文语言目录，
+        // 避免以后新增 / 删除语言时测试里残留过期的硬编码路径。
+        val checkedLocales = resDir.listFiles { f ->
+            f.isDirectory && f.name.startsWith("values-") && f.name != "values-en" &&
+                File(f, "strings.xml").exists()
+        }.orEmpty().map { it.name }.sorted()
         val hanRegex = Regex("[\\u3400-\\u4DBF\\u4E00-\\u9FFF]")
         val factory = DocumentBuilderFactory.newInstance()
 

@@ -1,25 +1,26 @@
 package com.ella.music.ui.player
 
 import androidx.compose.ui.text.style.TextAlign
-import com.ella.music.data.lyrics.LyricsSidecarConverter
-import com.ella.music.data.lyrics.LyricsSidecarFormat
 import com.ella.music.data.parser.LrcParser
-import com.ella.music.plugin.source.PluginLyricsPayloadType
-import com.ella.music.plugin.source.PluginLyricsResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TtmlTextAlignmentTest {
     @Test
-    fun savingLrcAsExternalTtmlKeepsTheSelectedAlignment() {
+    fun lrcAndTtmlRepresentationsKeepTheSameLinesAndTranslations() {
         val source = """
-            [00:01.00]<00:01.00>Hello <00:01.50>world<00:02.50>
+            [00:01.00]Hello
             [00:01.00]你好世界
             [00:03.00]Next line
         """.trimIndent()
         val before = LrcParser.parse(source).lyrics
-        val saved = LyricsSidecarConverter.convert(source, LyricsSidecarFormat.TTML)
+        val saved = ttml("""
+            <p begin="1s" end="2s" key="1">Hello</p>
+            <p begin="3s" end="4s" key="2">Next line</p>
+        """.trimIndent(), """
+            <translations><translation><text for="1">你好世界</text></translation></translations>
+        """.trimIndent())
         val after = LrcParser.parse(saved).lyrics
 
         assertEquals(before.map { it.text }, after.map { it.text })
@@ -47,7 +48,7 @@ class TtmlTextAlignmentTest {
     }
 
     @Test
-    fun savingMatchedDuetKeepsSidesAndUnassignedLinesDoNotSwitchSingers() {
+    fun ttmlDuetLinesKeepTheirSingerNamesAndSides() {
         val original = ttml("""
             <p begin="1s" end="2s">Unassigned opening</p>
             <p begin="3s" end="4s" ttm:agent="alice">Alice</p>
@@ -64,16 +65,9 @@ class TtmlTextAlignmentTest {
             <ttm:agent xml:id="all" type="group"/>
             <ttm:agent xml:id="echo" type="other"/>
         """.trimIndent())
-        val result = PluginLyricsResult(
-            tags = emptyMap(), original = emptyList(), translated = null, romanization = null,
-            payloadType = PluginLyricsPayloadType.RAW_TTML, rawTtml = original
-        )
-        val saved = LyricsSidecarConverter.fromMatchedLyrics(
-            LyricsSidecarFormat.TTML, "[00:01.00]Unassigned opening", result
-        )
-        val lines = LrcParser.parse(saved).lyrics
+        val lines = LrcParser.parse(original).lyrics
 
-        assertEquals(original, saved)
+        assertEquals(9, lines.size)
         assertEquals(listOf(null, "v1", null, "v1", "v2", "v1", "v2", "v2", "v1"), lines.map { it.agent })
         assertEquals(
             listOf(TextAlign.Center, TextAlign.Start, TextAlign.Center, TextAlign.Start,
@@ -84,9 +78,9 @@ class TtmlTextAlignmentTest {
         assertEquals("Bob", lines[4].agentName)
     }
 
-    private fun ttml(paragraphs: String, agents: String = "") = """
+    private fun ttml(paragraphs: String, metadata: String = "") = """
         <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
-          <head><metadata>$agents</metadata></head>
+          <head><metadata>$metadata</metadata></head>
           <body><div>$paragraphs</div></body>
         </tt>
     """.trimIndent().trim()

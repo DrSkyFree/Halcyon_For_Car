@@ -6,9 +6,7 @@ import com.ella.music.data.dataStore
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.ActionMenuLayout
 import com.ella.music.data.ActionMenuIds
-import com.ella.music.data.netease.NeteaseLinks
-import com.ella.music.data.netease.NeteaseLinkTarget
-import com.ella.music.data.netease.NeteaseLinkKind
+
 import com.ella.music.ui.folder.FolderDisplaySettings
 import com.ella.music.ui.folder.FolderDisplayStore
 import com.ella.music.ui.about.UpdateChannelPreferences
@@ -87,7 +85,7 @@ class SettingsBackupRoundTripTest {
         assertEquals(setOf("folder", "folder_playlist"), settings.searchAllCategoryTypes.first())
     }
 
-    @Test fun newExportStackAndSmbPreferencesSurviveSettingsRoundTrip() = runBlocking {
+    @Test fun newExportStackAndWebDavPreferencesSurviveSettingsRoundTrip() = runBlocking {
         val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
         settings.setArtistImageSaveLocation("content://artist-directory")
         settings.setMusicVideoDownloadLocation("folder")
@@ -114,10 +112,10 @@ class SettingsBackupRoundTripTest {
         assertEquals(15, layout.groups.flatten().distinct().size)
         assertEquals(null, layout.move("10", "0", before = true))
         settings.setPosterWallStackLayout("local:library", layout.encode())
-        settings.setPosterWallStackLayout("smb:library", "[[\"smb-track\"]]")
         settings.setSpectrumViewerId("ask_each_time")
-        settings.setSmbConfig("smb://server/Music", "listener", "WORKGROUP")
-        settings.setSmbProtocol("smb3")
+        settings.setWebDavBackupUrl("https://dav.example.com/backup")
+        settings.setWebDavBackupPath("/music")
+        settings.setWebDavBackupCredentials("listener", "secret")
         val backup = settings.exportSettingsJson()
         settings.setArtistImageSaveLocation("default")
         settings.setMusicVideoDownloadLocation("default")
@@ -126,8 +124,9 @@ class SettingsBackupRoundTripTest {
         settings.setPosterWallSource("queue")
         settings.setPosterWallStackLayout("local:library", "[]")
         settings.setSpectrumViewerId("aspect_pro")
-        settings.setSmbConfig("", "", "")
-        settings.setSmbProtocol("auto")
+        settings.setWebDavBackupUrl("")
+        settings.setWebDavBackupPath("")
+        settings.setWebDavBackupCredentials("", "")
         settings.restoreSettingsJson(backup)
         assertEquals("content://artist-directory", settings.artistImageSaveLocation.first())
         assertEquals("folder", settings.musicVideoDownloadLocation.first())
@@ -138,16 +137,13 @@ class SettingsBackupRoundTripTest {
         val grouped = com.ella.music.ui.poster.PosterStackLayout.resolve(posters.reversed(), restored.getJSONArray("local:library").toString())
         assertEquals(layout, grouped)
         assertEquals(posters.map { it.stackKey }.toSet(), grouped.groups.flatten().toSet())
-        assertEquals("smb-track", restored.getJSONArray("smb:library").getJSONArray(0).getString(0))
         assertEquals("ask_each_time", settings.spectrumViewerId.first())
-        assertEquals("smb3", settings.smbProtocol.first())
-        assertEquals("smb://server/Music", settings.smbUrl.first())
-        assertEquals("listener", settings.smbUsername.first())
-        assertEquals("WORKGROUP", settings.smbDomain.first())
-        assertEquals(false, backup.has("smb_password"))
+        assertEquals("https://dav.example.com/backup", settings.webDavBackupUrl.first())
+        assertEquals("/music", settings.webDavBackupPath.first())
+        assertEquals("listener", settings.webDavBackupUsername.first())
         val onlineBackup = backup.filterBackupSettings(setOf(BackupType.OnlineSources))
-        assertEquals("smb://server/Music", onlineBackup.getString("smb_url"))
-        assertEquals(false, backup.filterBackupSettings(setOf(BackupType.Personalization)).has("smb_url"))
+        assertEquals("https://dav.example.com/backup", onlineBackup.getString("webdav_backup_url"))
+        assertEquals(false, backup.filterBackupSettings(setOf(BackupType.Personalization)).has("webdav_backup_url"))
     }
     @Test fun changingLastFmRegionPreservesMigratedSpotifyMarket() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
@@ -198,8 +194,6 @@ class SettingsBackupRoundTripTest {
         settings.setPlayerMiniLyricTextAlign(2)
         settings.setReplayGainPreampDb(2.35f)
         settings.setAppleMusicLyricsWordLift(false)
-        settings.setDesktopLyricWordLift(true)
-        settings.setSpotifyCanvasEnabled(true)
         settings.setArtistImageRegion("zh")
         settings.setArtistSpotifyRegion("HK")
         FolderDisplayStore.update(context, FolderDisplaySettings(85, 35))
@@ -209,8 +203,6 @@ class SettingsBackupRoundTripTest {
         captionStyle.save(captionPreferences)
         captionPreferences.edit().putBoolean("captions_enabled", true).putLong("sync_abcdef", 2350L).apply()
         context.getSharedPreferences("playback_widget", 0).edit().putBoolean("safe_layout", true).apply()
-        val custom = "intent://song/{id}#Intent;scheme=test;end"
-        NeteaseLinks.update(context) { it.copy(target = NeteaseLinkTarget.Custom, custom = mapOf(NeteaseLinkKind.SongWiki to custom)) }
         val customCategories = listOf(com.ella.music.data.CustomMetadataCategory("编曲家", "ARRANGER"),
             com.ella.music.data.CustomMetadataCategory("情绪", "MOOD"))
         settings.setCustomMetadataCategories(customCategories)
@@ -234,17 +226,13 @@ class SettingsBackupRoundTripTest {
             settings.setPlayerMiniLyricLineSpacing(7)
             settings.setPlayerMiniLyricTextAlign(0)
             settings.setReplayGainPreampDb(0f)
-            settings.setDesktopLyricWordLift(false)
-            settings.setSpotifyCanvasEnabled(false)
             settings.setArtistImageRegion("en")
             settings.setArtistSpotifyRegion("US")
             FolderDisplayStore.update(context, FolderDisplaySettings())
             UpdateChannelPreferences.setIncludesPrereleases(context, false)
             captionPreferences.edit().clear().apply()
             context.getSharedPreferences("playback_widget", 0).edit().putBoolean("safe_layout", false).apply()
-            NeteaseLinks.update(context) { it.copy(target = NeteaseLinkTarget.Web, custom = emptyMap()) }
             val backup = readApplicationBackupFile(context, file)
-            assertEquals("custom", backup.getJSONObject("settings").getString("netease_link_target"))
             restoreApplicationBackup(context, backup, types)
             assertEquals(customCategories, settings.customMetadataCategories.first())
             assertEquals(customOrder, settings.homeFeatureItems.first())
@@ -257,8 +245,6 @@ class SettingsBackupRoundTripTest {
             assertEquals(2, settings.playerMiniLyricTextAlign.first())
             assertEquals(2.35f, settings.replayGainPreampDb.first(), 0.001f)
             assertEquals(false, settings.appleMusicLyricsWordLift.first())
-            assertEquals(true, settings.desktopLyricWordLift.first())
-            assertEquals(true, settings.spotifyCanvasEnabled.first())
             assertEquals("zh", settings.artistImageRegion.first())
             assertEquals("HK", settings.artistSpotifyRegion.first())
             assertEquals(FolderDisplaySettings(85, 35), FolderDisplayStore.get(context).value)
@@ -267,8 +253,6 @@ class SettingsBackupRoundTripTest {
             assertEquals(true, captionPreferences.getBoolean("captions_enabled", false))
             assertEquals(2350L, captionPreferences.getLong("sync_abcdef", 0L))
             assertEquals(true, context.getSharedPreferences("playback_widget", 0).getBoolean("safe_layout", false))
-            assertEquals(NeteaseLinkTarget.Custom, NeteaseLinks.current(context).target)
-            assertEquals(custom, NeteaseLinks.current(context).custom[NeteaseLinkKind.SongWiki])
         } finally { file.delete() }
     }
 }

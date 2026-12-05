@@ -54,16 +54,14 @@ class LyricShareExportTest {
   val content=buildLyricShareCardContent(context,null,lines,emptyList(),"","",includeTranslation=false,includePronunciation=false)
   assertEquals(40,content.blocks.size)
  }
- @Test fun neteaseBrandIsPresentForLocalAndOnlineSongsAndSupportsCustomNames() {
+ @Test fun brandDefaultsToHalcyonAndSupportsCustomPlayerNames() {
   val context=RuntimeEnvironment.getApplication()
   val line=com.ella.music.data.model.LyricLine(0,"A line")
-  for(source in listOf("","netease")) {
-   val song=com.ella.music.data.model.Song(1,"Title","Artist","Album",1,1000,"/test.flac","test.flac",onlineSource=source)
-   val content=buildLyricShareCardContent(context,song,listOf(line),emptyList(),"","",style=LyricShareCardStyle.NetEase)
-   assertEquals("Halcyon",content.brandText)
-   val custom=buildLyricShareCardContent(context,song,listOf(line),emptyList(),""," @My player ",style=LyricShareCardStyle.NetEase)
-   assertEquals("My player",custom.brandText)
-  }
+  val song=com.ella.music.data.model.Song(1,"Title","Artist","Album",1,1000,"/test.flac","test.flac")
+  val content=buildLyricShareCardContent(context,song,listOf(line),emptyList(),"","",style=LyricShareCardStyle.Spotify)
+  assertEquals("Halcyon",content.brandText)
+  val custom=buildLyricShareCardContent(context,song,listOf(line),emptyList(),""," @My player ",style=LyricShareCardStyle.Spotify)
+  assertEquals("My player",custom.brandText)
  }
  @Test fun realTagStyleAndEditorialStylesRenderInspectableCards() {
   val directory=File("build/reports/lyric-card-previews").apply { mkdirs() }
