@@ -1,26 +1,95 @@
 # 未发布
 
-构建与发布流程提速。本次改动只涉及构建脚本与流水线，不改变应用功能，
-因此不递增 versionCode，也不重新发布安装包。
+修复曲库扫描后「艺术家 / 专辑 / 歌手」等维度全部为 0 的归类问题，
+并从底层压降全局 CPU 与运行内存占用，让车机交互更流畅。
 
 中文更新日志
 
+### 修复
+
+- **U 盘（SAF 通道）歌曲读不到标签，导致归类维度全部为空**：标签读取此前用
+  「本地文件是否存在」来判断条目可读，而 U 盘走的是 `content://` 授权 URI，
+  永远被判为不存在，于是整条标签读取链路在入口就被短路，artist / album /
+  composer / singer / year 全部拿不到。改为按路径类型分流判断：普通文件路径
+  继续用文件存在性，`content://` 路径改用内容 URI 的可读性判定，并为其缓存键
+  加入内容指纹，避免换盘后命中旧缓存。封面读取本来就支持 `content://`，
+  现在标签与封面走同一套判定。
+- **无内嵌标签的歌曲不再落到 "Unknown Artist"**：新增文件名解析兜底。文件名形如
+  「满江红 - 赫童」「周华健 - 漂洋过海来看你」时，按可配置的顺序拆出歌手与歌名
+  并用于归类；无法判定或没有分隔符时保持原样，不做猜测。
+- **切换「文件名解析」顺序后分类不再毫无变化**：此前持久化的元数据缓存与扫描
+  基线会直接沿用按旧顺序推导出来的歌手 / 歌名，扫描全部命中缓存，用户改了设置
+  也看不到任何变化。现在缓存会记录产出它时的解析顺序，顺序不一致时整批作废并
+  重新归类；扫描复用上一轮结果时也会核对歌手 / 歌名是不是旧顺序的产物，是则
+  重新解析。切换设置时会同步作废落盘缓存，避免旧分类被继续复用。
+
+### 新增
+
+- **设置项「文件名解析」**：在 设置 → 扫描设置 的存储方式卡片中新增一行，
+  该项同时进入设置搜索，搜「文件名解析」可直接跳到该页。
+
+  可在「不解析 / 歌手在前 / 歌名在前」之间切换。默认「歌手在前」——实际曲库里
+  「满江红 - 赫童」与「周华健 - 漂洋过海来看你」两种顺序都存在，固定一种顺序
+  无法覆盖全部，因此做成可配置。
+- **专辑按父文件夹兜底默认开启**：标签里没有专辑信息时，用歌曲所在文件夹名作为
+  专辑名，车机 U 盘按文件夹归专辑更符合直觉。沿用既有的
+  「文件夹名作为专辑」开关，未新增机制。
+
 ### 变更
 
-- **发布流水线改为矩阵并行构建**：`arm64-v8a` 与 `armeabi-v7a` 各自由一个独立 job 并行出包，
-  整条流水线的墙钟时间从「两次构建之和」降为「最慢的那一个 job」。每个 job 仍各自校验
-  固化签名指纹，汇总 job 再对最终真正上传的文件复核一次。实测墙钟时间由 10.8 ~ 11.3 分钟
-  降至 10.1 分钟（依赖缓存冷启动）/ 5.2 分钟（依赖与构建缓存均命中）。
-- **默认只构建车机需要的两种 ARM ABI**：默认 ABI 集合由四个改为 `arm64-v8a` 与
-  `armeabi-v7a`，`x86_64` / `x86` 仅用于模拟器测试，需要时用
-  `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86` 显式指定。原生库（FFmpeg 桥接、oboe、
-  TagLib）也只编译这些 ABI，不再为用不到的架构重复编译。
-- **universal 包改为按需生成**：`-PellaUniversal=false` 可跳过 universal 包，
-  它要把四个 ABI 的原生库全部打进同一个包，打包与签名耗时是单 ABI 包的数倍。
-- **本地构建不再使用 `--no-daemon`**：常驻的 Gradle 守护进程保留依赖解析、Kotlin DSL 与
-  增量编译的缓存状态，第二次起的构建更快。
+- **logcat 采集改为按需开启**：此前应用启动就常驻一个 logcat 读取进程并持续
+  解析输出，是持续的 CPU 与内存开销。现在改为进入「日志」页时按需启动、离开即
+  停止，采集线程可回收；应用启动路径不再拉起它。
+- **歌词行号查找由全表反扫改为二分定位**：播放进度更新原先每 100 ms 对整首歌词
+  做一次反向正则扫描，歌词长时开销明显。现在预先算出可见行窗口并缓存，查找走
+  二分并在必要时回退到窗口起点，语义与原实现等价。
+- **曲库网格切分结果缓存**：网格 / 多行布局原先在每次重组（滚动、选歌、收藏变化）
+  都重新切分整个曲库，现在切分结果被记忆复用。
+- **无上限缓存改为有界缓存**：歌曲标签信息、ReplayGain、封面侧车文件记忆、封面
+  数据状态原先都是只增不减的 map，曲库越大常驻内存只涨不跌。现在统一改为有界
+  缓存（超出按写入顺序淘汰最早条目），并保证淘汰队列本身不重复膨胀。
+- **封面位图缓存预算按设备内存动态确定**：原先写死 64 MB，位图在多个缓存里各存
+  一份，车机这类小内存设备叠加后容易触发 OOM。现在按应用可用堆内存的四分之一
+  动态确定（8 ~ 64 MB）。
+- **评分快照查表去掉全表扫描**：原先每次查询都遍历整张评分表，改为维护副索引
+  直接定位。评分与搜索快照需要落盘，因此保持原有存储方式，不做有界化，
+  避免保存时丢用户数据。
 
 English changelog
+
+### Fixes
+
+- **Songs on USB drives (SAF channel) had no tags, so every grouping dimension was empty**:
+  tag reading used "does this local file exist" to decide whether an entry is readable,
+  but USB media is reached through a `content://` URI and was therefore always treated as
+  missing, short-circuiting the whole tag pipeline — artist, album, composer, singer and
+  year all came back empty. Readability is now decided per path type: regular file paths
+  still use file existence, `content://` paths use the content URI instead, and their
+  cache key carries a content stamp so a swapped drive cannot hit a stale cache. Cover
+  artwork already supported `content://`; tags and covers now use the same rule.
+- **Songs without embedded tags no longer fall back to "Unknown Artist"**: a filename
+  parser now extracts artist and title from names such as "满江红 - 赫童" and
+  "周华健 - 漂洋过海来看你". Files without a separator or with an ambiguous name are
+  left untouched — no guessing.
+- **Switching the filename parsing order now actually regroups the library**: the
+  persisted metadata cache and the scan baseline used to reuse the artist and title
+  derived under the previous order, so every scan hit the cache and the setting had
+  no visible effect. The cache now records the parsing order it was produced under
+  and is dropped as a whole when the order differs; the scan also checks whether a
+  reused artist or title is a leftover of the old order and re-parses it when it is.
+  Changing the setting drops the on-disk cache so stale groupings cannot be reused.
+
+### Added
+
+- **A "Filename parsing" setting**: a new row in the storage card under
+  Settings → Scan settings switches between "Off", "Artist first" and "Title first".
+  The row is also indexed by the settings search, so searching for it jumps straight there.
+  The default is "Artist first" — real libraries contain both "满江红 - 赫童" and
+  "周华健 - 漂洋过海来看你" orderings, so no single fixed order covers every file.
+- **Album falls back to the parent folder by default**: when a track carries no album
+  tag, the containing folder name is used, which matches how music is organised on a
+  car head unit's USB stick. This reuses the existing "folder name as album" switch
+  instead of introducing a new mechanism.
 
 ### Changes
 
@@ -39,6 +108,43 @@ English changelog
 - **Local builds no longer use `--no-daemon`**: the persistent Gradle daemon keeps dependency
   resolution, Kotlin DSL and incremental compilation state warm, which speeds up every build after
   the first one.
+
+- **Logcat capture is now started on demand**: the app used to spawn a logcat reader
+  process at startup and keep parsing its output continuously — a permanent CPU and
+  memory cost. It now starts when the log screen is opened and stops when it is left,
+  so the collector thread can be reclaimed; the startup path no longer brings it up.
+- **Lyric line lookup switched from a full reverse scan to binary search**: playback
+  progress previously ran a reverse regex scan over the entire lyric every 100 ms,
+  which is costly for long lyrics. The visible line window is now precomputed and
+  cached, and lookups use binary search with a fallback to the window start — semantically
+  equivalent to the previous implementation.
+- **Library grid row splitting is cached**: the grid / multi-row layout re-split the
+  whole library on every recomposition (scrolling, selection, favourite changes).
+  The split result is now remembered and reused.
+- **Unbounded caches became bounded**: song tag info, ReplayGain values, cover sidecar
+  file memos and cover data states used to be grow-only maps, so resident memory only
+  ever increased with library size. They are now bounded caches that evict the oldest
+  entries first, and the eviction queue itself is kept free of duplicates.
+- **Cover bitmap budget now scales with device memory**: it was hardcoded at 64 MB
+  while bitmaps are stored several times over across caches, which risks OOM on
+  low-memory head units. The budget is now a quarter of the app's available heap
+  (8-64 MB).
+- **Rating snapshot lookups no longer scan the whole table**: a side index now resolves
+  entries directly. Rating and search snapshots are persisted, so their storage is
+  unchanged — they are deliberately not bounded, which would drop user data on save.
+
+- **发布流水线改为矩阵并行构建**：`arm64-v8a` 与 `armeabi-v7a` 各自由一个独立 job 并行出包，
+  整条流水线的墙钟时间从「两次构建之和」降为「最慢的那一个 job」。每个 job 仍各自校验
+  固化签名指纹，汇总 job 再对最终真正上传的文件复核一次。实测墙钟时间由 10.8 ~ 11.3 分钟
+  降至 10.1 分钟（依赖缓存冷启动）/ 5.2 分钟（依赖与构建缓存均命中）。
+- **默认只构建车机需要的两种 ARM ABI**：默认 ABI 集合由四个改为 `arm64-v8a` 与
+  `armeabi-v7a`，`x86_64` / `x86` 仅用于模拟器测试，需要时用
+  `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86` 显式指定。原生库（FFmpeg 桥接、oboe、
+  TagLib）也只编译这些 ABI，不再为用不到的架构重复编译。
+- **universal 包改为按需生成**：`-PellaUniversal=false` 可跳过 universal 包，
+  它要把四个 ABI 的原生库全部打进同一个包，打包与签名耗时是单 ABI 包的数倍。
+- **本地构建不再使用 `--no-daemon`**：常驻的 Gradle 守护进程保留依赖解析、Kotlin DSL 与
+  增量编译的缓存状态，第二次起的构建更快。
 
 # 0.2.0
 
