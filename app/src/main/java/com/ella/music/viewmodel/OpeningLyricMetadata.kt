@@ -74,10 +74,13 @@ private fun openingLyricWords(text: String, endMs: Long): List<LyricWord> {
     if (chunks.size <= 1) return listOf(LyricWord(text = text, startMs = 0L, endMs = endMs))
     val totalWeight = chunks.sumOf { it.length }.coerceAtLeast(1)
     var cursor = 0L
-    return chunks.map { chunk ->
+    return chunks.mapIndexed { index, chunk ->
         val start = cursor
         cursor = start + endMs * chunk.length / totalWeight
-        LyricWord(text = chunk, startMs = start, endMs = cursor.coerceAtMost(endMs))
+        // 逐块整数除法会累积误差，最后一块必须正好落在 endMs 上，
+        // 否则整行会在结束时间之前提前收尾。
+        val wordEnd = if (index == chunks.lastIndex) endMs else cursor.coerceAtMost(endMs)
+        LyricWord(text = chunk, startMs = start, endMs = wordEnd)
     }
 }
 
