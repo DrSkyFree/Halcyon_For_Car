@@ -364,15 +364,48 @@ RELEASE_KEY_PASSWORD
 
 日常开发建议使用 `assembleDebug` 验证；`fastRelease` / release 构建仅在发版时使用。默认 native 库走预编译 `.so` 打包，如需更新 FFmpeg 或 lyrico-audiotag native，再手动运行对应脚本重新生成。发版后请同步推送 GitHub 与 GitLab 远端。
 
+### 构建耗时与快速构建
+
+release 构建的耗时主要花在三处：原生库编译、R8 混淆与资源压缩、APK 打包与签名。
+默认配置已经把这三处收敛到「车机真正需要的范围」：
+
+| 开关 | 作用 | 默认 |
+|:--|:--|:--|
+| `-PellaAbi=<abi,...>` | 只构建这些 ABI，原生库也只编译这些 ABI，其余架构完全不参与构建 | `arm64-v8a,armeabi-v7a` |
+| `-PellaUniversal=false` | 不生成 universal 包（一个 APK 塞进全部四个 ABI，打包与签名耗时是单 ABI 包的数倍） | 仅在指定全部四个 ABI 时才生成 |
+| `-PellaBuildNative=true` | 强制从源码编译 native（默认能用预编译 `.so` 的 ABI 不编译） | 关闭 |
+
+常用命令：
+
+```powershell
+# 车机主用架构，最快：不出 universal 包，native 走预编译
+.\gradlew.bat :app:assembleRelease -PellaAbi=arm64-v8a -PellaUniversal=false
+
+# 发版用：两种 ARM ABI 各出一个包（分两次构建，各自走最优 native 路径）
+.\gradlew.bat :app:assembleRelease -PellaAbi=arm64-v8a -PellaUniversal=false
+.\gradlew.bat :app:assembleRelease -PellaAbi=armeabi-v7a -PellaUniversal=false
+
+# 自测用：fastRelease 变体跳过 R8 混淆与资源压缩
+.\gradlew.bat :app:assembleFastRelease -PellaAbi=arm64-v8a -PellaUniversal=false
+
+# 需要模拟器包时，再显式加上 x86_64 / x86
+.\gradlew.bat :app:assembleRelease -PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86 -PellaUniversal=true
+```
+
+不要加 `--no-daemon`：常驻的 Gradle 守护进程会保留依赖解析、Kotlin DSL 与增量编译的
+缓存状态，第二次起的构建能省掉 JVM 启动与脚本编译的时间。
+
 ### GitHub Actions 出包
 
 推送 `v*` 标签（如 `v0.2.0`）会触发 `.github/workflows/release.yml`：
 
 1. 还原固化签名密钥（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` 存放在仓库 Secrets）；
-2. 分别构建 `arm64-v8a`、`armeabi-v7a` 两个 release APK
-   （`x86_64` 为模拟器专用，默认不出包，需手动触发并开启 `include_emulator`）；
-3. 校验签名证书 SHA-256 指纹与既有指纹一致，不一致立即中止发布；
-4. 上传产物到 Releases，并把 CHANGELOG 对应版本内容作为发布说明。
+2. **矩阵并行构建**：`arm64-v8a`、`armeabi-v7a` 两个 release APK 各由一个独立 job 并行构建
+   （`x86_64` 为模拟器专用，默认不出包，需手动触发并开启 `include_emulator`）。
+   并行后整条流水线的墙钟时间等于「最慢的那一个 job」，而不是「两个 job 之和」；
+3. 每个 job 各自校验签名证书 SHA-256 指纹与既有指纹一致，不一致立即中止；
+4. 汇总 job 重新下载产物、复核指纹与 native-code，再上传到 Releases，
+   并把 CHANGELOG 对应版本内容作为发布说明。
 
 ---
 

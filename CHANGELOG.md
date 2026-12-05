@@ -1,3 +1,42 @@
+# 未发布
+
+构建与发布流程提速。本次改动只涉及构建脚本与流水线，不改变应用功能，
+因此不递增 versionCode，也不重新发布安装包。
+
+中文更新日志
+
+### 变更
+
+- **发布流水线改为矩阵并行构建**：`arm64-v8a` 与 `armeabi-v7a` 各自由一个独立 job 并行出包，
+  整条流水线的墙钟时间从「两次构建之和」降为「最慢的那一个 job」。每个 job 仍各自校验
+  固化签名指纹，汇总 job 再对最终真正上传的文件复核一次。
+- **默认只构建车机需要的两种 ARM ABI**：默认 ABI 集合由四个改为 `arm64-v8a` 与
+  `armeabi-v7a`，`x86_64` / `x86` 仅用于模拟器测试，需要时用
+  `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86` 显式指定。原生库（FFmpeg 桥接、oboe、
+  TagLib）也只编译这些 ABI，不再为用不到的架构重复编译。
+- **universal 包改为按需生成**：`-PellaUniversal=false` 可跳过 universal 包，
+  它要把四个 ABI 的原生库全部打进同一个包，打包与签名耗时是单 ABI 包的数倍。
+- **本地构建不再使用 `--no-daemon`**：常驻的 Gradle 守护进程保留依赖解析、Kotlin DSL 与
+  增量编译的缓存状态，第二次起的构建更快。
+
+English changelog
+
+### Changes
+
+- **The release pipeline now builds every ABI in parallel**: `arm64-v8a` and `armeabi-v7a` are
+  built by separate matrix jobs, so the wall-clock time of the pipeline is the slowest single job
+  instead of the sum of both. Each job still verifies the permanent signing fingerprint on its own
+  artifact, and the publishing job re-verifies the files that are actually uploaded.
+- **Only the two ARM ABIs a car head unit needs are built by default**: the default ABI set changed
+  from four to `arm64-v8a` and `armeabi-v7a`. `x86_64` / `x86` remain available for emulator
+  testing via `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86`. Native libraries (the FFmpeg bridge,
+  oboe and TagLib) are compiled for the requested ABIs only.
+- **The universal APK is now opt-in**: `-PellaUniversal=false` skips it, because it packs the native
+  libraries of all four ABIs into one package, which costs several times more to package and sign.
+- **Local builds no longer use `--no-daemon`**: the persistent Gradle daemon keeps dependency
+  resolution, Kotlin DSL and incremental compilation state warm, which speeds up every build after
+  the first one.
+
 # 0.2.0
 
 车机版功能裁剪与 U 盘音乐。在 0.1.0 的 Android 9 适配与车机形态适配基础上，
