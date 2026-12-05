@@ -127,6 +127,14 @@ jobs:
           echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "RELEASE_STORE_FILE=$GITHUB_WORKSPACE/release.jks" >> "$GITHUB_ENV"
+          # app/build.gradle.kts 读取的是 RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS /
+          # RELEASE_KEY_PASSWORD 三个变量名（见 scripts/SIGNING.md 与 README 的构建章节）。
+          # 这里必须按 RELEASE_* 导出：只导出 KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD 时，
+          # hasReleaseSigning 为 false，而 CI 环境（CI=true）会让构建静默改用 debug 签名，
+          # 产出用公开调试密钥签名的安装包，并被当作固化签名发布出去。
+          echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       # 三个 ABI 分别出包：arm64-v8a（车机主用）、armeabi-v7a、x86_64（模拟器）。
       # 每构建完一个 ABI 就立刻归档：splits.abi 的产物写在同一个 variant 输出目录，
@@ -213,7 +221,22 @@ jobs:
           fi
           for apk in dist/*.apk; do
             echo "Checking $apk"
-            "$APKSIGNER" verify --print-certs "$apk" | head -n 5
+            # 必须核对产物本身的证书指纹：只校验密钥库无法发现「构建时改用 debug 签名」
+            # 这类问题，而产物才是最终交付给用户的文件。
+            apk_actual=$("$APKSIGNER" verify --print-certs "$apk" \
+              | grep -m1 'certificate SHA-256 digest:' \
+              | sed -E 's/.*digest: *//' \
+              | tr -d '[:space:]' \
+              | sed -E 's/(..)/\1:/g' \
+              | sed -E 's/:$//' \
+              | tr 'a-f' 'A-F')
+            echo "apk_fingerprint=$apk_actual"
+            if [ "$apk_actual" != "$expected" ]; then
+              echo "::error::$apk is not signed with the permanent key."
+              echo "::error::expected=$expected"
+              echo "::error::actual=$apk_actual"
+              exit 1
+            fi
           done
 
       - name: Upload APK artifacts

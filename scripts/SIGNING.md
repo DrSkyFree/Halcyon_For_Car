@@ -26,11 +26,29 @@
 | `KEY_ALIAS` | 密钥别名（`release`） |
 | `KEY_PASSWORD` | 密钥口令 |
 
+## 构建时的签名环境变量
+
+`app/build.gradle.kts` 只认下面四个变量名（GitHub Secrets 里的名字与此不同，
+流水线必须自行转换后再导出，否则构建会静默退回 debug 签名）：
+
+| 变量 | 对应的 Secrets / 凭据字段 |
+|:--|:--|
+| `RELEASE_STORE_FILE` | 密钥库文件路径 |
+| `RELEASE_STORE_PASSWORD` | `KEYSTORE_PASSWORD` |
+| `RELEASE_KEY_ALIAS` | `KEY_ALIAS` |
+| `RELEASE_KEY_PASSWORD` | `KEY_PASSWORD` |
+
+四个变量缺任意一个时 `hasReleaseSigning` 为 false；本地构建会由
+`verifyReleaseSigning` 任务中止，而 CI 环境（`CI=true`）会改为 debug 签名。
+因此发布流水线额外逐个校验产物本身的证书指纹，见下条。
+
 ## 固化约束
 
 1. **签名一经确定永久禁止更换**。签名变了，用户只能卸载重装，数据全部丢失。
-2. 每次发布前 `.github/workflows/release.yml` 会校验证书 SHA-256 指纹，
-   与上表不一致时立即中止发布。
+2. 每次发布前 `.github/workflows/release.yml` 会校验两处指纹：密钥库本身的
+   SHA-256 指纹，以及**每个产物 APK** 实际使用的证书 SHA-256 指纹。
+   两者都必须与上表一致，不一致立即中止发布——只校验密钥库无法发现
+   「构建时改用 debug 签名」这类问题，而产物才是最终交付给用户的文件。
 3. `applicationId` 永久锁定，不允许变更。
 4. `versionCode` 必须严格递增，否则系统拒绝覆盖安装。
 5. 本地数据升级只允许加字段 / 加表，禁止删除或改写旧字段。

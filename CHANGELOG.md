@@ -46,18 +46,28 @@
   「只保留 arm64」的建议——按 ABI 分包后单包体积不变，却能覆盖 MTK 6785/6693 等
   仍用 32 位应用进程的老旧车机。
 - 版本号由 0.1.0 / versionCode 42 递增为 **0.2.0 / versionCode 43**，
-  应用包名仍为 `com.ella.music.car`，签名不变，可直接覆盖安装。
+  应用包名仍为 `com.ella.music.car`；本版本起使用固化签名，后续版本可直接覆盖安装。
 
 ### 修复
 
 - 修复失效单元测试：随功能下线删除 37 个失去被测对象的测试文件，改写 21 个部分失效的
   测试（路由、播放队列、歌词分享、卡拉 OK 辉光、备份往返、TTML 对齐、logcat 解析等），
-  并对上游 1.3.1 自带的失效用例补齐主代码实现与断言。全量单测 1144 项中 1141 项通过；
+  并对上游 1.3.1 自带的失效用例补齐主代码实现与断言。全量单测 1145 项中 1142 项通过；
   剩余 3 项为上游 1.3.1 自带的 Robolectric 弹层渲染用例，在裁剪前的上游基线上以相同
   报错失败，与本次裁剪无关。
 - **修复逐字歌词被 YRC 解析器抢占**：网易 YRC 的 `[起始,时长]` 行头与 QQ QRC、
   酷我 KRC 相同，原实现会把后两者一起吞掉，导致专用的 QRC / KRC 解析分支形同虚设。
   现在改为按内容判定词元格式，不匹配的输入交还给各自的解析器。
+- **修复发布流水线没有真正使用固化签名**：`.github/workflows/release.yml` 导出的凭据
+  变量名（`KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`）与 `app/build.gradle.kts`
+  读取的（`RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`）
+  不一致，构建时因此判定「未配置固化签名」，在 CI 环境下静默改用 Android 调试密钥
+  签名；流水线只校验密钥库指纹、不校验产物指纹，缺陷未被发现，0.1.0 与首次发布的
+  0.2.0 安装包都用了调试密钥。现已统一变量名，并让流水线逐个核对产物 APK 的证书
+  指纹，不一致立即中止发布。
+- **升级提示**：此前发布的 0.1.0 与 0.2.0 安装包使用的是 Android 调试密钥。
+  已经安装的用户需要先卸载再安装本版本（卸载会清除本地数据）；本版本起使用固化
+  签名，后续版本可直接覆盖安装、不丢数据。
 - **修复底栏滑动跟手滞后**：动画降级为固定时长后，底栏高亮索引改用动画目标值，
   拖拽增量按同一目标累加，滑动时指示器与高亮不再明显滞后。
 - 修复设置恢复缺失 10 个偏好项（专辑大小写效果、专辑合并字段、分析卡片配置、
@@ -135,13 +145,27 @@ English changelog
   features are deleted, 21 partially stale tests are rewritten (routing, playback
   queue, lyric sharing, karaoke glow, backup round trip, TTML alignment, logcat
   parsing, etc.), and the assertions for the failures that upstream 1.3.1 shipped with
-  are backed by real implementations. 1141 of 1144 unit tests pass; the remaining 3 are
+  are backed by real implementations. 1142 of 1145 unit tests pass; the remaining 3 are
   Robolectric sheet-rendering cases that upstream 1.3.1 already shipped failing with the
   same messages, so they are unrelated to this trimming.
 - **Fixed word-by-word lyrics being swallowed by the YRC reader**: NetEase YRC, QQ QRC
   and Kuwo KRC share the same `[start,duration]` line header, and the old reader
   claimed all of them, leaving the dedicated QRC / KRC branches unreachable. Input is
   now classified by its word-token format and handed to the right parser.
+- **Fixed the release pipeline never applying the permanent signing key**: the credential
+  variable names exported by `.github/workflows/release.yml` (`KEYSTORE_PASSWORD` /
+  `KEY_ALIAS` / `KEY_PASSWORD`) did not match the ones read by `app/build.gradle.kts`
+  (`RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`). The build
+  therefore concluded that permanent signing was not configured and silently fell back to
+  the Android debug key in CI. The pipeline only checked the keystore fingerprint, never
+  the produced APKs, so the defect went unnoticed and both 0.1.0 and the first published
+  0.2.0 packages were signed with the debug key. The variable names are now aligned, and
+  the pipeline verifies the certificate fingerprint of every produced APK and aborts the
+  release on any mismatch.
+- **Upgrade note**: the previously published 0.1.0 and 0.2.0 packages were signed with the
+  Android debug key. Users who already installed them must uninstall before installing
+  this version, which clears local data. This release uses the permanent key, so later
+  versions install over it without losing data.
 - **Fixed the laggy bottom bar while swiping**: after the fixed-duration animation
   downgrade, the active index is derived from the animation target and drag deltas
   accumulate against that same target, so the indicator and the highlight no longer
