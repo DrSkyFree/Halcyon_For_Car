@@ -2,6 +2,7 @@ package com.ella.music
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.player.PlayerMorphState
 import com.ella.music.ui.player.LocalPlayerMorphSurface
 import com.ella.music.ui.player.LocalPlayerMorph
@@ -56,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -551,10 +554,23 @@ fun EllaApp(
         )
     }
 
+    val displaySettings = LocalDisplaySettings.current
+    val appBackgroundColor = MiuixTheme.colorScheme.background
+
     @Suppress("DEPRECATION")
-    LaunchedEffect(isPlayerVisible, isDarkTheme) {
+    LaunchedEffect(isPlayerVisible, isDarkTheme, displaySettings.deviceProfile, appBackgroundColor) {
         val window = (view.context as ComponentActivity).window
-        window.statusBarColor = Color.TRANSPARENT
+        // 车机形态下顶部有一条系统状态栏留白区，这里显式铺应用背景色：
+        // 否则会露出窗口默认的浅色底，夜间模式下顶部依然是白的。
+        window.statusBarColor = if (displaySettings.isCar) {
+            appBackgroundColor.toArgb()
+        } else {
+            Color.TRANSPARENT
+        }
+        if (displaySettings.isCar) {
+            // 车机四周边距区没有内容绘制，把窗口底色同步成应用背景，边距不再发白。
+            window.setBackgroundDrawable(ColorDrawable(appBackgroundColor.toArgb()))
+        }
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false

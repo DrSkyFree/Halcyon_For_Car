@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
@@ -58,6 +60,7 @@ import com.ella.music.ui.components.SafeCoverImage
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import com.ella.music.ui.display.LocalDisplaySettings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -194,6 +197,8 @@ internal fun LandscapeCoverPlayerPage(
         showLyricsPane -> 520.dp
         else -> 620.dp
     }
+    // 车机「屏幕缩放与边距调整」里的封面尺寸系数：让封面随系统设置缩放而变化。
+    val displayCoverScale = LocalDisplaySettings.current.coverScale
     val lyricPrimaryTextSize = primaryTextSizeSp
     val lyricSecondaryTextSize = secondaryTextSizeSp
     val lyricTopPadding = if (ultraWideLandscape) 0.dp else 8.dp
@@ -341,17 +346,25 @@ internal fun LandscapeCoverPlayerPage(
                     )
                     Spacer(modifier = Modifier.height(if (ultraWideLandscape) 14.dp else 16.dp))
                 }
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
+                    // 封面边长取「可用宽度的百分比」与「剩余槽位高度」的较小值，
+                    // 再叠加车机封面尺寸系数，并统一收敛到可用区域之内，
+                    // 保证任意缩放与横竖屏下封面都是正方形且不会溢出。
+                    val coverSize = landscapeCoverSize(
+                        availableWidth = maxWidth,
+                        availableHeight = maxHeight,
+                        widthFraction = coverWidthFraction,
+                        maxSize = coverMaxSize,
+                        coverScale = displayCoverScale
+                    )
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(coverWidthFraction)
-                            .widthIn(max = coverMaxSize)
-                            .aspectRatio(1f)
+                            .size(coverSize)
                             .playerMorphArtwork()
                             .clip(RoundedCornerShape(14.dp))
                             .then(
@@ -887,4 +900,25 @@ private fun PhoneLandscapeCoverImage(
             )
         }
     }
+}
+
+/**
+ * 车机横屏播放页的封面边长。
+ *
+ * 宽度按可用宽度的百分比取，高度取封面槽位的剩余高度，两者取小得到正方形；
+ * 再叠加车机「封面尺寸」系数，最后统一收敛到可用区域与固定上限之内，
+ * 保证任意界面缩放与横竖屏下封面都是正方形且不会溢出容器。
+ */
+internal fun landscapeCoverSize(
+    availableWidth: Dp,
+    availableHeight: Dp,
+    widthFraction: Float,
+    maxSize: Dp,
+    coverScale: Float = 1f
+): Dp {
+    if (availableWidth <= 0.dp || availableHeight <= 0.dp) return 0.dp
+    val fraction = widthFraction.coerceIn(0.1f, 1f)
+    val base = minOf(availableWidth * fraction, availableHeight)
+    val scaled = base * coverScale.coerceIn(0.2f, 2f)
+    return minOf(scaled, availableWidth, availableHeight, maxSize).coerceAtLeast(0.dp)
 }

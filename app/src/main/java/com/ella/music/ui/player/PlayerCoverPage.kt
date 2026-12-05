@@ -624,7 +624,8 @@ internal fun CoverPlayerPage(
     BoxWithConstraints(modifier = modifier, content = @JvmSerializableLambda {
         val rootPlayerWidth = maxWidth
         val rootPlayerHeight = maxHeight
-        val useWidePlayer = maxWidth > maxHeight && maxWidth >= 700.dp
+        // 车机界面缩放会改变 dp 宽度，用未经缩放的屏幕宽度判定，避免横屏被误判成竖屏。
+        val useWidePlayer = maxWidth > maxHeight && LocalConfiguration.current.screenWidthDp >= 700
         // A phone in landscape can also exceed the wide-player dp threshold. Keep its previous
         // landscape composition independent from the tablet-specific centered column below.
         val isLargeScreenDevice = LocalConfiguration.current.smallestScreenWidthDp >= 600
@@ -3705,7 +3706,7 @@ internal fun CoverPlayerPage(
             // A static immersive cover is always a screen-width square. Metadata annotations
             // belong to the section below and must never squeeze the artwork into a shorter Fit
             // container, which exposes the black backing at both sides of a square cover.
-            val immersiveCoverHeight = maxWidth
+            val immersiveCoverHeight = minOf(maxWidth, maxHeight)
             // When the status bar is hidden but its space is still reserved, the foreground
             // pager is pushed down. Lift the immersive cover back over the reserved band so
             // the artwork reaches the window edge while the controls below keep the inset.
