@@ -9,7 +9,8 @@
 
 - **发布流水线改为矩阵并行构建**：`arm64-v8a` 与 `armeabi-v7a` 各自由一个独立 job 并行出包，
   整条流水线的墙钟时间从「两次构建之和」降为「最慢的那一个 job」。每个 job 仍各自校验
-  固化签名指纹，汇总 job 再对最终真正上传的文件复核一次。
+  固化签名指纹，汇总 job 再对最终真正上传的文件复核一次。实测墙钟时间由 10.8 ~ 11.3 分钟
+  降至 10.1 分钟（依赖缓存冷启动）/ 5.2 分钟（依赖与构建缓存均命中）。
 - **默认只构建车机需要的两种 ARM ABI**：默认 ABI 集合由四个改为 `arm64-v8a` 与
   `armeabi-v7a`，`x86_64` / `x86` 仅用于模拟器测试，需要时用
   `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86` 显式指定。原生库（FFmpeg 桥接、oboe、
@@ -26,7 +27,9 @@ English changelog
 - **The release pipeline now builds every ABI in parallel**: `arm64-v8a` and `armeabi-v7a` are
   built by separate matrix jobs, so the wall-clock time of the pipeline is the slowest single job
   instead of the sum of both. Each job still verifies the permanent signing fingerprint on its own
-  artifact, and the publishing job re-verifies the files that are actually uploaded.
+  artifact, and the publishing job re-verifies the files that are actually uploaded. Measured
+  wall-clock time drops from 10.8-11.3 minutes to 10.1 minutes with a cold dependency cache and
+  5.2 minutes when both the dependency and the build cache are warm.
 - **Only the two ARM ABIs a car head unit needs are built by default**: the default ABI set changed
   from four to `arm64-v8a` and `armeabi-v7a`. `x86_64` / `x86` remain available for emulator
   testing via `-PellaAbi=arm64-v8a,armeabi-v7a,x86_64,x86`. Native libraries (the FFmpeg bridge,
