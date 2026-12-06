@@ -56,6 +56,14 @@
 
 ### 变更
 
+- **外部歌词投递栈整体下线**：词幕 Lyricon、SuperLyric、Lyric Getter、状态栏 Ticker、
+  实时活动通知歌词这一整套「把本机歌词往外送」的投递链路，连同 lyricon-provider /
+  lyric-getter-api / superlyric-api 三个第三方依赖一起移除。判定依据：这层能力不连任何
+  公益公共服务器，也不参与取词（歌词仍来自本地文件与公开页面解析），只是白白带进三个
+  第三方库、三张致谢卡和一批无人能打开的设置键。保留的是：本地歌词读取、从公开页面
+  取词取图、以及应用自己的媒体通知。
+- **无入口的歌词投递设置键清理**：14 个 DataStore 键、对应接口与实现一并移除，
+  备份导出里也不再带这些键。
 - **设置与文案同步收敛**：删掉的设置项同步从设置搜索索引里移除，两份语言资源
   （`values` / `values-en`）一起清理了 100 余条零引用文案，并把仍写着 MV / 网易云 /
   旧默认值的说明改掉，避免设置里出现「点了没反应」或已经不存在的功能。
@@ -141,6 +149,17 @@ English changelog
   car head unit's USB stick. This reuses the existing "folder name as album" switch
   instead of introducing a new mechanism.
 
+### Changes
+
+- **The external lyric delivery stack is removed as a whole**: Lyricon (词幕), SuperLyric,
+  Lyric Getter, the status-bar ticker and the live-update notification lyric bridges only
+  pushed our own lyrics out to other installed apps - they neither talk to a public lyric
+  service nor take part in fetching lyrics (those still come from local files and public page
+  parsing), so they only dragged in three third-party libraries, three attribution cards and a
+  set of settings nobody can even open. Kept: local lyric reading, lyric and image lookup from
+  public pages, and the app's own media notification.
+- **Dead lyric delivery settings keys are cleaned up**: 14 DataStore keys with their
+  interface and implementation are gone, and backups no longer carry them.
 ### Changes
 
 - **Settings and copy were cleaned up together**: removed preferences also disappeared from
