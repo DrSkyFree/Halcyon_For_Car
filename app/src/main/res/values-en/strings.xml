@@ -116,7 +116,7 @@
     <string name="settings_app_icon_loli">Little girl</string>
     <string name="settings_customize">Personalization</string>
     <string name="settings_setup_wizard">Setup wizard</string>
-    <string name="settings_setup_wizard_summary">Walk through scan, player, cover, and music-video settings</string>
+    <string name="settings_setup_wizard_summary">Walk through scan, player, cover, and lyrics settings</string>
     <string name="settings_setup_wizard_step">Step %1$d of %2$d</string>
     <string name="settings_setup_wizard_next">Next</string>
     <string name="settings_setup_wizard_finish">Done</string>
@@ -161,7 +161,7 @@
     <string name="settings_scan_folders">Scan folders</string>
     <string name="settings_scan_folders_summary">Manage local directories, USB directories, and hidden folders</string>
     <string name="settings_lyrics">Lyrics</string>
-    <string name="settings_lyrics_summary">Lyricon, status bar lyrics, and car lyrics</string>
+    <string name="settings_lyrics_summary">Lyric display, sources, styles, and timing</string>
     <string name="settings_player_lyric_text_align">Player lyric alignment</string>
     <string name="settings_player_lyric_text_align_summary">Choose lyric horizontal alignment</string>
     <string name="player_output_bluetooth">Bluetooth device</string>
@@ -731,9 +731,9 @@
     <string name="settings_home_tile_pin_buttons_summary">Show a + button on the top-right of home section cards to add desktop shortcuts</string>
     <string name="settings_backup_settings_section">App data</string>
     <string name="settings_backup_export_settings_title">Export app data</string>
-    <string name="settings_backup_export_settings_summary">Export settings, playlists, history, stats, AI chats, and online sources</string>
+    <string name="settings_backup_export_settings_summary">Export settings, playlists, history, stats, AI chats and custom resources</string>
     <string name="settings_backup_restore_settings_title">Restore app data</string>
-    <string name="settings_backup_restore_settings_summary">Restore settings, playlists, history, stats, and online sources from ZIP or legacy JSON</string>
+    <string name="settings_backup_restore_settings_summary">Restore settings, playlists, history, stats and AI chats from ZIP or JSON</string>
     <string name="settings_backup_export_format_title">Select export format</string>
     <string name="settings_backup_playback_export_halcyon">Halcyon format</string>
     <string name="settings_backup_playback_export_halcyon_summary">Complete listening history and stats for Halcyon</string>
@@ -822,7 +822,7 @@
     <string name="player_speed_playback">Speed playback</string>
     <string name="player_pitch_playback">Pitch playback</string>
     <string name="player_music_visualizer">Music visualizer (Visualizer)</string>
-    <string name="player_external_editor_not_supported_for_remote">External editing is not supported for online / WebDAV songs</string>
+    <string name="player_external_editor_not_supported_for_remote">External editing is not supported for non-local songs</string>
     <string name="player_no_metadata_editor_found">Lyrico, LunaBeat, or Music Tag was not found. Install one and try again.</string>
     <string name="song_more_set_rating">Set rating</string>
     <string name="song_more_rating_title">Song rating</string>
@@ -1233,7 +1233,7 @@
     <string name="playlist_delete_title">Delete playlist</string>
     <string name="playlist_delete_message">Delete playlist “%1$s”? Songs in the playlist will not be removed from local storage.</string>
     <string name="playlist_delete_multiple_message">Delete these %1$d playlists? Songs in the playlists will not be removed from local storage.</string>
-    <string name="playlist_export_skipped">, skipped %1$d online songs</string>
+    <string name="playlist_export_skipped">, skipped %1$d songs that cannot be exported</string>
     <string name="playlist_export_done">Exported %1$d songs%2$s</string>
     <string name="playlist_export_all_done">Exported %1$d playlists with %2$d songs total</string>
     <string name="playlist_export_failed">Export failed: %1$s</string>
@@ -1436,12 +1436,12 @@
     <string name="category_person_sort_duration_compact">%1$s · %2$d albums</string>
     <string name="custom_category_album_count">%1$d albums</string>
 
-    <!-- i18n: LX online source settings -->
+    <!-- i18n: Reserved (removed feature placeholders) -->
 
     <!-- i18n: Common -->
     <string name="song_more_copied">Copied %1$s</string>
 
-    <!-- i18n: LX online screen -->
+    <!-- i18n: Remote source compatibility strings -->
 
     <!-- i18n: AI data-layer errors -->
     <string name="error_library_empty">Library is empty. Please scan local songs first.</string>
@@ -1505,7 +1505,7 @@
     <string name="lyric_timing_editor_generate_words">Split words</string>
     <string name="player_randomize_queue">Randomize order</string>
 
-    <!-- i18n: LX online service errors -->
+    <!-- i18n: Reserved (removed feature placeholders) -->
 
     <!-- i18n: Playlist store -->
     <string name="playlist_export_open_directory_failed">Cannot open export directory</string>
@@ -1581,7 +1581,7 @@
     <string name="settings_hide_lyric_extra_info">Hide extra lyric information</string>
     <string name="settings_hide_lyric_extra_info_summary">Hide lyric credit lines such as Lyrics:, Music:, and their abbreviated forms</string>
     <string name="settings_lyric_line_blacklist">Filtered lyric-line blacklist</string>
-    <string name="settings_lyric_line_blacklist_summary">%1$d rule(s) added; regular expressions are supported, and matching whole lyric lines are hidden and not sent to external lyric outputs</string>
+    <string name="settings_lyric_line_blacklist_summary">%1$d rule(s) added; matching whole lyric lines are hidden (regex supported)</string>
     <string name="settings_lyric_line_blacklist_editor_hint">One regex or keyword per line, for example: ^(Lyrics by|Composer|Studio)</string>
     <string name="settings_system_bars_mode">Immersive mode</string>
     <string name="settings_system_bars_reserve_space">Hidden system bar area</string>
@@ -1633,7 +1633,7 @@
     <string name="song_more_metadata_cover_ratio_free">Free</string>
     <string name="song_more_metadata_cover_remove">Remove</string>
     <string name="song_more_metadata_cover_remove_pending">Embedded cover will be removed after saving.</string>
-    <string name="remote_source_navidrome">Navidrome</string>
+    <string name="remote_source_navidrome">Remote music library</string>
     <string name="settings_beautiful_lyrics_speed">Dynamic background animation speed</string>
     <string name="settings_beautiful_lyrics_speed_summary">Higher values make the circular background texture move faster</string>
     <string name="settings_beautiful_lyrics_blur">Dynamic background blur amount</string>
@@ -1694,7 +1694,7 @@
     <string name="equalizer_preset_bass_boost">Bass Boost</string>
     <string name="equalizer_preset_treble_boost">Treble Boost</string>
     <string name="equalizer_reset_section">Restore defaults</string>
-    <string name="remote_server_manage_title">%1$s Servers</string>
+    <string name="remote_server_manage_title">%1$s settings</string>
     <string name="settings_bg_effect_version">Streamer effect</string>
     <string name="settings_bg_effect_version_summary">Select background streamer effect for About page and Setup Wizard</string>
     <string name="settings_player_dynamic_flow">Motion</string>
@@ -1908,7 +1908,7 @@
     <string name="song_more_modified_time_invalid">Use yyyy-MM-dd HH:mm:ss</string>
     <string name="song_more_modified_time_failed">Could not change the file time</string>
     <string name="settings_action_menu_summary">Configure action order and visibility separately</string>
-    <string name="settings_action_menu_remote_quality">Remote stream quality</string>
+    <string name="settings_action_menu_remote_quality">Network stream quality</string>
     <string name="settings_action_menu_keep_screen_on">Keep screen on</string>
     <string name="settings_search_click_playback_mode">When tapping search results</string>
     <string name="settings_search_click_insert_next">Insert after current song and play</string>
@@ -2119,7 +2119,6 @@
     <string name="backup_compat_data_only">Restore data only</string>
     <string name="settings_artist_cover_folder_remove_confirm">Remove this cover folder from settings? Image files are kept.</string>
     <string name="player_mini_lyrics_style">Mini lyrics style</string>
-    <string name="player_canvas_auto_hide">Auto-hide controls</string>
 
     <string name="settings_media_export">Image export locations</string>
     <string name="settings_artist_image_save_location">Artist image save location</string>
@@ -2152,7 +2151,7 @@
     <string name="category_batch_edit">Batch edit</string>
     <string name="category_batch_value">New value</string>
     <string name="category_batch_description">Update the %2$s tag for all %1$d songs in this category</string>
-    <string name="category_batch_write_hint">Writes only this tag to song files. Remote tracks cannot be edited directly.</string>
+    <string name="category_batch_write_hint">Writes only this tag to song files.</string>
     <string name="category_batch_placeholder_hint">Use &lt;TAG&gt; to copy another tag, e.g. &lt;ARTIST&gt; writes each song\'s artist.</string>
     <string name="category_batch_progress">Updating %1$d / %2$d</string>
     <string name="category_batch_result">Updated %1$d, failed %2$d, cannot write %3$d</string>
