@@ -17,7 +17,6 @@ import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_TW
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_LIBRARY_TILE_ORDER
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_ONLINE_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.HOME_RECENT_SECTION_MODE_ADDED
 import com.ella.music.data.SettingsManager.Companion.HOME_RECENT_SECTION_MODE_PLAYED

@@ -659,8 +659,6 @@ class SettingsManager(private val context: Context) :
         const val POSTER_WALL_LYRIC_STYLE_MAX = 5
         val KEY_HOME_LIBRARY_TILE_ORDER = stringPreferencesKey("home_library_tile_order")
         val KEY_HOME_HIDDEN_LIBRARY_TILES = stringPreferencesKey("home_hidden_library_tiles")
-        val KEY_HOME_ONLINE_TILE_ORDER = stringPreferencesKey("home_online_tile_order")
-        val KEY_HOME_HIDDEN_ONLINE_TILES = stringPreferencesKey("home_hidden_online_tiles")
         val KEY_FOLDER_PLAYLISTS = stringPreferencesKey("folder_playlists")
         val KEY_HOME_TILE_PIN_BUTTONS_VISIBLE = booleanPreferencesKey("home_tile_pin_buttons_visible")
         val KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("notification_permission_prompt_handled")
@@ -1241,7 +1239,6 @@ class SettingsManager(private val context: Context) :
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
         const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,poster_wall,folder,folder_tree,folder_playlist,playlist,genre,year,composer,arranger,lyricist,producer"
-        const val DEFAULT_HOME_ONLINE_TILE_ORDER = "lx,musicfree"
         const val LEGACY_DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,"
         const val DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,\n、"
         const val DEFAULT_GENRE_SEPARATORS = ";"
@@ -1810,8 +1807,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_AUDIO_VISUALIZER_OPACITY)
             setInt(KEY_HOME_RECENT_SECTION_MODE)
             setInt(KEY_RANDOM_SORT_SEED)
-            setString(KEY_HOME_ONLINE_TILE_ORDER)
-            setString(KEY_HOME_HIDDEN_ONLINE_TILES)
             setString(KEY_FOLDER_PLAYLISTS)
             setString(KEY_LIBRARY_SOURCE)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED)
