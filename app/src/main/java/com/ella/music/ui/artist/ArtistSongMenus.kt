@@ -38,6 +38,7 @@ import com.ella.music.ui.components.openSongWithMediaInfo
 import com.ella.music.viewmodel.MainViewModel
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 @Composable
 internal fun ArtistCreatePlaylistSheet(
@@ -172,7 +173,7 @@ internal fun ArtistAiInterpretationMenu(
 
 @Composable
 internal fun ArtistSheetColumn(content: @Composable ColumnScope.() -> Unit) {
-    EllaMiuixSheetColumn(maxHeight = 400.dp, verticalPadding = 16.dp, showHandle = false, content = content)
+    EllaMiuixSheetColumn(maxHeight = sheetContentMaxHeight(max = 400.dp), verticalPadding = 16.dp, showHandle = false, content = content)
 }
 
 @Composable

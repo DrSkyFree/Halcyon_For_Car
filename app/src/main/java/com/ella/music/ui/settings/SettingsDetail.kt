@@ -68,13 +68,6 @@ fun SettingsDetailScreen(
     initialHomeDisplay: Boolean = false,
     highlightKey: String? = null,
     onNavigateToScanFolders: (() -> Unit)? = null,
-    onNavigateToNavidromeConfig: (() -> Unit)? = null,
-    onNavigateToOpenSubsonicConfig: (() -> Unit)? = null,
-    onNavigateToEmbyConfig: (() -> Unit)? = null,
-    onNavigateToWebDavConfig: (() -> Unit)? = null,
-    onNavigateToSmbConfig: (() -> Unit)? = null,
-    onNavigateToTransferConfig: ((String) -> Unit)? = null,
-    onNavigateToSourcePlugins: (() -> Unit)? = null,
     onNavigateToBottomNavigationSettings: () -> Unit = {},
     onNavigateToPlayerShortcutSettings: (String) -> Unit = {},
     onNavigateToAppearancePage: (String) -> Unit = {},
@@ -282,13 +275,6 @@ fun SettingsDetailScreen(
                     SettingsLibrarySourceSection(
                         highlightKey = highlightKey,
                         onOpenScanFolders = onNavigateToScanFolders,
-                        onOpenNavidromeConfig = onNavigateToNavidromeConfig,
-                        onOpenOpenSubsonicConfig = onNavigateToOpenSubsonicConfig,
-                        onOpenEmbyConfig = onNavigateToEmbyConfig,
-                        onOpenWebDavConfig = onNavigateToWebDavConfig,
-                        onOpenSmbConfig = onNavigateToSmbConfig,
-                        onOpenTransferConfig = onNavigateToTransferConfig,
-                        onOpenSourcePlugins = onNavigateToSourcePlugins,
                         mainViewModel = mainViewModel
                     )
                     SettingsScanSection(highlightKey = highlightKey)

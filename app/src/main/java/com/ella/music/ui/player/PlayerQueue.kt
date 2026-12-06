@@ -68,6 +68,7 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.icon.extended.Unlock
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 internal data class QueueEntry(
     val stableKey: String,
@@ -442,7 +443,7 @@ internal fun PlayerQueueMenu(
         } else {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.heightIn(max = 420.dp)
+                modifier = Modifier.heightIn(max = sheetContentMaxHeight(max = 420.dp))
             ) {
                 itemsIndexed(manualPlaylist, key = { _, item -> item.stableKey }) { index, item ->
                     ReorderableItem(

@@ -35,6 +35,7 @@ import com.ella.music.ui.components.ellaOverlayCardColor
 import com.ella.music.ui.components.SpectrumViewerLauncher
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixDialog
+import com.ella.music.ui.components.sheetContentMaxHeight
 import com.ella.music.ui.components.EllaMiuixDialogActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -149,13 +150,6 @@ internal fun SettingsHomeCustomizeSection(
 internal fun SettingsLibrarySourceSection(
     highlightKey: String? = null,
     onOpenScanFolders: (() -> Unit)?,
-    onOpenNavidromeConfig: (() -> Unit)? = null,
-    onOpenOpenSubsonicConfig: (() -> Unit)? = null,
-    onOpenEmbyConfig: (() -> Unit)? = null,
-    onOpenWebDavConfig: (() -> Unit)? = null,
-    onOpenSmbConfig: (() -> Unit)? = null,
-    onOpenTransferConfig: ((String) -> Unit)? = null,
-    onOpenSourcePlugins: (() -> Unit)? = null,
     mainViewModel: com.ella.music.viewmodel.MainViewModel? = null
 ) {
     // 车机版裁剪（D-02/D-03/D-04）：车机版只保留本地曲库。
@@ -592,7 +586,7 @@ internal fun SettingsScanSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
+                .heightIn(max = sheetContentMaxHeight())
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsCardGroup {

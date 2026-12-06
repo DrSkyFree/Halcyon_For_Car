@@ -23,6 +23,7 @@ OWNERS = {
  'BottomNavigationSettingsScreen': 'BottomNavigation',
  'PlayerShortcutSettingsScreen': 'PlayerShortcuts("horizontal")',
  'SettingsMaintenanceScreen': 'Maintenance',
+ 'ExperimentalSettingsScreen': 'Page("experimental_settings")',
  '../folder/ScanSettingsComponents': 'Scan("")',
 }
 
@@ -74,10 +75,7 @@ def generate():
                 pages = list(re.finditer(r'if\s*\(page == APPEARANCE_PAGE_(\w+)\)', mask[:start]))
                 if pages: target = 'AppearancePage("' + pages[-1][1].lower() + '")'
             if stem == 'SettingsPreferenceSections':
-                if function in ('SettingsAiInterpretationSection',):
-                    target = 'Integrations("")'
-                elif function == 'SettingsLyricShareSection': target = 'Lyrics("")'
-                elif function == 'SettingsHomeCustomizeSection': target = 'HomeDisplay("")'
+                if function == 'SettingsHomeCustomizeSection': target = 'HomeDisplay("")'
             if stem == 'SettingsHomeDisplay' and function == 'LyricSourcePriorityBlock': target = 'Lyrics("")'
             if stem == 'SettingsLyrics':
                 if function in ('SettingsPlayerLyricSizingControls','SettingsPlayerLyricAlignmentPreference','PlayerLyricDisplayPreferences'): sheet = 'sizing'

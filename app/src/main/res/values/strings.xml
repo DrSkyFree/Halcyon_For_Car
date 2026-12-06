@@ -97,8 +97,6 @@
     <string name="notification_action_order">顺序播放</string>
     <string name="notification_current_queue">当前播放</string>
 
-    <string name="notification_channel_heads_up_lyrics">浮动通知歌词</string>
-    <string name="notification_channel_heads_up_lyrics_description">在非 Flyme 设备上通过系统浮动通知显示歌词</string>
     <string name="settings_status_align_left">左对齐</string>
     <string name="settings_status_align_center">居中对齐</string>
     <string name="settings_status_align_right">右对齐</string>
@@ -159,7 +157,7 @@
     <string name="settings_library_scan_summary">扫描来源、文件夹、分隔符和标签刮削</string>
     <string name="settings_library_source_summary">歌曲、歌手、专辑、流派、年份等库内容来自本地，还是 Navidrome / Emby / WebDAV（可缓存到本地，用刷新按钮更新缓存）</string>
     <string name="settings_library_source_local">本地</string>
-    <string name="settings_library_source">音乐来源</string>
+    <string name="settings_library_source">本地音乐库</string>
     <string name="settings_scan_folders">扫描文件夹</string>
     <string name="settings_scan_folders_summary">管理本地目录、USB 目录和隐藏文件夹</string>
     <string name="settings_lyrics">歌词</string>
@@ -173,7 +171,7 @@
     <string name="settings_audio">音频</string>
     <string name="settings_audio_summary">播放、解码、随机和音频焦点</string>
     <string name="settings_backup">应用数据</string>
-    <string name="settings_backup_summary">备份和恢复设置、歌单、历史、统计与在线源</string>
+    <string name="settings_backup_summary">备份和恢复设置、歌单、历史与统计</string>
     <string name="settings_experimental">实验性功能</string>
     <string name="settings_experimental_summary">尚未稳定的新功能</string>
     <string name="settings_other">其他</string>
@@ -291,7 +289,7 @@
     <string name="settings_library_song_title_marquee">音乐库双列标题滚动</string>
     <string name="settings_library_song_title_marquee_summary">双列列表中过长的歌名与歌手名来回滚动显示；关闭时单行截断</string>
     <string name="settings_open_player_on_play">播放后进入播放页</string>
-    <string name="settings_open_player_on_play_summary">本地、WebDAV 和在线歌曲点播放后自动打开播放界面</string>
+    <string name="settings_open_player_on_play_summary">本地歌曲点播放后自动打开播放界面</string>
     <string name="settings_open_player_from_notification">点击媒体通知进入播放页</string>
     <string name="settings_open_player_from_notification_summary">开启后，点击通知栏或锁屏的媒体卡片会直接打开当前播放页</string>
     <string name="settings_mini_player_swipe_to_open_player">迷你播放条上滑打开播放页</string>
@@ -944,8 +942,8 @@
     <string name="settings_backup_type_folder_playlists_summary">文件夹歌单数据、排序和置顶状态</string>
     <string name="settings_backup_type_equalizer">均衡器</string>
     <string name="settings_backup_type_equalizer_summary">均衡器、低音增强、虚拟化和混响设置</string>
-    <string name="settings_backup_type_online_sources">在线源</string>
-    <string name="settings_backup_type_online_sources_summary">WebDAV 备份等在线配置</string>
+    <string name="settings_backup_type_online_sources">WebDAV 备份</string>
+    <string name="settings_backup_type_online_sources_summary">WebDAV 备份地址与账号</string>
     <string name="settings_backup_type_fonts">字体</string>
     <string name="settings_backup_type_fonts_summary">导入的字体文件与各界面字体偏好设置</string>
     <string name="common_export">导出</string>
@@ -1188,7 +1186,11 @@
     <string name="settings_hi_res_logo_default">未选择时使用内置 Hi-Res 小标识</string>
     <string name="settings_custom_image_selected">已选择自定义图片</string>
     <string name="settings_custom_image_not_selected">未选择图片</string>
+    <string name="settings_media_notification_section">媒体通知</string>
     <string name="settings_custom_image_remove">移除自定义图片</string>
+    <string name="settings_custom_image_remove_wallpaper">移除自定义壁纸</string>
+    <string name="settings_custom_image_remove_player">移除自定义播放页背景</string>
+    <string name="settings_custom_image_remove_hires">移除自定义 Hi-Res 角标</string>
     <string name="settings_custom_image_remove_summary">恢复为未选择状态，并删除 Halcyon 内保存的图片副本</string>
     <string name="settings_custom_image_save_failed">保存自定义图片失败</string>
     <string name="settings_player_immersive_cover">沉浸专辑封面</string>
@@ -1345,8 +1347,6 @@
     <string name="settings_player_lyric_dimmed_opacity_summary">调节歌词页中非当前行的基础透明度，距离越远仍会按比例变淡</string>
     <string name="settings_player_lyric_faux_word_timing">逐行歌词逐字化</string>
     <string name="settings_player_lyric_faux_word_timing_summary">为只有行时间轴的歌词按时长合成逐字时间，模拟卡拉OK扫字效果</string>
-    <string name="notification_channel_live_lyrics">Live 歌词</string>
-    <string name="notification_channel_live_lyrics_description">显示当前歌曲歌词的 Android Live Updates 通知</string>
     <string name="analytics_listen_duration_ranking">听歌时长排行</string>
     <string name="analytics_listen_duration_empty">开始播放后会自动累计听歌时长</string>
     <string name="analytics_play_count_ranking">播放次数排行</string>
@@ -1637,10 +1637,6 @@
     <string name="library_decoded_json">解密 JSON</string>
     <string name="library_create_playlist_add_count">创建后会添加 %1$d 首歌曲</string>
 
-    <string-array name="lyricon_module_tags">
-        <item>$syllable</item>
-        <item>$translation</item>
-    </string-array>
 
     <!-- i18n: Artist screen -->
     <string name="artist_tab_songs">歌曲</string>
@@ -1795,9 +1791,6 @@
     <string name="about_summary_media3">播放、媒体会话与 ExoPlayer 扩展（Apache-2.0）</string>
     <string name="about_summary_ffmpeg">ALAC 等音频格式软件解码（LGPL-2.1）</string>
     <string name="about_summary_ffmpegkit">本地格式转换与多音轨导出（LGPL-3.0）</string>
-    <string name="about_summary_lyricon">词幕 Provider API 与状态栏歌词（Apache-2.0）</string>
-    <string name="about_summary_superlyricapi">SuperLyric 歌词发布 API（LGPL-2.1）</string>
-    <string name="about_summary_lyricgetter">Lyric Getter 原文歌词传递 API（LGPL-2.1）</string>
     <string name="about_summary_lyrico">歌曲标签读取与应用日志页面参考（Apache-2.0）</string>
     <string name="about_summary_163keydecrypter">网易云音乐 163 key 解密流程参考（MIT）</string>
     <string name="about_summary_coil">Kotlin 图片加载库（Apache-2.0）</string>
@@ -1944,8 +1937,6 @@
     <string name="settings_lyric_opening_template_hint">例如：&lt;艺术家&gt; - &lt;歌曲名&gt;</string>
     <string name="settings_lyric_opening_as_fallback">无歌词时使用开头空白歌词</string>
     <string name="settings_lyric_opening_as_fallback_summary">没有歌词时，把开头空白显示歌词当作整首歌的歌词，并可在该行上跳转</string>
-    <string name="settings_lyric_share_long_press">长按歌词进入歌词分享</string>
-    <string name="settings_lyric_share_long_press_summary">关闭后，长按播放页歌词不再打开歌词分享；仍可从播放页更多菜单进入</string>
     <string name="player_audio_output_info">实时音频输出</string>
     <string name="player_audio_output_path">实际播放链</string>
     <string name="player_audio_output_device">输出设备</string>

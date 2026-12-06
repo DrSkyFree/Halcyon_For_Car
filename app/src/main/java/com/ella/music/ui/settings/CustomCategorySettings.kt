@@ -18,6 +18,7 @@ import com.ella.music.data.customCategoryUsesSeparators
 import com.ella.music.data.normalizeCustomCategories
 import com.ella.music.data.recentEditOrder
 import com.ella.music.ui.components.SettingsEditSheet
+import com.ella.music.ui.components.sheetContentMaxHeight
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -28,6 +29,7 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 internal fun albumMergeFieldLabel(field: String): Int = when (field) {
     CustomMetadataCategory.MERGE_ALBUM_ARTIST -> R.string.custom_category_merge_album_artist
@@ -59,7 +61,7 @@ internal fun CustomCategorySettings(settings: SettingsManager) {
             scope.launch { settings.setCustomMetadataCategories(result) }
             show = false
         }) {
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Column(Modifier.heightIn(max = sheetContentMaxHeight(max = 480.dp)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ArrowPreference(title = stringResource(R.string.custom_category_add),
                 summary = stringResource(R.string.custom_category_example), onClick = { index = -1; editing = true })
@@ -116,7 +118,7 @@ internal fun CustomCategorySettings(settings: SettingsManager) {
                 }
                 editing = false
             }) {
-            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Column(Modifier.heightIn(max = sheetContentMaxHeight()).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(name, { name = it }, label = stringResource(R.string.custom_category_name), singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextField(tag, { tag = it }, label = stringResource(R.string.custom_category_tag), singleLine = true, modifier = Modifier.fillMaxWidth())

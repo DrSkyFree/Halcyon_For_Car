@@ -44,7 +44,6 @@ internal fun SettingsLyricOutputControls() {
         .indexOfFirst { it.toSet() == mediaNotificationButtonIds.toSet() }
         .takeIf { it >= 0 }
         ?: 0
-    SettingsSearchAnchor(R.string.settings_media_notification_buttons) {
     // search-anchor:start
     SettingsSearchAnchor(R.string.settings_media_notification_buttons) {
     EllaSpinnerPreference(
@@ -59,5 +58,4 @@ internal fun SettingsLyricOutputControls() {
         }
     )
     } // search-anchor:end
-    }
 }

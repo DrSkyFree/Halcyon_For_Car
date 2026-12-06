@@ -18,6 +18,7 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 @Composable
 internal fun ArtistBiographyRuleSettings(settings: SettingsManager) {
@@ -44,7 +45,7 @@ internal fun ArtistBiographyRuleSettings(settings: SettingsManager) {
             scope.launch { settings.setArtistBiographyMatchRules(result) }
             visible = false
         }) {
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Column(Modifier.heightIn(max = sheetContentMaxHeight(max = 480.dp)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsSearchAnchor(R.string.artist_bio_match_add) {
             // search-anchor:start
@@ -84,7 +85,7 @@ internal fun ArtistBiographyRuleSettings(settings: SettingsManager) {
                 draft = draft.toMutableList().apply { if (index in indices) set(index, rule) else add(rule) }
                 editor = false
             }) {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Column(Modifier.heightIn(max = sheetContentMaxHeight(max = 480.dp)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(search, { search = it }, label = stringResource(R.string.artist_bio_match_search), singleLine = true)
                 TextField(alias, { alias = it }, label = stringResource(R.string.artist_bio_match_alias), singleLine = true)

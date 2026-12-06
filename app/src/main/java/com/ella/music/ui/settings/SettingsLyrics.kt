@@ -22,6 +22,7 @@ import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixSheetColumn
+import com.ella.music.ui.components.sheetContentMaxHeight
 import top.yukonga.miuix.kmp.basic.TextField
 import com.ella.music.ui.player.PlayerLyricLayoutProfile
 import com.ella.music.ui.player.isUltraWideLandscapePlayerLayout
@@ -337,7 +338,7 @@ internal fun SettingsLyricsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
+                .heightIn(max = sheetContentMaxHeight())
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsPlayerLyricSizingControls(initialBlurPercent = lyricNonCurrentBlurPercent)
@@ -352,7 +353,7 @@ internal fun SettingsLyricsSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 560.dp)
+                .heightIn(max = sheetContentMaxHeight())
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsPlayerMiniLyricControls()
@@ -370,6 +371,7 @@ internal fun SettingsLyricsSection(
 
     // 车机版裁剪：词幕（Lyricon）、实时活动通知歌词等外部歌词投递入口下线，
     // 这里只保留媒体通知栏按钮的组合设置。
+    SmallTitle(text = stringResource(R.string.settings_media_notification_section))
     SettingsCardGroup(highlight = highlightKey == "lyric_output") {
         Column {
             SettingsLyricOutputControls()

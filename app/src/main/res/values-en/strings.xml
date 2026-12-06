@@ -97,8 +97,6 @@
     <string name="notification_action_order">Play in order</string>
     <string name="notification_current_queue">Now playing</string>
 
-    <string name="notification_channel_heads_up_lyrics">Heads-up lyric notifications</string>
-    <string name="notification_channel_heads_up_lyrics_description">Shows lyrics via Android heads-up notifications on non-Flyme devices</string>
     <string name="settings_status_align_left">Left</string>
     <string name="settings_status_align_center">Center</string>
     <string name="settings_status_align_right">Right</string>
@@ -157,9 +155,9 @@
     <string name="settings_appearance_home_summary">Theme, language, liquid glass, custom images, and home layout</string>
     <string name="settings_library_scan">Library and scanning</string>
     <string name="settings_library_scan_summary">Scan sources, folders, separators, and tag scraping</string>
-    <string name="settings_library_source_summary">Whether library content such as songs, artists, albums, genres, and years comes from local storage or Navidrome / Emby / WebDAV (cached locally, refresh with the refresh button)</string>
+    <string name="settings_library_source_summary">Library content such as songs, artists, albums, genres, and years always comes from local storage</string>
     <string name="settings_library_source_local">Local</string>
-    <string name="settings_library_source">Music sources</string>
+    <string name="settings_library_source">Local library</string>
     <string name="settings_scan_folders">Scan folders</string>
     <string name="settings_scan_folders_summary">Manage local directories, USB directories, and hidden folders</string>
     <string name="settings_lyrics">Lyrics</string>
@@ -173,7 +171,7 @@
     <string name="settings_audio">Audio</string>
     <string name="settings_audio_summary">Playback, decoding, shuffle, and audio focus</string>
     <string name="settings_backup">App data</string>
-    <string name="settings_backup_summary">Back up and restore settings, playlists, history, stats, and sources</string>
+    <string name="settings_backup_summary">Back up and restore settings, playlists, history and stats</string>
     <string name="settings_experimental">Experimental</string>
     <string name="settings_experimental_summary">New features that are not yet stable</string>
     <string name="settings_other">Other</string>
@@ -315,7 +313,7 @@
     <string name="settings_library_song_title_marquee">Scroll long titles in double-column library</string>
     <string name="settings_library_song_title_marquee_summary">Overlong titles and artists bounce back and forth in the two-column list; off keeps single-line truncation</string>
     <string name="settings_open_player_on_play">Open player after tapping play</string>
-    <string name="settings_open_player_on_play_summary">Automatically open the player after starting local, WebDAV, or online songs</string>
+    <string name="settings_open_player_on_play_summary">Automatically open the player after starting a local song</string>
     <string name="settings_open_player_from_notification">Open player from media notification</string>
     <string name="settings_open_player_from_notification_summary">Open the current player directly when tapping the notification or lock-screen media card</string>
     <string name="settings_mini_player_swipe_to_open_player">Swipe mini player up to open the player</string>
@@ -963,7 +961,11 @@
     <string name="settings_hi_res_logo_default">Uses the built-in Hi-Res badge when no image is selected</string>
     <string name="settings_custom_image_selected">Custom image selected</string>
     <string name="settings_custom_image_not_selected">No image selected</string>
+    <string name="settings_media_notification_section">Media notification</string>
     <string name="settings_custom_image_remove">Remove custom image</string>
+    <string name="settings_custom_image_remove_wallpaper">Remove custom wallpaper</string>
+    <string name="settings_custom_image_remove_player">Remove custom player background</string>
+    <string name="settings_custom_image_remove_hires">Remove custom Hi-Res badge</string>
     <string name="settings_custom_image_remove_summary">Restore the unselected state and delete the image copy saved in Halcyon</string>
     <string name="settings_custom_image_save_failed">Failed to save custom image</string>
     <string name="settings_player_immersive_cover">Immersive album cover</string>
@@ -1359,10 +1361,6 @@
     <string name="library_decoded_json">Decoded JSON</string>
     <string name="library_create_playlist_add_count">Creating it will add %1$d songs</string>
 
-    <string-array name="lyricon_module_tags">
-        <item>$syllable</item>
-        <item>$translation</item>
-    </string-array>
 
     <!-- i18n: Artist screen -->
     <string name="artist_tab_songs">Songs</string>
@@ -1470,9 +1468,6 @@
     <string name="about_summary_media3">Playback, media session, and ExoPlayer extensions (Apache-2.0)</string>
     <string name="about_summary_ffmpeg">Software decoding for ALAC and other audio formats (LGPL-2.1)</string>
     <string name="about_summary_ffmpegkit">Local format conversion and multi-track export (LGPL-3.0)</string>
-    <string name="about_summary_lyricon">Subtitle Provider API and status bar lyrics (Apache-2.0)</string>
-    <string name="about_summary_superlyricapi">SuperLyric lyric publishing API (LGPL-2.1)</string>
-    <string name="about_summary_lyricgetter">Lyric Getter original lyric delivery API (LGPL-2.1)</string>
     <string name="about_summary_lyrico">Reference for song tag reading and app log page (Apache-2.0)</string>
     <string name="about_summary_163keydecrypter">Reference for NetEase Cloud Music 163 key decryption (MIT)</string>
     <string name="about_summary_coil">Kotlin image loading library (Apache-2.0)</string>
@@ -1679,8 +1674,8 @@
     <string name="settings_backup_type_folder_playlists_summary">Folder playlist data, sorting, and pin state</string>
     <string name="settings_backup_type_equalizer">Equalizer</string>
     <string name="settings_backup_type_equalizer_summary">Equalizer, bass boost, virtualizer, and reverb settings</string>
-    <string name="settings_backup_type_online_sources">Online sources</string>
-    <string name="settings_backup_type_online_sources_summary">Online configs such as WebDAV backup</string>
+    <string name="settings_backup_type_online_sources">WebDAV backup</string>
+    <string name="settings_backup_type_online_sources_summary">WebDAV backup address and account</string>
     <string name="settings_backup_type_fonts">Fonts</string>
     <string name="settings_backup_type_fonts_summary">Imported font files and interface font preferences</string>
     <string name="player_lyric_font_scale">Lyric scale</string>
@@ -1853,8 +1848,6 @@
     <string name="settings_media_notification_buttons">Media notification buttons</string>
     <string name="settings_media_notification_buttons_summary">Choose the two extra buttons on media notifications</string>
     <string name="settings_media_notification_buttons_playback_favorite">Playback mode, favorite</string>
-    <string name="notification_channel_live_lyrics">Live lyrics</string>
-    <string name="notification_channel_live_lyrics_description">Android Live Updates notification for the current song lyric</string>
     <string name="settings_xiaomi_super_island_custom">Super Island customization</string>
     <string name="settings_spectrum_salt">Salt Audio Analyzer</string>
     <string name="salt_open_failed">Unable to open Salt Audio Analyzer</string>
@@ -2029,8 +2022,6 @@
 <string name="settings_disable_sequential_playback">Disable sequential playback</string>
     <string name="settings_disable_sequential_playback_summary">Remove the sequential mode from the playback-mode cycle</string>
     <string name="artist_biography_save_to_introduction">Save biography as artist introduction</string>
-    <string name="settings_lyric_share_long_press">Long-press lyrics to share</string>
-    <string name="settings_lyric_share_long_press_summary">When off, long-pressing player lyrics no longer opens lyric sharing; it remains available from the player more menu</string>
     <string name="settings_home_top_actions_title">Home top actions</string>
     <string name="settings_home_top_actions_custom_title">Home top-right action visibility and order</string>
     <string name="settings_home_top_actions_summary">Customize the order and visibility of the home top-right buttons</string>

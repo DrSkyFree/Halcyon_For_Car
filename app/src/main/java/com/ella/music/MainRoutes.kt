@@ -160,6 +160,8 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "cover_media_settings" ||
         path == "settings_wizard" ||
         path == "settings_maintenance" ||
+        path == "experimental_settings" ||
+        path == "performance_diagnostics" ||
         path == "logs" ||
         path == "appearance_subpage" ||
         path.startsWith("appearance_subpage/")

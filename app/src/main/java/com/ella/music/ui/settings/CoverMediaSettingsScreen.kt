@@ -332,7 +332,7 @@ internal fun SettingsArtistCoverSection(highlightKey: String? = null) {
 
     SmallTitle(text = stringResource(R.string.settings_artist_cover_folder))
     SettingsCardGroup(
-        highlight = highlightKey in setOf("artist_cover_folder", "artist_cover_download_folder", "artist_cover_carousel", "cover_export_folder", "cover_media")
+        highlight = highlightKey in setOf("artist_cover_folder", "artist_cover_download_folder", "artist_cover_carousel", "artist_wordmark_folder", "cover_export_folder", "cover_media")
     ) {
         Column {
             // search-anchor:start
@@ -463,7 +463,7 @@ internal fun SettingsDynamicCoverSection(highlightKey: String? = null) {
 
     SmallTitle(text = stringResource(R.string.settings_dynamic_cover))
     SettingsCardGroup(
-        highlight = highlightKey in setOf("dynamic_cover", "cover_media")
+        highlight = highlightKey in setOf("dynamic_cover", "album_case_effect", "cover_media")
     ) {
         Column {
             // search-anchor:start

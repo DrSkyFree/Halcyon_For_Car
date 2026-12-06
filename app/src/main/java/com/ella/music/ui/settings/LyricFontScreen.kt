@@ -73,6 +73,7 @@ import top.yukonga.miuix.kmp.icon.extended.Download
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 @Composable
 fun LyricFontScreen(
@@ -609,7 +610,7 @@ fun LyricFontScreen(
                     LazyColumn(
                         modifier = Modifier
                             .navigationBarsPadding()
-                            .heightIn(max = 480.dp)
+                            .heightIn(max = sheetContentMaxHeight(max = 480.dp))
                     ) {
                         items(systemFonts, key = { it.path }) { font ->
                             FontChoiceItem(

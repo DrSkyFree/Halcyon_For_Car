@@ -13,6 +13,7 @@ import com.ella.music.ui.components.SettingsEditSheet
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.sheetContentMaxHeight
 
 @Composable
 internal fun NameSplitSettingsSheet(show: Boolean, values: List<String>, onDismissRequest: () -> Unit, onSave: (List<String>) -> Unit) {
@@ -26,7 +27,7 @@ internal fun NameSplitSettingsSheet(show: Boolean, values: List<String>, onDismi
     var genreNames by rememberSaveable(seed) { mutableStateOf(values.getOrElse(3) { "" }) }
     SettingsEditSheet(true, stringResource(R.string.settings_artist_separators),
         onDismissRequest = onDismissRequest, onSave = { onSave(listOf(artists, artistNames, genres, genreNames)); onDismissRequest() }) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Column(Modifier.fillMaxWidth().heightIn(max = sheetContentMaxHeight(max = 480.dp)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SplitRuleField(R.string.settings_artist_separators, R.string.settings_artist_separators_summary, artists) { artists = it }
             SplitRuleField(R.string.settings_artist_protected_names, R.string.settings_artist_protected_names_summary, artistNames) { artistNames = it }

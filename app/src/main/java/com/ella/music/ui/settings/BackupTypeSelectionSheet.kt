@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixSheetActions
+import com.ella.music.ui.components.sheetContentMaxHeight
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -120,7 +121,7 @@ internal fun BackupTypeSelectionSheet(
                 state = dragState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 360.dp)
+                    .heightIn(max = sheetContentMaxHeight(0.6f))
                     .dragSelectList(dragState, true, visibleTypes, selected, onSelectionChange = { selected = it }),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {

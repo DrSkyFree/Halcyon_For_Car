@@ -49,7 +49,7 @@ internal const val APPEARANCE_PAGE_CAR_DISPLAY = "car_display"
  */
 internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
-        "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "app_icon",
+        "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "app_icon", "language",
         "font_scale", "display_scale", "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
 
         "system_bars", "system_bars_reserve_space", "startup_poster", "player_system_bars",
@@ -1153,7 +1153,7 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            if (appWallpaperEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_app_wallpaper_image, R.string.settings_custom_image_remove, R.string.settings_wallpaper_opacity, R.string.settings_wallpaper_dim, R.string.settings_wallpaper_content_overlay)) {
+            if (appWallpaperEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_app_wallpaper_image, R.string.settings_custom_image_remove_wallpaper, R.string.settings_wallpaper_opacity, R.string.settings_wallpaper_dim, R.string.settings_wallpaper_content_overlay)) {
                 Column {
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_app_wallpaper_image) {
@@ -1168,11 +1168,11 @@ internal fun SettingsAppearanceSection(
                     )
                     } // search-anchor:end
 
-                    if (appWallpaperUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove)) {
+                    if (appWallpaperUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_wallpaper)) {
                         // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_custom_image_remove) {
+                        SettingsSearchAnchor(R.string.settings_custom_image_remove_wallpaper) {
                         ArrowPreference(
-                            title = stringResource(R.string.settings_custom_image_remove),
+                            title = stringResource(R.string.settings_custom_image_remove_wallpaper),
                             summary = stringResource(R.string.settings_custom_image_remove_summary),
                             onClick = {
                                 scope.launch {
@@ -1234,7 +1234,7 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            if (playerBackgroundEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_player_background_image, R.string.settings_custom_image_remove, R.string.settings_player_background_opacity, R.string.settings_player_background_dim)) {
+            if (playerBackgroundEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_player_background_image, R.string.settings_custom_image_remove_player, R.string.settings_player_background_opacity, R.string.settings_player_background_dim)) {
                 Column {
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_player_background_image) {
@@ -1249,11 +1249,11 @@ internal fun SettingsAppearanceSection(
                     )
                     } // search-anchor:end
 
-                    if (playerBackgroundUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove)) {
+                    if (playerBackgroundUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_player)) {
                         // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_custom_image_remove) {
+                        SettingsSearchAnchor(R.string.settings_custom_image_remove_player) {
                         ArrowPreference(
-                            title = stringResource(R.string.settings_custom_image_remove),
+                            title = stringResource(R.string.settings_custom_image_remove_player),
                             summary = stringResource(R.string.settings_custom_image_remove_summary),
                             onClick = {
                                 scope.launch {
@@ -1718,11 +1718,11 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            if (hiResLogoUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove)) {
+            if (hiResLogoUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_hires)) {
                 // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_custom_image_remove) {
+                SettingsSearchAnchor(R.string.settings_custom_image_remove_hires) {
                 ArrowPreference(
-                    title = stringResource(R.string.settings_custom_image_remove),
+                    title = stringResource(R.string.settings_custom_image_remove_hires),
                     summary = stringResource(R.string.settings_custom_image_remove_summary),
                     onClick = {
                         scope.launch {

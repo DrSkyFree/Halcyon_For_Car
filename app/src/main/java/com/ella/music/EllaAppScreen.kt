@@ -224,6 +224,9 @@ fun EllaApp(
     // instead of Home. The preference is read before composition, so no open animation runs at boot.
     val startupPlayerOpen = initialUiSettings.startupOpenPlayer && !initialIslandHome
     var showPlayerOverlay by remember { mutableStateOf(initialNotificationPlayer || startupPlayerOpen) }
+    // 快捷方式 / 深链打开播放器时，冷启动的导航状态恢复会再触发一次路由变化；
+    // 记下打开时刻，让「路由变化就收起播放器」的逻辑在这段时间内不要把它关掉。
+    var playerOpenRequestedAt by remember { mutableStateOf(0L) }
     var playerDismissProgress by remember { mutableFloatStateOf(0f) }
     var playerOverlayOpenToken by remember { mutableIntStateOf(0) }
     var snapPlayerOverlay by remember { mutableStateOf(initialNotificationPlayer || startupPlayerOpen) }
@@ -338,6 +341,12 @@ fun EllaApp(
             snapPlayerOverlay = true
             showPlayerOverlay = true
         } else if (showPlayerOverlay) {
+            val openedAt = playerOpenRequestedAt
+            if (openedAt > 0L && android.os.SystemClock.uptimeMillis() - openedAt < 1500L) {
+                // A shortcut / deep link just opened the player; the cold start nav restore
+                // that follows must not close it again.
+                return@LaunchedEffect
+            }
             // Wait until the destination has painted. Hiding on the same frame as the
             // route change flashes Home under the overlay (#495, #564). This also covers
             // pushing an identical destination: same identity, different entry id (#761).
@@ -496,11 +505,8 @@ fun EllaApp(
                         playerViewModel.setPlaylist(songs, 0)
                     }
                 }
-                runCatching {
-                    navController.navigate(Screen.Player.route) {
-                        launchSingleTop = true
-                    }
-                }
+                playerOpenRequestedAt = android.os.SystemClock.uptimeMillis()
+                showPlayerOverlay = true
             }
             SHORTCUT_ACTION_SHUFFLE_ALL -> {
                 pendingShuffleAllConfirmation = true
@@ -527,12 +533,19 @@ fun EllaApp(
 
         val shortcutRoute = currentProcessingIntent.value?.resolveShortcutRoute().orEmpty()
         if (shortcutRoute.isNotBlank()) {
-            runCatching {
-                navController.navigateShortcutRoute(
-                    route = shortcutRoute,
-                    selectedMainRoute = mainPageState.selectedRoute,
-                    coldStart = currentProcessingIntent.value === launchIntent
-                )
+            if (shortcutRoute == Screen.Player.route) {
+                // The player is an overlay, not a NavHost destination: there is no "player"
+                // destination, so navigating there was swallowed and the shortcut did nothing.
+                playerOpenRequestedAt = android.os.SystemClock.uptimeMillis()
+                showPlayerOverlay = true
+            } else {
+                runCatching {
+                    navController.navigateShortcutRoute(
+                        route = shortcutRoute,
+                        selectedMainRoute = mainPageState.selectedRoute,
+                        coldStart = currentProcessingIntent.value === launchIntent
+                    )
+                }
             }
         }
         currentProcessingIntent.value?.removeExtra(EXTRA_SHORTCUT_ACTION)
@@ -1353,11 +1366,7 @@ fun EllaApp(
                     scope.launch {
                         val songs = mainViewModel.songs.first { it.isNotEmpty() }
                         playerViewModel.setShuffledPlaylist(songs, 0)
-                        runCatching {
-                            navController.navigate(Screen.Player.route) {
-                                launchSingleTop = true
-                            }
-                        }
+                        showPlayerOverlay = true
                     }
                 }
             )

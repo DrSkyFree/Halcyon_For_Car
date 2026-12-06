@@ -94,7 +94,7 @@ fun AddToPlaylistSheet(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
-            .heightIn(max = 560.dp),
+            .heightIn(max = sheetContentMaxHeight()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         songCount?.let { count ->

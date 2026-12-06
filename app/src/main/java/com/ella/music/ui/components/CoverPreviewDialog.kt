@@ -495,7 +495,7 @@ internal fun CoverPreviewDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 520.dp)
+                        .heightIn(max = sheetContentMaxHeight(max = 520.dp))
                         .background(
                             color = Color(0xFF1E1E1E),
                             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)

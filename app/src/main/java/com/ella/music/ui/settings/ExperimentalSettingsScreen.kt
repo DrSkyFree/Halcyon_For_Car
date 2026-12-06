@@ -91,6 +91,8 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
         ) {
             SettingsCardGroup {
                 SettingsSearchAnchor(R.string.settings_crossfade) {
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_crossfade) {
                     SwitchPreference(
                         title = stringResource(R.string.settings_crossfade),
                         summary = stringResource(R.string.settings_crossfade_summary),
@@ -99,15 +101,18 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
                             scope.launch { settingsManager.setCrossfadeEnabled(enabled) }
                         }
                     )
+                    } // search-anchor:end
                 }
 
                 if (crossfadeEnabled || SettingsSearchFocus.reveals(
                         R.string.settings_crossfade_duration,
                         R.string.settings_crossfade_curve
                     )
-                ) {
+                 /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_crossfade_duration, R.string.settings_crossfade_curve)) {
                     Column {
                         SettingsSearchAnchor(R.string.settings_crossfade_duration) {
+                            // search-anchor:start
+                            SettingsSearchAnchor(R.string.settings_crossfade_duration) {
                             SettingsIntSliderPreference(
                                 title = stringResource(R.string.settings_crossfade_duration),
                                 summary = "",
@@ -129,9 +134,12 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
                                     }
                                 }
                             )
+                            } // search-anchor:end
                         }
 
                         SettingsSearchAnchor(R.string.settings_crossfade_curve) {
+                            // search-anchor:start
+                            SettingsSearchAnchor(R.string.settings_crossfade_curve) {
                             EllaSpinnerPreference(
                                 title = stringResource(R.string.settings_crossfade_curve),
                                 summary = stringResource(R.string.settings_crossfade_curve_summary),
@@ -141,6 +149,7 @@ internal fun ExperimentalSettingsScreen(onBack: () -> Unit) {
                                     scope.launch { settingsManager.setCrossfadeCurve(curve) }
                                 }
                             )
+                            } // search-anchor:end
                         }
                     }
                 }

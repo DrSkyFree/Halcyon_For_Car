@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -266,7 +267,7 @@ fun SettingsScreen(
                                     keyboardController?.hide()
                                     scope.launch { settingsManager.recordSettingsSearchQuery(query) }
                                 },
-                                modifier = Modifier.widthIn(max = 220.dp),
+                                modifier = Modifier.widthIn(max = 220.dp).heightIn(min = 48.dp),
                                 horizontalPadding = 16.dp,
                                 verticalPadding = 9.dp
                             )
@@ -288,6 +289,7 @@ fun SettingsScreen(
                                     scope.launch { settingsManager.clearSettingsSearchHistory() }
                                 }
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
+                                .heightIn(min = 48.dp)
                         )
                     }
                 }
@@ -429,7 +431,7 @@ fun SettingsScreen(
                             },
                             backdrop = settingsBackdrop,
                             inheritTopBarMaterial = false,
-                            size = 36.dp
+                            size = 48.dp
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Regular.Close,
