@@ -1,7 +1,8 @@
 package com.ella.music.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -13,8 +14,11 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun sheetContentMaxHeight(fraction: Float = 0.72f, max: Dp = 560.dp): Dp {
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    if (screenHeightDp <= 0) return max
-    val proportional = (screenHeightDp * fraction).dp
+    // 应用自身会按「屏幕缩放」设置覆写密度，必须按生效后的密度换算可用高度，
+    // 否则车机短屏上会算出一屏放不下的高度。
+    val metrics = LocalContext.current.resources.displayMetrics
+    val screenHeightDp = with(LocalDensity.current) { metrics.heightPixels.toDp() }
+    if (screenHeightDp <= 0.dp) return max
+    val proportional = screenHeightDp * fraction
     return if (proportional < max) proportional else max
 }
