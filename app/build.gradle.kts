@@ -365,9 +365,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.lyricon.provider)
-    implementation(libs.lyric.getter.api)
-    implementation(libs.superlyric.api)
     // Full LGPL build supplies muxers and encoders for the local conversion tool.
     implementation(libs.ffmpeg.kit.full)
     implementation(libs.reorderable)
