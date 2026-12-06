@@ -76,10 +76,9 @@ internal fun PlayerDetailPage(
     onProducer: (String) -> Unit,
     onYear: (String) -> Unit,
     onGenre: (String) -> Unit,
-    musicVideoEnabled: Boolean = false,
-    musicVideoCustomFolders: List<String> = emptyList(),
+
     dynamicCoverCustomFolders: List<String> = emptyList(),
-    onMusicVideo: (DynamicCoverSource) -> Unit = {},
+
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -186,49 +185,7 @@ internal fun PlayerDetailPage(
         if (singleGenreName.isBlank()) emptyList()
         else effectiveLibrarySongs.filter { it.genre.matchesGenreName(singleGenreName) }
     }
-    val musicVideoSource by produceState<DynamicCoverSource?>(
-        initialValue = null,
-        song?.dynamicCoverResolutionKey(),
-        musicVideoEnabled,
-        musicVideoCustomFolders,
-        dynamicCoverCustomFolders
-    ) {
-        val currentSong = song
-        // A producer retains its previous value when its keys change. Clear it before the new
-        // file lookup so the previous song's MV row cannot linger during a slower SAF scan.
-        value = null
-        value = if (musicVideoEnabled && currentSong != null) {
-            withContext(Dispatchers.IO) {
-                currentSong.musicVideoSource(
-                    context,
-                    customRootPaths = dynamicCoverCustomFolders,
-                    musicVideoCustomFolders = musicVideoCustomFolders
-                )
-            }
-        } else {
-            null
-        }
-    }
-    val musicVideoDurationMs by produceState(
-        initialValue = 0L,
-        musicVideoSource?.failureKey
-    ) {
-        val currentSource = musicVideoSource
-        value = 0L
-        value = currentSource?.let { source ->
-            withContext(Dispatchers.IO) { context.readMusicVideoDurationMs(source.uri) }
-        } ?: 0L
-    }
-    val musicVideoPreviewFrame by produceState<Bitmap?>(
-        initialValue = null,
-        musicVideoSource?.failureKey
-    ) {
-        val currentSource = musicVideoSource
-        value = null
-        value = currentSource?.let { source ->
-            withContext(Dispatchers.IO) { context.readMusicVideoPreviewFrame(source.uri) }
-        }
-    }
+
 
     Box(modifier = modifier.fillMaxSize()) {
         if (drawBackground) {
@@ -350,28 +307,6 @@ internal fun PlayerDetailPage(
                 }
             }
 
-            musicVideoSource?.let { source ->
-                item {
-                    PlayerDetailGroupCard(title = stringResource(R.string.player_detail_music_video)) {
-                        PlayerDetailGroupedActionRow(
-                            title = song?.title.orEmpty().ifBlank {
-                                stringResource(R.string.player_unknown_song)
-                            },
-                            summary = listOf(
-                                song?.artist.orEmpty().ifBlank {
-                                    stringResource(R.string.player_unknown_artist)
-                                },
-                                musicVideoDurationMs.formatPlaybackDuration()
-                            ).filter(String::isNotBlank).joinToString(" · "),
-                            // Video stills are deliberately shown in a wide frame, rather than
-                            // pretending the MV is square album artwork.
-                            coverModel = musicVideoPreviewFrame ?: source.uri,
-                            coverAspectRatio = 16f / 9f,
-                            onClick = { onMusicVideo(source) }
-                        )
-                    }
-                }
-            }
 
             if (year.isNotBlank() || singleGenreName.isNotBlank()) {
                 item {

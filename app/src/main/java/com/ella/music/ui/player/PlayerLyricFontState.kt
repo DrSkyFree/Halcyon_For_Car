@@ -23,7 +23,6 @@ internal data class PlayerLyricFontState(
     val compactSecondaryTextSizeSp: Float,
     val widePrimaryTextSizeSp: Float,
     val wideSecondaryTextSizeSp: Float,
-    val shareTypeface: Typeface?
 )
 
 @Composable
@@ -47,7 +46,6 @@ internal fun rememberPlayerLyricFontState(
     val lyricCompactSecondaryTextSizeValue by settingsManager.lyricCompactSecondaryTextSize.collectAsState(initial = SettingsManager.LYRIC_COMPACT_SECONDARY_TEXT_SIZE_DEFAULT_SP)
     val lyricWidePrimaryTextSizeValue by settingsManager.lyricWidePrimaryTextSize.collectAsState(initial = SettingsManager.LYRIC_WIDE_PRIMARY_TEXT_SIZE_DEFAULT_SP)
     val lyricWideSecondaryTextSizeValue by settingsManager.lyricWideSecondaryTextSize.collectAsState(initial = SettingsManager.LYRIC_WIDE_SECONDARY_TEXT_SIZE_DEFAULT_SP)
-    val lyricShareUseLyricFont by settingsManager.lyricShareUseLyricFont.collectAsState(initial = true)
     val lyricFontApplyToPage by settingsManager.lyricFontApplyToPage.collectAsState(initial = true)
     val bundledInterPath = remember(context) { ensureBundledInterPath(context) }
     // 车机版 D-07：不再内置 MiSans Bold，中文歌词字体回退系统字体。
@@ -76,9 +74,6 @@ internal fun rememberPlayerLyricFontState(
     val secondaryFontScale = remember(lyricSecondaryFontScaleValue) {
         lyricSecondaryFontScaleValue.coerceIn(SettingsManager.LYRIC_SECONDARY_FONT_SCALE_MIN, SettingsManager.LYRIC_SECONDARY_FONT_SCALE_ULTRA_WIDE_MAX) / 100f
     }
-    val shareTypeface = remember(lyricShareUseLyricFont, effectiveOriginalPath, lyricFontWeightValue) {
-        if (lyricShareUseLyricFont) effectiveOriginalPath.toPlayerLyricTypeface(lyricFontWeightValue) else null
-    }
     return PlayerLyricFontState(
         originalFontFamily = if (lyricFontApplyToPage) originalFamily else null,
         translationFontFamily = if (lyricFontApplyToPage) translationFamily else null,
@@ -91,7 +86,6 @@ internal fun rememberPlayerLyricFontState(
         compactSecondaryTextSizeSp = lyricCompactSecondaryTextSizeValue.coerceIn(SettingsManager.LYRIC_COMPACT_SECONDARY_TEXT_SIZE_MIN_SP, SettingsManager.LYRIC_COMPACT_SECONDARY_TEXT_SIZE_MAX_SP).toFloat(),
         widePrimaryTextSizeSp = lyricWidePrimaryTextSizeValue.coerceIn(SettingsManager.LYRIC_WIDE_PRIMARY_TEXT_SIZE_MIN_SP, SettingsManager.LYRIC_WIDE_PRIMARY_TEXT_SIZE_MAX_SP).toFloat(),
         wideSecondaryTextSizeSp = lyricWideSecondaryTextSizeValue.coerceIn(SettingsManager.LYRIC_WIDE_SECONDARY_TEXT_SIZE_MIN_SP, SettingsManager.LYRIC_WIDE_SECONDARY_TEXT_SIZE_MAX_SP).toFloat(),
-        shareTypeface = shareTypeface
     )
 }
 

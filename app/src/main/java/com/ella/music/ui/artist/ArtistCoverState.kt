@@ -95,9 +95,6 @@ internal fun rememberArtistCoverResolution(
     val lastFmRegion by settingsManager.artistImageRegion.collectAsState(
         initial = DEFAULT_LAST_FM_WIKI_REGION
     )
-    val spotifyRegion by settingsManager.artistSpotifyRegion.collectAsState(initial = "US")
-    val spotifyClientId by settingsManager.spotifyClientId.collectAsState(initial = "")
-    val spotifyClientSecret by settingsManager.spotifyClientSecret.collectAsState(initial = "")
     val networkDownloadAllowed = when (artistImageDownload) {
         SettingsManager.ARTIST_IMAGE_DOWNLOAD_ALWAYS -> true
         SettingsManager.ARTIST_IMAGE_DOWNLOAD_WIFI -> isWifiConnected(context)
@@ -147,9 +144,6 @@ internal fun rememberArtistCoverResolution(
         networkDownloadAllowed,
         "",
         lastFmRegion,
-        spotifyRegion,
-        spotifyClientId,
-        spotifyClientSecret,
         artistCoverDownloadFolderUri,
         folderLocation,
         generation
@@ -160,10 +154,8 @@ internal fun rememberArtistCoverResolution(
                 artistName = artistName,
                 sourceOrder = artistImageSourceOrder,
                 lastFmRegion = lastFmRegion,
-                spotifyClientId = spotifyClientId,
                 downloadFolderUri = artistCoverDownloadFolderUri,
-                customFolderUri = folderLocation,
-                spotifyRegion = spotifyRegion
+                customFolderUri = folderLocation
             )
         } else {
             ArtistImageRepository.resolveDetailed(
@@ -172,11 +164,8 @@ internal fun rememberArtistCoverResolution(
                 sourceOrder = artistImageSourceOrder,
                 lastFmApiKey = "",
                 lastFmRegion = lastFmRegion,
-                spotifyClientId = spotifyClientId,
-                spotifyClientSecret = spotifyClientSecret,
                 downloadFolderUri = artistCoverDownloadFolderUri,
-                customFolderUri = folderLocation,
-                spotifyRegion = spotifyRegion
+                customFolderUri = folderLocation
             )
         }
     }

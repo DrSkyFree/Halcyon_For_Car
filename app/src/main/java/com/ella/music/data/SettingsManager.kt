@@ -96,15 +96,9 @@ class SettingsManager(private val context: Context) :
     val recentPlaybackFolderTypes: Flow<Set<String>> = context.dataStore.data.map {
         parseRecentPlaybackTypes(it[KEY_RECENT_PLAYBACK_FOLDER_TYPES], setOf("folder", "nested_folder"))
     }
-    val recentPlaybackMvTypes: Flow<Set<String>> = context.dataStore.data.map {
-        parseRecentPlaybackTypes(it[KEY_RECENT_PLAYBACK_MV_TYPES], setOf("local", "online"))
-    }
 
     suspend fun setRecentPlaybackFolderTypes(types: Set<String>) {
         context.dataStore.edit { it[KEY_RECENT_PLAYBACK_FOLDER_TYPES] = types.sorted().joinToString(",") }
-    }
-    suspend fun setRecentPlaybackMvTypes(types: Set<String>) {
-        context.dataStore.edit { it[KEY_RECENT_PLAYBACK_MV_TYPES] = types.sorted().joinToString(",") }
     }
 
     suspend fun setRecentPlaybackLimit(tab: String, limit: Int) {
@@ -265,8 +259,6 @@ class SettingsManager(private val context: Context) :
         val KEY_SAMSUNG_FLOATING_LYRIC_TRANSLATION = booleanPreferencesKey("samsung_floating_lyric_translation")
         val KEY_STATUS_BAR_ALLOW_PHONETIC = booleanPreferencesKey("status_bar_allow_phonetic")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
-        val KEY_MV_DOWNLOAD_LOCATION = stringPreferencesKey("mv_download_location")
-        val KEY_MV_DOWNLOAD_TEMPLATE = stringPreferencesKey("mv_download_template")
         val KEY_SONG_DOWNLOAD_LOCATION = stringPreferencesKey("song_download_location")
         val KEY_POSTER_WALL_SOURCE = stringPreferencesKey("poster_wall_source")
         val KEY_POSTER_WALL_STACK_LAYOUTS = stringPreferencesKey("poster_wall_stack_layouts")
@@ -315,7 +307,6 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_LYRIC_HDR_BRIGHTNESS = 20
         val KEY_LYRIC_OPENING_TEMPLATE = stringPreferencesKey("lyric_opening_template")
         val KEY_LYRIC_OPENING_AS_FALLBACK = booleanPreferencesKey("lyric_opening_as_fallback")
-        val KEY_LYRIC_SHARE_LONG_PRESS_ENABLED = booleanPreferencesKey("lyric_share_long_press_enabled")
         const val DEFAULT_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS = 1_200
         const val MIN_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS = 300
         const val MAX_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS = 3_000
@@ -403,7 +394,6 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_FAVORITE_HEART_PINK = booleanPreferencesKey("player_favorite_heart_pink")
         val KEY_PLAYER_COVER_CONTENT_COLOR = booleanPreferencesKey("player_cover_content_color")
         val KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS = intPreferencesKey("player_album_cover_corner_radius")
-        val KEY_PLAYER_MUSIC_VIDEO_CORNER_RADIUS = intPreferencesKey("player_music_video_corner_radius")
         val KEY_SYSTEM_BARS_MODE = intPreferencesKey("system_bars_mode")
         val KEY_PLAYER_SYSTEM_BARS_MODE = intPreferencesKey("player_system_bars_mode")
         val KEY_SYSTEM_BARS_RESERVE_SPACE =
@@ -475,20 +465,7 @@ class SettingsManager(private val context: Context) :
         val KEY_PLATFORM_SPATIAL_AUDIO_ENABLED = booleanPreferencesKey("audio_platform_spatial_audio_enabled")
         val KEY_USB_DAC_MODE = booleanPreferencesKey("usb_dac_mode")
         val KEY_DYNAMIC_COVER_ENABLED = booleanPreferencesKey("dynamic_cover_enabled")
-        val KEY_MUSIC_VIDEO_SYNC_ENABLED = booleanPreferencesKey("music_video_sync_enabled")
-        val KEY_VIDEO_HOLD_SPEED_PERCENT = intPreferencesKey("video_hold_speed_percent")
-        val KEY_MUSIC_VIDEO_CAPTURE_SUBTITLES = booleanPreferencesKey("music_video_capture_subtitles")
-        val KEY_MUSIC_VIDEO_STRETCH_ENABLED = booleanPreferencesKey("music_video_stretch_enabled")
-        val KEY_MUSIC_VIDEO_ORIENTATION = intPreferencesKey("music_video_orientation")
-        val KEY_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED = booleanPreferencesKey("music_video_fullscreen_button_enabled")
-        val KEY_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED = booleanPreferencesKey("music_video_long_press_info_enabled")
-        val KEY_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED = booleanPreferencesKey("music_video_long_press_immersive_lyrics_enabled")
-        val KEY_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS = booleanPreferencesKey("music_video_immersive_lyrics_hide_system_bars")
-        val KEY_MUSIC_VIDEO_OFFSETS_JSON = stringPreferencesKey("music_video_offsets_json")
         val KEY_DYNAMIC_COVER_CUSTOM_FOLDERS = stringPreferencesKey("dynamic_cover_custom_folders")
-        val KEY_MUSIC_VIDEO_CUSTOM_FOLDERS = stringPreferencesKey("music_video_custom_folders")
-        val KEY_SHOW_LOCAL_MV_IN_LISTS = booleanPreferencesKey("show_local_mv_in_lists")
-        val KEY_SHOW_ONLINE_MV_IN_LISTS = booleanPreferencesKey("show_online_mv_in_lists")
         val KEY_ARTIST_COVER_FOLDER_URI = stringPreferencesKey("artist_cover_folder_uri")
         val KEY_ARTIST_WORDMARK_FOLDER_URI = stringPreferencesKey("artist_wordmark_folder_uri")
         val KEY_ALBUM_CASE_EFFECT = booleanPreferencesKey("album_case_effect")
@@ -497,9 +474,6 @@ class SettingsManager(private val context: Context) :
         val KEY_ARTIST_IMAGE_DOWNLOAD = intPreferencesKey("artist_image_download")
         val KEY_ARTIST_IMAGE_SOURCES = stringPreferencesKey("artist_image_sources")
         val KEY_ARTIST_IMAGE_REGION = stringPreferencesKey("artist_image_region")
-        val KEY_ARTIST_SPOTIFY_REGION = stringPreferencesKey("artist_spotify_region")
-        val KEY_SPOTIFY_CLIENT_ID = stringPreferencesKey("spotify_client_id")
-        val KEY_SPOTIFY_CLIENT_SECRET = stringPreferencesKey("spotify_client_secret")
         const val BG_EFFECT_OS2 = 0
         const val BG_EFFECT_OS3 = 1
         const val BG_EFFECT_OS1 = 2
@@ -545,9 +519,6 @@ class SettingsManager(private val context: Context) :
         val KEY_SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val KEY_PLAY_NEXT_MODE = intPreferencesKey("play_next_mode")
         val KEY_ADD_TO_PLAYLIST_APPEND_TO_END = booleanPreferencesKey("add_to_playlist_append_to_end")
-        val KEY_LYRIC_SHARE_CUSTOM_INFO = stringPreferencesKey("lyric_share_custom_info")
-        val KEY_LYRIC_SHARE_EXPORT_FOLDER_URI = stringPreferencesKey("lyric_share_export_folder_uri")
-        val KEY_LYRIC_SHARE_USE_LYRIC_FONT = booleanPreferencesKey("lyric_share_use_lyric_font")
         val KEY_SHOW_ALBUM_ARTISTS = booleanPreferencesKey("show_album_artists")
         val KEY_SHOW_ARTIST_INTRODUCTION = booleanPreferencesKey("show_artist_introduction")
         val KEY_ARTIST_BIO_DOWNLOAD = intPreferencesKey("artist_bio_download")
@@ -677,7 +648,6 @@ class SettingsManager(private val context: Context) :
         val KEY_RECENT_PLAYBACK_SHOW_DATES = stringPreferencesKey("recent_playback_show_dates")
         val KEY_RECENT_PLAYBACK_COLLECTION_TYPES = stringPreferencesKey("recent_playback_collection_types")
         val KEY_RECENT_PLAYBACK_FOLDER_TYPES = stringPreferencesKey("recent_playback_folder_types")
-        val KEY_RECENT_PLAYBACK_MV_TYPES = stringPreferencesKey("recent_playback_mv_types")
         val KEY_HOME_FEATURE_WALLPAPER_URI = stringPreferencesKey("home_feature_wallpaper_uri")
         // This URI points to device-local app storage. Legacy JSON excludes the path; ZIP backups
         // carry the referenced image and restore it into the target app's private directory.
@@ -789,7 +759,6 @@ class SettingsManager(private val context: Context) :
         const val MAX_AUDIO_VISUALIZER_HEIGHT = 200
         const val PLAYER_LANDSCAPE_STYLE_WIDE = 0
         const val PLAYER_LANDSCAPE_STYLE_COVER_FLOW = 2
-        const val PLAYER_LANDSCAPE_STYLE_MUSIC_VIDEO = 3
         const val PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT = 4
         const val PLAYER_LANDSCAPE_STYLE_COVER_CLOCK = 5
         const val DEFAULT_PLAYER_LANDSCAPE_STYLE = PLAYER_LANDSCAPE_STYLE_WIDE
@@ -806,7 +775,6 @@ class SettingsManager(private val context: Context) :
         fun normalizePlayerLandscapeStyle(style: Int?): Int = when (style) {
             PLAYER_LANDSCAPE_STYLE_WIDE,
             PLAYER_LANDSCAPE_STYLE_COVER_FLOW,
-            PLAYER_LANDSCAPE_STYLE_MUSIC_VIDEO,
             PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT,
             PLAYER_LANDSCAPE_STYLE_COVER_CLOCK -> style
             else -> DEFAULT_PLAYER_LANDSCAPE_STYLE
@@ -896,14 +864,12 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_ARTIST_IMAGE_DOWNLOAD = ARTIST_IMAGE_DOWNLOAD_WIFI
 
         const val ARTIST_IMAGE_SOURCE_LASTFM = "lastfm"
-        const val ARTIST_IMAGE_SOURCE_SPOTIFY = "spotify"
         const val ARTIST_IMAGE_SOURCE_NETEASE = "netease"
         const val ARTIST_IMAGE_SOURCE_KUGOU = "kugou"
         const val ARTIST_IMAGE_SOURCE_QQ = "qq"
         const val ARTIST_IMAGE_SOURCE_KUWO = "kuwo"
         val DEFAULT_ARTIST_IMAGE_SOURCES = listOf(
             ARTIST_IMAGE_SOURCE_LASTFM,
-            ARTIST_IMAGE_SOURCE_SPOTIFY,
             ARTIST_IMAGE_SOURCE_NETEASE,
             ARTIST_IMAGE_SOURCE_KUGOU,
             ARTIST_IMAGE_SOURCE_QQ,
@@ -1045,24 +1011,12 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_TRANSPORT_BUTTON_OUTLINES = true
         const val DEFAULT_PLAYER_QUALITY_CHIP_OUTLINE = false
         const val DEFAULT_PLAYER_SHOW_TOTAL_DURATION = true
-        const val DEFAULT_MUSIC_VIDEO_SYNC_ENABLED = true
-        const val DEFAULT_MUSIC_VIDEO_STRETCH_ENABLED = false
-        const val MUSIC_VIDEO_ORIENTATION_SYSTEM = 0
-        const val MUSIC_VIDEO_ORIENTATION_VIDEO = 1
-        const val MUSIC_VIDEO_ORIENTATION_LANDSCAPE = 2
-        const val MUSIC_VIDEO_ORIENTATION_PORTRAIT = 3
-        const val DEFAULT_MUSIC_VIDEO_ORIENTATION = MUSIC_VIDEO_ORIENTATION_VIDEO
-        const val DEFAULT_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED = true
-        const val DEFAULT_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED = true
-        const val DEFAULT_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED = false
-        const val DEFAULT_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS = true
         const val PLAYER_CORNER_RADIUS_MIN_DP = 0
         const val PLAYER_CORNER_RADIUS_MAX_DP = 32
         const val DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP = 14
         // A video surface is not guaranteed to share the Compose clip with its preview frame.
         // Keep MV playback square by default; users can still opt into rounded corners in the
         // player settings when the surface and preview have the same shape.
-        const val DEFAULT_PLAYER_MUSIC_VIDEO_CORNER_RADIUS_DP = 0
 
         const val LYRIC_SOURCE_AUTO = 0
         const val LYRIC_SOURCE_EXTERNAL = 1
@@ -1432,8 +1386,6 @@ class SettingsManager(private val context: Context) :
         context.dataStore.edit { it[KEY_METADATA_EDITOR_KEEP_MODIFIED_TIME] = value }
     }
     val artistImageSaveLocation: Flow<String> = context.dataStore.data.map { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] ?: "default" }
-    val musicVideoDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_MV_DOWNLOAD_LOCATION] ?: "default" }
-    val musicVideoDownloadTemplate: Flow<String> = context.dataStore.data.map { it[KEY_MV_DOWNLOAD_TEMPLATE] ?: "{artist} - {title}" }
     val posterWallSource: Flow<String> = context.dataStore.data.map { it[KEY_POSTER_WALL_SOURCE].orEmpty() }
     suspend fun setPosterWallSource(source: String) {
         require(source == "queue" || source == "library")
@@ -1450,8 +1402,6 @@ class SettingsManager(private val context: Context) :
     }
     val posterWallStacked: Flow<Boolean> = context.dataStore.data.map { it[KEY_POSTER_WALL_STACKED] ?: false }
     suspend fun setArtistImageSaveLocation(value: String) { context.dataStore.edit { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] = value.trim() } }
-    suspend fun setMusicVideoDownloadLocation(value: String) { context.dataStore.edit { it[KEY_MV_DOWNLOAD_LOCATION] = value.trim() } }
-    suspend fun setMusicVideoDownloadTemplate(value: String) { context.dataStore.edit { it[KEY_MV_DOWNLOAD_TEMPLATE] = value } }
     val songDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_SONG_DOWNLOAD_LOCATION] ?: "default" }
     suspend fun setSongDownloadLocation(value: String) { context.dataStore.edit { it[KEY_SONG_DOWNLOAD_LOCATION] = value.trim() } }
     suspend fun setPosterWallStacked(enabled: Boolean) { context.dataStore.edit { it[KEY_POSTER_WALL_STACKED] = enabled } }
@@ -1600,8 +1550,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_SAMSUNG_FLOATING_LYRIC_TRANSLATION)
             setBoolean(KEY_STATUS_BAR_ALLOW_PHONETIC)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
-            setString(KEY_MV_DOWNLOAD_LOCATION)
-            setString(KEY_MV_DOWNLOAD_TEMPLATE)
             setString(KEY_SONG_DOWNLOAD_LOCATION)
             setBoolean(KEY_POSTER_WALL_STACKED)
             setString(KEY_POSTER_WALL_STACK_LAYOUTS)
@@ -1649,7 +1597,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS)
             setString(KEY_LYRIC_OPENING_TEMPLATE)
             setBoolean(KEY_LYRIC_OPENING_AS_FALLBACK)
-            setBoolean(KEY_LYRIC_SHARE_LONG_PRESS_ENABLED)
             setBoolean(KEY_LYRIC_PRONUNCIATION_BELOW)
             setBoolean(KEY_LYRIC_FONT_ITALIC)
             setBoolean(KEY_LYRIC_FONT_APPLY_TO_PAGE)
@@ -1691,10 +1638,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_CENTER_TITLE)
             setBoolean(KEY_PLAYER_FAVORITE_HEART_PINK)
             setBoolean(KEY_PLAYER_COVER_CONTENT_COLOR)
-            setBoolean(KEY_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED)
-            setBoolean(KEY_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED)
-            setBoolean(KEY_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED)
-            setBoolean(KEY_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS)
             setBoolean(KEY_WIDGET_SAFE_LAYOUT)
             setBoolean(KEY_RECENTS_ICON_FOLLOWS_SYSTEM_THEME)
             setString(KEY_HOME_SEARCH_TARGET)
@@ -1714,11 +1657,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_WAVEFORM_DENSITY)
             setInt(KEY_PLAYER_WAVEFORM_PEAK_HEIGHT)
             setBoolean(KEY_DYNAMIC_COVER_ENABLED)
-            setBoolean(KEY_MUSIC_VIDEO_SYNC_ENABLED)
-            setBoolean(KEY_MUSIC_VIDEO_CAPTURE_SUBTITLES)
-            setBoolean(KEY_MUSIC_VIDEO_STRETCH_ENABLED)
-            setBoolean(KEY_SHOW_LOCAL_MV_IN_LISTS)
-            setBoolean(KEY_SHOW_ONLINE_MV_IN_LISTS)
             setBoolean(KEY_ARTIST_COVER_CAROUSEL)
             setBoolean(KEY_STARTUP_POSTER_ENABLED)
             setBoolean(KEY_APP_WALLPAPER_ENABLED)
@@ -1743,15 +1681,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_ARTIST_IMAGE_DOWNLOAD)
             setString(KEY_ARTIST_IMAGE_SOURCES)
             setString(KEY_ARTIST_IMAGE_REGION)
-            setString(KEY_ARTIST_SPOTIFY_REGION)
-            if (!payload.has(KEY_ARTIST_SPOTIFY_REGION.name) &&
-                SettingsBackupValueType.STRING.accepts(payload.opt(KEY_ARTIST_IMAGE_REGION.name))) {
-                prefs[KEY_ARTIST_SPOTIFY_REGION] = com.ella.music.data.lastfm.spotifyMarketForLastFmRegion(
-                    payload.getString(KEY_ARTIST_IMAGE_REGION.name)
-                )
-            }
-            setString(KEY_SPOTIFY_CLIENT_ID)
-            setString(KEY_SPOTIFY_CLIENT_SECRET)
             setBoolean(KEY_HOME_TILE_PIN_BUTTONS_VISIBLE)
             setBoolean(KEY_USE_ANDROID_MEDIA_LIBRARY)
             setBoolean(KEY_INITIAL_SCAN_PROMPT_HANDLED)
@@ -1789,7 +1718,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLATFORM_SPATIAL_AUDIO_ENABLED)
             setBoolean(KEY_BASS_BOOST_ENABLED)
             setBoolean(KEY_VIRTUALIZER_ENABLED)
-            setBoolean(KEY_LYRIC_SHARE_USE_LYRIC_FONT)
             setBoolean(KEY_WEBDAV_AUTO_BACKUP_ENABLED)
             setBoolean(KEY_USB_DAC_MODE)
 
@@ -1849,8 +1777,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_PAGE_STYLE)
             setInt(KEY_PLAYER_LANDSCAPE_STYLE)
             setInt(KEY_PLAYER_CLOCK_COLOR)
-            setInt(KEY_MUSIC_VIDEO_ORIENTATION)
-            setInt(KEY_VIDEO_HOLD_SPEED_PERCENT)
             setInt(KEY_PLAYER_LYRIC_TEXT_ALIGN)
             setInt(KEY_PLAYER_MINI_LYRIC_SCALE)
             setInt(KEY_PLAYER_MINI_LYRIC_PRIMARY_SIZE)
@@ -1858,7 +1784,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_MINI_LYRIC_LINE_SPACING)
             setInt(KEY_PLAYER_MINI_LYRIC_TEXT_ALIGN)
             setInt(KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS)
-            setInt(KEY_PLAYER_MUSIC_VIDEO_CORNER_RADIUS)
             setInt(KEY_BOTTOM_BAR_CORNER_RADIUS)
             setInt(KEY_BOTTOM_BAR_LIQUID_BLUR_RADIUS)
             setInt(KEY_BOTTOM_BAR_LIQUID_REFRACTION_HEIGHT)
@@ -1925,7 +1850,6 @@ class SettingsManager(private val context: Context) :
             setString(KEY_RECENT_PLAYBACK_SHOW_DATES)
             setString(KEY_RECENT_PLAYBACK_COLLECTION_TYPES)
             setString(KEY_RECENT_PLAYBACK_FOLDER_TYPES)
-            setString(KEY_RECENT_PLAYBACK_MV_TYPES)
             setInt(KEY_SONG_RATING_DISPLAY_MODE)
 
             val dynamicSortKeyPrefixes = listOf(
@@ -1989,8 +1913,6 @@ class SettingsManager(private val context: Context) :
             setFontPath(KEY_LYRIC_TRANSLATION_WESTERN_FONT_PATH)
             setString(KEY_LYRIC_TRANSLATION_CJK_FONT_NAME)
             setFontPath(KEY_LYRIC_TRANSLATION_CJK_FONT_PATH)
-            setString(KEY_LYRIC_SHARE_CUSTOM_INFO)
-            setString(KEY_LYRIC_SHARE_EXPORT_FOLDER_URI)
             setString(KEY_STARTUP_POSTER_URI)
             setString(KEY_APP_WALLPAPER_URI)
             setString(KEY_PLAYER_BACKGROUND_URI)
@@ -2036,8 +1958,6 @@ class SettingsManager(private val context: Context) :
             setString(KEY_FOLDER_PLAYLIST_CUSTOM_ORDER)
             setString(KEY_EQ_BANDS)
             setString(KEY_DYNAMIC_COVER_CUSTOM_FOLDERS)
-            setString(KEY_MUSIC_VIDEO_CUSTOM_FOLDERS)
-            setString(KEY_MUSIC_VIDEO_OFFSETS_JSON)
             setString(KEY_ARTIST_COVER_FOLDER_URI)
             setString(KEY_ARTIST_COVER_DOWNLOAD_FOLDER_URI)
             setString(KEY_COVER_EXPORT_FOLDER_URI)

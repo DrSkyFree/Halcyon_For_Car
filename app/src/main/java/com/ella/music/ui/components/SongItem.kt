@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ella.music.MusicVideoLauncher
 import com.ella.music.R
 import com.ella.music.data.DOLBY_MARK
 import com.ella.music.data.SettingsManager
@@ -59,7 +58,6 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Download
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -77,8 +75,6 @@ fun SongItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     onPlayNext: (() -> Unit)? = null,
-    onDownload: (() -> Unit)? = null,
-    onMusicVideo: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
     titleOverride: String? = null,
@@ -101,8 +97,6 @@ fun SongItem(
 ) {
     val unknown = stringResource(R.string.common_unknown)
     val unknownArtist = stringResource(R.string.player_unknown_artist)
-    val localMusicVideoDescription = stringResource(R.string.local_mv)
-    val onlineMusicVideoDescription = stringResource(R.string.online_mv)
     val context = androidx.compose.ui.platform.LocalContext.current
     val televisionDevice = remember(context) {
         com.ella.music.util.isTelevisionDevice(context)
@@ -130,8 +124,6 @@ fun SongItem(
     val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, loadAudioInfo) {
         value = withContext(Dispatchers.IO) { loadAudioInfo?.invoke(song) }
     }
-    val videoActions = rememberSongListVideoActions(song, loadSongTagInfo, enabled = !selectionMode)
-    val localMusicVideoSource = videoActions.localSource
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val rating by produceState<Int>(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
         value = withContext(Dispatchers.IO) { loadSongRating?.invoke(song) ?: 0 }
@@ -372,27 +364,6 @@ fun SongItem(
 
         if (!compactMultiRow) Spacer(modifier = Modifier.width(8.dp))
 
-        if (!selectionMode) {
-            localMusicVideoSource?.let { source ->
-                MusicVideoListAction(
-                    label = stringResource(R.string.library_search_filter_mv),
-                    contentDescription = localMusicVideoDescription,
-                    color = MiuixTheme.colorScheme.primary,
-                    onClick = { MusicVideoLauncher.open(context, song, source) }
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            if (onMusicVideo != null) {
-                MusicVideoListAction(
-                    label = stringResource(R.string.online_mv),
-                    contentDescription = onlineMusicVideoDescription,
-                    color = MiuixTheme.colorScheme.primary,
-                    onClick = onMusicVideo
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-        }
-
         if (!compactMultiRow) Text(
             text = song.durationText,
             fontSize = 12.sp,
@@ -401,24 +372,6 @@ fun SongItem(
         if (!compactMultiRow && !selectionMode && showPlayNextInLists && onPlayNext != null) {
             Spacer(modifier = Modifier.width(8.dp))
             PlayNextQuickButton(onClick = onPlayNext)
-        }
-        if (!selectionMode && onDownload != null) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
-                    .clickable(onClick = onDownload),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Regular.Download,
-                    contentDescription = stringResource(R.string.player_download_lx_song),
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
         }
         if (!selectionMode && onRemove != null) {
             Spacer(modifier = Modifier.width(8.dp))
@@ -459,29 +412,6 @@ fun SongItem(
             trailingContent()
         }
     }
-}
-
-@Composable
-internal fun MusicVideoListAction(
-    label: String,
-    contentDescription: String,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Text(
-        text = label,
-        fontSize = 11.sp,
-        color = color,
-        modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
-            .background(color.copy(alpha = 0.12f))
-            .semantics {
-                this.contentDescription = contentDescription
-                role = Role.Button
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 3.dp)
-    )
 }
 
 internal fun openSongExternalUrl(context: android.content.Context, url: String) {

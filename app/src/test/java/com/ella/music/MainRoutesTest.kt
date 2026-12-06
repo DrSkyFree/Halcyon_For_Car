@@ -77,8 +77,6 @@ class MainRoutesTest {
         assertTrue(Screen.SettingsMaintenance.route.isSettingsGraphRoute())
         assertTrue(Screen.BackupSettings.createRoute().isSettingsGraphRoute())
         assertTrue(Screen.PlayerShortcutSettings.createRoute().isSettingsGraphRoute())
-        // WebDAV 的配置入口已并入备份对话框，但 "webdav" 路径仍属于设置图路由集合。
-        assertTrue("webdav".isSettingsGraphRoute())
         assertFalse(Screen.Library.route.isSettingsGraphRoute())
         assertFalse(Screen.Home.route.isSettingsGraphRoute())
         assertFalse(Screen.AlbumDetail.createRoute(11L).isSettingsGraphRoute())

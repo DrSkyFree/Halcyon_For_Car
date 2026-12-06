@@ -1463,8 +1463,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun hasSavedPlaybackQueue(): Boolean = playerManager.hasSavedQueue()
 
     fun togglePlayPause() = playerManager.togglePlayPause()
-    fun pauseForMusicVideo() = playerManager.pause()
-    fun resumeAfterMusicVideo() = playerManager.play()
+    fun pause() = playerManager.pause()
+    fun resume() = playerManager.play()
     fun skipToNext() {
         val wasPaused = !playWhenReady.value
         val shouldPlayOnSwitch = wasPaused && pausedSwitchMode == SettingsManager.PAUSED_SWITCH_MODE_PLAY

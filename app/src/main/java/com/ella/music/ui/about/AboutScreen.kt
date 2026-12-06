@@ -390,16 +390,6 @@ private fun AboutContent(
                         onClick = { uriHandler.openUri("https://github.com/coil-kt/coil") },
                     )
                     BasicComponent(
-                        title = "quickjs-wrapper Android",
-                        summary = stringResource(R.string.about_summary_quickjs),
-                        onClick = { uriHandler.openUri("https://github.com/HarlonWang/quickjs-wrapper") },
-                    )
-                    BasicComponent(
-                        title = "LX Music Mobile",
-                        summary = stringResource(R.string.about_summary_lxmusic),
-                        onClick = { uriHandler.openUri("https://github.com/lyswhut/lx-music-mobile") },
-                    )
-                    BasicComponent(
                         title = "Reorderable",
                         summary = stringResource(R.string.about_summary_reorderable),
                         onClick = { uriHandler.openUri("https://github.com/Calvin-LL/Reorderable") },

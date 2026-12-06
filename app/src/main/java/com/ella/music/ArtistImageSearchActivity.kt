@@ -127,7 +127,6 @@ private fun deeplinkSourceId(raw: String): String? = when (raw.trim().lowercase(
     "netease" -> SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE
     "kugou" -> SettingsManager.ARTIST_IMAGE_SOURCE_KUGOU
     "kuwo" -> SettingsManager.ARTIST_IMAGE_SOURCE_KUWO
-    "spotify" -> SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY
     "last.fm", "lastfm" -> SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM
     else -> null
 }
@@ -144,14 +143,10 @@ private fun ArtistImageSearchScreen(initialArtist: String, initialSource: String
         else SettingsManager.normalizeArtistImageSources(sourceOrder)
     }
     val lastFmRegion by settings.artistImageRegion.collectAsState(initial = DEFAULT_LAST_FM_WIKI_REGION)
-    val spotifyRegion by settings.artistSpotifyRegion.collectAsState(initial = "US")
-    val spotifyClientId by settings.spotifyClientId.collectAsState(initial = "")
-    val spotifyClientSecret by settings.spotifyClientSecret.collectAsState(initial = "")
     val config = ArtistImageSearchConfig(
         sources = availableSources,
         // 车机版裁剪（D-03）：Last.fm 账号与 API Key 已下线，取图走公开页面解析
-        lastFmApiKey = "", lastFmRegion = lastFmRegion,
-        spotifyClientId = spotifyClientId, spotifyClientSecret = spotifyClientSecret, spotifyRegion = spotifyRegion
+        lastFmApiKey = "", lastFmRegion = lastFmRegion
     )
     var query by rememberSaveable { mutableStateOf(initialArtist) }
     var searchedArtist by rememberSaveable { mutableStateOf(initialArtist) }

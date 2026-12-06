@@ -97,17 +97,14 @@ internal fun LibrarySearchFilterBar(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Music Videos has its own content-filter row. Keeping it out of the main row avoids
-        // showing two MV tabs and keeps the local/online intersection controls together.
         val visibleFilters = SearchFilter.entries.filter { item ->
-            item != SearchFilter.MusicVideos && (!songOnlyResults || item.acceptsSongResults)
+            !songOnlyResults || item.acceptsSongResults
         }
         visibleFilters.forEach { item ->
             val baseLabel = stringResource(item.labelRes())
             val itemCount = when (item) {
                 SearchFilter.All -> songResultsCount + albumResultsCount + artistResultsCount + playlistResultsCount + folderPlaylistResultsCount + categoryResultsByType.values.sumOf { it.size }
                 SearchFilter.Songs -> if (filter in listOf(SearchFilter.All, SearchFilter.Songs) || duplicatesOnlyActive) songResultsCount else 0
-                SearchFilter.MusicVideos -> if (filter == SearchFilter.MusicVideos) songResultsCount else 0
                 SearchFilter.Lyrics -> if (filter == SearchFilter.Lyrics) songResultsCount else 0
                 SearchFilter.Albums -> albumResultsCount
                 SearchFilter.Artists -> artistResultsCount
@@ -133,16 +130,11 @@ internal fun LibrarySearchFilterBar(
 @Composable
 internal fun LibrarySearchContentFilterBar(
     visible: Boolean,
-    musicVideoTab: Boolean,
     duplicatesOnly: Boolean,
     onDuplicatesToggle: () -> Unit,
     filters: LibrarySearchContentFilters,
-    mvExpanded: Boolean,
     onNoLyricsChange: (Boolean) -> Unit,
     onTtmlLyricsChange: (Boolean) -> Unit,
-    onMusicVideoChange: (Boolean) -> Unit,
-    onLocalMusicVideoChange: (Boolean) -> Unit,
-    onOnlineMusicVideoChange: (Boolean) -> Unit,
     onDynamicCoverChange: (Boolean) -> Unit,
     onContentFilterInteraction: () -> Unit = {}
 ) {
@@ -155,84 +147,38 @@ internal fun LibrarySearchContentFilterBar(
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!musicVideoTab) {
-                SearchPill(
-                    text = stringResource(R.string.library_search_duplicates),
-                    selected = duplicatesOnly,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onDuplicatesToggle()
-                    }
-                )
-                SearchPill(
-                    text = stringResource(R.string.library_search_filter_no_lyrics),
-                    selected = filters.noLyrics,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onNoLyricsChange(!filters.noLyrics)
-                    }
-                )
-                SearchPill(
-                    text = stringResource(R.string.library_search_filter_ttml_lyrics),
-                    selected = filters.ttmlLyrics,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onTtmlLyricsChange(!filters.ttmlLyrics)
-                    }
-                )
-            }
             SearchPill(
-                text = stringResource(R.string.library_search_filter_mv),
-                selected = musicVideoTab || filters.musicVideo,
+                text = stringResource(R.string.library_search_duplicates),
+                selected = duplicatesOnly,
                 onClick = {
                     onContentFilterInteraction()
-                    if (musicVideoTab) {
-                        // On the dedicated MV tab, tapping the parent filter is the reset
-                        // action: clear both child filters and collapse their row.
-                        onMusicVideoChange(false)
-                    } else if (mvExpanded) {
-                        onMusicVideoChange(false)
-                    } else {
-                        onMusicVideoChange(true)
-                    }
+                    onDuplicatesToggle()
                 }
             )
-            if (!musicVideoTab) {
-                SearchPill(
-                    text = stringResource(R.string.library_search_filter_dynamic_cover),
-                    selected = filters.dynamicCover,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onDynamicCoverChange(!filters.dynamicCover)
-                    }
-                )
-            }
-        }
-        if (mvExpanded) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = 28.dp, end = 16.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SearchPill(
-                    text = stringResource(R.string.library_search_filter_local_mv),
-                    selected = filters.localMusicVideo,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onLocalMusicVideoChange(!filters.localMusicVideo)
-                    }
-                )
-                SearchPill(
-                    text = stringResource(R.string.library_search_filter_online_mv),
-                    selected = filters.onlineMusicVideo,
-                    onClick = {
-                        onContentFilterInteraction()
-                        onOnlineMusicVideoChange(!filters.onlineMusicVideo)
-                    }
-                )
-            }
+            SearchPill(
+                text = stringResource(R.string.library_search_filter_no_lyrics),
+                selected = filters.noLyrics,
+                onClick = {
+                    onContentFilterInteraction()
+                    onNoLyricsChange(!filters.noLyrics)
+                }
+            )
+            SearchPill(
+                text = stringResource(R.string.library_search_filter_ttml_lyrics),
+                selected = filters.ttmlLyrics,
+                onClick = {
+                    onContentFilterInteraction()
+                    onTtmlLyricsChange(!filters.ttmlLyrics)
+                }
+            )
+            SearchPill(
+                text = stringResource(R.string.library_search_filter_dynamic_cover),
+                selected = filters.dynamicCover,
+                onClick = {
+                    onContentFilterInteraction()
+                    onDynamicCoverChange(!filters.dynamicCover)
+                }
+            )
         }
     }
 }

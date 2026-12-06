@@ -401,8 +401,8 @@ class MainActivity : ComponentActivity() {
                                             when (nativeEvent.keyCode) {
                                                 android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> playerVm.skipToNext()
                                                 android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> playerVm.skipToPrevious()
-                                                android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> playerVm.pauseForMusicVideo()
-                                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> playerVm.resumeAfterMusicVideo()
+                                                android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> playerVm.pause()
+                                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> playerVm.resume()
                                                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> playerVm.togglePlayPause()
                                             }
                                         }

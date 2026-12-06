@@ -274,27 +274,8 @@ internal fun SettingsAppearanceSection(
         70
     )
     val dynamicCoverEnabled by settingsManager.dynamicCoverEnabled.collectCachedAsState("dynamicCoverEnabled", false)
-    val musicVideoSyncEnabled by settingsManager.musicVideoSyncEnabled.collectCachedAsState(
-        "musicVideoSyncEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_SYNC_ENABLED
-    )
-    val musicVideoCaptureSubtitles by settingsManager.musicVideoCaptureSubtitles.collectCachedAsState("musicVideoCaptureSubtitles", false)
-    val musicVideoStretchEnabled by settingsManager.musicVideoStretchEnabled.collectCachedAsState(
-        "musicVideoStretchEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_STRETCH_ENABLED
-    )
-    val musicVideoOrientation by settingsManager.musicVideoOrientation.collectCachedAsState(
-        "musicVideoOrientation",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_ORIENTATION
-    )
-    val showLocalMusicVideoInLists by settingsManager.showLocalMusicVideoInLists.collectCachedAsState("showLocalMusicVideoInLists", true)
-    val showOnlineMusicVideoInLists by settingsManager.showOnlineMusicVideoInLists.collectCachedAsState("showOnlineMusicVideoInLists", true)
     val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFoldersRaw.collectCachedAsState(
         "dynamicCoverCustomFolders",
-        ""
-    )
-    val musicVideoCustomFolders by settingsManager.musicVideoCustomFoldersRaw.collectCachedAsState(
-        "musicVideoCustomFolders",
         ""
     )
     val hiResLogoEnabled by settingsManager.hiResLogoEnabled.collectCachedAsState("hiResLogoEnabled", false)
@@ -492,8 +473,6 @@ internal fun SettingsAppearanceSection(
             stringResource(R.string.settings_player_landscape_style_wide),
         SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_FLOW to
             stringResource(R.string.settings_player_landscape_style_cover_flow),
-        SettingsManager.PLAYER_LANDSCAPE_STYLE_MUSIC_VIDEO to
-            stringResource(R.string.settings_player_landscape_style_music_video),
         SettingsManager.PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT to
             stringResource(R.string.settings_player_landscape_style_classic_split),
         SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_CLOCK to
@@ -520,23 +499,6 @@ internal fun SettingsAppearanceSection(
         ?: 0
     val playerLandscapeStyleEntries = remember(playerLandscapeStyleOptions) {
         playerLandscapeStyleOptions.map { (_, label) -> DropdownItem(title = label) }
-    }
-    val musicVideoOrientationOptions = listOf(
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_SYSTEM to
-            stringResource(R.string.settings_music_video_orientation_system),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_VIDEO to
-            stringResource(R.string.settings_music_video_orientation_video),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_LANDSCAPE to
-            stringResource(R.string.settings_music_video_orientation_landscape),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_PORTRAIT to
-            stringResource(R.string.settings_music_video_orientation_portrait)
-    )
-    val selectedMusicVideoOrientation = musicVideoOrientationOptions
-        .indexOfFirst { (orientation, _) -> orientation == musicVideoOrientation }
-        .takeIf { it >= 0 }
-        ?: 1
-    val musicVideoOrientationEntries = remember(musicVideoOrientationOptions) {
-        musicVideoOrientationOptions.map { (_, label) -> DropdownItem(title = label) }
     }
     val systemBarsModeLabels = listOf(
         stringResource(R.string.settings_system_bars_show_both),
@@ -781,7 +743,6 @@ internal fun SettingsAppearanceSection(
         onImagePersisted = settingsManager::setHiResLogoUri
     )
     val dynamicCoverPermissionLauncher = rememberDynamicCoverPermissionLauncher(settingsManager)
-    val musicVideoSyncPermissionLauncher = rememberMusicVideoSyncPermissionLauncher(settingsManager)
     val dynamicCoverFolderPicker = rememberDynamicCoverFolderPicker(
         currentFolders = dynamicCoverCustomFolders,
         settingsManager = settingsManager

@@ -54,12 +54,8 @@ internal fun CoverPageContent(
     dynamicCoverFailedPath: String?,
     dynamicCoverEnabled: Boolean,
     dynamicCoverCustomFolders: List<String>,
-    musicVideoCustomFolders: List<String>,
-    musicVideoSyncEnabled: Boolean,
-    musicVideoVisible: Boolean,
     videoPlaybackActive: Boolean,
-    onMusicVideoVisibleChange: (Boolean) -> Unit,
-    onOpenMusicVideoLandscape: () -> Unit,
+
     immersiveAlbumCover: Boolean,
     coverContentColor: Boolean,
     playerBackgroundEnabled: Boolean,
@@ -150,8 +146,7 @@ internal fun CoverPageContent(
     onRequestDeleteSong: (Song) -> Unit,
     onNavigateToAlbum: (Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
-    openLyricSharePicker: (LyricLine) -> Unit,
-    onLyricShare: () -> Unit,
+
     navigateToArtistOrChoose: (String) -> Unit,
     onShowLyrics: () -> Unit,
     onSwipePrevious: () -> Unit,
@@ -210,14 +205,8 @@ internal fun CoverPageContent(
             dynamicCoverFailedPath = dynamicCoverFailedPath,
             dynamicCoverEnabled = dynamicCoverEnabled,
             dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-            musicVideoCustomFolders = musicVideoCustomFolders,
-            musicVideoSyncEnabled = musicVideoSyncEnabled,
-            musicVideoVisible = musicVideoVisible,
             videoPlaybackActive = videoPlaybackActive,
-            onToggleMusicVideo = {
-                onMusicVideoVisibleChange(!musicVideoVisible)
-            },
-            onOpenMusicVideoLandscape = onOpenMusicVideoLandscape,
+
             immersiveAlbumCover = immersiveAlbumCover,
             coverContentColor = coverContentColor,
             playerBackgroundEnabled = playerBackgroundEnabled,
@@ -306,11 +295,8 @@ internal fun CoverPageContent(
                 playerViewModel.seekTo(positionMs)
                 seekPreviewState?.value = null
             },
-            onLyricLineLongClick = openLyricSharePicker,
-            onLyricShare = {
-                onMenuExpandedChange(false)
-                onLyricShare()
-            },
+            onLyricLineLongClick = { },
+
             onTogglePronunciation = {
                 playerViewModel.setLyricPagePronunciation(!showLyricPronunciation)
             },
@@ -599,7 +585,6 @@ internal fun LyricsPageContent(
     playerViewModel: PlayerViewModel,
     settingsManager: SettingsManager,
     scope: CoroutineScope,
-    openLyricSharePicker: (LyricLine) -> Unit,
     navigateToArtistOrChoose: (String) -> Unit,
     onNavigateToAlbum: (Long) -> Unit,
     onDismissLyrics: () -> Unit,
@@ -672,7 +657,7 @@ internal fun LyricsPageContent(
             seekPreviewState?.value = null
         },
         onLineDoubleClick = { playerViewModel.togglePlayPause() },
-        onLineLongClick = openLyricSharePicker,
+        onLineLongClick = { },
         onDismissLyrics = onDismissLyrics,
         onTogglePronunciation = {
             playerViewModel.setLyricPagePronunciation(!showLyricPronunciation)
@@ -760,10 +745,8 @@ internal fun DetailPageContent(
     onNavigateToAlbum: (Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToMetadataCategory: (String, String) -> Unit,
-    musicVideoEnabled: Boolean,
-    musicVideoCustomFolders: List<String>,
     dynamicCoverCustomFolders: List<String>,
-    onOpenMusicVideo: (DynamicCoverSource) -> Unit,
+
     drawBackground: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -802,10 +785,8 @@ internal fun DetailPageContent(
         onProducer = { name -> onNavigateToMetadataCategory("producer", name) },
         onYear = { year -> onNavigateToMetadataCategory("year", year) },
         onGenre = { genre -> onNavigateToMetadataCategory("genre", genre) },
-        musicVideoEnabled = musicVideoEnabled,
-        musicVideoCustomFolders = musicVideoCustomFolders,
         dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-        onMusicVideo = onOpenMusicVideo,
+
         modifier = modifier
     )
 }

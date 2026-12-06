@@ -28,8 +28,6 @@ internal fun PlayerLandscapeOverlayHost(
     layoutStyle: Int,
     dynamicCoverEnabled: Boolean,
     dynamicCoverCustomFolders: List<String>,
-    musicVideoCustomFolders: List<String>,
-    musicVideoEnabled: Boolean,
     song: Song?,
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
@@ -102,24 +100,13 @@ internal fun PlayerLandscapeOverlayHost(
     }
 
     val dynamicCoverSongKey = song?.dynamicCoverResolutionKey().orEmpty()
-    val useMusicVideoBackground =
-        layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_MUSIC_VIDEO &&
-            musicVideoEnabled
+    val useMusicVideoBackground = false
     // Resolve off the main thread (file scan + media probe) so opening the landscape player
     // doesn't jank, even for songs without a dynamic cover. Clear the previous source first so
     // switching songs cannot keep the old video attached while the next source is resolving.
     val coverSource = rememberPlayerDynamicCoverSource(
         if (useMusicVideoBackground) null else song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
     )
-    val musicVideoSource by produceState<DynamicCoverSource?>(null,
-        useMusicVideoBackground, dynamicCoverCustomFolders, musicVideoCustomFolders, dynamicCoverSongKey, dynamicCoverFailedPath
-    ) {
-        value = null
-        value = if (!useMusicVideoBackground || song == null) null else withContext(Dispatchers.IO) {
-            song.musicVideoSource(context, customRootPaths = dynamicCoverCustomFolders,
-                musicVideoCustomFolders = musicVideoCustomFolders)?.takeUnless { it.failureKey == dynamicCoverFailedPath }
-        }
-    }
     // The portrait MV decoder is removed in the same frame this host appears. Wait until
     // that player has released its codec before opening another one, otherwise the new
     // surface fails and fullscreen shows only the lyric pane.
@@ -136,11 +123,7 @@ internal fun PlayerLandscapeOverlayHost(
             previousDecoderReleased = true
         }
     }
-    val landscapeDynamicCoverSource = when {
-        useMusicVideoBackground && !previousDecoderReleased -> null
-        useMusicVideoBackground -> musicVideoSource
-        else -> coverSource
-    }
+    val landscapeDynamicCoverSource = coverSource
     if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT) {
         ClassicSplitLandscapePlayer(song, embeddedCover, paletteBitmap, beautifulLyricsBackground, landscapeDynamicCoverSource,
             isPlaying, currentPosition, palette, lyrics, currentLyricIndex,
@@ -185,8 +168,7 @@ internal fun PlayerLandscapeOverlayHost(
         coverSwipeEnabled = coverSwipeEnabled,
         flowEffectMode = flowEffectMode,
         beautifulLyricsBackground = beautifulLyricsBackground,
-        hideNeighborCoversInitially =
-            layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_MUSIC_VIDEO,
+        hideNeighborCoversInitially = false,
         onDynamicCoverFailed = onDynamicCoverFailed,
         isFavorite = isFavorite,
         onToggleFavorite = onToggleFavorite,
@@ -198,17 +180,7 @@ internal fun PlayerLandscapeOverlayHost(
         onCyclePlaybackMode = onCyclePlaybackMode,
         onPrevious = onPrevious,
         onSwipePrevious = onSwipePrevious,
-        onPlayPause = {
-            // The MV uses its own silent decoder. Pause it immediately rather than waiting
-            // for the audio state to propagate through the player view model. The source can
-            // still be resolving when lyrics are double-tapped, so use the stable song owner.
-            if (useMusicVideoBackground) {
-                // `isPlaying` is false while buffering/crossfading. The audio controller toggles
-                // from playWhenReady, so use the same projected target for the silent MV decoder.
-                MusicVideoPlaybackBridge.setPlaying(dynamicCoverSongKey, !playWhenReady)
-            }
-            onPlayPause()
-        },
+        onPlayPause = onPlayPause,
         onNext = onNext,
         onQueueSongClick = onQueueSongClick,
         onRemoveQueueSong = onRemoveQueueSong,

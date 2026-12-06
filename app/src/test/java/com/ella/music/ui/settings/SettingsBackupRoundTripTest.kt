@@ -10,7 +10,6 @@ import com.ella.music.data.ActionMenuIds
 import com.ella.music.ui.folder.FolderDisplaySettings
 import com.ella.music.ui.folder.FolderDisplayStore
 import com.ella.music.ui.about.UpdateChannelPreferences
-import com.ella.music.MusicVideoCaptionStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -88,8 +87,6 @@ class SettingsBackupRoundTripTest {
     @Test fun newExportStackAndWebDavPreferencesSurviveSettingsRoundTrip() = runBlocking {
         val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
         settings.setArtistImageSaveLocation("content://artist-directory")
-        settings.setMusicVideoDownloadLocation("folder")
-        settings.setMusicVideoDownloadTemplate("{artist} - {title}_{quality}({mvId})")
         settings.setPosterWallStacked(true)
         settings.setPosterWallSource("library")
         val posters = (0 until 15).map { index ->
@@ -118,8 +115,6 @@ class SettingsBackupRoundTripTest {
         settings.setWebDavBackupCredentials("listener", "secret")
         val backup = settings.exportSettingsJson()
         settings.setArtistImageSaveLocation("default")
-        settings.setMusicVideoDownloadLocation("default")
-        settings.setMusicVideoDownloadTemplate("{title}")
         settings.setPosterWallStacked(false)
         settings.setPosterWallSource("queue")
         settings.setPosterWallStackLayout("local:library", "[]")
@@ -129,8 +124,6 @@ class SettingsBackupRoundTripTest {
         settings.setWebDavBackupCredentials("", "")
         settings.restoreSettingsJson(backup)
         assertEquals("content://artist-directory", settings.artistImageSaveLocation.first())
-        assertEquals("folder", settings.musicVideoDownloadLocation.first())
-        assertEquals("{artist} - {title}_{quality}({mvId})", settings.musicVideoDownloadTemplate.first())
         assertEquals(true, settings.posterWallStacked.first())
         assertEquals("library", settings.posterWallSource.first())
         val restored = org.json.JSONObject(settings.posterWallStackLayouts.first())
@@ -148,39 +141,18 @@ class SettingsBackupRoundTripTest {
         assertEquals("https://dav.example.com/backup", onlineBackup.getString("webdav_backup_url"))
         assertEquals(false, backup.filterBackupSettings(setOf(BackupType.Personalization)).has("webdav_backup_url"))
     }
-    @Test fun changingLastFmRegionPreservesMigratedSpotifyMarket() = runBlocking {
-        val context = RuntimeEnvironment.getApplication()
-        val settings = SettingsManager(context)
-        context.dataStore.edit {
-            it.remove(SettingsManager.KEY_ARTIST_SPOTIFY_REGION)
-            it[SettingsManager.KEY_ARTIST_IMAGE_REGION] = "zh-hk"
-        }
-        assertEquals("HK", settings.artistSpotifyRegion.first())
-        settings.setArtistImageRegion("ja")
-        assertEquals("ja", settings.artistImageRegion.first())
-        assertEquals("HK", settings.artistSpotifyRegion.first())
-        settings.restoreSettingsJson(org.json.JSONObject().put("artist_image_region", "zh-tw"))
-        assertEquals("zh", settings.artistImageRegion.first())
-        assertEquals("TW", settings.artistSpotifyRegion.first())
-    }
     @Test fun incompatibleValuesDoNotEraseCompatiblePreferences() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val settings = SettingsManager.getInstance(context)
-        val captions = context.getSharedPreferences("music_video_caption_preferences", 0)
-        captions.edit().putFloat("font_size_sp", 28f).putLong("sync_bad", 1000L).apply()
         settings.setPlayerMiniLyricScale(137)
         settings.setPlayerActionMenuLayout("song_info,poster_wall;speed")
         settings.restoreSettingsJson(org.json.JSONObject()
             .put("player_mini_lyric_scale", "invalid")
             .put("player_action_menu_layout", org.json.JSONArray())
-            .put("player_mini_lyric_primary_size", 28)
-            .put("music_video_caption_settings_json", """{"font_size_sp":"invalid","bold":false,"sync_bad":1.5}"""))
+            .put("player_mini_lyric_primary_size", 28))
         assertEquals(137, settings.playerMiniLyricScale.first())
         assertEquals("song_info,poster_wall;speed", settings.playerActionMenuLayout.first())
         assertEquals(28, settings.playerMiniLyricPrimarySize.first())
-        assertEquals(28f, captions.getFloat("font_size_sp", 21f), 0f)
-        assertEquals(false, captions.getBoolean("bold", true))
-        assertEquals(1000L, captions.getLong("sync_bad", 0L))
     }
     @Test fun jsonRestoresActionOrderAndAllMiniLyricValues() = roundTrip(false)
     @Test fun zipRestoresActionOrderAndAllMiniLyricValues() = roundTrip(true)
@@ -198,13 +170,8 @@ class SettingsBackupRoundTripTest {
         settings.setReplayGainPreampDb(2.35f)
         settings.setAppleMusicLyricsWordLift(false)
         settings.setArtistImageRegion("zh")
-        settings.setArtistSpotifyRegion("HK")
         FolderDisplayStore.update(context, FolderDisplaySettings(85, 35))
         UpdateChannelPreferences.setIncludesPrereleases(context, true)
-        val captionPreferences = context.getSharedPreferences("music_video_caption_preferences", 0)
-        val captionStyle = MusicVideoCaptionStyle(fontSizeSp = 28f, positionY = 0.68f, textColorArgb = 0xFFAABBCC.toInt())
-        captionStyle.save(captionPreferences)
-        captionPreferences.edit().putBoolean("captions_enabled", true).putLong("sync_abcdef", 2350L).apply()
         context.getSharedPreferences("playback_widget", 0).edit().putBoolean("safe_layout", true).apply()
         val customCategories = listOf(com.ella.music.data.CustomMetadataCategory("编曲家", "ARRANGER"),
             com.ella.music.data.CustomMetadataCategory("情绪", "MOOD"))
@@ -230,10 +197,8 @@ class SettingsBackupRoundTripTest {
             settings.setPlayerMiniLyricTextAlign(0)
             settings.setReplayGainPreampDb(0f)
             settings.setArtistImageRegion("en")
-            settings.setArtistSpotifyRegion("US")
             FolderDisplayStore.update(context, FolderDisplaySettings())
             UpdateChannelPreferences.setIncludesPrereleases(context, false)
-            captionPreferences.edit().clear().apply()
             context.getSharedPreferences("playback_widget", 0).edit().putBoolean("safe_layout", false).apply()
             val backup = readApplicationBackupFile(context, file)
             restoreApplicationBackup(context, backup, types)
@@ -249,12 +214,8 @@ class SettingsBackupRoundTripTest {
             assertEquals(2.35f, settings.replayGainPreampDb.first(), 0.001f)
             assertEquals(false, settings.appleMusicLyricsWordLift.first())
             assertEquals("zh", settings.artistImageRegion.first())
-            assertEquals("HK", settings.artistSpotifyRegion.first())
             assertEquals(FolderDisplaySettings(85, 35), FolderDisplayStore.get(context).value)
             assertEquals(true, UpdateChannelPreferences.includesPrereleases(context))
-            assertEquals(captionStyle, MusicVideoCaptionStyle.load(captionPreferences))
-            assertEquals(true, captionPreferences.getBoolean("captions_enabled", false))
-            assertEquals(2350L, captionPreferences.getLong("sync_abcdef", 0L))
             assertEquals(true, context.getSharedPreferences("playback_widget", 0).getBoolean("safe_layout", false))
         } finally { file.delete() }
     }

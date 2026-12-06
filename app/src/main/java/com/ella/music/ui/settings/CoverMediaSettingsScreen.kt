@@ -100,7 +100,6 @@ fun CoverMediaSettingsScreen(
             SettingsArtistImageSection(highlightKey = highlightKey)
             SettingsDynamicCoverSection(highlightKey = highlightKey)
 
-            SettingsMusicVideoSection(highlightKey = highlightKey)
             Spacer(modifier = Modifier.height(160.dp))
         }
 
@@ -137,14 +136,6 @@ internal fun SettingsArtistImageSection(highlightKey: String? = null) {
         "artistImageSourceOrder",
         SettingsManager.DEFAULT_ARTIST_IMAGE_SOURCES
     )
-    val spotifyClientId by settingsManager.spotifyClientId.collectCachedAsState(
-        "spotifyClientId",
-        ""
-    )
-    val spotifyClientSecret by settingsManager.spotifyClientSecret.collectCachedAsState(
-        "spotifyClientSecret",
-        ""
-    )
     val imageRegion by settingsManager.artistImageRegion.collectCachedAsState(
         "artistImageRegion",
         DEFAULT_LAST_FM_WIKI_REGION
@@ -156,13 +147,11 @@ internal fun SettingsArtistImageSection(highlightKey: String? = null) {
     )
     val selectedDownloadMode = downloadOptions.indexOfFirst { it.first == SettingsManager.normalizeArtistImageDownload(downloadMode) }
         .coerceAtLeast(0)
-    val spotifyRegion by settingsManager.artistSpotifyRegion.collectAsStateSeeded(initial = "US")
     val selectedImageRegion = com.ella.music.data.lastfm.normalizeArtistImageLastFmRegion(imageRegion)
     val selectedImageRegionIndex = com.ella.music.data.lastfm.ARTIST_IMAGE_LASTFM_REGIONS.indexOfFirst { it.code == selectedImageRegion }
         .takeIf { it >= 0 } ?: 0
     val sourceOptions = listOf(
         SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM to stringResource(R.string.settings_artist_image_source_lastfm),
-        SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY to stringResource(R.string.settings_artist_image_source_spotify),
         SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE to stringResource(R.string.settings_artist_image_source_netease),
         SettingsManager.ARTIST_IMAGE_SOURCE_KUGOU to stringResource(R.string.artist_image_source_kugou),
         SettingsManager.ARTIST_IMAGE_SOURCE_QQ to stringResource(R.string.artist_image_source_qq),
@@ -246,16 +235,6 @@ internal fun SettingsArtistImageSection(highlightKey: String? = null) {
                 } // search-anchor:end
 
             }
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_artist_spotify_region) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_artist_spotify_region),
-                    summary = stringResource(R.string.settings_artist_spotify_region_summary),
-                    items = com.ella.music.data.lastfm.SPOTIFY_ARTIST_REGIONS.map { DropdownItem(title = stringResource(it.countryNameRes)) },
-                    selectedIndex = com.ella.music.data.lastfm.SPOTIFY_ARTIST_REGIONS.indexOfFirst { it.code == spotifyRegion }.coerceAtLeast(0),
-                    onSelectedIndexChange = { index -> com.ella.music.data.lastfm.SPOTIFY_ARTIST_REGIONS.getOrNull(index)?.let { region -> scope.launch { settingsManager.setArtistSpotifyRegion(region.code) } } }
-                )
-                } // search-anchor:end
             val artistSourceSummary = remember(enabledSourceIds, sourceLabels) {
                 enabledSourceIds.mapNotNull { sourceLabels[it] }.joinToString(" · ")
             }
@@ -269,37 +248,6 @@ internal fun SettingsArtistImageSection(highlightKey: String? = null) {
                 )
                 } // search-anchor:end
 
-            }
-            SettingsFocusAnchor(active = highlightKey == "artist_image_sources") {
-                Column {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_spotify_client_id) {
-                    SplitSettingTextField(
-                        label = stringResource(R.string.settings_spotify_client_id),
-                        value = spotifyClientId,
-                        summary = stringResource(R.string.settings_spotify_client_id_summary),
-                        singleLine = true,
-                        onValueChange = { value ->
-                            scope.launch { settingsManager.setSpotifyClientId(value) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_spotify_client_secret) {
-                    SplitSettingTextField(
-                        label = stringResource(R.string.settings_spotify_client_secret),
-                        value = spotifyClientSecret,
-                        summary = stringResource(R.string.settings_spotify_client_secret_summary),
-                        singleLine = true,
-                        isPassword = true,
-                        onValueChange = { value ->
-                            scope.launch { settingsManager.setSpotifyClientSecret(value) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                }
             }
         }
     }
@@ -571,228 +519,4 @@ internal fun SettingsDynamicCoverSection(highlightKey: String? = null) {
             }
         }
     }
-}
-
-@Composable
-internal fun SettingsMusicVideoSection(highlightKey: String? = null) {
-
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-
-    val musicVideoSyncEnabled by settingsManager.musicVideoSyncEnabled.collectCachedAsState(
-        "musicVideoSyncEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_SYNC_ENABLED
-    )
-    val musicVideoCaptureSubtitles by settingsManager.musicVideoCaptureSubtitles.collectCachedAsState(
-        "musicVideoCaptureSubtitles",
-        false
-    )
-    val musicVideoStretchEnabled by settingsManager.musicVideoStretchEnabled.collectCachedAsState(
-        "musicVideoStretchEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_STRETCH_ENABLED
-    )
-    val musicVideoOrientation by settingsManager.musicVideoOrientation.collectCachedAsState(
-        "musicVideoOrientation",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_ORIENTATION
-    )
-    val musicVideoFullscreenButtonEnabled by settingsManager.musicVideoFullscreenButtonEnabled.collectCachedAsState(
-        "musicVideoFullscreenButtonEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED
-    )
-    val musicVideoLongPressInfoEnabled by settingsManager.musicVideoLongPressInfoEnabled.collectCachedAsState(
-        "musicVideoLongPressInfoEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED
-    )
-    val musicVideoLongPressImmersiveLyricsEnabled by settingsManager.musicVideoLongPressImmersiveLyricsEnabled.collectCachedAsState(
-        "musicVideoLongPressImmersiveLyricsEnabled",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED
-    )
-    val musicVideoImmersiveLyricsHideSystemBars by settingsManager.musicVideoImmersiveLyricsHideSystemBars.collectCachedAsState(
-        "musicVideoImmersiveLyricsHideSystemBars",
-        SettingsManager.DEFAULT_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS
-    )
-    val playerAlbumCoverCornerRadius by settingsManager.playerAlbumCoverCornerRadius.collectCachedAsState(
-        "playerAlbumCoverCornerRadius",
-        SettingsManager.DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP
-    )
-    val playerMusicVideoCornerRadius by settingsManager.playerMusicVideoCornerRadius.collectCachedAsState(
-        "playerMusicVideoCornerRadius",
-        SettingsManager.DEFAULT_PLAYER_MUSIC_VIDEO_CORNER_RADIUS_DP
-    )
-    val showLocalMusicVideoInLists by settingsManager.showLocalMusicVideoInLists.collectCachedAsState(
-        "showLocalMusicVideoInLists",
-        true
-    )
-    val showOnlineMusicVideoInLists by settingsManager.showOnlineMusicVideoInLists.collectCachedAsState(
-        "showOnlineMusicVideoInLists",
-        true
-    )
-    val musicVideoCustomFolders by settingsManager.musicVideoCustomFoldersRaw.collectCachedAsState(
-        "musicVideoCustomFolders",
-        ""
-    )
-    val musicVideoSyncPermissionLauncher = rememberMusicVideoSyncPermissionLauncher(settingsManager)
-
-
-    val musicVideoOrientationOptions = listOf(
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_SYSTEM to stringResource(R.string.settings_music_video_orientation_system),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_VIDEO to stringResource(R.string.settings_music_video_orientation_video),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_LANDSCAPE to stringResource(R.string.settings_music_video_orientation_landscape),
-        SettingsManager.MUSIC_VIDEO_ORIENTATION_PORTRAIT to stringResource(R.string.settings_music_video_orientation_portrait)
-    )
-    val selectedMusicVideoOrientation = musicVideoOrientationOptions.indexOfFirst { it.first == musicVideoOrientation }
-        .takeIf { it >= 0 } ?: 0
-    val musicVideoOrientationEntries = remember(musicVideoOrientationOptions) {
-        musicVideoOrientationOptions.map { DropdownItem(title = it.second) }
-    }
-
-    SmallTitle(text = stringResource(R.string.settings_music_video_sync))
-    SettingsCardGroup(
-        highlight = highlightKey in setOf(
-            "music_video",
-            "cover_media",
-            "music_video_fullscreen_button",
-            "music_video_long_press_info",
-            "music_video_long_press_immersive_lyrics",
-            "player_album_cover_corner_radius",
-            "player_music_video_corner_radius"
-        )
-    ) {
-        Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_sync) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_sync),
-                summary = stringResource(R.string.settings_music_video_sync_summary),
-                checked = musicVideoSyncEnabled,
-                onCheckedChange = {
-                    setMusicVideoSyncEnabled(context, scope, settingsManager, musicVideoSyncPermissionLauncher, it)
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_capture_subtitles) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_capture_subtitles),
-                summary = stringResource(R.string.settings_music_video_capture_subtitles_summary),
-                checked = musicVideoCaptureSubtitles,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoCaptureSubtitles(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_stretch) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_stretch),
-                summary = stringResource(R.string.settings_music_video_stretch_summary),
-                checked = musicVideoStretchEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoStretchEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_orientation) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_music_video_orientation),
-                summary = stringResource(R.string.settings_music_video_orientation_summary),
-                items = musicVideoOrientationEntries,
-                selectedIndex = selectedMusicVideoOrientation,
-                onSelectedIndexChange = { index ->
-                    musicVideoOrientationOptions.getOrNull(index)?.first?.let { orientation ->
-                        scope.launch { settingsManager.setMusicVideoOrientation(orientation) }
-                    }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_fullscreen_button) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_fullscreen_button),
-                summary = stringResource(R.string.settings_music_video_fullscreen_button_summary),
-                checked = musicVideoFullscreenButtonEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoFullscreenButtonEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_long_press_info) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_long_press_info),
-                summary = stringResource(R.string.settings_music_video_long_press_info_summary),
-                checked = musicVideoLongPressInfoEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoLongPressInfoEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_long_press_immersive_lyrics) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_long_press_immersive_lyrics),
-                summary = stringResource(R.string.settings_music_video_long_press_immersive_lyrics_summary),
-                checked = musicVideoLongPressImmersiveLyricsEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoLongPressImmersiveLyricsEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_music_video_immersive_lyrics_hide_system_bars) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_music_video_immersive_lyrics_hide_system_bars),
-                summary = stringResource(R.string.settings_music_video_immersive_lyrics_hide_system_bars_summary),
-                checked = musicVideoImmersiveLyricsHideSystemBars,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setMusicVideoImmersiveLyricsHideSystemBars(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_album_cover_corner_radius) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.settings_player_album_cover_corner_radius),
-                summary = stringResource(R.string.settings_player_cover_corner_radius_summary),
-                value = playerAlbumCoverCornerRadius,
-                valueRange = SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP..SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP,
-                valueText = "${playerAlbumCoverCornerRadius}dp",
-                onValueChange = { value -> scope.launch { settingsManager.setPlayerAlbumCoverCornerRadius(value) } }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_music_video_corner_radius) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.settings_player_music_video_corner_radius),
-                summary = stringResource(R.string.settings_player_cover_corner_radius_summary),
-                value = playerMusicVideoCornerRadius,
-                valueRange = SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP..SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP,
-                valueText = "${playerMusicVideoCornerRadius}dp",
-                onValueChange = { value -> scope.launch { settingsManager.setPlayerMusicVideoCornerRadius(value) } }
-            )
-            } // search-anchor:end
-
-
-
-
-
-
-
-
-
-        }
-    }
-
-
 }

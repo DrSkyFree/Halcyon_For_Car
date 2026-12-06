@@ -364,11 +364,11 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
                         title = stringResource(R.string.settings_home_search_target),
                         summary = stringResource(R.string.settings_home_search_target_summary),
                         items = listOf(
-                            stringResource(R.string.settings_home_search_local), "LX", "MusicFree"
+                            stringResource(R.string.settings_home_search_local)
                         ).map { DropdownItem(title = it) },
-                        selectedIndex = listOf("local", "lx", "musicfree").indexOf(homeSearchTarget).coerceAtLeast(0),
+                        selectedIndex = 0,
                         onSelectedIndexChange = { index ->
-                            scope.launch { settingsManager.setHomeSearchTarget(listOf("local", "lx", "musicfree")[index]) }
+                            scope.launch { settingsManager.setHomeSearchTarget("local") }
                         }
                     )
                     } // search-anchor:end

@@ -50,18 +50,13 @@ internal fun HomeDisplaySettingsPage(
     topBarActionOrder: String,
     hiddenTopBarActions: String,
     tileItems: List<HomePreferenceItem>,
-    onlineItems: List<HomePreferenceItem>,
-    onlineOrder: String,
-    hiddenOnlineTiles: String,
     tilePinButtonsVisible: Boolean,
     highlightKey: String? = null,
     onHiddenSectionsChange: (String) -> Unit,
-    onHiddenOnlineTilesChange: (String) -> Unit,
     onSectionOrderChange: (String) -> Unit,
     onRecentSectionModeChange: (Int) -> Unit,
     onTopBarActionOrderChange: (String) -> Unit,
     onHiddenTopBarActionsChange: (String) -> Unit,
-    onOnlineOrderChange: (String) -> Unit,
     onTilePinButtonsVisibleChange: (Boolean) -> Unit,
 ) {
     val styleContext = androidx.compose.ui.platform.LocalContext.current
@@ -87,9 +82,6 @@ internal fun HomeDisplaySettingsPage(
     val orderedSections = remember(sectionItems, sectionOrder) {
         sectionItems.orderedByCsv(sectionOrder, SettingsManager.DEFAULT_HOME_SECTION_ORDER)
     }
-    val orderedOnlineTiles = remember(onlineItems, onlineOrder) {
-        onlineItems.orderedByCsv(onlineOrder, SettingsManager.DEFAULT_HOME_ONLINE_TILE_ORDER)
-    }
     val hiddenSectionIds = remember(hiddenSections) { hiddenSections.csvIdSet() }
     val orderedTopBarActions = remember(topBarActionItems, topBarActionOrder) {
         topBarActionItems.orderedByCsv(
@@ -98,11 +90,9 @@ internal fun HomeDisplaySettingsPage(
         )
     }
     val hiddenTopBarActionIds = remember(hiddenTopBarActions) { hiddenTopBarActions.csvIdSet() }
-    val hiddenOnlineTileIds = remember(hiddenOnlineTiles) { hiddenOnlineTiles.csvIdSet() }
 
     var showSectionSheet by remember { mutableStateOf(false) }
     var showTopBarActionSheet by remember { mutableStateOf(false) }
-    var showOnlineTileSheet by remember { mutableStateOf(false) }
 
     SmallTitle(text = stringResource(R.string.settings_home_top_actions_title))
     SettingsCardGroup(highlight = highlightKey == "home_top_actions") {
@@ -162,23 +152,7 @@ internal fun HomeDisplaySettingsPage(
     val customCategories by styleSettings.customMetadataCategories.collectAsStateSeeded(initial = emptyList())
     CustomCategorySettings(styleSettings)
     HomeTileEditors(tileItems + customCategories.map { HomePreferenceItem(it.type, it.name, it.tagKey) }, highlightKey)
-    SmallTitle(text = stringResource(R.string.settings_home_online_grid_title))
-    SettingsCardGroup(highlight = highlightKey == "home_online_tiles") {
-        val enabledOnlineTitles = orderedOnlineTiles.filter { it.id !in hiddenOnlineTileIds }.map { it.title }
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_home_online_tiles_custom_title) {
-        ArrowPreference(
-            title = stringResource(R.string.settings_home_online_tiles_custom_title),
-            summary = if (enabledOnlineTitles.isNotEmpty()) {
-                enabledOnlineTitles.joinToString(" / ")
-            } else {
-                stringResource(R.string.custom_sort_or_hide_summary)
-            },
-            onClick = { showOnlineTileSheet = true }
-        )
-        } // search-anchor:end
 
-    }
     SettingsCardGroup(highlight = highlightKey == "home_tile_pin_buttons") {
         // search-anchor:start
         SettingsSearchAnchor(R.string.settings_home_tile_pin_buttons) {
@@ -264,39 +238,7 @@ internal fun HomeDisplaySettingsPage(
         }
     )
 
-    val onlineTileSelectionItems = remember(orderedOnlineTiles, hiddenOnlineTileIds) {
-        orderedOnlineTiles.map {
-            ReorderableSelectionItem(
-                id = it.id,
-                title = it.title,
-                summary = it.summary,
-                enabled = it.id !in hiddenOnlineTileIds
-            )
-        }
-    }
-    val defaultOnlineTileItems = remember(onlineItems) {
-        onlineItems.orderedByCsv(SettingsManager.DEFAULT_HOME_ONLINE_TILE_ORDER, SettingsManager.DEFAULT_HOME_ONLINE_TILE_ORDER).map {
-            ReorderableSelectionItem(
-                id = it.id,
-                title = it.title,
-                summary = it.summary,
-                enabled = true
-            )
-        }
-    }
-    ReorderableSelectionSheet(
-        show = showOnlineTileSheet,
-        title = stringResource(R.string.settings_home_online_tiles_custom_title),
-        items = onlineTileSelectionItems,
-        defaultItems = defaultOnlineTileItems,
-        onDismissRequest = { showOnlineTileSheet = false },
-        onSave = { updated ->
-            val newOrder = updated.joinToString(",") { it.id }
-            val newHidden = updated.filterNot { it.enabled }.map { it.id }.toSet().toCsv()
-            onOnlineOrderChange(newOrder)
-            onHiddenOnlineTilesChange(newHidden)
-        }
-    )
+
 }
 
 @Composable

@@ -53,8 +53,6 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.ella.music.MusicVideoOffsetsParser
-import com.ella.music.musicVideoSyncPositionMs
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.playlistIdentityKey
@@ -98,8 +96,7 @@ internal enum class DynamicCoverKind {
 }
 
 internal enum class PlayerVideoRole {
-    DynamicCover,
-    MusicVideo
+    DynamicCover
 }
 
 internal data class DynamicCoverSource(
@@ -193,21 +190,9 @@ internal fun DynamicCoverVideo(
     }
 
     val context = LocalContext.current
-    val followsAudioClock = source.role == PlayerVideoRole.MusicVideo
-    val importedMvOffsets by SettingsManager.getInstance(context).musicVideoOffsetsJson
-        .collectAsState(initial = "")
-    val mvDelayMs = remember(source.uri, importedMvOffsets, followsAudioClock) {
-        if (followsAudioClock) {
-            MusicVideoOffsetsParser.loadForSource(context, source.uri, importedMvOffsets)
-                .forSource(source.uri)
-        } else {
-            0L
-        }
-    }
-    val effectiveSyncPositionMs = syncPositionMs?.let { musicVideoSyncPositionMs(it, mvDelayMs) }
-    val effectiveSyncDurationMs = syncDurationMs?.let {
-        musicVideoSyncPositionMs(it, mvDelayMs).coerceAtLeast(0L)
-    }
+    val followsAudioClock = false
+    val effectiveSyncPositionMs = syncPositionMs
+    val effectiveSyncDurationMs = syncDurationMs
     val playbackMemoryKey = remember(source.failureKey, source.playbackOwnerKey) {
         DynamicCoverPlaybackMemory.activate(
             ownerKey = source.playbackOwnerKey.ifBlank { source.failureKey },
@@ -270,7 +255,7 @@ internal fun DynamicCoverVideo(
             // Video artwork and synced playback-page MVs have no selected audio track. This is
             // stronger than volume=0 and prevents their audio from entering screen recordings.
             volume = if (playAudio) 1f else 0f
-            setMediaItem(context.buildMusicVideoMediaItem(source.uri))
+            setMediaItem(context.buildDynamicCoverMediaItem(source.uri))
             prepare()
             if (initialPositionMs > 0L) seekTo(initialPositionMs)
         }
@@ -287,18 +272,6 @@ internal fun DynamicCoverVideo(
                 onPlaybackError()
             }
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                MusicVideoPlaybackBridge.publish(source, exoPlayer)
-            }
-
-            override fun onPositionDiscontinuity(
-                oldPosition: Media3Player.PositionInfo,
-                newPosition: Media3Player.PositionInfo,
-                reason: Int
-            ) {
-                MusicVideoPlaybackBridge.publish(source, exoPlayer)
-            }
-
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 videoSize.toPlaybackAspectRatio()?.let { playbackAspectRatio = it }
             }
@@ -310,38 +283,16 @@ internal fun DynamicCoverVideo(
 
         exoPlayer.addListener(listener)
         exoPlayer.videoSize.toPlaybackAspectRatio()?.let { playbackAspectRatio = it }
-        MusicVideoPlaybackBridge.attach(source, exoPlayer)
 
         onDispose {
             DynamicCoverPlaybackMemory.save(playbackMemoryKey, exoPlayer.currentPosition)
             exoPlayer.removeListener(listener)
-            MusicVideoPlaybackBridge.detach(source, exoPlayer)
             exoPlayer.release()
-        }
-    }
-
-    LaunchedEffect(exoPlayer, source) {
-        if (source.role != PlayerVideoRole.MusicVideo) return@LaunchedEffect
-        while (isActive) {
-            MusicVideoPlaybackBridge.publish(source, exoPlayer)
-            delay(100L)
         }
     }
 
     val latestSyncPositionMs by rememberUpdatedState(effectiveSyncPositionMs)
     val latestSyncDurationMs by rememberUpdatedState(effectiveSyncDurationMs)
-    LaunchedEffect(exoPlayer, followsAudioClock, effectiveSyncPositionMs, effectiveSyncDurationMs, isPlaying) {
-        if (!followsAudioClock || latestSyncPositionMs == null) return@LaunchedEffect
-        MusicVideoPlaybackBridge.syncToAudio(
-            source = source,
-            positionMs = latestSyncPositionMs!!,
-            audioDurationMs = latestSyncDurationMs,
-            playing = isPlaying
-        )
-        // MusicVideoPlaybackBridge is the single owner of the silent decoder's transport state.
-        // Do not write the raw audio `isPlaying` value here: a late callback from the old audio
-        // command would otherwise undo a just-issued MV pause and restart the video.
-    }
 
     DisposableEffect(isPlaying, playAudio, followsAudioClock, exoPlayer) {
         exoPlayer.volume = if (playAudio) 1f else 0f
@@ -542,29 +493,6 @@ internal fun Song.dynamicCoverSource(
     return resolvedSource?.copy(playbackOwnerKey = dynamicCoverResolutionKey())
 }
 
-internal fun Song.musicVideoSource(
-    context: Context,
-    customRootPaths: List<String> = emptyList(),
-    musicVideoCustomFolders: List<String> = emptyList()
-): DynamicCoverSource? {
-    // Dedicated MV folders win: files there are named for MVs directly ("Artist - Title.mp4",
-    // no _MV suffix required) so they are the least ambiguous user intent.
-    val resolvedSource = musicVideoCustomFolderSource(
-        context = context,
-        musicVideoCustomFolders = musicVideoCustomFolders
-    ) ?: musicVideoLocalFile(
-        context = context,
-        customRootPaths = customRootPaths,
-        includeExternalFiles = true
-    )?.toDynamicCoverSource(
-        context = context,
-        role = PlayerVideoRole.MusicVideo
-    ) ?: musicVideoDocumentSource(
-        context = context,
-        customRootPaths = customRootPaths
-    )
-    return resolvedSource?.copy(playbackOwnerKey = dynamicCoverResolutionKey())
-}
 
 private fun Song.embeddedDynamicVideoSource(context: Context): DynamicCoverSource? {
     val mediaUri = dynamicCoverMediaUri() ?: return null
@@ -771,66 +699,87 @@ private fun Song.dynamicCoverVideoFile(
     return fuzzyTokens.firstNotNullOfOrNull { token -> index.filesByToken[token] }
 }
 
-/**
- * Finds an MV on the filesystem (song's own folder plus the dynamic-cover library roots).
- * Files here still require the `_MV` / `-MV` suffix so they can coexist with ambient covers.
- * All supported MV containers are accepted; ambient dynamic covers remain mp4-only.
- *
- * Candidate names are searched in strict tiers so a same-titled song by another artist can no
- * longer steal the match: the song's own file name first (unambiguous), then artist+title
- * combinations, and only if those find nothing the bare title (legacy naming).
- */
-private fun Song.musicVideoLocalFile(
-    context: Context,
-    customRootPaths: List<String>,
-    includeExternalFiles: Boolean
-): File? {
-    val songFile = path
-        .takeUnless { it.startsWith("http://") || it.startsWith("https://") }
-        ?.let { File(it) }
-    val songFolder = songFile?.parentFile?.takeIf { it.exists() && it.isDirectory }
 
-    val roots = dynamicCoverRootDirectories(
-        context = context,
-        customRootPaths = customRootPaths,
-        includeExternalFiles = includeExternalFiles
-    )
-    val searchDirs = buildList {
-        songFolder?.let(::add)
-        roots.forEach { root ->
-            root.takeIf { it.exists() && it.isDirectory }?.let(::add)
-            listOf("Song", "song", "Album", "album").forEach { child ->
-                File(root, child).takeIf { it.exists() && it.isDirectory }?.let(::add)
+private data class DynamicCoverFolderIndex(
+    val createdAt: Long,
+    val filesByName: Map<String, File>,
+    val filesByToken: Map<String, File>,
+    val documentsByName: Map<String, Pair<String, DocumentFile>>,
+    val documentsByToken: Map<String, Pair<String, DocumentFile>>
+)
+
+private object DynamicCoverFolderIndexCache {
+    private const val CACHE_TTL_MS = 15_000L
+    private val entries = ConcurrentHashMap<String, DynamicCoverFolderIndex>()
+
+    @Synchronized
+    fun get(context: Context, folders: List<String>): DynamicCoverFolderIndex {
+        val key = folders.joinToString("\u0000")
+        val now = android.os.SystemClock.elapsedRealtime()
+        entries[key]?.takeIf { now - it.createdAt <= CACHE_TTL_MS }?.let { return it }
+
+        val roots = dynamicCoverRootDirectories(
+            context = context,
+            customRootPaths = folders,
+            includeExternalFiles = true
+        )
+        val files = roots.asSequence()
+            .filter { it.exists() && it.isDirectory }
+            .flatMap { root -> root.walkTopDown().maxDepth(3).asSequence() }
+            .filter { file ->
+                file.isFile && file.length() > 0L && file.extension.equals("mp4", ignoreCase = true)
+            }
+            .distinctBy { it.absolutePath.lowercase() }
+            .toList()
+        val documents = folders.asSequence()
+            .filter { it.startsWith("content://", ignoreCase = true) }
+            .mapNotNull { rawUri ->
+                runCatching { DocumentFile.fromTreeUri(context, Uri.parse(rawUri)) }
+                    .getOrNull()
+                    ?.let { root -> rawUri to root.collectMusicVideoDocuments(maxDepth = 3).filter { file ->
+                        file.name.orEmpty().substringAfterLast('.', "").equals("mp4", ignoreCase = true)
+                    } }
+            }
+            .toList()
+        fun <T> firstBy(items: Iterable<T>, keyOf: (T) -> String): Map<String, T> {
+            val result = linkedMapOf<String, T>()
+            items.forEach { item ->
+                val itemKey = keyOf(item)
+                if (itemKey.isNotBlank() && !result.containsKey(itemKey)) {
+                    result[itemKey] = item
+                }
+            }
+            return result
+        }
+        val documentFiles = documents.flatMap { (rawUri, files) ->
+            files.map { file -> rawUri to file }
+        }
+        return DynamicCoverFolderIndex(
+            createdAt = now,
+            filesByName = firstBy(files) { it.name.lowercase() },
+            filesByToken = firstBy(files) { it.nameWithoutExtension.toDynamicCoverMatchToken() },
+            documentsByName = firstBy(documentFiles) { it.second.name.orEmpty().lowercase() },
+            documentsByToken = firstBy(documentFiles) {
+                it.second.name.orEmpty()
+                    .substringBeforeLast('.')
+                    .toDynamicCoverMatchToken()
+            }
+        ).also { entries[key] = it }
+    }
+}
+private fun DocumentFile.collectMusicVideoDocuments(maxDepth: Int): List<DocumentFile> {
+    val result = ArrayList<DocumentFile>()
+    fun visit(folder: DocumentFile, depth: Int) {
+        folder.listFiles().forEach { child ->
+            when {
+                child.isDirectory && depth < maxDepth -> visit(child, depth + 1)
+                child.isFile &&
+                    isSupportedMusicVideoExtension(child.name.orEmpty().substringAfterLast('.', "")) -> result += child
             }
         }
-    }.distinctBy { it.absolutePath.lowercase() }
-    if (searchDirs.isEmpty()) return null
-
-    val tiers = buildMusicVideoBaseNameTiers(
-        fileBaseName = songFile?.nameWithoutExtension.orEmpty(),
-        title = title,
-        artist = artist
-    )
-    tiers.forEach { tier ->
-        val mvNames = buildLandscapeMusicVideoNameCandidates(tier)
-        val exactFileNames = musicVideoFileNameCandidates(mvNames)
-        searchDirs.firstNotNullOfOrNull { dir ->
-            exactFileNames.firstNotNullOfOrNull { name ->
-                File(dir, name).takeIf { it.exists() && it.isFile && it.length() > 0L }
-            }
-        }?.let { return it }
-
-        val fuzzyTokens = mvNames.mapTo(mutableSetOf()) { it.toDynamicCoverMatchToken() }
-        searchDirs.firstNotNullOfOrNull { dir ->
-            dir.listFiles { file ->
-                file.isFile &&
-                    isSupportedMusicVideoExtension(file.extension) &&
-                    file.length() > 0L &&
-                    file.nameWithoutExtension.toDynamicCoverMatchToken() in fuzzyTokens
-            }?.firstOrNull()
-        }?.let { return it }
     }
-    return null
+    visit(this, 0)
+    return result
 }
 
 internal fun dynamicCoverRootDirectories(
@@ -924,92 +873,7 @@ private fun Song.dynamicCoverDocumentSource(
     }
 }
 
-/**
- * MV lookup inside the SAF dynamic-cover folders (legacy shared location). Files must carry the
- * `_MV` / `-MV` suffix. MP4, MKV, WebM and MOV use the same candidate priority
- * (artist+title tiers first, bare title as fallback).
- */
-private fun Song.musicVideoDocumentSource(
-    context: Context,
-    customRootPaths: List<String>
-): DynamicCoverSource? {
-    val listings = customRootPaths
-        .map(String::trim)
-        .filter { it.startsWith("content://", ignoreCase = true) }
-        .mapNotNull { rawUri ->
-            runCatching { DocumentFile.fromTreeUri(context, Uri.parse(rawUri)) }
-                .getOrNull()
-                ?.let { rawUri to it }
-        }
-        .flatMap { (rawUri, root) ->
-            listOfNotNull(
-                root,
-                root.findChildDirectoryIgnoreCase("Song"),
-                root.findChildDirectoryIgnoreCase("Album")
-            ).map { directory -> rawUri to directory }
-        }
-        // List each SAF directory once; DocumentFile.listFiles() is an IPC round-trip per call.
-        .map { (rawUri, directory) -> rawUri to directory.listFiles().toList() }
-    if (listings.isEmpty()) return null
 
-    val tiers = buildMusicVideoBaseNameTiers(
-        fileBaseName = File(path).nameWithoutExtension,
-        title = title,
-        artist = artist
-    )
-    tiers.forEach { tier ->
-        val mvNames = buildLandscapeMusicVideoNameCandidates(tier)
-        val exactFileNames = musicVideoFileNameCandidates(mvNames)
-        listings.firstNotNullOfOrNull { (rawUri, files) ->
-            exactFileNames.firstNotNullOfOrNull { name ->
-                files.firstOrNull { file ->
-                    file.isFile && file.name.equals(name, ignoreCase = true)
-                }
-            }?.toDynamicCoverSource(context, rawUri, PlayerVideoRole.MusicVideo)
-        }?.let { return it }
-
-        val fuzzyTokens = mvNames.mapTo(mutableSetOf()) { it.toDynamicCoverMatchToken() }
-        listings.firstNotNullOfOrNull { (rawUri, files) ->
-            files.firstOrNull { file ->
-                file.isFile &&
-                    isSupportedMusicVideoExtension(
-                        file.name.orEmpty().substringAfterLast('.', "")
-                    ) &&
-                    file.name.orEmpty().substringBeforeLast('.').toDynamicCoverMatchToken() in fuzzyTokens
-            }?.toDynamicCoverSource(context, rawUri, PlayerVideoRole.MusicVideo)
-        }?.let { return it }
-    }
-    return null
-}
-
-/**
- * MV lookup inside the dedicated "MV folders" setting. Unlike the shared dynamic-cover folders
- * these hold nothing but MVs, so the `_MV` suffix is optional ("Artist - Title.mp4" works as-is,
- * suffixed names are still accepted) and the container list is relaxed to mp4/mkv/webm/mov.
- * Both SAF tree URIs (from the folder picker) and plain filesystem paths are supported.
- */
-internal fun Song.hasSearchableLocalMusicVideo(
-    context: Context,
-    musicVideoCustomFolders: List<String>
-): Boolean {
-    if (musicVideoCustomFolderSource(context, musicVideoCustomFolders) != null) return true
-    val songFile = path
-        .takeUnless { it.startsWith("http://") || it.startsWith("https://") }
-        ?.let(::File)
-        ?: return false
-    val folder = songFile.parentFile?.takeIf { it.exists() && it.isDirectory } ?: return false
-    val names = musicVideoFileNameCandidates(
-        buildMusicVideoBaseNameTiers(
-            fileBaseName = songFile.nameWithoutExtension,
-            title = title,
-            artist = artist
-        ).flatMap(::buildLandscapeMusicVideoNameCandidates)
-    )
-    return names.any { name ->
-        val file = File(folder, name)
-        file.isFile && file.length() > 0L
-    }
-}
 
 internal fun Song.hasSearchableDynamicCover(): Boolean {
     val songFile = path
@@ -1060,188 +924,9 @@ internal fun Song.matchesDynamicCoverIndex(tokens: Set<String>): Boolean {
     return names.any { it.toDynamicCoverMatchToken() in tokens }
 }
 
-internal fun Song.musicVideoCustomFolderSource(
-    context: Context,
-    musicVideoCustomFolders: List<String>
-): DynamicCoverSource? {
-    val cleaned = musicVideoCustomFolders.map(String::trim).filter(String::isNotBlank)
-    if (cleaned.isEmpty()) return null
-    val folderIndex = MusicVideoCustomFolderIndexCache.get(context, cleaned)
-    if (folderIndex.filesByName.isEmpty() && folderIndex.documentsByName.isEmpty()) return null
 
-    val songFile = path
-        .takeUnless { it.startsWith("http://") || it.startsWith("https://") }
-        ?.let { File(it) }
-    val tiers = buildMusicVideoBaseNameTiers(
-        fileBaseName = songFile?.nameWithoutExtension.orEmpty(),
-        title = title,
-        artist = artist
-    )
-    tiers.forEach { tier ->
-        val names = musicVideoFolderFileNameCandidates(tier)
-        val exactFileNames = musicVideoFileNameCandidates(names)
-        exactFileNames.firstNotNullOfOrNull { name ->
-            folderIndex.filesByName[name.lowercase()]
-        }?.let { return it.toDynamicCoverSource(context, role = PlayerVideoRole.MusicVideo) }
-        exactFileNames.firstNotNullOfOrNull { name ->
-            folderIndex.documentsByName[name.lowercase()]
-        }?.let { (rawUri, file) ->
-            return file.toDynamicCoverSource(context, rawUri, PlayerVideoRole.MusicVideo)
-        }
 
-        val fuzzyTokens = names.mapTo(mutableSetOf()) { it.toDynamicCoverMatchToken() }
-        fuzzyTokens.firstNotNullOfOrNull { token -> folderIndex.filesByToken[token] }
-            ?.let { return it.toDynamicCoverSource(context, role = PlayerVideoRole.MusicVideo) }
-        fuzzyTokens.firstNotNullOfOrNull { token -> folderIndex.documentsByToken[token] }
-            ?.let { (rawUri, file) ->
-                return file.toDynamicCoverSource(context, rawUri, PlayerVideoRole.MusicVideo)
-            }
-    }
-    return null
-}
 
-private data class MusicVideoCustomFolderIndex(
-    val createdAt: Long,
-    val filesByName: Map<String, File>,
-    val filesByToken: Map<String, File>,
-    val documentsByName: Map<String, Pair<String, DocumentFile>>,
-    val documentsByToken: Map<String, Pair<String, DocumentFile>>
-)
-
-private object DynamicCoverFolderIndexCache {
-    private const val CACHE_TTL_MS = 15_000L
-    private val entries = ConcurrentHashMap<String, MusicVideoCustomFolderIndex>()
-
-    @Synchronized
-    fun get(context: Context, folders: List<String>): MusicVideoCustomFolderIndex {
-        val key = folders.joinToString("\u0000")
-        val now = android.os.SystemClock.elapsedRealtime()
-        entries[key]?.takeIf { now - it.createdAt <= CACHE_TTL_MS }?.let { return it }
-
-        val roots = dynamicCoverRootDirectories(
-            context = context,
-            customRootPaths = folders,
-            includeExternalFiles = true
-        )
-        val files = roots.asSequence()
-            .filter { it.exists() && it.isDirectory }
-            .flatMap { root -> root.walkTopDown().maxDepth(3).asSequence() }
-            .filter { file ->
-                file.isFile && file.length() > 0L && file.extension.equals("mp4", ignoreCase = true)
-            }
-            .distinctBy { it.absolutePath.lowercase() }
-            .toList()
-        val documents = folders.asSequence()
-            .filter { it.startsWith("content://", ignoreCase = true) }
-            .mapNotNull { rawUri ->
-                runCatching { DocumentFile.fromTreeUri(context, Uri.parse(rawUri)) }
-                    .getOrNull()
-                    ?.let { root -> rawUri to root.collectMusicVideoDocuments(maxDepth = 3).filter { file ->
-                        file.name.orEmpty().substringAfterLast('.', "").equals("mp4", ignoreCase = true)
-                    } }
-            }
-            .toList()
-        fun <T> firstBy(items: Iterable<T>, keyOf: (T) -> String): Map<String, T> {
-            val result = linkedMapOf<String, T>()
-            items.forEach { item ->
-                val itemKey = keyOf(item)
-                if (itemKey.isNotBlank() && !result.containsKey(itemKey)) {
-                    result[itemKey] = item
-                }
-            }
-            return result
-        }
-        val documentFiles = documents.flatMap { (rawUri, files) ->
-            files.map { file -> rawUri to file }
-        }
-        return MusicVideoCustomFolderIndex(
-            createdAt = now,
-            filesByName = firstBy(files) { it.name.lowercase() },
-            filesByToken = firstBy(files) { it.nameWithoutExtension.toDynamicCoverMatchToken() },
-            documentsByName = firstBy(documentFiles) { it.second.name.orEmpty().lowercase() },
-            documentsByToken = firstBy(documentFiles) {
-                it.second.name.orEmpty()
-                    .substringBeforeLast('.')
-                    .toDynamicCoverMatchToken()
-            }
-        ).also { entries[key] = it }
-    }
-}
-
-private object MusicVideoCustomFolderIndexCache {
-    private const val CACHE_TTL_MS = 15_000L
-    private val entries = ConcurrentHashMap<String, MusicVideoCustomFolderIndex>()
-
-    @Synchronized
-    fun get(context: Context, folders: List<String>): MusicVideoCustomFolderIndex {
-        val key = folders.joinToString("\u0000")
-        val now = android.os.SystemClock.elapsedRealtime()
-        entries[key]?.takeIf { now - it.createdAt <= CACHE_TTL_MS }?.let { return it }
-
-        val files = folders.asSequence()
-            .filterNot { it.startsWith("content://", ignoreCase = true) }
-            .map(::File)
-            .filter { it.exists() && it.isDirectory }
-            .distinctBy { it.absolutePath.lowercase() }
-            .flatMap { root -> root.walkTopDown().maxDepth(3).asSequence() }
-            .filter { file ->
-                file.isFile && file.length() > 0L && isSupportedMusicVideoExtension(file.extension)
-            }
-            .distinctBy { it.absolutePath.lowercase() }
-            .toList()
-        val documents = folders.asSequence()
-            .filter { it.startsWith("content://", ignoreCase = true) }
-            .mapNotNull { rawUri ->
-                runCatching { DocumentFile.fromTreeUri(context, Uri.parse(rawUri)) }
-                    .getOrNull()
-                    ?.let { root -> rawUri to root.collectMusicVideoDocuments(maxDepth = 3) }
-            }
-            .toList()
-        fun <T> firstBy(items: Iterable<T>, keyOf: (T) -> String): Map<String, T> {
-            val result = linkedMapOf<String, T>()
-            items.forEach { item ->
-                val itemKey = keyOf(item)
-                if (itemKey.isNotBlank() && !result.containsKey(itemKey)) {
-                    result[itemKey] = item
-                }
-            }
-            return result
-        }
-        val documentFiles = documents.flatMap { (rawUri, files) ->
-            files.map { file -> rawUri to file }
-        }
-        return MusicVideoCustomFolderIndex(
-            createdAt = now,
-            filesByName = firstBy(files) { it.name.lowercase() },
-            filesByToken = firstBy(files) { it.nameWithoutExtension.toDynamicCoverMatchToken() },
-            documentsByName = firstBy(documentFiles) { it.second.name.orEmpty().lowercase() },
-            documentsByToken = firstBy(documentFiles) {
-                it.second.name.orEmpty()
-                    .substringBeforeLast('.')
-                    .toDynamicCoverMatchToken()
-            }
-        ).also { index ->
-            // Keep indexes for different folder selections. Clearing the whole map here caused
-            // concurrent visible rows to invalidate one another and rescan the same large tree.
-            entries[key] = index
-        }
-    }
-}
-
-private fun DocumentFile.collectMusicVideoDocuments(maxDepth: Int): List<DocumentFile> {
-    val result = ArrayList<DocumentFile>()
-    fun visit(folder: DocumentFile, depth: Int) {
-        folder.listFiles().forEach { child ->
-            when {
-                child.isDirectory && depth < maxDepth -> visit(child, depth + 1)
-                child.isFile &&
-                    isSupportedMusicVideoExtension(child.name.orEmpty().substringAfterLast('.', "")) -> result += child
-            }
-        }
-    }
-    visit(this, 0)
-    return result
-}
 
 /** Keeps an ambient video's loop position while Compose swaps player pages. */
 internal object DynamicCoverPlaybackMemory {
@@ -1296,7 +981,7 @@ private fun File.toDynamicCoverSource(
         aspectRatio = videoSize?.aspectRatio,
         videoWidth = videoSize?.width,
         videoHeight = videoSize?.height,
-        preferLandscapeBackground = role == PlayerVideoRole.MusicVideo,
+        preferLandscapeBackground = false,
         role = role
     )
 }
@@ -1314,7 +999,7 @@ private fun DocumentFile.toDynamicCoverSource(
             aspectRatio = videoSize?.aspectRatio,
             videoWidth = videoSize?.width,
             videoHeight = videoSize?.height,
-            preferLandscapeBackground = role == PlayerVideoRole.MusicVideo,
+            preferLandscapeBackground = false,
             role = role
         )
     }

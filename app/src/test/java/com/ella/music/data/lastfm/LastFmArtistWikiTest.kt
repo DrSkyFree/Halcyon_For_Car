@@ -78,14 +78,9 @@ class LastFmArtistWikiTest {
         assertEquals("Title case biography", fetchLastFmArtistWiki("sweet ARMS", "en", preferredSource = ArtistBioMenuSource.Wikipedia, client = client).text)
         assertEquals(listOf("sweet ARMS", "Sweet Arms"), titles)
     }
-    @Test fun spotifyRegionsAreIndependentAndPreserveFormerMarkets() {
-        assertEquals("HK", spotifyMarketForLastFmRegion("zh-hk"))
-        assertEquals("TW", spotifyMarketForLastFmRegion("zh-tw"))
-        assertEquals("KR", spotifyMarketForLastFmRegion("ko"))
+    @Test fun artistImageRegionsAreIndependentFromBiographyLanguages() {
         assertEquals("zh", normalizeArtistImageLastFmRegion("zh-tw"))
         assertEquals("en", normalizeArtistImageLastFmRegion("ko"))
-        assertEquals("HK", normalizeSpotifyArtistRegion("hk"))
-        assertEquals("US", normalizeSpotifyArtistRegion("invalid"))
     }
     private fun respondingClient(response: (Request) -> Pair<Int, String>): OkHttpClient =
         OkHttpClient.Builder().addInterceptor { chain ->
@@ -332,8 +327,6 @@ class LastFmArtistWikiTest {
     fun imageRegionAndBiographyLanguageCanBeChosenIndependently() {
         assertEquals("zh", normalizeLastFmWikiRegion("zh"))
         assertEquals("ja", normalizeLastFmWikiRegion("ja"))
-        assertEquals("JP", spotifyMarketForLastFmRegion("ja"))
-        assertEquals("US", spotifyMarketForLastFmRegion("en"))
         assertTrue(ARTIST_BIO_LANGUAGES.any { it.code == "zh" })
         assertTrue(LAST_FM_WIKI_REGIONS.any { it.code == "ja" })
         assertTrue(ARTIST_BIO_LANGUAGES.none { it.code == "de" })

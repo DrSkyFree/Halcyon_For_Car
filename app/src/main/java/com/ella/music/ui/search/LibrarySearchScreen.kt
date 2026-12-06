@@ -34,7 +34,6 @@ import com.ella.music.R
 import com.ella.music.ui.folder.songsForFolderPlaylist
 import com.ella.music.data.BottomBarStyle
 import com.ella.music.data.SettingsManager
-import com.ella.music.data.decodeNeteaseKey
 import com.ella.music.data.artistNamesForSong
 import com.ella.music.data.matchesArtistName
 import com.ella.music.data.model.hasLyricMetadata
@@ -48,7 +47,6 @@ import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.folder.toFolderSettingList
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.player.buildDynamicCoverNameIndex
-import com.ella.music.ui.player.hasSearchableLocalMusicVideo
 import com.ella.music.ui.player.matchesDynamicCoverIndex
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
@@ -117,7 +115,6 @@ fun LibrarySearchScreen(
         initial = SettingsManager.SEARCH_ALL_SONG_MATCH_TYPES
     )
     val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFolders.collectAsState(initial = emptyList())
-    val musicVideoCustomFolders by settingsManager.musicVideoCustomFolders.collectAsState(initial = emptyList())
     val scanExcludeFolders by settingsManager.scanExcludeFolders.collectAsState(initial = "")
     val blockedFolders = remember(scanExcludeFolders) { scanExcludeFolders.toFolderSettingList() }
     val searchDock = LocalLibrarySearchDockState.current
@@ -138,11 +135,7 @@ fun LibrarySearchScreen(
     var duplicatesOnly by remember { mutableStateOf(false) }
     var noLyricsOnly by remember { mutableStateOf(false) }
     var ttmlLyricsOnly by remember { mutableStateOf(false) }
-    var musicVideoOnly by remember { mutableStateOf(false) }
-    var localMusicVideoOnly by remember { mutableStateOf(false) }
-    var onlineMusicVideoOnly by remember { mutableStateOf(false) }
     var dynamicCoverOnly by remember { mutableStateOf(false) }
-    var mvFiltersExpanded by remember { mutableStateOf(false) }
     var actionSong by remember { mutableStateOf<Song?>(null) }
     var actionTarget by remember { mutableStateOf<SearchActionTarget?>(null) }
     var playlistPickerSongs by remember { mutableStateOf<List<Song>?>(null) }
@@ -161,7 +154,7 @@ fun LibrarySearchScreen(
     var facetPending by remember { mutableStateOf(false) }
 
     val trimmedQuery = query.trim()
-    val songSelectionAvailable = filter in listOf(SearchFilter.Songs, SearchFilter.MusicVideos, SearchFilter.Lyrics)
+    val songSelectionAvailable = filter in listOf(SearchFilter.Songs, SearchFilter.Lyrics)
     val duplicateSongs by produceState(initialValue = emptyList<Song>(), songs, duplicatesOnly) {
         duplicatesPending = duplicatesOnly
         value = if (duplicatesOnly) {
@@ -178,19 +171,14 @@ fun LibrarySearchScreen(
     val contentFilters = LibrarySearchContentFilters(
         noLyrics = noLyricsOnly,
         ttmlLyrics = ttmlLyricsOnly,
-        musicVideo = filter == SearchFilter.MusicVideos || musicVideoOnly,
-        localMusicVideo = localMusicVideoOnly,
-        onlineMusicVideo = onlineMusicVideoOnly,
         dynamicCover = dynamicCoverOnly
     )
     val contentIndexFingerprint = remember(
         songSearchSource,
-        musicVideoCustomFolders,
         dynamicCoverCustomFolders
     ) {
         librarySearchContentFingerprint(
             songSearchSource,
-            musicVideoCustomFolders,
             dynamicCoverCustomFolders
         )
     }
@@ -201,7 +189,6 @@ fun LibrarySearchScreen(
         needsContentIndex,
         songSearchSource,
         dynamicCoverCustomFolders,
-        musicVideoCustomFolders,
         context
     ) {
         contentIndexPending = false
@@ -226,11 +213,6 @@ fun LibrarySearchScreen(
                 flags[key] = LibrarySearchContentFlags(
                     hasLyrics = song.onlineLyrics.isNotBlank() || tagInfo.hasLyricMetadata(),
                     hasTtmlLyrics = tagInfo.hasTtmlLyricMetadata(),
-                    hasLocalMusicVideo = song.hasSearchableLocalMusicVideo(
-                        context = context,
-                        musicVideoCustomFolders = musicVideoCustomFolders
-                    ),
-                    hasOnlineMusicVideo = (decodeNeteaseKey(tagInfo.neteaseKey)?.mvId?.toLongOrNull() ?: 0L) > 0L,
                     hasDynamicCover = song.matchesDynamicCoverIndex(dynamicCoverTokens)
                 )
                 if (flags.size == 1 || flags.size % 24 == 0) {
@@ -738,51 +720,15 @@ fun LibrarySearchScreen(
             onFilterChange = { item ->
                 filter = item
                 if (!item.supportsDuplicateFilter) duplicatesOnly = false
-                if (item == SearchFilter.MusicVideos) {
-                    musicVideoOnly = false
-                    localMusicVideoOnly = false
-                    onlineMusicVideoOnly = false
-                    mvFiltersExpanded = true
-                } else {
-                    musicVideoOnly = false
-                    localMusicVideoOnly = false
-                    onlineMusicVideoOnly = false
-                    mvFiltersExpanded = false
-                }
             }
         )
         LibrarySearchContentFilterBar(
-            visible = filter.supportsDuplicateFilter || filter == SearchFilter.MusicVideos,
-            musicVideoTab = filter == SearchFilter.MusicVideos,
+            visible = filter.supportsDuplicateFilter,
             duplicatesOnly = duplicatesOnly,
             onDuplicatesToggle = { duplicatesOnly = !duplicatesOnly },
             filters = contentFilters,
-            mvExpanded = mvFiltersExpanded,
             onNoLyricsChange = { noLyricsOnly = it },
             onTtmlLyricsChange = { ttmlLyricsOnly = it },
-            onMusicVideoChange = { enabled ->
-                if (filter == SearchFilter.MusicVideos) {
-                    musicVideoOnly = false
-                    localMusicVideoOnly = false
-                    onlineMusicVideoOnly = false
-                    mvFiltersExpanded = enabled
-                } else {
-                    musicVideoOnly = enabled
-                    localMusicVideoOnly = false
-                    onlineMusicVideoOnly = false
-                    mvFiltersExpanded = enabled
-                }
-            },
-            onLocalMusicVideoChange = { enabled ->
-                musicVideoOnly = false
-                localMusicVideoOnly = enabled
-                mvFiltersExpanded = true
-            },
-            onOnlineMusicVideoChange = { enabled ->
-                musicVideoOnly = false
-                onlineMusicVideoOnly = enabled
-                mvFiltersExpanded = true
-            },
             onDynamicCoverChange = { dynamicCoverOnly = it },
             onContentFilterInteraction = {
                 keyboardController?.hide()

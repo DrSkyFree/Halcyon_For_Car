@@ -25,9 +25,7 @@ internal data class PlayerScreenSettings(
     val audioVisualizerEnabled: Boolean = false,
     val audioVisualizerOpacity: Int = 50,
     val dynamicCoverEnabled: Boolean = false,
-    val musicVideoSyncEnabled: Boolean = SettingsManager.DEFAULT_MUSIC_VIDEO_SYNC_ENABLED,
     val dynamicCoverCustomFolders: List<String> = emptyList(),
-    val musicVideoCustomFolders: List<String> = emptyList(),
     val immersiveAlbumCover: Boolean = false,
     val coverContentColor: Boolean = false,
     val playerBackgroundEnabled: Boolean = false,
@@ -44,7 +42,6 @@ internal data class PlayerScreenSettings(
     val playerKeepScreenOn: Boolean = false,
     val hiResLogoEnabled: Boolean = false,
     val hiResLogoUri: String = "",
-    val lyricShareCustomInfo: String = "",
     val metadataEditorId: String = TagEditorOptionIds.ASK_EACH_TIME,
     val lyricTimingEditorId: String = TagEditorOptionIds.ASK_EACH_TIME,
     val sleepTimerCustomMinutes: Int = 45,
@@ -63,16 +60,12 @@ private data class PlayerSettingsGroupA(
     val audioVisualizerEnabled: Boolean,
     val audioVisualizerOpacity: Int,
     val dynamicCoverEnabled: Boolean,
-    val musicVideoSyncEnabled: Boolean,
     val dynamicCoverCustomFolders: List<String>,
-    val musicVideoCustomFolders: List<String>
 )
 
 private data class PlayerSettingsDynamicCover(
     val dynamicCoverEnabled: Boolean,
-    val musicVideoSyncEnabled: Boolean,
-    val dynamicCoverCustomFolders: List<String>,
-    val musicVideoCustomFolders: List<String>
+    val dynamicCoverCustomFolders: List<String>
 )
 
 private data class PlayerSettingsVisualizer(
@@ -149,7 +142,6 @@ private data class PlayerSettingsGroupBHiRes(
 )
 
 private data class PlayerSettingsGroupC(
-    val lyricShareCustomInfo: String,
     val metadataEditorId: String,
     val lyricTimingEditorId: String,
     val sleepTimerCustomMinutes: Int,
@@ -175,11 +167,9 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
         }
         val dynamicCoverSettings = combine(
             settingsManager.dynamicCoverEnabled,
-            settingsManager.musicVideoSyncEnabled,
-            settingsManager.dynamicCoverCustomFolders,
-            settingsManager.musicVideoCustomFolders
-        ) { enabled, musicVideoEnabled, customFolders, musicVideoFolders ->
-            PlayerSettingsDynamicCover(enabled, musicVideoEnabled, customFolders, musicVideoFolders)
+            settingsManager.dynamicCoverCustomFolders
+        ) { enabled, customFolders ->
+            PlayerSettingsDynamicCover(enabled, customFolders)
         }
         val groupA = combine(
             settingsManager.playerTapSeekEnabled,
@@ -195,9 +185,7 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
                 audioVisualizerEnabled = visualizerState.enabled,
                 audioVisualizerOpacity = visualizerState.opacity,
                 dynamicCoverEnabled = dynamicCover.dynamicCoverEnabled,
-                musicVideoSyncEnabled = dynamicCover.musicVideoSyncEnabled,
-                dynamicCoverCustomFolders = dynamicCover.dynamicCoverCustomFolders,
-                musicVideoCustomFolders = dynamicCover.musicVideoCustomFolders
+                dynamicCoverCustomFolders = dynamicCover.dynamicCoverCustomFolders
             )
         }
         val playerBackground = combine(
@@ -287,13 +275,12 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
             )
         }
         val groupC = combine(
-            settingsManager.lyricShareCustomInfo,
             settingsManager.metadataEditorId,
             settingsManager.lyricTimingEditorId,
             settingsManager.sleepTimerCustomMinutes,
             settingsManager.sleepTimerStopAfterCurrent
-        ) { shareInfo, metadataId, timingId, customMinutes, stopAfterCurrent ->
-            PlayerSettingsGroupC(shareInfo, metadataId, timingId, customMinutes, stopAfterCurrent)
+        ) { metadataId, timingId, customMinutes, stopAfterCurrent ->
+            PlayerSettingsGroupC(metadataId, timingId, customMinutes, stopAfterCurrent)
         }
         val groupD = combine(
             settingsManager.lyricPageKeepScreenOn,
@@ -318,9 +305,7 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
                 audioVisualizerEnabled = a.audioVisualizerEnabled,
                 audioVisualizerOpacity = a.audioVisualizerOpacity,
                 dynamicCoverEnabled = a.dynamicCoverEnabled,
-                musicVideoSyncEnabled = a.musicVideoSyncEnabled,
                 dynamicCoverCustomFolders = a.dynamicCoverCustomFolders,
-                musicVideoCustomFolders = a.musicVideoCustomFolders,
                 immersiveAlbumCover = b.immersiveAlbumCover,
                 coverContentColor = b.coverContentColor,
                 playerBackgroundEnabled = b.playerBackgroundEnabled,
@@ -337,7 +322,6 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
                 playerKeepScreenOn = b.playerKeepScreenOn,
                 hiResLogoEnabled = b.hiResLogoEnabled,
                 hiResLogoUri = b.hiResLogoUri,
-                lyricShareCustomInfo = c.lyricShareCustomInfo,
                 metadataEditorId = c.metadataEditorId,
                 lyricTimingEditorId = c.lyricTimingEditorId,
                 sleepTimerCustomMinutes = c.sleepTimerCustomMinutes,

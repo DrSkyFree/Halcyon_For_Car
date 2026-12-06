@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import com.ella.music.data.ActionMenuIds
-import com.ella.music.ui.player.PlayerExtraActionIds
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.Album
@@ -335,50 +334,6 @@ internal val AddToPlaylistVectorIcon: ImageVector by lazy {
     }.build()
 }
 
-
-
-// Rounded screen outline with a play glyph, stroked like AddToPlaylistVectorIcon.
-private val MenuMusicVideoIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "MenuMusicVideo",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f
-    ).apply {
-        addPath(
-            pathData = listOf(
-                PathNode.MoveTo(5.25f, 5f),
-                PathNode.HorizontalTo(18.75f),
-                PathNode.CurveTo(19.99f, 5f, 21f, 6.01f, 21f, 7.25f),
-                PathNode.VerticalTo(16.75f),
-                PathNode.CurveTo(21f, 17.99f, 19.99f, 19f, 18.75f, 19f),
-                PathNode.HorizontalTo(5.25f),
-                PathNode.CurveTo(4.01f, 19f, 3f, 17.99f, 3f, 16.75f),
-                PathNode.VerticalTo(7.25f),
-                PathNode.CurveTo(3f, 6.01f, 4.01f, 5f, 5.25f, 5f),
-                PathNode.Close
-            ),
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round
-        )
-        addPath(
-            pathData = listOf(
-                PathNode.MoveTo(10f, 9f),
-                PathNode.LineTo(15.25f, 12f),
-                PathNode.LineTo(10f, 15f),
-                PathNode.Close
-            ),
-            fill = SolidColor(Color.Black),
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1f,
-            strokeLineJoin = StrokeJoin.Round
-        )
-    }.build()
-}
-
 // Three faders approximating PlayerQuickActionKind.Equalizer shortcut glyph.
 private val MenuEqualizerIcon: ImageVector by lazy {
     ImageVector.Builder(
@@ -459,10 +414,7 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.EQUALIZER -> MenuEqualizerIcon
     ActionMenuIds.TIMER -> MenuSleepTimerIcon
     ActionMenuIds.KEEP_SCREEN_ON -> MiuixIcons.Regular.Show
-    ActionMenuIds.DOWNLOAD_MV, ActionMenuIds.DOWNLOAD -> MiuixIcons.Regular.Download
-    ActionMenuIds.VIEW_MV -> MenuMusicVideoIcon
-    ActionMenuIds.SONG_COMMENTS, ActionMenuIds.MV_COMMENTS, ActionMenuIds.SONG_WIKI -> MiuixIcons.Regular.Notes
-    PlayerExtraActionIds.LYRIC_SHARE -> MiuixIcons.Regular.Notes
+    ActionMenuIds.DOWNLOAD -> MiuixIcons.Regular.Download
     else -> null
 }
 

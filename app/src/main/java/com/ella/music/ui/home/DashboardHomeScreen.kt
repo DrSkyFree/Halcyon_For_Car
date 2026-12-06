@@ -132,8 +132,6 @@ fun HomeScreen(
                 homeHiddenTopBarActions = settingsManager.homeHiddenTopBarActions.first(),
                 homeLibraryTileOrder = settingsManager.homeLibraryTileOrder.first(),
                 homeHiddenLibraryTiles = settingsManager.homeHiddenLibraryTiles.first(),
-                homeOnlineTileOrder = settingsManager.homeOnlineTileOrder.first(),
-                homeHiddenOnlineTiles = settingsManager.homeHiddenOnlineTiles.first(),
                 homeTilePinButtonsVisible = settingsManager.homeTilePinButtonsVisible.first(),
             )
         }
@@ -157,8 +155,6 @@ fun HomeScreen(
     )
     val homeLibraryTileOrder by settingsManager.homeLibraryTileOrder.collectAsState(initial = initialSettings.homeLibraryTileOrder)
     val homeHiddenLibraryTiles by settingsManager.homeHiddenLibraryTiles.collectAsState(initial = initialSettings.homeHiddenLibraryTiles)
-    val homeOnlineTileOrder by settingsManager.homeOnlineTileOrder.collectAsState(initial = initialSettings.homeOnlineTileOrder)
-    val homeHiddenOnlineTiles by settingsManager.homeHiddenOnlineTiles.collectAsState(initial = initialSettings.homeHiddenOnlineTiles)
     val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsState(initial = initialSettings.homeTilePinButtonsVisible)
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val pageBackground = ellaPageBackground()
@@ -391,10 +387,6 @@ fun HomeScreen(
                     add((indexOf("recent_playback") + 1).coerceIn(0, size), "poster_wall")
                 }
             }
-            val hiddenOnlineTiles = remember(homeHiddenOnlineTiles) { homeHiddenOnlineTiles.csvIdSet() }
-            val onlineTileOrder = remember(homeOnlineTileOrder) {
-                homeOnlineTileOrder.csvIds(SettingsManager.DEFAULT_HOME_ONLINE_TILE_ORDER)
-            }
             val libraryTiles = remember(
                 context,
                 tileOrder,
@@ -619,7 +611,5 @@ private data class HomeInitialSettings(
     val homeHiddenTopBarActions: String,
     val homeLibraryTileOrder: String,
     val homeHiddenLibraryTiles: String,
-    val homeOnlineTileOrder: String,
-    val homeHiddenOnlineTiles: String,
     val homeTilePinButtonsVisible: Boolean,
 )

@@ -103,22 +103,11 @@ internal val LAST_FM_WIKI_REGIONS: List<LastFmWikiRegion> = listOf(
 internal const val DEFAULT_LAST_FM_WIKI_REGION = "en"
 
 internal val ARTIST_IMAGE_LASTFM_REGIONS = LAST_FM_WIKI_REGIONS.filterNot { it.code in setOf("zh-hk", "zh-tw", "ko") }
-internal val SPOTIFY_ARTIST_REGIONS = LAST_FM_WIKI_REGIONS.map { region ->
-    LastFmWikiRegion(spotifyMarketForLastFmRegion(region.code), when (region.code) {
-        "zh-hk" -> com.ella.music.R.string.artist_spotify_region_hk
-        "zh-tw" -> com.ella.music.R.string.artist_spotify_region_tw
-        "ko" -> com.ella.music.R.string.artist_spotify_region_kr
-        else -> region.countryNameRes
-    })
-}
 internal fun normalizeArtistImageLastFmRegion(code: String?): String = when (val normalized = normalizeLastFmWikiRegion(code)) {
     "zh-hk", "zh-tw" -> "zh"
     "ko" -> "en"
     else -> normalized
 }
-internal fun normalizeSpotifyArtistRegion(code: String?): String =
-    code?.trim()?.uppercase(Locale.ROOT)?.takeIf { market -> SPOTIFY_ARTIST_REGIONS.any { it.code == market } } ?: "US"
-
 internal enum class ArtistWikiSource {
     LastFmApi,
     Netease,
@@ -161,27 +150,6 @@ internal fun normalizeLastFmWikiRegion(code: String?): String {
     val normalized = code?.trim()?.lowercase(Locale.ROOT).orEmpty()
     return LAST_FM_WIKI_REGIONS.firstOrNull { it.code == normalized }?.code
         ?: DEFAULT_LAST_FM_WIKI_REGION
-}
-
-/** Maps the existing Last.fm language choice to Spotify's ISO 3166-1 market parameter. */
-internal fun spotifyMarketForLastFmRegion(regionCode: String): String = when (
-    normalizeLastFmWikiRegion(regionCode)
-) {
-    "zh" -> "CN"
-    "zh-hk" -> "HK"
-    "zh-tw" -> "TW"
-    "ko" -> "KR"
-    "ja" -> "JP"
-    "de" -> "DE"
-    "es" -> "ES"
-    "fr" -> "FR"
-    "it" -> "IT"
-    "pl" -> "PL"
-    "pt" -> "PT"
-    "ru" -> "RU"
-    "sv" -> "SE"
-    "tr" -> "TR"
-    else -> "US"
 }
 
 internal fun lastFmWikiHostPrefix(regionCode: String): String {

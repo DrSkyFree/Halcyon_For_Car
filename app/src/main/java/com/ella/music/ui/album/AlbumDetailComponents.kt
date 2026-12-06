@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
-import com.ella.music.MusicVideoLauncher
 import com.ella.music.data.audioQualitySummary
 import com.ella.music.data.LibraryNormalizer
 import com.ella.music.data.model.Album
@@ -66,8 +65,6 @@ import com.ella.music.ui.player.DynamicCoverSource
 import com.ella.music.ui.player.DynamicCoverVideo
 import com.ella.music.ui.components.ExplicitSongTitle
 import com.ella.music.ui.components.PlayNextQuickButton
-import com.ella.music.ui.components.MusicVideoListAction
-import com.ella.music.ui.components.rememberSongListVideoActions
 import com.ella.music.ui.components.RatingStarIcon
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.ui.components.SelectionCheck
@@ -370,7 +367,6 @@ internal fun AlbumSongRow(
         loadAudioInfo = mainViewModel::getAudioInfo,
         isFavorite = isFavorite,
         loadSongRating = mainViewModel::getSongRating,
-        loadSongTagInfo = mainViewModel::getSongTagInfo,
         ratingRevision = ratingRevision,
         leadingLabel = if (showTrackNumber) song.displayTrackNumber() else null,
         selectionMode = selectionMode,
@@ -417,7 +413,6 @@ private fun AlbumTrackRow(
     loadAudioInfo: (Song) -> AudioInfo,
     isFavorite: Boolean,
     loadSongRating: (Song) -> Int,
-    loadSongTagInfo: (Song) -> com.ella.music.data.model.SongTagInfo,
     ratingRevision: Int,
     leadingLabel: String?,
     selectionMode: Boolean,
@@ -439,7 +434,6 @@ private fun AlbumTrackRow(
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val context = LocalContext.current
     val sourceView = LocalView.current
-    val videoActions = rememberSongListVideoActions(song, loadSongTagInfo, enabled = !selectionMode)
 
     Row(
         modifier = Modifier
@@ -514,17 +508,6 @@ private fun AlbumTrackRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        if (!selectionMode) {
-            videoActions.localSource?.let { source ->
-                MusicVideoListAction(
-                    label = stringResource(R.string.library_search_filter_mv),
-                    contentDescription = stringResource(R.string.local_mv),
-                    color = MiuixTheme.colorScheme.primary,
-                    onClick = { MusicVideoLauncher.open(context, song, source) }
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-        }
         Text(
             text = song.duration.formatPlaybackDuration(),
             fontSize = 13.sp,

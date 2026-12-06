@@ -69,33 +69,6 @@ internal fun rememberDynamicCoverFolderPicker(
 }
 
 @Composable
-internal fun rememberMusicVideoFolderPicker(
-    currentFolders: String,
-    settingsManager: SettingsManager
-): ActivityResultLauncher<Uri?> {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    return rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val readOnly = Intent.FLAG_GRANT_READ_URI_PERMISSION
-        val readWrite = readOnly or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, readWrite)
-        }.recoverCatching {
-            context.contentResolver.takePersistableUriPermission(uri, readOnly)
-        }
-        val updated = (currentFolders.lineSequence().map(String::trim) + sequenceOf(uri.toString()))
-            .filter(String::isNotBlank)
-            .distinct()
-            .joinToString("\n")
-        scope.launch { settingsManager.setMusicVideoCustomFolders(updated) }
-        Toast.makeText(context, context.getString(R.string.settings_music_video_folder_saved), Toast.LENGTH_SHORT).show()
-    }
-}
-
-@Composable
 internal fun rememberAppearanceImagePicker(
     currentUri: String,
     imageName: String,
@@ -236,47 +209,6 @@ internal fun setDynamicCoverEnabled(
         }
     } else {
         scope.launch { settingsManager.setDynamicCoverEnabled(true) }
-    }
-}
-
-@Composable
-internal fun rememberMusicVideoSyncPermissionLauncher(
-    settingsManager: SettingsManager
-): ActivityResultLauncher<String> {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    return rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settingsManager.setMusicVideoSyncEnabled(granted) }
-        if (!granted) handleDynamicCoverPermissionDenied(context)
-    }
-}
-
-internal fun setMusicVideoSyncEnabled(
-    context: Context,
-    scope: CoroutineScope,
-    settingsManager: SettingsManager,
-    permissionLauncher: ActivityResultLauncher<String>,
-    enabled: Boolean
-) {
-    if (!enabled) {
-        scope.launch { settingsManager.setMusicVideoSyncEnabled(false) }
-        return
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.READ_MEDIA_VIDEO
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            scope.launch { settingsManager.setMusicVideoSyncEnabled(true) }
-        } else {
-            scope.launch { settingsManager.setMusicVideoSyncEnabled(false) }
-            permissionLauncher.launch(Manifest.permission.READ_MEDIA_VIDEO)
-        }
-    } else {
-        scope.launch { settingsManager.setMusicVideoSyncEnabled(true) }
     }
 }
 

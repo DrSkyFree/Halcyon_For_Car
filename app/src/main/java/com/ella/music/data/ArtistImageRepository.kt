@@ -26,7 +26,6 @@ import org.json.JSONObject
 import com.ella.music.data.lastfm.fetchLastFmArtistImage
 import com.ella.music.data.lastfm.fetchNeteaseArtistImage
 import com.ella.music.data.lastfm.isUsableArtistImageUrl
-import com.ella.music.data.lastfm.spotifyMarketForLastFmRegion
 
 internal data class ResolvedArtistImage(
     val uri: Uri,
@@ -48,10 +47,6 @@ internal object ArtistImageRepository {
     private val artistLocks = ConcurrentHashMap<String, Mutex>()
     private val failedLookups = ConcurrentHashMap<String, Long>()
     private val networkSlots = Semaphore(2)
-    @Volatile
-    private var spotifyAccessToken: String? = null
-    @Volatile
-    private var spotifyAccessTokenExpiresAt: Long = 0L
 
     suspend fun clearDownloadedCache(context: Context) = withContext(Dispatchers.IO) {
         File(context.getExternalFilesDir(null) ?: context.filesDir, CACHE_DIRECTORY).deleteRecursively()
@@ -61,8 +56,6 @@ internal object ArtistImageRepository {
         File(context.cacheDir, CACHE_DIRECTORY).deleteRecursively()
         artistLocks.clear()
         failedLookups.clear()
-        spotifyAccessToken = null
-        spotifyAccessTokenExpiresAt = 0L
     }
 
     suspend fun resolve(
@@ -71,22 +64,16 @@ internal object ArtistImageRepository {
         sourceOrder: List<String>,
         lastFmApiKey: String,
         lastFmRegion: String,
-        spotifyClientId: String,
-        spotifyClientSecret: String,
         downloadFolderUri: String = "",
-        customFolderUri: String = "",
-        spotifyRegion: String = spotifyMarketForLastFmRegion(lastFmRegion)
+        customFolderUri: String = ""
     ): Uri? = resolveDetailed(
         context,
         artistName,
         sourceOrder,
         lastFmApiKey,
         lastFmRegion,
-        spotifyClientId,
-        spotifyClientSecret,
         downloadFolderUri,
-        customFolderUri,
-        spotifyRegion
+        customFolderUri
     )?.uri
 
     suspend fun findCached(
@@ -94,10 +81,8 @@ internal object ArtistImageRepository {
         artistName: String,
         sourceOrder: List<String>,
         lastFmRegion: String,
-        spotifyClientId: String,
         downloadFolderUri: String = "",
-        customFolderUri: String = "",
-        spotifyRegion: String = spotifyMarketForLastFmRegion(lastFmRegion)
+        customFolderUri: String = ""
     ): ResolvedArtistImage? = withContext(Dispatchers.IO) {
         val normalizedArtist = artistName.trim()
         if (normalizedArtist.isBlank()) return@withContext null
@@ -144,8 +129,7 @@ internal object ArtistImageRepository {
             val cacheKey = artistImageCacheKey(
                 artistName = normalizedArtist,
                 sourceOrder = sources,
-                regionCode = "$lastFmRegion|$spotifyRegion",
-                spotifyClientId = spotifyClientId
+                regionCode = lastFmRegion
             )
             val legacy = File(internalDir, "$cacheKey.jpg")
             if (legacy.isFile && legacy.length() > 0L) {
@@ -162,11 +146,8 @@ internal object ArtistImageRepository {
         sourceOrder: List<String>,
         lastFmApiKey: String,
         lastFmRegion: String,
-        spotifyClientId: String,
-        spotifyClientSecret: String,
         downloadFolderUri: String = "",
-        customFolderUri: String = "",
-        spotifyRegion: String = spotifyMarketForLastFmRegion(lastFmRegion)
+        customFolderUri: String = ""
     ): ResolvedArtistImage? = withContext(Dispatchers.IO) {
         val normalizedArtist = artistName.trim()
         if (normalizedArtist.isBlank()) return@withContext null
@@ -174,8 +155,7 @@ internal object ArtistImageRepository {
         val cacheKey = artistImageCacheKey(
             artistName = normalizedArtist,
             sourceOrder = sources,
-            regionCode = "$lastFmRegion|$spotifyRegion",
-            spotifyClientId = spotifyClientId
+            regionCode = lastFmRegion
         )
 
         findCached(
@@ -183,10 +163,8 @@ internal object ArtistImageRepository {
             artistName = normalizedArtist,
             sourceOrder = sources,
             lastFmRegion = lastFmRegion,
-            spotifyClientId = spotifyClientId,
             downloadFolderUri = downloadFolderUri,
-            customFolderUri = customFolderUri,
-            spotifyRegion = spotifyRegion
+            customFolderUri = customFolderUri
         )?.let { return@withContext it }
 
         val lock = artistLocks.getOrPut(cacheKey) { Mutex() }
@@ -196,10 +174,8 @@ internal object ArtistImageRepository {
                 artistName = normalizedArtist,
                 sourceOrder = sources,
                 lastFmRegion = lastFmRegion,
-                spotifyClientId = spotifyClientId,
                 downloadFolderUri = downloadFolderUri,
-                customFolderUri = customFolderUri,
-                spotifyRegion = spotifyRegion
+                customFolderUri = customFolderUri
             )?.let { return@withLock it }
 
             val now = System.currentTimeMillis()
@@ -215,12 +191,6 @@ internal object ArtistImageRepository {
                                 artistName = normalizedArtist,
                                 apiKey = lastFmApiKey,
                                 regionCode = lastFmRegion
-                            )
-                            SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY -> fetchSpotifyArtistImage(
-                                artistName = normalizedArtist,
-                                clientId = spotifyClientId,
-                                clientSecret = spotifyClientSecret,
-                                marketCode = spotifyRegion
                             )
                             SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE -> fetchNeteaseArtistImage(normalizedArtist)
                             SettingsManager.ARTIST_IMAGE_SOURCE_KUGOU -> fetchChineseArtistImage(client, normalizedArtist, false)
@@ -247,45 +217,6 @@ internal object ArtistImageRepository {
             }
             if (resolved == null) failedLookups[cacheKey] = now else failedLookups.remove(cacheKey)
             resolved
-        }
-    }
-
-    internal fun searchSpotifyArtistImages(
-        artistName: String,
-        clientId: String,
-        clientSecret: String,
-        marketCode: String
-    ): List<ArtistImageCandidate> {
-        if (clientId.isBlank() || clientSecret.isBlank()) return emptyList()
-        val token = spotifyToken(clientId, clientSecret) ?: return emptyList()
-        val searchUrl = "https://api.spotify.com/v1/search".toHttpUrl().newBuilder()
-            .addQueryParameter("q", artistName)
-            .addQueryParameter("type", "artist")
-            .addQueryParameter("limit", "12")
-            .addQueryParameter("market", marketCode)
-            .build()
-        val request = Request.Builder()
-            .url(searchUrl)
-            .header("Authorization", "Bearer $token")
-            .header("User-Agent", "Halcyon/1.2 (artist image search)")
-            .build()
-        val items = client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return emptyList()
-            JSONObject(response.body?.string().orEmpty()).optJSONObject("artists")?.optJSONArray("items")
-        } ?: return emptyList()
-        return (0 until items.length()).mapNotNull { items.optJSONObject(it) }.mapNotNull { artist ->
-            val images = artist.optJSONArray("images") ?: return@mapNotNull null
-            val best = (0 until images.length()).mapNotNull { images.optJSONObject(it) }
-                .maxByOrNull { it.optLong("width") * it.optLong("height") } ?: return@mapNotNull null
-            val url = best.optString("url").trim().takeIf(::isUsableArtistImageUrl) ?: return@mapNotNull null
-            val width = best.optInt("width")
-            val height = best.optInt("height")
-            ArtistImageCandidate(
-                source = SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY,
-                name = artist.optString("name"),
-                url = url,
-                resolution = if (width > 0 && height > 0) "${width}×${height}" else null
-            )
         }
     }
 
@@ -394,7 +325,6 @@ internal object ArtistImageRepository {
 
     internal fun sourceLabelRes(source: String): Int? = when (source) {
         SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM -> R.string.artist_image_source_lastfm
-        SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY -> R.string.artist_image_source_spotify
         SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE -> R.string.artist_image_source_netease
         SettingsManager.ARTIST_IMAGE_SOURCE_KUGOU -> R.string.artist_image_source_kugou
         SettingsManager.ARTIST_IMAGE_SOURCE_QQ -> R.string.artist_image_source_qq
@@ -465,102 +395,16 @@ internal object ArtistImageRepository {
         }
     }
 
-    private fun fetchSpotifyArtistImage(
-        artistName: String,
-        clientId: String,
-        clientSecret: String,
-        marketCode: String
-    ): String? {
-        if (clientId.isBlank() || clientSecret.isBlank()) return null
-        val token = spotifyToken(clientId, clientSecret) ?: return null
-        val searchUrl = "https://api.spotify.com/v1/search".toHttpUrl().newBuilder()
-            .addQueryParameter("q", artistName)
-            .addQueryParameter("type", "artist")
-            .addQueryParameter("limit", "5")
-            .addQueryParameter("market", marketCode)
-            .build()
-            .toString()
-        val request = Request.Builder()
-            .url(searchUrl)
-            .header("Authorization", "Bearer $token")
-            .header("User-Agent", "Halcyon/1.2 (artist image cache)")
-            .build()
-        return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            response.body?.string()?.let { parseSpotifyArtistImageUrl(it, artistName) }
-        }
-    }
-
-    @Synchronized
-    private fun spotifyToken(clientId: String, clientSecret: String): String? {
-        val now = System.currentTimeMillis()
-        spotifyAccessToken?.takeIf { now < spotifyAccessTokenExpiresAt }?.let { return it }
-        val body = FormBody.Builder()
-            .add("grant_type", "client_credentials")
-            .build()
-        val request = Request.Builder()
-            .url("https://accounts.spotify.com/api/token")
-            .header("Authorization", Credentials.basic(clientId, clientSecret))
-            .header("User-Agent", "Halcyon/1.2 (artist image cache)")
-            .post(body)
-            .build()
-        return try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    null
-                } else {
-                    val root = JSONObject(response.body?.string().orEmpty())
-                    val token = root.optString("access_token").trim()
-                    if (token.isBlank()) {
-                        null
-                    } else {
-                        val expiresIn = root.optLong("expires_in", 3_600L).coerceAtLeast(60L)
-                        spotifyAccessToken = token
-                        spotifyAccessTokenExpiresAt = now + (expiresIn - 30L).coerceAtLeast(30L) * 1_000L
-                        token
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
-    internal fun parseSpotifyArtistImageUrl(raw: String, artistName: String): String? {
-        val items = runCatching {
-            JSONObject(raw).optJSONObject("artists")?.optJSONArray("items")
-        }.getOrNull() ?: return null
-        val requested = artistName.trim()
-        val candidates = buildList {
-            for (index in 0 until items.length()) {
-                items.optJSONObject(index)?.let(::add)
-            }
-        }.sortedWith(compareBy { artist ->
-            artistNameCaseRank(requested, artist.optString("name").trim())
-        })
-        return candidates.asSequence()
-            .filter { artist -> artist.optString("name").trim().equals(requested, ignoreCase = true) }
-            .mapNotNull { artist ->
-                val images = artist.optJSONArray("images") ?: return@mapNotNull null
-                (0 until images.length()).mapNotNull { images.optJSONObject(it) }
-                    .sortedByDescending { it.optLong("width") * it.optLong("height") }
-                    .firstNotNullOfOrNull { it.optString("url").trim().takeIf(::isUsableArtistImageUrl) }
-            }
-            .firstOrNull()
-    }
-
     private fun artistImageCacheKey(
         artistName: String,
         sourceOrder: List<String>,
-        regionCode: String,
-        spotifyClientId: String
+        regionCode: String
     ): String {
         val normalizedArtist = normalizeArtistCoverKey(artistName, ignoreCase = false).ifBlank { artistName.trim() }
         val normalized = listOf(
             normalizedArtist,
             sourceOrder.joinToString(","),
-            regionCode.trim().lowercase(Locale.ROOT),
-            spotifyClientId.trim().lowercase(Locale.ROOT)
+            regionCode.trim().lowercase(Locale.ROOT)
         ).joinToString("|")
         return MessageDigest.getInstance("SHA-256")
             .digest(normalized.toByteArray(Charsets.UTF_8))

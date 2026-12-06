@@ -15,13 +15,6 @@ class LibrarySearchModelsTest {
         assertTrue("folder_playlist" in SettingsManager.SEARCH_ALL_CATEGORY_TYPES)
     }
     @Test
-    fun musicVideoFilterIsASongResultFilter() {
-        assertEquals(SearchFilter.MusicVideos, SearchFilter.fromRouteType("mv"))
-        assertEquals(SearchFilter.MusicVideos, SearchFilter.fromRouteType("musicvideo"))
-        assertTrue(SearchFilter.MusicVideos.acceptsSongResults)
-    }
-
-    @Test
     fun excludedSearchResultsCreateASingleSongQueue() {
         val songs = listOf(song(1), song(2), song(3))
 

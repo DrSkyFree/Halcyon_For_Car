@@ -26,16 +26,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRICS_ENAB
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_RIGHT_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LONG_PRESS_SOURCE
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_CAPTURE_SUBTITLES
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_ORIENTATION
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_CUSTOM_FOLDERS
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_OFFSETS_JSON
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_STRETCH_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_MUSIC_VIDEO_SYNC_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_DIM
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_OPACITY
@@ -47,7 +37,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_CONTENT_COLOR
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_MUSIC_VIDEO_CORNER_RADIUS
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_SWIPE_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_NON_CURRENT_BLUR_PERCENT
@@ -166,7 +155,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerFavoriteHeartPink(pink: Boolean)
     val playerCoverContentColor: Flow<Boolean>
     val playerAlbumCoverCornerRadius: Flow<Int>
-    val playerMusicVideoCornerRadius: Flow<Int>
     val systemBarsMode: Flow<Int>
     val playerSystemBarsMode: Flow<Int>
     val systemBarsReserveSpace: Flow<Boolean>
@@ -186,20 +174,8 @@ interface PlayerUiSettingsAccess {
     val playerWaveformDensity: Flow<Int>
     val playerWaveformPeakHeight: Flow<Int>
     val dynamicCoverEnabled: Flow<Boolean>
-    val musicVideoSyncEnabled: Flow<Boolean>
-    val videoHoldSpeedPercent: Flow<Int>
-    val musicVideoCaptureSubtitles: Flow<Boolean>
-    val musicVideoStretchEnabled: Flow<Boolean>
-    val musicVideoOrientation: Flow<Int>
-    val musicVideoFullscreenButtonEnabled: Flow<Boolean>
-    val musicVideoLongPressInfoEnabled: Flow<Boolean>
-    val musicVideoLongPressImmersiveLyricsEnabled: Flow<Boolean>
-    val musicVideoImmersiveLyricsHideSystemBars: Flow<Boolean>
-    val musicVideoOffsetsJson: Flow<String>
     val dynamicCoverCustomFoldersRaw: Flow<String>
     val dynamicCoverCustomFolders: Flow<List<String>>
-    val musicVideoCustomFoldersRaw: Flow<String>
-    val musicVideoCustomFolders: Flow<List<String>>
     val playerBackgroundEnabled: Flow<Boolean>
     val playerBackgroundUri: Flow<String>
     val playerBackgroundOpacity: Flow<Int>
@@ -240,7 +216,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerTitleOpensAlbum(enabled: Boolean)
     suspend fun setAppleMusicUseAppleFavorite(enabled: Boolean)
     suspend fun setPlayerAlbumCoverCornerRadius(value: Int)
-    suspend fun setPlayerMusicVideoCornerRadius(value: Int)
     suspend fun setSystemBarsMode(mode: Int)
     suspend fun setPlayerSystemBarsMode(mode: Int)
     suspend fun setSystemBarsReserveSpace(enabled: Boolean)
@@ -254,18 +229,7 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerWaveformDensity(percent: Int)
     suspend fun setPlayerWaveformPeakHeight(percent: Int)
     suspend fun setDynamicCoverEnabled(enabled: Boolean)
-    suspend fun setMusicVideoSyncEnabled(enabled: Boolean)
-    suspend fun setVideoHoldSpeedPercent(percent: Int)
-    suspend fun setMusicVideoCaptureSubtitles(enabled: Boolean)
-    suspend fun setMusicVideoStretchEnabled(enabled: Boolean)
-    suspend fun setMusicVideoOrientation(orientation: Int)
-    suspend fun setMusicVideoFullscreenButtonEnabled(enabled: Boolean)
-    suspend fun setMusicVideoLongPressInfoEnabled(enabled: Boolean)
-    suspend fun setMusicVideoLongPressImmersiveLyricsEnabled(enabled: Boolean)
-    suspend fun setMusicVideoImmersiveLyricsHideSystemBars(enabled: Boolean)
-    suspend fun setMusicVideoOffsetsJson(json: String)
     suspend fun setDynamicCoverCustomFolders(folders: String)
-    suspend fun setMusicVideoCustomFolders(folders: String)
     suspend fun setPlayerBackgroundEnabled(enabled: Boolean)
     suspend fun setPlayerBackgroundUri(uri: String)
     suspend fun setPlayerBackgroundOpacity(opacity: Int)
@@ -459,15 +423,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
                     SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP
                 )
         }
-    override val playerMusicVideoCornerRadius: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_PLAYER_MUSIC_VIDEO_CORNER_RADIUS]
-                ?: SettingsManager.DEFAULT_PLAYER_MUSIC_VIDEO_CORNER_RADIUS_DP)
-                .coerceIn(
-                    SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP,
-                    SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP
-                )
-        }
 
     override val systemBarsMode: Flow<Int> =
         context.dataStore.data.map {
@@ -540,60 +495,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override val dynamicCoverEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_DYNAMIC_COVER_ENABLED] ?: false }
-    override val musicVideoSyncEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_SYNC_ENABLED]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_SYNC_ENABLED
-        }
-    override val videoHoldSpeedPercent: Flow<Int> = context.dataStore.data.map {
-        normalizeVideoHoldSpeedPercent(it[SettingsManager.KEY_VIDEO_HOLD_SPEED_PERCENT] ?: 200)
-    }
-    override val musicVideoCaptureSubtitles: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_MUSIC_VIDEO_CAPTURE_SUBTITLES] ?: false }
-    override val musicVideoStretchEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_STRETCH_ENABLED]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_STRETCH_ENABLED
-        }
-    override val musicVideoOrientation: Flow<Int> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_ORIENTATION]
-                ?.coerceIn(
-                    SettingsManager.MUSIC_VIDEO_ORIENTATION_SYSTEM,
-                    SettingsManager.MUSIC_VIDEO_ORIENTATION_PORTRAIT
-                )
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_ORIENTATION
-        }
-    override val musicVideoFullscreenButtonEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED
-        }
-    override val musicVideoLongPressInfoEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED
-        }
-    override val musicVideoLongPressImmersiveLyricsEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED
-        }
-    override val musicVideoImmersiveLyricsHideSystemBars: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS]
-                ?: SettingsManager.DEFAULT_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS
-        }
-    override val musicVideoOffsetsJson: Flow<String> =
-        context.dataStore.data.map { it[KEY_MUSIC_VIDEO_OFFSETS_JSON].orEmpty() }
     override val dynamicCoverCustomFoldersRaw: Flow<String> =
         context.dataStore.data.map { normalizeDynamicCoverCustomFolders(it[KEY_DYNAMIC_COVER_CUSTOM_FOLDERS]) }
     override val dynamicCoverCustomFolders: Flow<List<String>> =
         dynamicCoverCustomFoldersRaw.map(::parseDynamicCoverCustomFolders)
-    override val musicVideoCustomFoldersRaw: Flow<String> =
-        context.dataStore.data.map { normalizeDynamicCoverCustomFolders(it[KEY_MUSIC_VIDEO_CUSTOM_FOLDERS]) }
-    override val musicVideoCustomFolders: Flow<List<String>> =
-        musicVideoCustomFoldersRaw.map(::parseDynamicCoverCustomFolders)
 
     override val playerBackgroundEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_ENABLED] ?: false }
@@ -747,14 +652,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     }
 
-    override suspend fun setPlayerMusicVideoCornerRadius(value: Int) {
-        context.dataStore.edit {
-            it[KEY_PLAYER_MUSIC_VIDEO_CORNER_RADIUS] = value.coerceIn(
-                SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP,
-                SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP
-            )
-        }
-    }
 
 
     override suspend fun setSystemBarsMode(mode: Int) {
@@ -820,52 +717,14 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_DYNAMIC_COVER_ENABLED] = enabled }
     }
 
-    override suspend fun setMusicVideoSyncEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_SYNC_ENABLED] = enabled }
-    }
 
-    override suspend fun setVideoHoldSpeedPercent(percent: Int) {
-        context.dataStore.edit { it[SettingsManager.KEY_VIDEO_HOLD_SPEED_PERCENT] = normalizeVideoHoldSpeedPercent(percent) }
-    }
-    override suspend fun setMusicVideoCaptureSubtitles(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_CAPTURE_SUBTITLES] = enabled }
-    }
 
-    override suspend fun setMusicVideoStretchEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_STRETCH_ENABLED] = enabled }
-    }
 
-    override suspend fun setMusicVideoOrientation(orientation: Int) {
-        context.dataStore.edit {
-            it[KEY_MUSIC_VIDEO_ORIENTATION] = orientation.coerceIn(
-                SettingsManager.MUSIC_VIDEO_ORIENTATION_SYSTEM,
-                SettingsManager.MUSIC_VIDEO_ORIENTATION_PORTRAIT
-            )
-        }
-    }
 
-    override suspend fun setMusicVideoFullscreenButtonEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_FULLSCREEN_BUTTON_ENABLED] = enabled }
-    }
 
-    override suspend fun setMusicVideoLongPressInfoEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_LONG_PRESS_INFO_ENABLED] = enabled }
-    }
 
-    override suspend fun setMusicVideoLongPressImmersiveLyricsEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_LONG_PRESS_IMMERSIVE_LYRICS_ENABLED] = enabled }
-    }
 
-    override suspend fun setMusicVideoImmersiveLyricsHideSystemBars(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS] = enabled }
-    }
 
-    override suspend fun setMusicVideoOffsetsJson(json: String) {
-        context.dataStore.edit {
-            val value = json.trim()
-            if (value.isBlank()) it.remove(KEY_MUSIC_VIDEO_OFFSETS_JSON) else it[KEY_MUSIC_VIDEO_OFFSETS_JSON] = value
-        }
-    }
 
     override suspend fun setDynamicCoverCustomFolders(folders: String) {
         context.dataStore.edit { prefs ->
@@ -878,16 +737,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     }
 
-    override suspend fun setMusicVideoCustomFolders(folders: String) {
-        context.dataStore.edit { prefs ->
-            val normalized = normalizeDynamicCoverCustomFolders(folders)
-            if (normalized.isBlank()) {
-                prefs.remove(KEY_MUSIC_VIDEO_CUSTOM_FOLDERS)
-            } else {
-                prefs[KEY_MUSIC_VIDEO_CUSTOM_FOLDERS] = normalized
-            }
-        }
-    }
 
     override suspend fun setPlayerBackgroundEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_BACKGROUND_ENABLED] = enabled }

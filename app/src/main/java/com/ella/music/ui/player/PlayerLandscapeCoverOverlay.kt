@@ -62,7 +62,6 @@ import com.ella.music.data.model.LyricLine
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.SettingsManager
-import com.ella.music.MusicVideoOffsetsParser
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
@@ -136,17 +135,8 @@ internal fun LandscapeCoverPlaybackOverlay(
     val reserveHiddenSystemBars by settingsManager.systemBarsReserveSpace.collectAsState(
         initial = SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
     )
-    val importedMvOffsets by settingsManager.musicVideoOffsetsJson.collectAsState(initial = "")
-    val musicVideoStretchEnabled by settingsManager.musicVideoStretchEnabled.collectAsState(
-        initial = SettingsManager.DEFAULT_MUSIC_VIDEO_STRETCH_ENABLED
-    )
-    val mvOffsetMs = remember(dynamicCoverSource?.uri, importedMvOffsets) {
-        dynamicCoverSource
-            ?.takeIf { it.role == PlayerVideoRole.MusicVideo }
-            ?.let { MusicVideoOffsetsParser.loadForSource(context, it.uri, importedMvOffsets).forSource(it.uri) }
-            ?: 0L
-    }
-    val lyricPosition = (currentPosition - mvOffsetMs).coerceAtLeast(0L)
+    val lyricPosition = currentPosition
+
     val songKey = remember(song) { song?.playlistIdentityKey() }
     val swipeThresholdPx = with(LocalDensity.current) { 92.dp.toPx() }
     val swipeScope = rememberCoroutineScope()
@@ -166,7 +156,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     var hideNeighborCovers by remember(songKey, hideNeighborCoversInitially) {
         mutableStateOf(hideNeighborCoversInitially)
     }
-    var ktvLyricsEnabled by remember(songKey) { mutableStateOf(false) }
     LaunchedEffect(coverControlsVisible, coverControlsInteraction) {
         if (coverControlsVisible) {
             delay(2_000L)
@@ -236,21 +225,9 @@ internal fun LandscapeCoverPlaybackOverlay(
             customBackgroundOpacity = 1f,
             customBackgroundDim = 0.26f,
             beautifulLyricsBackground = beautifulLyricsBackground,
-            // The portrait fullscreen button is asking for the MV itself. A dim scrim only
-            // stays while KTV lyrics are drawn on top of that video.
-            videoDimAlpha = if (dynamicCoverSource?.preferLandscapeBackground == true && !ktvLyricsEnabled) 0f else 0.24f,
+            videoDimAlpha = 0.24f,
             modifier = Modifier.fillMaxSize()
         )
-        if (ktvLyricsEnabled) {
-            MusicVideoKtvLyrics(
-                lyrics = lyrics,
-                position = lyricPosition,
-                videoAspectRatio = dynamicCoverSource?.aspectRatio,
-                fillVideoBounds = musicVideoStretchEnabled,
-                avoidBottomStartContent = hideNeighborCovers,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -291,7 +268,6 @@ internal fun LandscapeCoverPlaybackOverlay(
                 contentAlignment = Alignment.Center
             ) {
                 when {
-                    ktvLyricsEnabled -> Unit
                     // Fullscreen from the portrait MV page used to replace the picture with
                     // the side lyric pane. Keep the resolved video full-bleed; the mic button
                     // still turns KTV lyrics on over that video.
@@ -359,7 +335,7 @@ internal fun LandscapeCoverPlaybackOverlay(
                     contentAlignment = Alignment.Center
                 ) {
                     CoverFlowLyricPreview(lyrics, currentLyricIndex, lyricPosition, isPlaying,
-                        mvOffsetMs, showTranslation, fontFamily, translationFontFamily,
+                        0L, showTranslation, fontFamily, translationFontFamily,
                         onSeek = { position -> onSeek((position.toFloat() / duration.coerceAtLeast(1)).coerceIn(0f, 1f)) })
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -389,17 +365,6 @@ internal fun LandscapeCoverPlaybackOverlay(
                         description = stringResource(R.string.common_back),
                         selected = false,
                         onClick = onDismiss
-                    )
-                }
-                if (lyrics.isNotEmpty()) {
-                    LandscapeOverlayIconButton(
-                        icon = MiuixIcons.Regular.Mic,
-                        description = stringResource(R.string.music_video_ktv),
-                        selected = ktvLyricsEnabled,
-                        onClick = {
-                            ktvLyricsEnabled = !ktvLyricsEnabled
-                            if (ktvLyricsEnabled) hideNeighborCovers = true
-                        }
                     )
                 }
             }

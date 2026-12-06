@@ -25,10 +25,7 @@ data class ArtistImageCandidate(
 data class ArtistImageSearchConfig(
     val sources: List<String>,
     val lastFmApiKey: String,
-    val lastFmRegion: String,
-    val spotifyClientId: String,
-    val spotifyClientSecret: String,
-    val spotifyRegion: String
+    val lastFmRegion: String
 )
 
 internal object ArtistImageSearch {
@@ -56,9 +53,6 @@ internal object ArtistImageSearch {
                     SettingsManager.ARTIST_IMAGE_SOURCE_KUGOU -> searchKugou(name)
                     SettingsManager.ARTIST_IMAGE_SOURCE_KUWO -> searchKuwo(name)
                     SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE -> searchNetease(name)
-                    SettingsManager.ARTIST_IMAGE_SOURCE_SPOTIFY -> ArtistImageRepository.searchSpotifyArtistImages(
-                        name, config.spotifyClientId, config.spotifyClientSecret, config.spotifyRegion
-                    )
                     SettingsManager.ARTIST_IMAGE_SOURCE_LASTFM ->
                         com.ella.music.data.lastfm.fetchLastFmArtistImageCandidates(
                             name, config.lastFmApiKey, config.lastFmRegion

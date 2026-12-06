@@ -20,9 +20,7 @@ internal fun PlayerSystemBarsEffect(
 ) {
     val settings = SettingsManager.getInstance(context)
     val hideLandscapeBars by settings.playerLandscapeHideSystemBars.collectAsState(initial = false)
-    val hideMusicVideoBars by settings.musicVideoImmersiveLyricsHideSystemBars.collectAsState(
-        initial = SettingsManager.DEFAULT_MUSIC_VIDEO_IMMERSIVE_LYRICS_HIDE_SYSTEM_BARS
-    )
+
     val globalMode by settings.systemBarsMode.collectAsState(initial = SettingsManager.SYSTEM_BARS_MODE_SHOW_BOTH)
     val reserveSystemBarSpace by settings.systemBarsReserveSpace.collectAsState(
         initial = SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
@@ -36,7 +34,6 @@ internal fun PlayerSystemBarsEffect(
         landscape,
         isMusicVideoLandscape,
         hideLandscapeBars,
-        hideMusicVideoBars,
         globalMode,
         playerMode,
         reserveSystemBarSpace
@@ -45,7 +42,6 @@ internal fun PlayerSystemBarsEffect(
         fun applyBars() {
             val window = activity?.window ?: return
             val effectiveMode = when {
-                isMusicVideoLandscape && hideMusicVideoBars -> SettingsManager.SYSTEM_BARS_MODE_HIDE_BOTH
                 landscape && hideLandscapeBars -> SettingsManager.SYSTEM_BARS_MODE_HIDE_BOTH
                 else -> SettingsManager.playerSystemBarsEffectiveMode(playerMode, globalMode)
             }

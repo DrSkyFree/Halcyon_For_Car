@@ -151,7 +151,6 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "settings_home_display" ||
         path == "settings_bottom_navigation" ||
         path == "library_settings" ||
-        path == "integration_settings" ||
         path == "lyric_settings" ||
         path == "lyric_font" ||
         path == "settings_player_shortcut" ||
@@ -161,13 +160,6 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "cover_media_settings" ||
         path == "settings_wizard" ||
         path == "settings_maintenance" ||
-        path == "navidrome_server_settings" ||
-        path == "opensubsonic_server_settings" ||
-        path == "emby_server_settings" ||
-        path == "remote_server_editor" ||
-        path.startsWith("remote_server_editor/") ||
-        path == "lx_source_settings" ||
-        path == "webdav" ||
         path == "logs" ||
         path == "appearance_subpage" ||
         path.startsWith("appearance_subpage/")

@@ -104,8 +104,7 @@ internal enum class ArtistTab(@param:StringRes val labelRes: Int) {
     Songs(R.string.artist_tab_songs),
     ParticipatedAlbums(R.string.artist_tab_participated_albums),
     ReleaseAlbums(R.string.artist_tab_release_albums),
-    Biography(R.string.artist_tab_biography),
-    MusicVideos(R.string.artist_tab_music_videos)
+    Biography(R.string.artist_tab_biography)
 }
 
 @Composable

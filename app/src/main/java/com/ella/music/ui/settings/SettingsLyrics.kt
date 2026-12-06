@@ -61,7 +61,6 @@ internal fun SettingsLyricsSection(
     val hideLyricExtraInfo by settingsManager.hideLyricExtraInfo.collectAsStateSeeded(initial = true)
     val lyricOpeningTemplate by settingsManager.lyricOpeningTemplate.collectAsStateSeeded(initial = "")
     val lyricOpeningAsFallback by settingsManager.lyricOpeningAsFallback.collectAsStateSeeded(initial = false)
-    val lyricShareLongPressEnabled by settingsManager.lyricShareLongPressEnabled.collectAsStateSeeded(initial = true)
     val lyricRainbowEnabled by settingsManager.lyricRainbowEnabled.collectAsStateSeeded(initial = false)
     val lyricSustainMotion by settingsManager.lyricSustainMotion.collectAsStateSeeded(initial = true)
     val lyricHdrHighlightEnabled by settingsManager.lyricHdrHighlightEnabled.collectAsStateSeeded(initial = false)
@@ -222,18 +221,6 @@ internal fun SettingsLyricsSection(
                 checked = lyricOpeningAsFallback,
                 onCheckedChange = { enabled ->
                     scope.launch { settingsManager.setLyricOpeningAsFallback(enabled) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_lyric_share_long_press) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_lyric_share_long_press),
-                summary = stringResource(R.string.settings_lyric_share_long_press_summary),
-                checked = lyricShareLongPressEnabled,
-                onCheckedChange = { enabled ->
-                    scope.launch { settingsManager.setLyricShareLongPressEnabled(enabled) }
                 }
             )
             } // search-anchor:end

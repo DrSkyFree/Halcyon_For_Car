@@ -303,7 +303,6 @@ fun SettingsWizardScreen(
                 }
                 3 -> {
                     SettingsDynamicCoverSection()
-                    SettingsMusicVideoSection()
                     SettingsArtistCoverSection()
                     SettingsCardGroup {
                         top.yukonga.miuix.kmp.preference.ArrowPreference(

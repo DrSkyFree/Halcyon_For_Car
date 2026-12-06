@@ -46,7 +46,6 @@ object ActionMenuIds {
     const val ADD_TO_QUEUE = "add_to_queue"
     const val PLAY_NEXT = "play_next"
     const val SHARE = "share"
-    const val LYRIC_SHARE = "lyric_share"
     const val SPECTRUM = "spectrum"
     const val AI = "ai"
     const val INFO = "info"
@@ -72,11 +71,6 @@ object ActionMenuIds {
     const val LYRIC_OFFSET = "lyric_offset"
     const val KEEP_SCREEN_ON = "keep_screen_on"
     const val DOWNLOAD = "download"
-    const val DOWNLOAD_MV = "download_mv"
-    const val VIEW_MV = "view_mv"
-    const val SONG_COMMENTS = "song_comments"
-    const val SONG_WIKI = "song_wiki"
-    const val MV_COMMENTS = "mv_comments"
     const val POSTER_WALL = "poster_wall"
     const val LYRIC_THEATER = "lyric_theater"
 
@@ -84,10 +78,6 @@ object ActionMenuIds {
     internal val insertAfterAnchors = linkedMapOf(
         LYRIC_THEATER to POSTER_WALL,
         CASTING to AUDIO_OUTPUT,
-        VIEW_MV to DOWNLOAD_MV,
-        SONG_WIKI to INFO,
-        SONG_COMMENTS to SONG_WIKI,
-        MV_COMMENTS to VIEW_MV,
         POSTER_WALL to LANDSCAPE,
         MINI_LYRICS_STYLE to LYRICS_DISPLAY,
         SONG_INFO_PRODUCER to SONG_INFO_LYRICIST,
@@ -114,21 +104,21 @@ object ActionMenuIds {
         ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING,
         AB_REPEAT, LANDSCAPE, LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING,
         DYNAMIC_COVER, VISUALIZER, EDIT_TAGS, LYRIC_TIMING,
-        LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, VIEW_MV, DELETE, LYRIC_SHARE, POSTER_WALL,
+        LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, POSTER_WALL,
         LYRIC_THEATER
     )
 
     val listDefaults = listOf(
-        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, SPECTRUM, AI, INFO, SONG_WIKI, RATING,
+        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, SPECTRUM, AI, INFO, RATING,
         EDIT_TAGS, LYRIC_TIMING, AUDIO_TOOLS, REMOVE_FROM_PLAYLIST,
-        REMOVE_FROM_RECENT_PLAYBACK, DOWNLOAD, DOWNLOAD_MV, DELETE, SONG_COMMENTS, VIEW_MV, MV_COMMENTS
+        REMOVE_FROM_RECENT_PLAYBACK, DOWNLOAD, DELETE
     )
 
     val playerDefaults = listOf(
-        ADD_TO_QUEUE, SHARE, AI, INFO, SONG_WIKI, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
+        ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
         LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING, DYNAMIC_COVER, VISUALIZER, EDIT_TAGS,
-        LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DOWNLOAD_MV, VIEW_MV, DELETE,
-        LYRIC_SHARE, SONG_COMMENTS, MV_COMMENTS, POSTER_WALL, LYRIC_THEATER
+        LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE,
+        POSTER_WALL, LYRIC_THEATER
     )
 
     /** The settings editor and the rendered menu must normalize against the same actions. */

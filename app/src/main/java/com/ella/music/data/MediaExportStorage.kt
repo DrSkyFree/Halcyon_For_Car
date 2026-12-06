@@ -30,15 +30,6 @@ internal fun sanitizeMediaExportName(value: String, fallback: String = "media"):
     return result.toString().ifBlank { fallback }
 }
 
-internal fun musicVideoExportName(template: String, artist: String, title: String, album: String,
-    quality: String, mvId: String): String {
-    val fields = mapOf("artist" to artist, "title" to title, "album" to album, "quality" to quality, "mvId" to mvId)
-    val text = Regex("\\{(artist|title|album|quality|mvId)\\}").replace(template.ifBlank { "{artist} - {title}" }) {
-        fields.getValue(it.groupValues[1])
-    }
-    return sanitizeMediaExportName(text, "mv-$mvId") + ".mp4"
-}
-
 internal fun uniqueMediaExportName(requested: String, existing: Collection<String>): String {
     val names = existing.map { it.lowercase(Locale.ROOT) }.toHashSet()
     val stem = requested.substringBeforeLast('.', requested)

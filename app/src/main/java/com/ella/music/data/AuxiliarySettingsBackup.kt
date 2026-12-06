@@ -19,13 +19,6 @@ internal object AuxiliarySettingsBackup {
 
     private val stores = listOf(
         Store("folder_display_settings_json", "folder_display", mapOf("size" to Type.Int, "width" to Type.Int)),
-        Store("music_video_caption_settings_json", "music_video_caption_preferences", mapOf(
-            "captions_enabled" to Type.Boolean, "translation_enabled" to Type.Boolean,
-            "video_resize_mode" to Type.Int, "position_x" to Type.Float, "position_y" to Type.Float,
-            "font_size_sp" to Type.Float, "scale" to Type.Float, "font_family" to Type.Int,
-            "text_color" to Type.Int, "bold" to Type.Boolean,
-            "background_color" to Type.Int, "background_alpha" to Type.Float
-        ), syncOffsets = true),
         Store("app_update_settings_json", "app_update", mapOf("prereleases" to Type.Boolean)),
         Store("playback_widget_settings_json", "playback_widget", mapOf("safe_layout" to Type.Boolean))
     )

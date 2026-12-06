@@ -28,7 +28,6 @@ internal class PlayerScreenUiState(
     metadataEditorSong: Song? = null,
     lyricTimingEditorSong: Song? = null,
     dynamicCoverFailedPath: String? = null,
-    musicVideoVisible: Boolean = false,
     musicVideoOwnerKey: String? = null,
     lyricTheaterExpanded: Boolean = false
 ) {
@@ -50,9 +49,7 @@ internal class PlayerScreenUiState(
     var lyricTimingEditorSong by mutableStateOf(lyricTimingEditorSong)
     var pendingWriteRetry by mutableStateOf<(suspend () -> Unit)?>(null)
     var dynamicCoverFailedPath by mutableStateOf(dynamicCoverFailedPath)
-    var musicVideoVisible by mutableStateOf(musicVideoVisible)
     /** The song instance for which the MV switch was enabled. */
-    var musicVideoOwnerKey by mutableStateOf(musicVideoOwnerKey)
     /** Poster-wall lyric theater opened as a player action (#698). */
     var lyricTheaterExpanded by mutableStateOf(lyricTheaterExpanded)
 }

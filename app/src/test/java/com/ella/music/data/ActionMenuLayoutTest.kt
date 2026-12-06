@@ -11,55 +11,6 @@ import org.junit.Test
 
 class ActionMenuLayoutTest {
     private val defaults = listOf("a", "b", "c")
-    @Test fun songWikiMigratesBesideSongInfoAndCanBeReorderedAndHidden() {
-        for (defaults in listOf(ActionMenuIds.listDefaults, ActionMenuIds.playerActionMenuDefaults)) {
-            val previous = defaults.filterNot { it == ActionMenuIds.SONG_WIKI }.reversed()
-            val layout = ActionMenuLayout.parse(previous.joinToString(",") + ";", defaults)
-            assertEquals(previous, layout.order.filterNot { it == ActionMenuIds.SONG_WIKI })
-            assertEquals(layout.order.indexOf(ActionMenuIds.INFO) + 1, layout.order.indexOf(ActionMenuIds.SONG_WIKI))
-            val custom = ActionMenuLayout(listOf(ActionMenuIds.SONG_WIKI) + previous, setOf(ActionMenuIds.SONG_WIKI))
-            val restored = ActionMenuLayout.parse(custom.serialize(), defaults)
-            assertEquals(ActionMenuIds.SONG_WIKI, restored.order.first())
-            assertFalse(ActionMenuIds.SONG_WIKI in restored.visibleIds(defaults))
-        }
-    }
-
-    @Test
-    fun `comment rows stay configurable for both player and song list menus`() {
-        listOf(ActionMenuIds.playerActionMenuDefaults, ActionMenuIds.listDefaults).forEach { defaults ->
-            val comments = setOf(ActionMenuIds.SONG_COMMENTS, ActionMenuIds.MV_COMMENTS)
-            assertTrue(defaults.containsAll(comments))
-            assertTrue(ActionMenuIds.VIEW_MV in defaults)
-            val saved = defaults.filterNot { it in comments }.reversed()
-            val layout = ActionMenuLayout.parse(saved.joinToString(",") + ";" + comments.joinToString(","), defaults)
-            assertEquals(saved, layout.order.filterNot { it in comments })
-            assertTrue(layout.visibleIds(defaults).none { it in comments })
-            assertEquals(layout, ActionMenuLayout.parse(layout.serialize(), defaults))
-        }
-    }
-
-    @Test
-    fun `lyric sharing is configurable and stays hidden after editing player menu`() {
-        val defaults = ActionMenuIds.playerActionMenuDefaults
-        assertTrue(ActionMenuIds.LYRIC_SHARE in defaults)
-        assertTrue(ActionMenuIds.LYRIC_SHARE in ActionMenuIds.playerShortcutCatalog)
-        val saved = listOf(ActionMenuIds.LYRIC_SHARE) + defaults.filterNot { it == ActionMenuIds.LYRIC_SHARE }
-        val layout = ActionMenuLayout.parse(saved.joinToString(",") + ";" + ActionMenuIds.LYRIC_SHARE, defaults)
-        val edited = ActionMenuLayout.parse(layout.serialize(), defaults)
-        assertEquals(saved, edited.order)
-        assertFalse(ActionMenuIds.LYRIC_SHARE in edited.visibleIds(defaults))
-    }
-
-    @Test
-    fun `older player menus acquire lyric sharing without changing saved order or visibility`() {
-        val defaults = ActionMenuIds.playerActionMenuDefaults
-        val saved = defaults.filterNot { it == ActionMenuIds.LYRIC_SHARE }.reversed()
-        val layout = ActionMenuLayout.parse(saved.joinToString(",") + ";" + ActionMenuIds.SHARE, defaults)
-        assertEquals(saved, layout.order.filterNot { it == ActionMenuIds.LYRIC_SHARE })
-        assertTrue(ActionMenuIds.LYRIC_SHARE in layout.visibleIds(defaults))
-        assertFalse(ActionMenuIds.SHARE in layout.visibleIds(defaults))
-    }
-
     @Test
     fun `saved order and hidden actions stay independent`() {
         val layout = ActionMenuLayout.parse("c,a,b;b", defaults)
@@ -150,38 +101,6 @@ class ActionMenuLayoutTest {
     }
 
     @Test
-    fun `view mv is added after download mv for an existing saved player layout`() {
-        val playerDefaults = (ActionMenuIds.playerShortcutDefaults + ActionMenuIds.playerDefaults).distinct()
-        val saved = playerDefaults.filterNot { it == ActionMenuIds.VIEW_MV }.reversed()
-        val layout = ActionMenuLayout.parse(
-            saved.joinToString(",") + ";" + ActionMenuIds.SHARE,
-            playerDefaults
-        )
-
-        // Existing items keep the user's order; the new id is visible and sits after DOWNLOAD_MV.
-        assertEquals(saved, layout.order.filterNot { it == ActionMenuIds.VIEW_MV })
-        assertEquals(layout.order.indexOf(ActionMenuIds.DOWNLOAD_MV) + 1, layout.order.indexOf(ActionMenuIds.VIEW_MV))
-        assertTrue(ActionMenuIds.VIEW_MV in layout.visibleIds(playerDefaults))
-        assertTrue(ActionMenuIds.SHARE in layout.hidden)
-        assertTrue(ActionMenuIds.VIEW_MV in ActionMenuIds.playerShortcutCatalog)
-    }
-
-    @Test
-    fun `view mv is appended when a saved layout has no download mv anchor`() {
-        val defaults = listOf(ActionMenuIds.SHARE, ActionMenuIds.VIEW_MV, ActionMenuIds.DELETE)
-        val layout = ActionMenuLayout.parse("${ActionMenuIds.DELETE},${ActionMenuIds.SHARE};", defaults)
-        assertEquals(listOf(ActionMenuIds.DELETE, ActionMenuIds.SHARE, ActionMenuIds.VIEW_MV), layout.order)
-    }
-
-    @Test
-    fun `saved view mv position is kept`() {
-        val playerDefaults = ActionMenuIds.playerDefaults
-        val saved = listOf(ActionMenuIds.VIEW_MV) + playerDefaults.filterNot { it == ActionMenuIds.VIEW_MV }
-        val layout = ActionMenuLayout.parse(saved.joinToString(",") + ";", playerDefaults)
-        assertEquals(saved, layout.order)
-    }
-
-    @Test
     fun `local file only actions are hidden for netease streams only`() {
         val stream = song(path = "halcyon-netease://song/123", onlineSource = "netease")
         val downloaded = song(path = "/storage/emulated/0/Music/Halcyon/a.flac", onlineSource = "netease")
@@ -205,7 +124,7 @@ class ActionMenuLayoutTest {
             assertTrue(id, ActionMenuIds.isAvailableFor(id, local))
             assertTrue(id, ActionMenuIds.isAvailableFor(id, null))
         }
-        listOf(ActionMenuIds.SHARE, ActionMenuIds.DOWNLOAD, ActionMenuIds.VIEW_MV, ActionMenuIds.INFO).forEach { id ->
+        listOf(ActionMenuIds.SHARE, ActionMenuIds.DOWNLOAD, ActionMenuIds.INFO).forEach { id ->
             assertTrue(id, ActionMenuIds.isAvailableFor(id, stream))
         }
     }

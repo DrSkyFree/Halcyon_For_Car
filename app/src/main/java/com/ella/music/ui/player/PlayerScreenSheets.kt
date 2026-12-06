@@ -12,8 +12,6 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.ui.components.ArtistPickerContent
 import com.ella.music.ui.components.EllaMiuixBottomSheet
-import com.ella.music.ui.components.LyricSharePicker
-import com.ella.music.ui.components.LyricShareOptions
 import com.ella.music.ui.components.SongAiInterpretationSheet
 import com.ella.music.ui.components.SongInfoSheet
 import com.ella.music.ui.components.SongMoreTagActionSheets
@@ -178,45 +176,7 @@ internal fun PlayerScreenSheetHost(
     )
 }
 
-@Composable
-internal fun PlayerLyricShareHost(
-    request: LyricShareRequest?,
-    onDismiss: () -> Unit,
-    onShare: (List<LyricLine>, LyricShareOptions) -> Unit,
-    onCopy: (List<LyricLine>, LyricShareOptions) -> Unit,
-    onSaveImage: (List<LyricLine>, LyricShareOptions) -> Unit,
-    onVideoShare: ((List<LyricLine>, LyricShareOptions) -> Unit)? = null
-) {
-    request?.let { shareRequest ->
-        LyricSharePicker(
-            song = shareRequest.song,
-            lyrics = shareRequest.lyrics,
-            initialLine = shareRequest.initialLine,
-            cover = shareRequest.cover,
-            backgroundColors = shareRequest.backgroundColors,
-            contentColor = shareRequest.contentColor,
-            annotation = shareRequest.annotation,
-            customInfo = shareRequest.customInfo,
-            shareTypeface = shareRequest.shareTypeface,
-            onDismiss = onDismiss,
-            onShare = onShare,
-            onCopy = onCopy,
-            onSaveImage = onSaveImage,
-            onVideoShare = onVideoShare
-        )
-    }
-}
 
-/** Immutable snapshot used by lyric sharing so a track switch cannot mutate the picker. */
-internal data class LyricShareRequest(
-    val song: Song?,
-    val lyrics: List<LyricLine>,
-    val initialLine: LyricLine,
-    val cover: Bitmap?,
-    val backgroundColors: List<Color>,
-    val contentColor: Color,
-    val annotation: String,
-    val customInfo: String,
-    val exportFolderUri: String,
-    val shareTypeface: Typeface?
-)
+
+
+

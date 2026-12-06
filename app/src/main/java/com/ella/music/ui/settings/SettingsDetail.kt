@@ -101,12 +101,9 @@ fun SettingsDetailScreen(
     val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsStateSeeded(initial = "")
     val homeLibraryTileOrder by settingsManager.homeLibraryTileOrder.collectAsStateSeeded(initial = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER)
     val homeHiddenLibraryTiles by settingsManager.homeHiddenLibraryTiles.collectAsStateSeeded(initial = "")
-    val homeOnlineTileOrder by settingsManager.homeOnlineTileOrder.collectAsStateSeeded(initial = SettingsManager.DEFAULT_HOME_ONLINE_TILE_ORDER)
-    val homeHiddenOnlineTiles by settingsManager.homeHiddenOnlineTiles.collectAsStateSeeded(initial = "")
     val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsStateSeeded(initial = false)
     val homeSectionItems = listOf(
         HomePreferenceItem("library", stringResource(R.string.settings_home_section_library), stringResource(R.string.settings_home_section_library_summary)),
-        HomePreferenceItem("online", stringResource(R.string.settings_home_section_online), stringResource(R.string.settings_home_section_online_summary)),
         HomePreferenceItem("recent", stringResource(R.string.settings_home_section_recent), stringResource(R.string.settings_home_section_recent_summary))
     )
     val homeTopBarActionItems = listOf(
@@ -143,10 +140,7 @@ fun SettingsDetailScreen(
         HomePreferenceItem("lyricist", stringResource(R.string.settings_library_tile_lyricist), stringResource(R.string.settings_library_tile_lyricist_summary)),
         HomePreferenceItem("producer", stringResource(R.string.settings_library_tile_producer), stringResource(R.string.settings_library_tile_producer_summary))
     )
-    val homeOnlineTileItems = listOf(
-        HomePreferenceItem("musicfree", "MusicFree", stringResource(R.string.home_import_api_source)),
-        HomePreferenceItem("lx", "LX Music", stringResource(R.string.home_import_api_source))
-    )
+
     val effectiveMode = if (showOnlyLyrics) SettingsDetailMode.Lyrics else mode
     var showHomeDisplayPage by remember(initialHomeDisplay) { mutableStateOf(initialHomeDisplay) }
     // Keep both viewports alive while the nested page is open. They are still scoped to this
@@ -252,17 +246,13 @@ fun SettingsDetailScreen(
                     topBarActionOrder = homeTopBarActionOrder,
                     hiddenTopBarActions = homeHiddenTopBarActions,
                     tileItems = homeLibraryTileItems,
-                    onlineItems = homeOnlineTileItems,
-                    onlineOrder = homeOnlineTileOrder,
-                    hiddenOnlineTiles = homeHiddenOnlineTiles,
+
                     tilePinButtonsVisible = homeTilePinButtonsVisible,
                     highlightKey = highlightKey,
                     onHiddenSectionsChange = { value ->
                         scope.launch { settingsManager.setHomeHiddenSections(value) }
                     },
-                    onHiddenOnlineTilesChange = { value ->
-                        scope.launch { settingsManager.setHomeHiddenOnlineTiles(value) }
-                    },
+
                     onSectionOrderChange = { value ->
                         scope.launch { settingsManager.setHomeSectionOrder(value) }
                     },
@@ -275,9 +265,7 @@ fun SettingsDetailScreen(
                     onRecentSectionModeChange = { value ->
                         scope.launch { settingsManager.setHomeRecentSectionMode(value) }
                     },
-                    onOnlineOrderChange = { value ->
-                        scope.launch { settingsManager.setHomeOnlineTileOrder(value) }
-                    },
+
                     onTilePinButtonsVisibleChange = { value ->
                         scope.launch { settingsManager.setHomeTilePinButtonsVisible(value) }
                     },
@@ -311,7 +299,6 @@ fun SettingsDetailScreen(
                         playerViewModel = playerViewModel,
                         highlightKey = highlightKey,
                     )
-                    SettingsLyricShareSection(highlightKey = highlightKey)
                 }
             }
 

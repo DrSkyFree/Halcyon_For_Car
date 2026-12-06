@@ -68,10 +68,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_PERSPECTIVE_Y_ANG
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_PRONUNCIATION_BELOW
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_UNSUNG_OPACITY
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SECONDARY_FONT_SCALE
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SHARE_CUSTOM_INFO
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SHARE_EXPORT_FOLDER_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SHARE_LONG_PRESS_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SHARE_USE_LYRIC_FONT
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SOURCE_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SOURCE_PRIORITY
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TRANSLATION_CJK_FONT_NAME
@@ -146,9 +142,7 @@ interface LyricSettingsAccess {
     val lyricHdrBrightness: Flow<Int>
     val lyricOpeningTemplate: Flow<String>
     val lyricOpeningAsFallback: Flow<Boolean>
-    val lyricShareLongPressEnabled: Flow<Boolean>
-    val lyricShareCustomInfo: Flow<String>
-    val lyricShareExportFolderUri: Flow<String>
+
     val lyricFontName: Flow<String>
     val lyricFontPath: Flow<String>
     val lyricWesternFontName: Flow<String>
@@ -177,7 +171,6 @@ interface LyricSettingsAccess {
     val lyricFontItalic: Flow<Boolean>
     val lyricFontApplyToPage: Flow<Boolean>
     val lyricFontApplyToDesktop: Flow<Boolean>
-    val lyricShareUseLyricFont: Flow<Boolean>
     val lyricPerspectiveEffect: Flow<Boolean>
     val lyricPerspectiveYAngle: Flow<Int>
     suspend fun setPlayerLyricTextAlign(align: Int)
@@ -207,12 +200,8 @@ interface LyricSettingsAccess {
     suspend fun setLyricHdrBrightness(tenths: Int)
     suspend fun setLyricOpeningTemplate(template: String)
     suspend fun setLyricOpeningAsFallback(enabled: Boolean)
-    suspend fun setLyricShareLongPressEnabled(enabled: Boolean)
     suspend fun setLyricPerspectiveEffect(enabled: Boolean)
     suspend fun setLyricPerspectiveYAngle(angle: Int)
-    suspend fun setLyricShareCustomInfo(info: String)
-    suspend fun setLyricShareExportFolderUri(uri: String)
-    suspend fun setLyricShareUseLyricFont(enabled: Boolean)
     suspend fun setLyricFont(name: String, path: String)
     suspend fun clearLyricFont()
     suspend fun setLyricWesternFont(name: String, path: String)
@@ -330,14 +319,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.data.map { it[KEY_LYRIC_OPENING_TEMPLATE] ?: "" }
     override val lyricOpeningAsFallback: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LYRIC_OPENING_AS_FALLBACK] ?: false }
-    override val lyricShareLongPressEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_LYRIC_SHARE_LONG_PRESS_ENABLED] ?: true }
-
-    override val lyricShareCustomInfo: Flow<String> =
-        context.dataStore.data.map { it[KEY_LYRIC_SHARE_CUSTOM_INFO] ?: "" }
-    override val lyricShareExportFolderUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_LYRIC_SHARE_EXPORT_FOLDER_URI] ?: "" }
-
     override val lyricFontName: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_FONT_NAME] ?: "" }
     override val lyricFontPath: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_FONT_PATH] ?: "" }
     override val lyricWesternFontName: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_WESTERN_FONT_NAME] ?: "" }
@@ -385,7 +366,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
     override val lyricFontItalic: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_ITALIC] ?: false }
     override val lyricFontApplyToPage: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_APPLY_TO_PAGE] ?: true }
     override val lyricFontApplyToDesktop: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_APPLY_TO_DESKTOP] ?: true }
-    override val lyricShareUseLyricFont: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_SHARE_USE_LYRIC_FONT] ?: true }
     override val lyricPerspectiveEffect: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_PERSPECTIVE_EFFECT] ?: false }
     override val lyricPerspectiveYAngle: Flow<Int> = context.dataStore.data.map { it[KEY_LYRIC_PERSPECTIVE_Y_ANGLE] ?: 25 }
 
@@ -544,10 +524,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.edit { it[KEY_LYRIC_OPENING_AS_FALLBACK] = enabled }
     }
 
-    override suspend fun setLyricShareLongPressEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LYRIC_SHARE_LONG_PRESS_ENABLED] = enabled }
-    }
-
     override suspend fun setLyricPerspectiveEffect(enabled: Boolean) {
         context.dataStore.edit { it[KEY_LYRIC_PERSPECTIVE_EFFECT] = enabled }
     }
@@ -556,29 +532,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.edit { it[KEY_LYRIC_PERSPECTIVE_Y_ANGLE] = angle.coerceIn(0, 45) }
     }
 
-
-    override suspend fun setLyricShareCustomInfo(info: String) {
-        context.dataStore.edit {
-            val trimmed = info.trim().removePrefix("@").trim()
-            if (trimmed.isBlank()) {
-                it.remove(KEY_LYRIC_SHARE_CUSTOM_INFO)
-            } else {
-                it[KEY_LYRIC_SHARE_CUSTOM_INFO] = trimmed
-            }
-        }
-    }
-
-    override suspend fun setLyricShareExportFolderUri(uri: String) {
-        context.dataStore.edit { preferences ->
-            val normalized = uri.trim()
-            if (normalized.isBlank()) preferences.remove(KEY_LYRIC_SHARE_EXPORT_FOLDER_URI)
-            else preferences[KEY_LYRIC_SHARE_EXPORT_FOLDER_URI] = normalized
-        }
-    }
-
-    override suspend fun setLyricShareUseLyricFont(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LYRIC_SHARE_USE_LYRIC_FONT] = enabled }
-    }
 
     override suspend fun setLyricFont(name: String, path: String) {
         context.dataStore.edit {

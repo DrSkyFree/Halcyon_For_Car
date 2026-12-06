@@ -71,10 +71,8 @@ import com.ella.music.data.SettingsManager.Companion.KEY_HOME_AI_MIX_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_CONTINUE_PLAYBACK_ROW_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_FEATURE_WALLPAPER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_ONLINE_TILES
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_SECTIONS
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_ONLINE_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_RECENT_SECTION_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TILE_PIN_BUTTONS_VISIBLE
@@ -172,8 +170,6 @@ interface AppearanceSettingsAccess {
     suspend fun setHomeFeatureItems(value: String)
     val homeLibraryTileOrder: Flow<String>
     val homeHiddenLibraryTiles: Flow<String>
-    val homeOnlineTileOrder: Flow<String>
-    val homeHiddenOnlineTiles: Flow<String>
     val homeTilePinButtonsVisible: Flow<Boolean>
     val customAccentColor: Flow<String>
     suspend fun setCustomAccentColor(color: String)
@@ -228,8 +224,6 @@ interface AppearanceSettingsAccess {
     suspend fun setHomeHiddenSections(hidden: String)
     suspend fun setHomeLibraryTileOrder(order: String)
     suspend fun setHomeHiddenLibraryTiles(hidden: String)
-    suspend fun setHomeOnlineTileOrder(order: String)
-    suspend fun setHomeHiddenOnlineTiles(hidden: String)
     suspend fun setHomeTilePinButtonsVisible(visible: Boolean)
 }
 
@@ -495,10 +489,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.data.map { it[KEY_HOME_LIBRARY_TILE_ORDER] ?: DEFAULT_HOME_LIBRARY_TILE_ORDER }
     override val homeHiddenLibraryTiles: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_HIDDEN_LIBRARY_TILES] ?: "" }
-    override val homeOnlineTileOrder: Flow<String> =
-        context.dataStore.data.map { (it[KEY_HOME_ONLINE_TILE_ORDER] ?: DEFAULT_HOME_ONLINE_TILE_ORDER).split(',').plus("musicfree").distinct().joinToString(",") }
-    override val homeHiddenOnlineTiles: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_HIDDEN_ONLINE_TILES] ?: "" }
     override val homeTilePinButtonsVisible: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] ?: false }
     override val customAccentColor: Flow<String> =
@@ -881,13 +871,7 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_HOME_HIDDEN_LIBRARY_TILES] = hidden.trim() }
     }
 
-    override suspend fun setHomeOnlineTileOrder(order: String) {
-        context.dataStore.edit { it[KEY_HOME_ONLINE_TILE_ORDER] = order.trim() }
-    }
 
-    override suspend fun setHomeHiddenOnlineTiles(hidden: String) {
-        context.dataStore.edit { it[KEY_HOME_HIDDEN_ONLINE_TILES] = hidden.trim() }
-    }
 
     override suspend fun setHomeTilePinButtonsVisible(visible: Boolean) {
         context.dataStore.edit { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] = visible }

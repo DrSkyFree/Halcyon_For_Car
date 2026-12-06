@@ -99,7 +99,6 @@ fun LyricFontScreen(
     val translationCjkFontPath by settingsManager.lyricTranslationCjkFontPath.collectAsStateSeeded(initial = "")
     val lyricFontWeight by settingsManager.lyricFontWeight.collectAsStateSeeded(initial = 800)
     val lyricFontItalic by settingsManager.lyricFontItalic.collectAsStateSeeded(initial = false)
-    val lyricShareUseLyricFont by settingsManager.lyricShareUseLyricFont.collectAsStateSeeded(initial = true)
     val lyricFontApplyToPage by settingsManager.lyricFontApplyToPage.collectAsStateSeeded(initial = true)
     val lyricFontApplyToDesktop by settingsManager.lyricFontApplyToDesktop.collectAsStateSeeded(initial = true)
     var fonts by remember { mutableStateOf<List<FontChoice>>(emptyList()) }
@@ -513,18 +512,6 @@ fun LyricFontScreen(
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
                         SettingsCardGroup {
-                            // search-anchor:start
-                            SettingsSearchAnchor(R.string.settings_lyric_share_use_lyric_font) {
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_lyric_share_use_lyric_font),
-                                summary = stringResource(R.string.settings_lyric_share_use_lyric_font_summary),
-                                checked = lyricShareUseLyricFont,
-                                onCheckedChange = { value ->
-                                    scope.launch { settingsManager.setLyricShareUseLyricFont(value) }
-                                }
-                            )
-                            } // search-anchor:end
-
                             // search-anchor:start
                             SettingsSearchAnchor(R.string.settings_lyric_font_apply_to_page) {
                             SwitchPreference(

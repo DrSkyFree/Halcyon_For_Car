@@ -54,7 +54,6 @@ import com.ella.music.ui.components.ReorderableSelectionItem
 import com.ella.music.ui.components.ReorderableSelectionSheet
 import com.ella.music.ui.player.PlayerQuickActionKind
 import com.ella.music.ui.player.QuickActionIcon
-import com.ella.music.ui.player.PlayerExtraActionIds
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.basic.Icon
@@ -98,7 +97,7 @@ fun PlayerShortcutSettingsScreen(
     // added to the shared catalog.
     val catalog = remember {
         (ActionMenuIds.playerShortcutCatalog +
-            listOf(ActionMenuIds.REMOTE_QUALITY, PlayerExtraActionIds.LYRIC_SHARE)).distinct()
+            listOf(ActionMenuIds.REMOTE_QUALITY)).distinct()
     }
     val selectedIds = remember(rawShortcuts, maxItems) {
         if (rawShortcuts.isBlank()) {
@@ -400,7 +399,6 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.CASTING -> stringResource(R.string.casting_devices_title)
     ActionMenuIds.AB_REPEAT -> stringResource(R.string.player_repeat_mode)
     ActionMenuIds.REMOTE_QUALITY -> stringResource(R.string.settings_action_menu_remote_quality)
-    PlayerExtraActionIds.LYRIC_SHARE -> stringResource(R.string.player_lyric_share)
     ActionMenuIds.LANDSCAPE -> stringResource(R.string.player_landscape_lyrics)
     ActionMenuIds.POSTER_WALL -> stringResource(R.string.poster_wall_title)
     ActionMenuIds.LYRIC_THEATER -> stringResource(R.string.poster_wall_fullscreen_player)
@@ -416,7 +414,6 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.LYRIC_OFFSET -> stringResource(R.string.player_lyric_offset)
     ActionMenuIds.KEEP_SCREEN_ON -> stringResource(R.string.settings_action_menu_keep_screen_on)
     ActionMenuIds.DOWNLOAD -> stringResource(R.string.netease_download_song)
-    ActionMenuIds.VIEW_MV -> stringResource(R.string.player_view_music_video)
     ActionMenuIds.DELETE -> stringResource(R.string.song_more_delete_permanently)
     else -> id
 }

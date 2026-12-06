@@ -187,9 +187,7 @@ sealed class Screen(val route: String) {
     }
     data object SettingsWizard : Screen("settings_wizard")
     data object SettingsMaintenance : Screen("settings_maintenance")
-    data object OtherSettings : Screen("other_settings")
     data object ExperimentalSettings : Screen("experimental_settings")
-    data object VideoPlayer : Screen("video_player")
     data object PerformanceDiagnostics : Screen("performance_diagnostics")
     data object AppearanceSubpage : Screen("appearance_subpage/{page}?highlight={highlight}") {
         fun createRoute(page: String, highlight: String = ""): String {
@@ -568,7 +566,6 @@ internal fun AppNavigation(
                     },
                     onNavigateToSetupWizard = { navController.navigate(Screen.SettingsWizard.route) },
                     onNavigateToMaintenance = { navController.navigate(Screen.SettingsMaintenance.route) },
-                    onNavigateToOther = { navController.navigate(Screen.OtherSettings.route) },
                     onNavigateToExperimental = { navController.navigate(Screen.ExperimentalSettings.route) },
                     onBack = onMainPageBack,
                     showBackButton = !(fromDock && isDockItem(SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS)),
@@ -934,17 +931,9 @@ internal fun AppNavigation(
             mainDestination(Screen.Settings.route, backStackEntry)
         }
 
-        navigationPage(Screen.OtherSettings.route) {
-            com.ella.music.ui.settings.OtherSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onVideo = { navController.navigate(Screen.VideoPlayer.route) })
-        }
         navigationPage(Screen.ExperimentalSettings.route) {
             com.ella.music.ui.settings.ExperimentalSettingsScreen(
                 onBack = { navController.popBackStack() })
-        }
-        navigationPage(Screen.VideoPlayer.route) {
-            com.ella.music.ui.video.VideoToolsScreen(onBack = { navController.popBackStack() })
         }
 
         navigationPage(

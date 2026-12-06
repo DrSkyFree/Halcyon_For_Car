@@ -74,8 +74,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ella.music.ui.player.readMusicVideoPreviewFrame
-import androidx.compose.ui.graphics.asImageBitmap
 import com.ella.music.R
 import com.ella.music.data.PlaybackHistoryEntry
 import com.ella.music.data.ActionMenuIds
@@ -85,7 +83,6 @@ import com.ella.music.data.model.FolderPlaylist
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.data.model.albumIdentityId
-import com.ella.music.data.model.formatPlaybackDuration
 import com.ella.music.data.model.playlistIdentityKey
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -94,7 +91,6 @@ import com.ella.music.data.PlaylistExportFormat
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
 import com.ella.music.data.tagIdentityKey
 import com.ella.music.ui.components.AddToPlaylistSheet
-import com.ella.music.ui.components.ArtistPickerContent
 import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.EllaGlassPillTab
 import com.ella.music.ui.components.EllaMiuixBottomSheet
@@ -147,7 +143,6 @@ import java.util.Locale
 internal enum class RecentPlaybackTab(val routeValue: String, val labelRes: Int) {
     Collection("collection", R.string.recent_playback_tab_collection),
     Song("song", R.string.recent_playback_tab_song),
-    Mv("mv", R.string.recent_playback_tab_mv),
     Playlist("playlist", R.string.category_playlist),
     Artist("artist", R.string.category_artist),
     Album("album", R.string.category_album),
@@ -188,7 +183,6 @@ internal data class RecentPlaybackRow(
     val albumId: Long = 0L,
     /** Songs belonging to this row (recent matches); actions prefer ViewModel resolve when possible. */
     val rowSongs: List<Song> = emptyList(),
-    val mediaUri: String = "",
     val nestedFolder: Boolean = false
 )
 
@@ -292,7 +286,6 @@ fun RecentPlaybackScreen(
         initial = com.ella.music.data.SettingsManager.DEFAULT_RECENT_PLAYBACK_COLLECTION_TYPES.split(',').toSet()
     )
     val folderTypes by mainViewModel.settingsManager.recentPlaybackFolderTypes.collectAsState(initial = setOf("folder", "nested_folder"))
-    val mvTypes by mainViewModel.settingsManager.recentPlaybackMvTypes.collectAsState(initial = setOf("local", "online"))
     val listActionMenuLayout by mainViewModel.settingsManager.listActionMenuLayout.collectAsState(initial = "")
     val visibleListActionIds = remember(listActionMenuLayout) {
         ActionMenuLayout.parse(listActionMenuLayout, ActionMenuIds.listDefaults)
@@ -305,7 +298,7 @@ fun RecentPlaybackScreen(
                 tab != RecentPlaybackTab.Collection ||
                     row.kind.routeValue in collectionTypes
             }
-            .filter { row -> recentPlaybackTypeVisible(row, tab, folderTypes, mvTypes) }
+            .filter { row -> recentPlaybackTypeVisible(row, tab, folderTypes) }
             .filter { row ->
                 val q = searchQuery.trim()
                 q.isEmpty() ||
@@ -322,7 +315,7 @@ fun RecentPlaybackScreen(
             }
     }
     val currentRows = rowsFor(currentTab)
-    val visibleRows = remember(currentRows, recentLimitByTab, collectionTypes, folderTypes, mvTypes, currentTab, searchQuery) {
+    val visibleRows = remember(currentRows, recentLimitByTab, collectionTypes, folderTypes, currentTab, searchQuery) {
         visibleRowsFor(currentTab)
     }
     val tabSongs = remember(visibleRows) { visibleRows.mapNotNull { it.song } }
@@ -336,14 +329,11 @@ fun RecentPlaybackScreen(
     var playlistPickerSongs by remember { mutableStateOf<List<Song>?>(null) }
     var createPlaylistSongs by remember { mutableStateOf<List<Song>?>(null) }
     var entityMenuRow by remember { mutableStateOf<RecentPlaybackRow?>(null) }
-    var musicVideoArtistChoices by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var playlistToRename by remember { mutableStateOf<UserPlaylist?>(null) }
     var playlistPendingDelete by remember { mutableStateOf<UserPlaylist?>(null) }
     var folderPlaylistPendingDelete by remember { mutableStateOf<FolderPlaylist?>(null) }
     var associateFolderPaths by remember { mutableStateOf<List<String>?>(null) }
-    var mvInfoSong by remember { mutableStateOf<Song?>(null) }
-    var pendingDeleteVideo by remember { mutableStateOf<RecentPlaybackRow?>(null) }
     var exportPlaylistTarget by remember { mutableStateOf<UserPlaylist?>(null) }
     var showExportFormatSheet by remember { mutableStateOf(false) }
     var pendingM3uExportFormat by remember { mutableStateOf<PlaylistExportFormat?>(null) }
@@ -664,7 +654,7 @@ fun RecentPlaybackScreen(
             // swipe previews the tab that is actually coming in (not the settled one).
             val pageTab = tabs[page]
             val pageSourceRows = rowsFor(pageTab)
-            val pageRows = remember(pageSourceRows, recentLimitByTab, collectionTypes, folderTypes, mvTypes, pageTab, searchQuery) {
+            val pageRows = remember(pageSourceRows, recentLimitByTab, collectionTypes, folderTypes, pageTab, searchQuery) {
                 visibleRowsFor(pageTab)
             }
             val pageShowDate = showDateByTab.getValue(pageTab)
@@ -793,13 +783,7 @@ fun RecentPlaybackScreen(
                                         if (selectionMode) {
                                             selection.toggleSelection(row.key)
                                         } else {
-                                            if (row.kind == RecentPlaybackTab.Mv) {
-                                                row.song?.let { song ->
-                                                    val uri = android.net.Uri.parse(row.mediaUri.ifBlank { song.path })
-                                                    com.ella.music.MusicVideoLauncher.open(context, song,
-                                                        com.ella.music.ui.player.DynamicCoverSource(uri, uri.toString()))
-                                                }
-                                            } else recentPlaybackRowRoute(row)?.let(onNavigateToRoute)
+                                            recentPlaybackRowRoute(row)?.let(onNavigateToRoute)
                                         }
                                     },
                                     onLongClick = {
@@ -872,135 +856,105 @@ fun RecentPlaybackScreen(
     )
 
     entityMenuRow?.let { menuRow ->
-        if (menuRow.kind == RecentPlaybackTab.Mv) {
-            menuRow.song?.let { videoSong ->
-                EllaMiuixBottomSheet(
-                    show = true,
-                    title = stringResource(R.string.player_more_actions),
-                    onDismissRequest = { entityMenuRow = null }
-                ) {
-                    com.ella.music.ui.components.MusicVideoActionMenu(
-                        song = videoSong,
-                        onNavigateToArtist = onNavigateToArtist,
-                        onShare = { com.ella.music.MusicVideoLauncher.share(context, android.net.Uri.parse(menuRow.mediaUri), videoSong.title) },
-                        onInfo = { mvInfoSong = videoSong },
-                        onDelete = { pendingDeleteVideo = menuRow },
-                        onDismiss = { entityMenuRow = null },
-                        onArtistPickerRequested = { artists ->
-                            entityMenuRow = null
-                            musicVideoArtistChoices = artists
-                        }
-                    )
-                }
-            }
-        } else {
-            val resolvedSongs = remember(menuRow, playlists, folderPlaylists, songs) {
-                resolveRecentRowSongs(menuRow, mainViewModel, playlists, folderPlaylists, songs)
-            }
-            val displayName = recentRowDisplayName(menuRow)
-            LibraryEntityActionSheet(
-                show = true,
-                title = stringResource(R.string.player_more_actions),
-                onDismissRequest = { entityMenuRow = null },
-                actions = buildRecentEntityActions(
-                    row = menuRow,
-                    displayName = displayName,
-                    resolvedSongs = resolvedSongs,
-                    playlists = playlists,
-                    folderPlaylists = folderPlaylists,
-                    context = context,
-                    mainViewModel = mainViewModel,
-                    playerViewModel = playerViewModel,
-                    onDismiss = { entityMenuRow = null },
-                    onShare = {
-                        if (menuRow.kind == RecentPlaybackTab.Mv && menuRow.mediaUri.isNotBlank()) {
-                            com.ella.music.MusicVideoLauncher.share(context, android.net.Uri.parse(menuRow.mediaUri), menuRow.title)
-                        } else if (resolvedSongs.isNotEmpty()) shareLocalSongs(context, resolvedSongs)
-                        entityMenuRow = null
-                    },
-                    onAddToPlaylist = {
-                        if (resolvedSongs.isNotEmpty()) playlistPickerSongs = resolvedSongs
-                        entityMenuRow = null
-                    },
-                    onAddToQueue = {
-                        if (resolvedSongs.isNotEmpty()) {
-                            playerViewModel.addToPlaylist(resolvedSongs)
-                            Toast.makeText(context, context.getString(R.string.song_more_added_to_queue), Toast.LENGTH_SHORT).show()
-                        }
-                        entityMenuRow = null
-                    },
-                    onPlayNext = {
-                        if (resolvedSongs.isNotEmpty()) {
-                            playerViewModel.playNext(resolvedSongs)
-                            Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
-                        }
-                        entityMenuRow = null
-                    },
-                    onRemoveFromRecent = {
-                        deleteIdenticalEntryIds = menuRow.entryIds.toSet()
-                        deleteIdenticalTitle = displayName
-                        entityMenuRow = null
-                    },
-                    onDeletePermanently = {
-                        if (menuRow.kind == RecentPlaybackTab.Mv) pendingDeleteVideo = menuRow
-                        else if (resolvedSongs.isNotEmpty()) pendingDeleteSongs = resolvedSongs
-                        entityMenuRow = null
-                    },
-                    onExportPlaylist = { playlist ->
-                        exportPlaylistTarget = playlist
-                        showExportFormatSheet = true
-                        entityMenuRow = null
-                    },
-                    onRenamePlaylist = { playlist ->
-                        playlistToRename = playlist
-                        entityMenuRow = null
-                    },
-                    onDeletePlaylist = { playlist ->
-                        playlistPendingDelete = playlist
-                        entityMenuRow = null
-                    },
-                    onRefreshFolderPlaylist = { playlist ->
-                        scope.launch { mainViewModel.refreshFolderPlaylistFolders(playlist.folders) }
-                        entityMenuRow = null
-                    },
-                    onAssociateFolders = { paths ->
-                        associateFolderPaths = paths
-                        entityMenuRow = null
-                    },
-                    onEditFolderPlaylist = { playlist ->
-                        folderPlaylistEditorTarget = playlist
-                        editorDraftName = playlist.name
-                        editorDraftFolders = playlist.folders.toSet()
-                        editorPinnedFolders = emptySet()
-                        showFolderPlaylistEditor = true
-                        entityMenuRow = null
-                    },
-                    onDeleteFolderPlaylist = { playlist ->
-                        folderPlaylistPendingDelete = playlist
-                        entityMenuRow = null
-                    },
-                    onMvInfo = { song ->
-                        mvInfoSong = song
-                        entityMenuRow = null
-                    },
-                    onDesktopShortcut = { id, label, route ->
-                        val ok = requestPinnedEllaShortcut(
-                            context = context,
-                            id = id,
-                            label = label,
-                            route = route
-                        )
-                        Toast.makeText(
-                            context,
-                            if (ok) context.getString(R.string.playlist_shortcut_requested, label)
-                            else context.getString(R.string.playlist_shortcut_unsupported),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        entityMenuRow = null
-                    }
-                )
-            )
+        val resolvedSongs = remember(menuRow, playlists, folderPlaylists, songs) {
+            resolveRecentRowSongs(menuRow, mainViewModel, playlists, folderPlaylists, songs)
         }
+        val displayName = recentRowDisplayName(menuRow)
+        LibraryEntityActionSheet(
+            show = true,
+            title = stringResource(R.string.player_more_actions),
+            onDismissRequest = { entityMenuRow = null },
+            actions = buildRecentEntityActions(
+                row = menuRow,
+                displayName = displayName,
+                resolvedSongs = resolvedSongs,
+                playlists = playlists,
+                folderPlaylists = folderPlaylists,
+                context = context,
+                mainViewModel = mainViewModel,
+                playerViewModel = playerViewModel,
+                onDismiss = { entityMenuRow = null },
+                onShare = {
+                    if (resolvedSongs.isNotEmpty()) shareLocalSongs(context, resolvedSongs)
+                    entityMenuRow = null
+                },
+                onAddToPlaylist = {
+                    if (resolvedSongs.isNotEmpty()) playlistPickerSongs = resolvedSongs
+                    entityMenuRow = null
+                },
+                onAddToQueue = {
+                    if (resolvedSongs.isNotEmpty()) {
+                        playerViewModel.addToPlaylist(resolvedSongs)
+                        Toast.makeText(context, context.getString(R.string.song_more_added_to_queue), Toast.LENGTH_SHORT).show()
+                    }
+                    entityMenuRow = null
+                },
+                onPlayNext = {
+                    if (resolvedSongs.isNotEmpty()) {
+                        playerViewModel.playNext(resolvedSongs)
+                        Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
+                    }
+                    entityMenuRow = null
+                },
+                onRemoveFromRecent = {
+                    deleteIdenticalEntryIds = menuRow.entryIds.toSet()
+                    deleteIdenticalTitle = displayName
+                    entityMenuRow = null
+                },
+                onDeletePermanently = {
+                    if (resolvedSongs.isNotEmpty()) pendingDeleteSongs = resolvedSongs
+                    entityMenuRow = null
+                },
+                onExportPlaylist = { playlist ->
+                    exportPlaylistTarget = playlist
+                    showExportFormatSheet = true
+                    entityMenuRow = null
+                },
+                onRenamePlaylist = { playlist ->
+                    playlistToRename = playlist
+                    entityMenuRow = null
+                },
+                onDeletePlaylist = { playlist ->
+                    playlistPendingDelete = playlist
+                    entityMenuRow = null
+                },
+                onRefreshFolderPlaylist = { playlist ->
+                    scope.launch { mainViewModel.refreshFolderPlaylistFolders(playlist.folders) }
+                    entityMenuRow = null
+                },
+                onAssociateFolders = { paths ->
+                    associateFolderPaths = paths
+                    entityMenuRow = null
+                },
+                onEditFolderPlaylist = { playlist ->
+                    folderPlaylistEditorTarget = playlist
+                    editorDraftName = playlist.name
+                    editorDraftFolders = playlist.folders.toSet()
+                    editorPinnedFolders = emptySet()
+                    showFolderPlaylistEditor = true
+                    entityMenuRow = null
+                },
+                onDeleteFolderPlaylist = { playlist ->
+                    folderPlaylistPendingDelete = playlist
+                    entityMenuRow = null
+                },
+                onDesktopShortcut = { id, label, route ->
+                    val ok = requestPinnedEllaShortcut(
+                        context = context,
+                        id = id,
+                        label = label,
+                        route = route
+                    )
+                    Toast.makeText(
+                        context,
+                        if (ok) context.getString(R.string.playlist_shortcut_requested, label)
+                        else context.getString(R.string.playlist_shortcut_unsupported),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    entityMenuRow = null
+                }
+            )
+        )
     }
 
     playlistPickerSongs?.let { songsToAdd ->
@@ -1185,55 +1139,6 @@ fun RecentPlaybackScreen(
         }
     )
 
-    if (musicVideoArtistChoices.isNotEmpty()) {
-        EllaMiuixBottomSheet(
-            show = true,
-            enableNestedScroll = false,
-            title = stringResource(R.string.song_more_select_artist),
-            onDismissRequest = { musicVideoArtistChoices = emptyList() }
-        ) {
-            ArtistPickerContent(
-                artists = musicVideoArtistChoices,
-                mainViewModel = mainViewModel,
-                onArtistSelected = { artist ->
-                    musicVideoArtistChoices = emptyList()
-                    onNavigateToArtist(artist)
-                },
-                onDismiss = { musicVideoArtistChoices = emptyList() }
-            )
-        }
-    }
-
-    mvInfoSong?.let { infoSong ->
-        RecentMusicVideoInfo(infoSong, onDismiss = { mvInfoSong = null })
-    }
-    pendingDeleteVideo?.let { row ->
-        ConfirmDangerDialog(
-            show = true, title = stringResource(R.string.song_more_delete_permanently),
-            message = if (recentVideoType(row.mediaUri) == "online") {
-                stringResource(R.string.recent_playback_delete_online_mv_message, recentRowDisplayName(row))
-            } else row.title, confirmText = stringResource(R.string.song_more_delete_permanently),
-            onDismiss = { pendingDeleteVideo = null },
-            onConfirm = {
-                pendingDeleteVideo = null
-                scope.launch {
-                    val deleted = recentVideoType(row.mediaUri) == "online" || withContext(Dispatchers.IO) {
-                        runCatching {
-                            val uri = android.net.Uri.parse(row.mediaUri)
-                            when (uri.scheme) {
-                                "file" -> java.io.File(uri.path.orEmpty()).delete()
-                                "content" -> androidx.documentfile.provider.DocumentFile.fromSingleUri(context, uri)?.delete() == true
-                                else -> false
-                            }
-                        }.getOrDefault(false)
-                    }
-                    if (deleted) mainViewModel.removeRecentPlaybackHistoryEntries(history.filter { it.entryId in row.entryIds })
-                    else Toast.makeText(context, context.getString(R.string.artist_music_video_delete_result, 0, 1), Toast.LENGTH_SHORT).show()
-                }
-            }
-        )
-    }
-
     if (showExportFormatSheet && exportPlaylistTarget != null) {
         ExportPlaylistFormatSheet(
             onDismiss = {
@@ -1387,27 +1292,24 @@ fun RecentPlaybackScreen(
                     title = stringResource(R.string.recent_playback_show_date),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (currentTab == RecentPlaybackTab.Folder || currentTab == RecentPlaybackTab.Mv) {
-                    val folder = currentTab == RecentPlaybackTab.Folder
+                if (currentTab == RecentPlaybackTab.Folder) {
                     Text(
-                        text = stringResource(if (folder) R.string.recent_playback_folder_types else R.string.recent_playback_mv_types),
+                        text = stringResource(R.string.recent_playback_folder_types),
                         color = MiuixTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)
                     )
-                    val selected = if (folder) folderTypes else mvTypes
-                    val options = if (folder) listOf(
+                    val options = listOf(
                         "folder" to R.string.category_folder,
                         "nested_folder" to R.string.recent_playback_nested_folder
-                    ) else listOf("local" to R.string.recent_playback_local_mv, "online" to R.string.recent_playback_online_mv)
+                    )
                     options.forEach { (id, label) ->
                         SwitchPreference(
-                            title = stringResource(label), checked = id in selected,
+                            title = stringResource(label), checked = id in folderTypes,
                             onCheckedChange = { checked ->
-                                val updated = if (checked) selected + id else selected - id
+                                val updated = if (checked) folderTypes + id else folderTypes - id
                                 scope.launch {
-                                    if (folder) mainViewModel.settingsManager.setRecentPlaybackFolderTypes(updated)
-                                    else mainViewModel.settingsManager.setRecentPlaybackMvTypes(updated)
+                                    mainViewModel.settingsManager.setRecentPlaybackFolderTypes(updated)
                                 }
                             }, modifier = Modifier.fillMaxWidth()
                         )
@@ -1421,7 +1323,7 @@ fun RecentPlaybackScreen(
                         modifier = Modifier.padding(top = 16.dp, bottom = 6.dp)
                     )
                     RecentPlaybackTab.entries
-                        .filter { it !in setOf(RecentPlaybackTab.Collection, RecentPlaybackTab.Song, RecentPlaybackTab.Mv) }
+                        .filter { it !in setOf(RecentPlaybackTab.Collection, RecentPlaybackTab.Song) }
                         .forEach { tab ->
                             val enabled = tab.routeValue in collectionTypes
                             SwitchPreference(
@@ -1582,13 +1484,10 @@ private fun RecentPlaybackRowCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // MV rows are filled cards; give them breathing room so adjacent cards don't touch.
-            .then(if (row.kind == RecentPlaybackTab.Mv) Modifier.padding(vertical = 5.dp) else Modifier)
             .combinedClickable(onClick = onPlay, onLongClick = onLongClick)
             .clip(RoundedCornerShape(18.dp))
             .background(
                 if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.10f)
-                else if (row.kind == RecentPlaybackTab.Mv) MiuixTheme.colorScheme.surfaceContainer
                 else androidx.compose.ui.graphics.Color.Transparent
             )
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -1601,30 +1500,12 @@ private fun RecentPlaybackRowCard(
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
-        if (row.kind == RecentPlaybackTab.Mv) {
-            val context = LocalContext.current
-            val mvUri = remember(row.mediaUri) { android.net.Uri.parse(row.mediaUri) }
-            // 车机版裁剪（D-03）：在线 MV 下线，只保留本地 MV 预览帧。
-            val preview by produceState<android.graphics.Bitmap?>(null, row.mediaUri) {
-                value = withContext(Dispatchers.IO) { context.readMusicVideoPreviewFrame(mvUri) }
-            }
-            Box(
-                Modifier.width(120.dp).height(68.dp).clip(RoundedCornerShape(10.dp))
-                    .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            ) {
-                preview?.takeUnless { it.isRecycled }?.let { bitmap ->
-                    androidx.compose.foundation.Image(bitmap.asImageBitmap(), null, modifier = Modifier.fillMaxSize(),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                }
-            }
-        } else {
         AnalyticsSongCover(
             song = row.song,
             mainViewModel = mainViewModel,
             modifier = Modifier.size(52.dp),
             clipShape = coverShape
         )
-        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -1635,7 +1516,7 @@ private fun RecentPlaybackRowCard(
                 color = MiuixTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = if (row.kind == RecentPlaybackTab.Mv) 2 else 1,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -1708,13 +1589,12 @@ internal fun buildRecentPlaybackRowsForResolved(
     tab: RecentPlaybackTab
 ): List<RecentPlaybackRow> {
     val sorted = resolved.sortedByDescending { it.entry.playedAt }
-    if (tab == RecentPlaybackTab.Song || tab == RecentPlaybackTab.Mv) {
-        return sorted.filter { (it.entry.mediaUri.isNotBlank()) == (tab == RecentPlaybackTab.Mv) }
-            .groupBy { if (tab == RecentPlaybackTab.Mv) it.entry.mediaUri
-                else it.song?.playlistIdentityKey() ?: "${it.entry.songId}:${it.entry.title}:${it.entry.artist}" }
+    if (tab == RecentPlaybackTab.Song) {
+        return sorted.filter { it.entry.mediaUri.isBlank() }
+            .groupBy { it.song?.playlistIdentityKey() ?: "${it.entry.songId}:${it.entry.title}:${it.entry.artist}" }
             .values.map { entries ->
                 val latest = entries.first()
-                val row = if (tab == RecentPlaybackTab.Mv) latest.asMvRow() else latest.asSongRow()
+                val row = latest.asSongRow()
                 row.copy(entryIds = entries.map { it.entry.entryId })
             }
     }
@@ -1817,22 +1697,6 @@ private fun ResolvedRecentEntry.asSongRow(): RecentPlaybackRow = RecentPlaybackR
     rowSongs = listOfNotNull(song)
 )
 
-private fun ResolvedRecentEntry.asMvRow(): RecentPlaybackRow {
-    val videoSong = Song(
-        id = Long.MIN_VALUE + entry.mediaUri.hashCode().toLong(),
-        title = entry.title, artist = entry.artist, album = entry.album,
-        albumId = song?.albumId ?: 0L, duration = entry.durationMs,
-        path = entry.mediaUri, fileName = entry.mediaUri.substringAfterLast('/'), mimeType = "video/*",
-        coverUrl = song?.coverUrl.orEmpty()
-    )
-    return RecentPlaybackRow(
-        key = "mv:${entry.mediaUri}", title = "${if (recentVideoType(entry.mediaUri) == "local") "本地" else "在线"}：${entry.title}",
-        subtitle = listOf(entry.artist, entry.durationMs.formatPlaybackDuration()).filter { it.isNotBlank() }.joinToString(" · "),
-        playedAt = entry.playedAt, song = videoSong, entryIds = listOf(entry.entryId),
-        kind = RecentPlaybackTab.Mv, mediaUri = entry.mediaUri, rowSongs = listOf(videoSong)
-    )
-}
-
 private fun Song.folderPathValue(): String =
     path.substringBeforeLast('/', missingDelimiterValue = "").ifBlank { "Unknown" }
 
@@ -1870,7 +1734,6 @@ private fun recentPlaybackSectionDate(timestampMs: Long): String =
 private fun RecentPlaybackTab.countDescriptionRes(): Int = when (this) {
     RecentPlaybackTab.Collection -> R.string.recent_playback_count_collection
     RecentPlaybackTab.Song -> R.string.recent_playback_count_song
-    RecentPlaybackTab.Mv -> R.string.recent_playback_count_mv
     RecentPlaybackTab.Playlist -> R.string.recent_playback_count_playlist
     RecentPlaybackTab.Artist -> R.string.recent_playback_count_artist
     RecentPlaybackTab.Album -> R.string.recent_playback_count_album
@@ -1923,7 +1786,7 @@ private fun resolveRecentRowSongs(
 ): List<Song> {
     val fallback = row.rowSongs.ifEmpty { listOfNotNull(row.song) }
     return when (row.kind) {
-        RecentPlaybackTab.Song, RecentPlaybackTab.Mv -> fallback
+        RecentPlaybackTab.Song -> fallback
         RecentPlaybackTab.Playlist -> {
             val playlist = playlists.find { it.id == row.entityId }
             if (playlist != null) mainViewModel.playlistSongs(playlist).ifEmpty { fallback } else fallback
@@ -1983,7 +1846,6 @@ private fun buildRecentEntityActions(
     onAssociateFolders: (List<String>) -> Unit,
     onEditFolderPlaylist: (FolderPlaylist) -> Unit,
     onDeleteFolderPlaylist: (FolderPlaylist) -> Unit,
-    onMvInfo: (Song) -> Unit,
     onDesktopShortcut: (id: String, label: String, route: String) -> Unit
 ): List<LibraryEntityAction> {
     val removeRecent = LibraryEntityAction(
@@ -1998,8 +1860,6 @@ private fun buildRecentEntityActions(
     val playNext = LibraryEntityActions.playNext(onPlayNext)
     val deleteSongs = LibraryEntityActions.deletePermanently(onDeletePermanently)
     val deleteEntity = LibraryEntityActions.delete(onDeletePermanently)
-    val mvInfoTitle = stringResource(R.string.artist_music_video_info)
-    val mvInfoIcon = actionMenuIcon(ActionMenuIds.INFO)
     val exportAction = LibraryEntityActions.export {
         playlists.find { it.id == row.entityId }?.let(onExportPlaylist)
     }
@@ -2080,21 +1940,7 @@ private fun buildRecentEntityActions(
             Screen.MetadataCategoryDetail.createRoute(row.kind.routeValue, row.entityId)
         )
     }
-    val mvInfoAction = row.song?.let { song ->
-        LibraryEntityAction(
-            title = mvInfoTitle,
-            icon = mvInfoIcon,
-            onClick = { onMvInfo(song) }
-        )
-    }
-
     return when (row.kind) {
-        RecentPlaybackTab.Mv -> listOfNotNull(
-            share,
-            mvInfoAction,
-            removeRecent,
-            deleteSongs.takeIf { resolvedSongs.isNotEmpty() }
-        )
         RecentPlaybackTab.Playlist -> listOfNotNull(
             exportAction.takeIf { playlist != null },
             share,

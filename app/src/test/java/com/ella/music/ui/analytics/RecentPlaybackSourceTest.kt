@@ -25,20 +25,10 @@ class RecentPlaybackSourceTest {
         assertEquals("嵌套文件夹：华语", nested.title)
         assertEquals(com.ella.music.ui.navigation.Screen.MetadataCategoryDetail.createRoute("folder", "/Music/华语"), recentPlaybackRowRoute(flat))
         assertEquals(com.ella.music.ui.navigation.Screen.FolderDetail.createRoute("/Music/华语"), recentPlaybackRowRoute(nested))
-        assertFalse(recentPlaybackTypeVisible(flat, RecentPlaybackTab.Folder, setOf("nested_folder"), emptySet()))
-        assertTrue(recentPlaybackTypeVisible(nested, RecentPlaybackTab.Folder, setOf("nested_folder"), emptySet()))
+        assertFalse(recentPlaybackTypeVisible(flat, RecentPlaybackTab.Folder, setOf("nested_folder")))
+        assertTrue(recentPlaybackTypeVisible(nested, RecentPlaybackTab.Folder, setOf("nested_folder")))
     }
 
-    @Test fun localAndOnlineVideosHaveDistinctLabelsAndCanBeFilteredSeparately() {
-        val history = listOf(entry("local", 1, video = "file:///Music/mv.mp4"), entry("online", 2, video = "halcyon-netease-mv://mv/123"))
-        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(history, songs), songs, emptyList(), emptyList(), RecentPlaybackTab.Mv)
-        assertEquals(setOf("本地：Song 1", "在线：Song 1"), rows.map { it.title }.toSet())
-        assertEquals(1, rows.count { recentPlaybackTypeVisible(it, RecentPlaybackTab.Mv, emptySet(), setOf("local")) })
-        assertEquals(1, rows.count { recentPlaybackTypeVisible(it, RecentPlaybackTab.Mv, emptySet(), setOf("online")) })
-        assertTrue(rows.none { recentPlaybackTypeVisible(it, RecentPlaybackTab.Mv, emptySet(), emptySet()) })
-        assertEquals("online", recentVideoType("https://cdn.example.com/mv.mp4"))
-        assertEquals("local", recentVideoType("content://media/external/video/media/1"))
-    }
 
     @Test fun emptyTypeSelectionIsPersistedWithoutRestoringBothTypes() {
         val defaults = setOf("local", "online")
@@ -70,14 +60,6 @@ class RecentPlaybackSourceTest {
         assertEquals("playlist:p", rows.single().song?.playbackSourceKey)
     }
 
-    @Test fun videosDeduplicateByMediaAndNeverPointDeletionAtOriginalAudio() {
-        val history = listOf(entry("a", 1, video = "file:///Music/mv.mp4"), entry("b", 2, video = "file:///Music/mv.mp4"))
-        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(history, songs), songs, emptyList(), emptyList(), RecentPlaybackTab.Mv)
-        assertEquals(1, rows.size)
-        assertEquals("file:///Music/mv.mp4", rows.single().song?.path)
-        assertNotEquals(1L, rows.single().song?.id)
-        assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(history, songs), songs, emptyList(), emptyList(), RecentPlaybackTab.Song).isEmpty())
-    }
 
     @Test fun legacyHistoryDoesNotInventCategorySources() {
         assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1, "")), songs), songs, listOf(playlist), emptyList(), RecentPlaybackTab.Collection).isEmpty())

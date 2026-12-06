@@ -116,7 +116,6 @@ class PinnedBackupCategoryTest {
         assertEquals(BackupType.Fonts, "global_cjk_font_path".backupType())
         assertEquals(BackupType.Fonts, "lyric_original_western_font_path".backupType())
         assertEquals(BackupType.Fonts, "imported_font_custom.ttf".backupType())
-        assertEquals(BackupType.Fonts, "lyric_share_use_lyric_font".backupType())
         assertEquals(BackupType.Fonts, "desktop_lyric_font_scale".backupType())
     }
 

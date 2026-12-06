@@ -66,15 +66,11 @@ import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_BIO_SOURCE
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_IMAGE_DOWNLOAD
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_IMAGE_SOURCES
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_IMAGE_REGION
-import com.ella.music.data.SettingsManager.Companion.KEY_SPOTIFY_CLIENT_ID
-import com.ella.music.data.SettingsManager.Companion.KEY_SPOTIFY_CLIENT_SECRET
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_ARTIST_BIO_DOWNLOAD
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_ARTIST_IMAGE_DOWNLOAD
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_ARTIST_IMAGE_SOURCES
 import com.ella.music.data.lastfm.DEFAULT_LAST_FM_WIKI_REGION
 import com.ella.music.data.lastfm.normalizeLastFmWikiRegion
-import com.ella.music.data.SettingsManager.Companion.KEY_SHOW_LOCAL_MV_IN_LISTS
-import com.ella.music.data.SettingsManager.Companion.KEY_SHOW_ONLINE_MV_IN_LISTS
 import com.ella.music.data.SettingsManager.Companion.KEY_SHOW_PLAY_NEXT_IN_LISTS
 import com.ella.music.data.SettingsManager.Companion.KEY_LIST_QUALITY_DISPLAY_MODE
 import com.ella.music.data.SettingsManager.Companion.LIST_QUALITY_DISPLAY_TABLET
@@ -113,8 +109,6 @@ interface LibrarySettingsAccess {
     val playlistSpecialEntriesVisible: Flow<Boolean>
     val showPlayNextInLists: Flow<Boolean>
     val listQualityDisplayMode: Flow<Int>
-    val showLocalMusicVideoInLists: Flow<Boolean>
-    val showOnlineMusicVideoInLists: Flow<Boolean>
     val showRemoveFromPlaylistButton: Flow<Boolean>
     val excludeSearchResultsFromPlaylist: Flow<Boolean>
     val searchClickPlaybackMode: Flow<Int>
@@ -132,10 +126,6 @@ interface LibrarySettingsAccess {
     val artistImageDownload: Flow<Int>
     val artistImageSourceOrder: Flow<List<String>>
     val artistImageRegion: Flow<String>
-    val artistSpotifyRegion: Flow<String>
-    suspend fun setArtistSpotifyRegion(region: String)
-    val spotifyClientId: Flow<String>
-    val spotifyClientSecret: Flow<String>
     val metadataEditorId: Flow<String>
     val lyricTimingEditorId: Flow<String>
     val spectrumViewerId: Flow<String>
@@ -184,8 +174,6 @@ interface LibrarySettingsAccess {
     suspend fun setPlaylistSpecialEntriesVisible(visible: Boolean)
     suspend fun setShowPlayNextInLists(enabled: Boolean)
     suspend fun setListQualityDisplayMode(mode: Int)
-    suspend fun setShowLocalMusicVideoInLists(enabled: Boolean)
-    suspend fun setShowOnlineMusicVideoInLists(enabled: Boolean)
     suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean)
     suspend fun setExcludeSearchResultsFromPlaylist(enabled: Boolean)
     suspend fun setSearchClickPlaybackMode(mode: Int)
@@ -203,8 +191,6 @@ interface LibrarySettingsAccess {
     suspend fun setArtistImageDownload(mode: Int)
     suspend fun setArtistImageSourceOrder(sources: List<String>)
     suspend fun setArtistImageRegion(region: String)
-    suspend fun setSpotifyClientId(value: String)
-    suspend fun setSpotifyClientSecret(value: String)
     suspend fun setMetadataEditorId(id: String)
     suspend fun setLyricTimingEditorId(id: String)
     suspend fun setSpectrumViewerId(id: String)
@@ -292,10 +278,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
             (it[KEY_LIST_QUALITY_DISPLAY_MODE] ?: LIST_QUALITY_DISPLAY_TABLET)
                 .coerceIn(LIST_QUALITY_DISPLAY_TABLET, LIST_QUALITY_DISPLAY_ALWAYS)
         }
-    override val showLocalMusicVideoInLists: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_SHOW_LOCAL_MV_IN_LISTS] ?: true }
-    override val showOnlineMusicVideoInLists: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_SHOW_ONLINE_MV_IN_LISTS] ?: true }
     override val showRemoveFromPlaylistButton: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON] ?: true }
     override val excludeSearchResultsFromPlaylist: Flow<Boolean> =
@@ -346,13 +328,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map {
             com.ella.music.data.lastfm.normalizeArtistImageLastFmRegion(it[KEY_ARTIST_IMAGE_REGION] ?: DEFAULT_LAST_FM_WIKI_REGION)
         }
-    override val artistSpotifyRegion: Flow<String> = context.dataStore.data.map {
-        com.ella.music.data.lastfm.normalizeSpotifyArtistRegion(it[SettingsManager.KEY_ARTIST_SPOTIFY_REGION]
-            ?: com.ella.music.data.lastfm.spotifyMarketForLastFmRegion(it[KEY_ARTIST_IMAGE_REGION] ?: DEFAULT_LAST_FM_WIKI_REGION))
-    }
-    override suspend fun setArtistSpotifyRegion(region: String) {
-        context.dataStore.edit { it[SettingsManager.KEY_ARTIST_SPOTIFY_REGION] = com.ella.music.data.lastfm.normalizeSpotifyArtistRegion(region) }
-    }
     override val artistImageDownload: Flow<Int> =
         context.dataStore.data.map {
             SettingsManager.normalizeArtistImageDownload(
@@ -373,9 +348,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
                 normalized
             }
         }
-    override val spotifyClientId: Flow<String> = context.dataStore.data.map { it[KEY_SPOTIFY_CLIENT_ID].orEmpty() }
-    override val spotifyClientSecret: Flow<String> =
-        context.dataStore.data.map { it[KEY_SPOTIFY_CLIENT_SECRET].orEmpty() }
     override val metadataEditorId: Flow<String> =
         context.dataStore.data.map { it[KEY_METADATA_EDITOR_ID] ?: "" }
     override val lyricTimingEditorId: Flow<String> =
@@ -532,13 +504,7 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
     }
 
-    override suspend fun setShowLocalMusicVideoInLists(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_SHOW_LOCAL_MV_IN_LISTS] = enabled }
-    }
 
-    override suspend fun setShowOnlineMusicVideoInLists(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_SHOW_ONLINE_MV_IN_LISTS] = enabled }
-    }
 
     override suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON] = enabled }
@@ -615,11 +581,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setArtistImageRegion(region: String) {
         context.dataStore.edit {
-            if (it[SettingsManager.KEY_ARTIST_SPOTIFY_REGION] == null) {
-                it[SettingsManager.KEY_ARTIST_SPOTIFY_REGION] = com.ella.music.data.lastfm.spotifyMarketForLastFmRegion(
-                    it[KEY_ARTIST_IMAGE_REGION] ?: DEFAULT_LAST_FM_WIKI_REGION
-                )
-            }
             it[KEY_ARTIST_IMAGE_REGION] = com.ella.music.data.lastfm.normalizeArtistImageLastFmRegion(region)
         }
     }
@@ -628,20 +589,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit {
             it[KEY_ARTIST_IMAGE_SOURCES] = SettingsManager.normalizeArtistImageSources(sources)
                 .joinToString(separator = "\n")
-        }
-    }
-
-    override suspend fun setSpotifyClientId(value: String) {
-        context.dataStore.edit {
-            val normalized = value.trim()
-            if (normalized.isBlank()) it.remove(KEY_SPOTIFY_CLIENT_ID) else it[KEY_SPOTIFY_CLIENT_ID] = normalized
-        }
-    }
-
-    override suspend fun setSpotifyClientSecret(value: String) {
-        context.dataStore.edit {
-            val normalized = value.trim()
-            if (normalized.isBlank()) it.remove(KEY_SPOTIFY_CLIENT_SECRET) else it[KEY_SPOTIFY_CLIENT_SECRET] = normalized
         }
     }
 

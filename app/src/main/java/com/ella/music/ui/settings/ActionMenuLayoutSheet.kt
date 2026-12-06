@@ -43,13 +43,7 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.KEEP_SCREEN_ON -> R.string.settings_action_menu_keep_screen_on
     ActionMenuIds.SPEED -> R.string.player_speed_pitch
     ActionMenuIds.EQUALIZER -> R.string.player_equalizer
-    ActionMenuIds.DOWNLOAD -> R.string.netease_download_song
-    ActionMenuIds.DOWNLOAD_MV -> R.string.netease_download_mv
-    ActionMenuIds.VIEW_MV -> R.string.player_view_music_video
-    ActionMenuIds.SONG_COMMENTS -> R.string.player_view_song_comments
-    ActionMenuIds.SONG_WIKI -> R.string.netease_link_song_wiki
-    ActionMenuIds.MV_COMMENTS -> R.string.player_view_mv_comments
-    com.ella.music.ui.player.PlayerExtraActionIds.LYRIC_SHARE -> R.string.player_lyric_share
+    ActionMenuIds.DOWNLOAD -> R.string.player_copy_to_music_folder
     ActionMenuIds.REMOVE_FROM_RECENT_PLAYBACK -> R.string.recent_playback_remove_from_recent
     ActionMenuIds.DELETE_SINGLE_RECENT_PLAYBACK -> R.string.recent_playback_remove_from_recent
     ActionMenuIds.CLEAR_RECENT_PLAYBACK -> R.string.recent_playback_remove_from_recent

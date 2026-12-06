@@ -84,7 +84,6 @@ internal fun PlayerActionMenu(
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onShare: () -> Unit,
-    onLyricShare: () -> Unit,
     onSetRating: () -> Unit,
     onAiInterpret: () -> Unit,
     onSpectrum: () -> Unit,
@@ -125,11 +124,6 @@ internal fun PlayerActionMenu(
     val navigate = com.ella.music.ui.navigation.LocalAppNavigator.current
     val openPosterWall = { onClose(); navigate(com.ella.music.ui.navigation.Screen.PosterWall.route) }
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val musicVideoTarget = rememberPlayerMusicVideoTarget(song)
-    val openMusicVideo: () -> Unit = {
-        onClose()
-        musicVideoTarget.open(context, song)
-    }
     val savedLayout by settingsManager.playerActionMenuLayout.collectAsState(initial = "")
     val rawShortcuts by settingsManager.playerShortcutItems.collectAsState(initial = SettingsManager.DEFAULT_PLAYER_SHORTCUT_ITEMS)
     val shortcutIds = remember(rawShortcuts) {
@@ -155,10 +149,9 @@ internal fun PlayerActionMenu(
     }
     // Shortcuts that cannot act on this song are dropped from the row, but stay excluded from
     // the vertical list above so they never reappear there either.
-    val visibleShortcutIds = remember(shortcutIds, song, musicVideoTarget.available) {
+    val visibleShortcutIds = remember(shortcutIds, song) {
         shortcutIds.filter { id ->
-            ActionMenuIds.isAvailableFor(id, song) &&
-                (id != ActionMenuIds.VIEW_MV || musicVideoTarget.available)
+            ActionMenuIds.isAvailableFor(id, song)
         }
     }
     val lyricNonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsState(initial = 70)
@@ -219,7 +212,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.PLAY_NEXT -> onPlayNext()
                                     ActionMenuIds.ADD_TO_QUEUE -> onAddToQueue()
                                     ActionMenuIds.SHARE -> onShare()
-                                    ActionMenuIds.LYRIC_SHARE -> onLyricShare()
                                     ActionMenuIds.AI -> onAiInterpret()
                                     ActionMenuIds.INFO -> onSongInfo()
                                     ActionMenuIds.AUDIO_OUTPUT -> setPage(PlayerActionSheetPage.AudioOutput)
@@ -239,7 +231,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.LYRIC_OFFSET -> setPage(PlayerActionSheetPage.LyricOffset)
                                     ActionMenuIds.KEEP_SCREEN_ON -> if (showPlayerKeepScreenOnAction) onPlayerKeepScreenOnChange(!playerKeepScreenOn)
                                     ActionMenuIds.DOWNLOAD -> onDownload()
-                                    ActionMenuIds.VIEW_MV -> if (musicVideoTarget.available) openMusicVideo()
                                     ActionMenuIds.DELETE -> onDeleteSong()
                                 }
                             }
@@ -285,9 +276,6 @@ internal fun PlayerActionMenu(
                                 stringResource(R.string.common_share),
                                 onShare,
                                 icon = icon
-                            )
-                            PlayerExtraActionIds.LYRIC_SHARE -> PlayerActionMenuItem(
-                                stringResource(R.string.lyric_share_chooser_title), onLyricShare, icon = icon
                             )
                             ActionMenuIds.AI -> PlayerActionMenuItem(
                                 stringResource(R.string.song_more_ai_title),
@@ -388,13 +376,6 @@ internal fun PlayerActionMenu(
                                 onDownload,
                                 icon = icon
                             )
-                            ActionMenuIds.VIEW_MV -> if (musicVideoTarget.available) {
-                                PlayerActionMenuItem(
-                                    stringResource(R.string.player_view_music_video),
-                                    openMusicVideo,
-                                    icon = icon
-                                )
-                            }
                             ActionMenuIds.TIMER -> {
                                 val remaining = rememberSleepTimerRemaining(sleepTimerEndRealtimeMs)
                                 PlayerActionMenuItem(
