@@ -104,34 +104,10 @@ internal data class DynamicCoverSource(
     val failureKey: String,
     val kind: DynamicCoverKind = DynamicCoverKind.Video,
     val aspectRatio: Float? = null,
-    val videoWidth: Int? = null,
-    val videoHeight: Int? = null,
     val preferLandscapeBackground: Boolean = false,
     val playbackOwnerKey: String = "",
     val role: PlayerVideoRole = PlayerVideoRole.DynamicCover
 )
-
-internal const val SPOTIFY_CANVAS_FILL_MAX_LONG_EDGE_PX = 2560
-internal const val SPOTIFY_CANVAS_FILL_MAX_ASPECT_MISMATCH = 0.15f
-
-/**
- * Spotify Canvas is normally a lightweight 9:16 vertical loop. Some tracks instead carry nearly
- * square/landscape or very large videos; zooming those to the phone screen magnifies embedded
- * artwork text and makes lyrics hard to read. Only allow reasonably sized, close-aspect vertical
- * canvases to become the full-bleed player surface; the rest stay in the normal artwork slot.
- */
-internal fun DynamicCoverSource.fillsPlayer(screenAspectRatio: Float? = null): Boolean {
-    if (!failureKey.startsWith("spotify-canvas:")) return false
-    val ratio = aspectRatio ?: return false
-    if (ratio <= 0f || ratio > 0.75f) return false
-    val longEdge = maxOf(videoWidth ?: 0, videoHeight ?: 0)
-    if (longEdge > SPOTIFY_CANVAS_FILL_MAX_LONG_EDGE_PX) return false
-    if (screenAspectRatio != null && screenAspectRatio > 0f) {
-        val mismatch = kotlin.math.abs(ratio - screenAspectRatio) / screenAspectRatio
-        if (mismatch > SPOTIFY_CANVAS_FILL_MAX_ASPECT_MISMATCH) return false
-    }
-    return true
-}
 
 internal fun Song.dynamicCoverResolutionKey(): String =
     listOf(
@@ -979,8 +955,6 @@ private fun File.toDynamicCoverSource(
         // null ratio makes SurfaceView briefly occupy the square cover bounds, which is the
         // source of the portrait-MV corner flash reported in #592.
         aspectRatio = videoSize?.aspectRatio,
-        videoWidth = videoSize?.width,
-        videoHeight = videoSize?.height,
         preferLandscapeBackground = false,
         role = role
     )
@@ -997,8 +971,6 @@ private fun DocumentFile.toDynamicCoverSource(
             uri = uri,
             failureKey = "tree:$rootUri:${uri}:${length()}",
             aspectRatio = videoSize?.aspectRatio,
-            videoWidth = videoSize?.width,
-            videoHeight = videoSize?.height,
             preferLandscapeBackground = false,
             role = role
         )

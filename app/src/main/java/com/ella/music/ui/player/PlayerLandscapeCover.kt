@@ -204,8 +204,7 @@ internal fun LandscapeCoverPlayerPage(
     val lyricTopPadding = if (ultraWideLandscape) 0.dp else 8.dp
     val titleAboveCover = playerTitlePosition ==
         com.ella.music.data.SettingsManager.PLAYER_TITLE_POSITION_ABOVE_COVER
-    val canvasFillsPlayer = dynamicCoverSource?.fillsPlayer() == true
-    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground || canvasFillsPlayer }
+    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground }
 
     if (compactPhoneLandscape) {
         CompactPhoneLandscapeCoverPlayerPage(
@@ -273,8 +272,8 @@ internal fun LandscapeCoverPlayerPage(
         return
     }
 
-    Box(modifier = modifier.then(if (drawBackground && !canvasFillsPlayer) Modifier.background(palette.middle) else Modifier)) {
-        if (drawBackground && !canvasFillsPlayer) {
+    Box(modifier = modifier.then(if (drawBackground) Modifier.background(palette.middle) else Modifier)) {
+        if (drawBackground) {
             LandscapeCoverModeBackground(
                 palette = palette,
                 dynamicCoverSource = dynamicCoverSource,
@@ -396,7 +395,7 @@ internal fun LandscapeCoverPlayerPage(
                                 modifier = Modifier.fillMaxSize(),
                                 cornerRadiusDp = 14f
                             )
-                        } else if (!canvasFillsPlayer) {
+                        } else {
                             AlbumArtView(
                                 song = song,
                                 embeddedCover = embeddedCover,
@@ -603,8 +602,7 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
             ?: SettingsManager.DEFAULT_PLAYER_LYRIC_FOCUS_POSITION
     )
     val lyricFocusRatio = lyricFocusPosition / 10_000f
-    val canvasFillsPlayer = dynamicCoverSource?.fillsPlayer() == true
-    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground || canvasFillsPlayer }
+    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground }
     val coverGestureModifier = Modifier.playerCoverGestures(
         swipeEnabled = coverSwipeEnabled,
         onSwipePrevious = onSwipePrevious,
@@ -615,8 +613,8 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
         nextSongTitle = nextSongTitle
     )
 
-    Box(modifier = modifier.then(if (drawBackground && !canvasFillsPlayer) Modifier.background(palette.middle) else Modifier)) {
-        if (drawBackground && !canvasFillsPlayer) {
+    Box(modifier = modifier.then(if (drawBackground) Modifier.background(palette.middle) else Modifier)) {
+        if (drawBackground) {
             LandscapeCoverModeBackground(
                 palette = palette,
                 dynamicCoverSource = dynamicCoverSource,
@@ -672,7 +670,7 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
                             modifier = Modifier.fillMaxSize(),
                             cornerRadiusDp = 22f
                         )
-                    } else if (!canvasFillsPlayer) {
+                    } else {
                         PhoneLandscapeCoverImage(
                             song = song,
                             embeddedCover = embeddedCover,

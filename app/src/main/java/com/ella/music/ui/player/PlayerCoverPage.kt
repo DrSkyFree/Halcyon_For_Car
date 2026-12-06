@@ -11,7 +11,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +67,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,7 +79,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -541,22 +538,9 @@ internal fun CoverPlayerPage(
         }
     }
 
-    val playerConfiguration = LocalConfiguration.current
-    val playerScreenAspectRatio = if (playerConfiguration.screenHeightDp > 0) {
-        playerConfiguration.screenWidthDp.toFloat() / playerConfiguration.screenHeightDp.toFloat()
-    } else {
-        null
-    }
-    val canvasFill = displayedDynamicCover?.fillsPlayer(playerScreenAspectRatio) == true
-    val canvasChrome = rememberSpotifyCanvasChrome(
-        active = canvasFill,
-        paused = menuExpanded || localActionMenuPage != null || queueExpanded ||
-            appleMusicShowLyrics || appleMusicShowQueue
-    )
     // Keep this large captured closure out of invokedynamic lowering: its debug
     // DEX fails Android 16 verification when the cover page is first opened.
     CompositionLocalProvider(
-        LocalSpotifyCanvasChrome provides canvasChrome,
         com.ella.music.ui.components.LocalRetainCoverArtwork provides true
     ) {
     BoxWithConstraints(modifier = modifier, content = @JvmSerializableLambda {
@@ -616,30 +600,6 @@ internal fun CoverPlayerPage(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        if (canvasFill) {
-            val source = displayedDynamicCover
-            DynamicCoverVideo(
-                source = source,
-                isPlaying = isPlaying && videoPlaybackActive,
-                onPlaybackError = { onDynamicCoverFailed(source.failureKey) },
-                modifier = Modifier.fillMaxSize(),
-                cornerRadiusDp = 0f,
-                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .spotifyCanvasChromeFade()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.55f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.46f)
-                        )
-                    )
-            )
-        }
-
         @Composable
         fun StyledPlayerArtwork(
             cornerRadius: androidx.compose.ui.unit.Dp,
@@ -679,7 +639,6 @@ internal fun CoverPlayerPage(
                 contentAlignment = Alignment.Center
             ) {
                 val dynamicCoverSource = displayedDynamicCover
-                val canvasFillsPlayer = dynamicCoverSource?.fillsPlayer() == true
                 val hasDynamicSource = dynamicCoverSource != null
                 val hideArtworkBehindDynamic = hasDynamicSource
                 if (!hideArtworkBehindDynamic) {
@@ -699,18 +658,15 @@ internal fun CoverPlayerPage(
                 } else {
                     androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
-                when {
-
-                    dynamicCoverSource != null && !canvasFillsPlayer -> {
-                        DynamicCoverVideo(
-                            source = dynamicCoverSource,
-                            isPlaying = isPlaying && videoPlaybackActive,
-                            onPlaybackError = { onDynamicCoverFailed(dynamicCoverSource.failureKey) },
-                            modifier = Modifier.fillMaxSize(),
-                            cornerRadiusDp = cornerRadius.value,
-                            resizeMode = dynamicResizeMode
-                        )
-                    }
+                if (dynamicCoverSource != null) {
+                    DynamicCoverVideo(
+                        source = dynamicCoverSource,
+                        isPlaying = isPlaying && videoPlaybackActive,
+                        onPlaybackError = { onDynamicCoverFailed(dynamicCoverSource.failureKey) },
+                        modifier = Modifier.fillMaxSize(),
+                        cornerRadiusDp = cornerRadius.value,
+                        resizeMode = dynamicResizeMode
+                    )
                 }
                 // RawS cover-overlay visualizer, clipped by this artwork's shape.
                 PlayerCoverVisualizerSlot()
@@ -3012,8 +2968,8 @@ internal fun CoverPlayerPage(
         if (useWidePlayer && selectedPlayerPageStyle ==
             com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
         ) {
-            Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
-                if (drawBackground && !canvasFill) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (drawBackground) {
                     LandscapeCoverModeBackground(
                         palette = pagePalette,
                         dynamicCoverSource = displayedDynamicCover,
@@ -3445,42 +3401,42 @@ internal fun CoverPlayerPage(
                  onArtist = onArtist,
                  onSongInfo = onSongInfo,
                  drawBackground = drawBackground,
-                modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()
+                modifier = Modifier.fillMaxSize()
             )
         } else {
             when (selectedPlayerPageStyle) {
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         AppleMusicPlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_IMMERSIVE_LYRICS -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         ImmersiveLyricsPlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_VINYL_TURNTABLE -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         VinylTurntablePlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_FAN_CARDS -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         FanCardsPlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_CINEMASCOPE -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         CinemascopePlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_SIGNAL -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         SignalPlayerPage()
                     }
                 }
                 com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_EDITORIAL -> {
-                    Box(modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade()) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         EditorialPlayerPage()
                     }
                 }
@@ -3500,7 +3456,7 @@ internal fun CoverPlayerPage(
                 ) WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() else 0.dp
             }
             Column(
-                modifier = Modifier.fillMaxSize().spotifyCanvasChromeFade(),
+                modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (immersiveAlbumCover) {
@@ -3559,7 +3515,7 @@ internal fun CoverPlayerPage(
                             .then(coverSwipeModifier),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (displayedDynamicCover != null && !displayedDynamicCover.fillsPlayer()) {
+                        if (displayedDynamicCover != null) {
                             DynamicCoverVideo(
                                 source = displayedDynamicCover,
                                 isPlaying = isPlaying && videoPlaybackActive,
@@ -3821,7 +3777,7 @@ internal fun CoverPlayerPage(
                             contentAlignment = Alignment.Center
                         ) {
 
-                            if (displayedDynamicCover != null && !displayedDynamicCover.fillsPlayer()) {
+                            if (displayedDynamicCover != null) {
                                 DynamicCoverVideo(
                                     source = displayedDynamicCover,
                                     isPlaying = isPlaying && videoPlaybackActive,
@@ -3830,15 +3786,6 @@ internal fun CoverPlayerPage(
                                     cornerRadiusDp = albumCoverCornerRadius.value,
                                     resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 )
-                                if (showHiResLogo) {
-                                    HiResLogoBadge(
-                                        logoUri = hiResLogoUri,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(10.dp)
-                                    )
-                                }
-                            } else if (displayedDynamicCover?.fillsPlayer() == true) {
                                 if (showHiResLogo) {
                                     HiResLogoBadge(
                                         logoUri = hiResLogoUri,
@@ -4119,7 +4066,6 @@ internal fun CoverPlayerPage(
                 onDismiss = { previewCover = null }
             )
         }
-        SpotifyCanvasChromeOverlay()
     })
     }
 }
@@ -4227,84 +4173,6 @@ private fun rememberCoverSwipeModifier(
         previousSongTitle = previousSongTitle,
         nextSongTitle = nextSongTitle
     )
-}
-
-internal class SpotifyCanvasChrome(
-    val active: Boolean,
-    val autoHide: Boolean,
-    val hidden: Boolean,
-    val showToggle: Boolean,
-    val reveal: () -> Unit,
-    val toggleAutoHide: () -> Unit
-)
-
-internal val LocalSpotifyCanvasChrome = staticCompositionLocalOf<SpotifyCanvasChrome?> { null }
-
-@Composable
-internal fun rememberSpotifyCanvasChrome(active: Boolean, paused: Boolean): SpotifyCanvasChrome {
-    // 车机版裁剪（D-03）：Spotify Canvas 相关的自动隐藏控件开关下线，常量关闭。
-    val autoHide = false
-    var visible by remember { mutableStateOf(true) }
-    var generation by remember { mutableIntStateOf(0) }
-    LaunchedEffect(active) {
-        visible = true
-        generation++
-    }
-    LaunchedEffect(active, autoHide, visible, generation, paused) {
-        if (!active || !autoHide || !visible || paused) return@LaunchedEffect
-        delay(3_000)
-        visible = false
-    }
-    val hidden = active && autoHide && !visible && !paused
-    return SpotifyCanvasChrome(
-        active = active,
-        autoHide = autoHide,
-        hidden = hidden,
-        showToggle = active && !hidden && !paused,
-        reveal = {
-            visible = true
-            generation++
-        },
-        toggleAutoHide = {}
-    )
-}
-
-internal fun Modifier.spotifyCanvasChromeFade(): Modifier = composed {
-    if (LocalSpotifyCanvasChrome.current?.hidden == true) graphicsLayer { alpha = 0f } else this
-}
-
-@Composable
-internal fun SpotifyCanvasChromeOverlay() {
-    val chrome = LocalSpotifyCanvasChrome.current ?: return
-    if (chrome.hidden) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures { chrome.reveal() }
-                }
-        )
-    } else if (chrome.showToggle) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = stringResource(R.string.player_canvas_auto_hide),
-                color = Color.White,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 8.dp, end = 12.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black.copy(alpha = if (chrome.autoHide) 0.72f else 0.42f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = chrome.toggleAutoHide
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
-        }
-    }
 }
 
 /**
