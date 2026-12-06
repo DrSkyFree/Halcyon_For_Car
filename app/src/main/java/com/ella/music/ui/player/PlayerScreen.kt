@@ -215,7 +215,6 @@ fun PlayerScreen(
     var playerViewport by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val isLandscape = playerViewport.width > playerViewport.height ||
         configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val isMusicVideoLandscape = false
 
     val effectivePlayerSystemBarsMode = when {
         (isLandscape || landscapeState.expanded) && hideLandscapeSystemBars -> SettingsManager.SYSTEM_BARS_MODE_HIDE_BOTH
@@ -340,9 +339,8 @@ fun PlayerScreen(
         PlayerSystemBarsEffect(
             context = context,
             view = view,
-            trigger = landscapeState.expanded to isMusicVideoLandscape,
-            landscape = isLandscape || landscapeState.expanded,
-            isMusicVideoLandscape = isMusicVideoLandscape
+            trigger = landscapeState.expanded,
+            landscape = isLandscape || landscapeState.expanded
         )
         PlayerSurfaceKeepScreenOnEffect(
             view = view,

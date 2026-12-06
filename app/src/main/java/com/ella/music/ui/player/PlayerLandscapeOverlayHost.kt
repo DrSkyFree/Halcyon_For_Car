@@ -3,13 +3,7 @@ package com.ella.music.ui.player
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
@@ -100,29 +94,12 @@ internal fun PlayerLandscapeOverlayHost(
     }
 
     val dynamicCoverSongKey = song?.dynamicCoverResolutionKey().orEmpty()
-    val useMusicVideoBackground = false
     // Resolve off the main thread (file scan + media probe) so opening the landscape player
     // doesn't jank, even for songs without a dynamic cover. Clear the previous source first so
     // switching songs cannot keep the old video attached while the next source is resolving.
     val coverSource = rememberPlayerDynamicCoverSource(
-        if (useMusicVideoBackground) null else song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
+        song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
     )
-    // The portrait MV decoder is removed in the same frame this host appears. Wait until
-    // that player has released its codec before opening another one, otherwise the new
-    // surface fails and fullscreen shows only the lyric pane.
-    var previousDecoderReleased by remember(dynamicCoverSongKey, useMusicVideoBackground) {
-        mutableStateOf(!useMusicVideoBackground)
-    }
-    LaunchedEffect(dynamicCoverSongKey, useMusicVideoBackground) {
-        if (!useMusicVideoBackground) {
-            previousDecoderReleased = true
-        } else {
-            previousDecoderReleased = false
-            withFrameNanos { }
-            withFrameNanos { }
-            previousDecoderReleased = true
-        }
-    }
     val landscapeDynamicCoverSource = coverSource
     if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT) {
         ClassicSplitLandscapePlayer(song, embeddedCover, paletteBitmap, beautifulLyricsBackground, landscapeDynamicCoverSource,

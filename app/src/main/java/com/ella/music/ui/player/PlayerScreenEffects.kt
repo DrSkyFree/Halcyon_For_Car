@@ -15,8 +15,7 @@ internal fun PlayerSystemBarsEffect(
     context: Context,
     view: View,
     trigger: Any?,
-    landscape: Boolean = false,
-    isMusicVideoLandscape: Boolean = false
+    landscape: Boolean = false
 ) {
     val settings = SettingsManager.getInstance(context)
     val hideLandscapeBars by settings.playerLandscapeHideSystemBars.collectAsState(initial = false)
@@ -32,7 +31,6 @@ internal fun PlayerSystemBarsEffect(
         view,
         trigger,
         landscape,
-        isMusicVideoLandscape,
         hideLandscapeBars,
         globalMode,
         playerMode,
