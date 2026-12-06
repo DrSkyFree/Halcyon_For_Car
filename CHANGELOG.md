@@ -23,6 +23,25 @@
   重新归类；扫描复用上一轮结果时也会核对歌手 / 歌名是不是旧顺序的产物，是则
   重新解析。切换设置时会同步作废落盘缓存，避免旧分类被继续复用。
 
+### 移除
+
+- **MV（音乐视频）功能整体下线**：本地 MV 播放页、播放页 MV 覆盖层与沉浸歌词、
+  歌手页 / 专辑页 / 歌曲列表 / 搜索 / 最近播放里的 MV 入口、MV 截图与视频信息弹窗、
+  M3U 视频播放器页、MV 下载路径与命名模板、「视频播放器」设置入口，连同实现文件、
+  Manifest 声明与图标资源一并删除。动态封面（本地视频封面）是独立功能，保留。
+- **在线歌曲下载与 LX / MusicFree 脚本源下线**：上游的下载服务与脚本运行时本就不在
+  车机版里，本次把残留的设置项（首页搜索目标里的 LX / MusicFree、在线源宫格排序、
+  在线歌曲下载路径）、动作菜单 ID、字符串与致谢卡片清干净。「把歌曲复制到音乐目录」
+  这个纯本地动作保留，文案改成中性描述。
+- **Spotify 链路下线**：Client ID / Client Secret 设置、地区设置、作为艺术家图片来源的
+  Spotify 分支、Spotify Canvas 铺屏 UI 与相关字符串全部移除。其它公开来源
+  （Last.fm / 维基 / 网易云 / 酷狗 / QQ）的取词与取图保留。
+- **歌词卡片分享与歌词视频导出下线**：选词面板、卡片渲染、二维码、历史版与艺术版卡片、
+  歌词视频编码与效果、播放页三个分享入口、设置里的「歌词卡片分享」分区、
+  FileProvider 对应路径与相关字符串一并删除。歌词本体（显示、滚动、字体、翻译音译）保留。
+- **失效的动作菜单项清理**：歌曲评论 / 歌曲百科两个动作早已没有对应实现，却仍出现在
+  动作菜单编排页里，用户能配置一个点了没反应的操作；连同常量、图标与文案一并删除。
+
 ### 新增
 
 - **设置项「文件名解析」**：在 设置 → 扫描设置 的存储方式卡片中新增一行，
@@ -37,6 +56,9 @@
 
 ### 变更
 
+- **设置与文案同步收敛**：删掉的设置项同步从设置搜索索引里移除，两份语言资源
+  （`values` / `values-en`）一起清理了 100 余条零引用文案，并把仍写着 MV / 网易云 /
+  旧默认值的说明改掉，避免设置里出现「点了没反应」或已经不存在的功能。
 - **logcat 采集改为按需开启**：此前应用启动就常驻一个 logcat 读取进程并持续
   解析输出，是持续的 CPU 与内存开销。现在改为进入「日志」页时按需启动、离开即
   停止，采集线程可回收；应用启动路径不再拉起它。
@@ -79,6 +101,34 @@ English changelog
   reused artist or title is a leftover of the old order and re-parses it when it is.
   Changing the setting drops the on-disk cache so stale groupings cannot be reused.
 
+### Removed
+
+- **The music video (MV) feature is gone as a whole**: the local MV playback screen, the
+  in-player MV overlay and immersive lyrics, the MV entry points on the artist, album,
+  song list, search and recent playback screens, MV capture and the video info dialog, the
+  M3U video player page, the MV download location and naming template and the "video
+  player" settings entry are removed together with their implementation files, manifest
+  declarations and icon assets. The dynamic cover (local video artwork) is a separate
+  feature and stays.
+- **Online song download and the LX / MusicFree script sources are gone**: the download
+  service and script runtime were never part of the car build, so this round clears the
+  leftovers — the LX / MusicFree entries in the home search target, the online source tile
+  ordering, the online download location, the action menu ids, the strings and the
+  acknowledgement cards. The purely local "copy the song into the music folder" action
+  stays, with neutral wording.
+- **The Spotify integration is gone**: the client id / secret settings, the region setting,
+  Spotify as an artist image source, the Spotify Canvas overlay and their strings are
+  removed. Other public sources (Last.fm / Wikipedia / NetEase / Kugou / QQ) still provide
+  lyrics and artist images.
+- **Lyric card sharing and lyric video export are gone**: the picker, the card renderers,
+  the QR code, the legacy and artistic cards, the lyric video encoder and effects, the three
+  sharing entry points in the player, the "lyric card sharing" settings section, the
+  matching FileProvider paths and their strings are removed. The lyrics themselves
+  (display, scrolling, fonts, translation and pronunciation) stay.
+- **Dead action menu items are cleaned up**: song comments and the song encyclopedia had no
+  implementation left but were still configurable in the action menu editor, so the user
+  could configure an action that does nothing; the ids, icons and strings are removed.
+
 ### Added
 
 - **A "Filename parsing" setting**: a new row in the storage card under
@@ -92,6 +142,11 @@ English changelog
   instead of introducing a new mechanism.
 
 ### Changes
+
+- **Settings and copy were cleaned up together**: removed preferences also disappeared from
+  the settings search index, and about a hundred now-unreferenced strings were dropped from
+  both locales (`values` / `values-en`). Descriptions that still mentioned MV, NetEase or an
+  outdated default were rewritten so no setting points at a feature that no longer exists.
 
 - **The release pipeline now builds every ABI in parallel**: `arm64-v8a` and `armeabi-v7a` are
   built by separate matrix jobs, so the wall-clock time of the pipeline is the slowest single job
