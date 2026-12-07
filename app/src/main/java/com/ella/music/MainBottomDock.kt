@@ -270,7 +270,6 @@ internal fun FloatingBottomControls(
             },
             label = "BottomDockMode",
             modifier = modifier
-                .miniPlayerOpeningGesture(currentSong?.id ?: 0L, showMiniPlayer && miniPlayerSwipeToOpenPlayer, onNavigatePlayer, dockOwner = true)
                 .fillMaxWidth()
                 .then(
                     if (floatingBottomBar) {
@@ -284,6 +283,10 @@ internal fun FloatingBottomControls(
                     }
                 )
                 .then(if (inSearchDock && floatingBottomBar) Modifier.imePadding() else Modifier)
+                // 手势必须挂在导航栏内边距之内：只有迷你播放器条本身才拦截触摸。
+                // 挂在容器上时，条下方那条透明带也会消费按下事件，
+                // 导致页面底部的内容既点不到、也滚不动。
+                .miniPlayerOpeningGesture(currentSong?.id ?: 0L, showMiniPlayer && miniPlayerSwipeToOpenPlayer, onNavigatePlayer, dockOwner = true)
                 .consumeBottomDockPassthrough(showMiniPlayer, showBottomBar, visualMode)
         ) { mode ->
         if (mode == "search") {
