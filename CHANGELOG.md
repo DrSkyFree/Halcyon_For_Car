@@ -24,6 +24,11 @@
   仍是旧默认顺序，会在读取时自动迁移；用户自己调整过的顺序保持不变。
 - **首页快捷磁贴排成两排**：横屏（车机）布局下快捷磁贴固定分成两排、每排数量均分，
   磁贴数量减少后不再把整行撑开。
+- **页面底部内容恢复可点可滚动**：迷你播放器浮条的手势原本挂在整个浮条容器上，
+  连同导航栏内边距那条透明带一起拦下了按下事件，于是设置等页面最下方的卡片点不动、
+  列表也滑不动。现在手势只作用在浮条本身，透明带里的点击与滑动交还给页面内容。
+- **侧边栏搜索项位置修正**：未合并搜索时搜索是一个独立条目，原来固定排在最后、
+  会把「设置」挤到搜索上方；现在独立搜索项排在「设置」之前，设置始终位于搜索下方。
 
 English changelog
 
@@ -51,6 +56,14 @@ English changelog
 - **Home shortcuts are laid out in two rows**: in the landscape (car) layout the shortcut
   tiles are split into two evenly filled rows instead of stretching one row across the
   screen.
+- **Bottom page content is reachable again**: the mini player's gesture used to sit on the
+  whole dock container, so the transparent strip above the navigation bar swallowed the
+  press - the lowest card on pages such as Settings could not be tapped and the list could
+  not be scrolled. The gesture now covers the mini player itself only, and touches in that
+  strip reach the page content again.
+- **Search entry moved in the rail**: when the search bar is not merged into the dock, the
+  standalone search entry used to be appended last, which pushed Settings above Search. It
+  now sits before Settings, so Settings always stays below Search.
 
 # 0.2.1
 
