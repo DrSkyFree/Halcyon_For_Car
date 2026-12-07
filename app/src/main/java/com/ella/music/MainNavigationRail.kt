@@ -14,11 +14,26 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ella.music.data.BottomBarStyle
+import com.ella.music.ui.navigation.Screen
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 侧边栏里独立搜索项的插入位置。
+ *
+ * 合并搜索时搜索本来就是页签之一，不需要额外插入，返回 -1；
+ * 未合并且页签里已含搜索时同样返回 -1。否则独立搜索项插在「设置」之前，
+ * 保证「设置」始终排在搜索之下；没有设置条目时排在最后（返回页签数量）。
+ */
+internal fun railSearchInsertIndex(tabRoutes: List<String>, mergeSearch: Boolean): Int {
+    if (mergeSearch) return -1
+    if (tabRoutes.any { it.isSearchRoute() }) return -1
+    val settingsIndex = tabRoutes.indexOfFirst { it.substringBefore('?') == Screen.Settings.baseRoute }
+    return if (settingsIndex >= 0) settingsIndex else tabRoutes.size
+}
 
 /** Adapted from KnSQL's App.kt SectionRail and ui/Adaptive.kt wide-screen layout. */
 internal fun useNavigationRail(
@@ -67,7 +82,18 @@ internal fun MainNavigationRail(
         defaultWindowInsetsPadding = true,
         color = Color.Transparent
     ) {
-        tabs.forEach { tab ->
+        // 未合并搜索时，搜索是一个独立条目。要求「设置」始终排在搜索之下，
+        // 因此独立搜索项插在「设置」条目之前；没有设置条目时才排在最后。
+        val searchInsertIndex = railSearchInsertIndex(tabs.map { it.route }, mergeSearch)
+        tabs.forEachIndexed { index, tab ->
+            if (index == searchInsertIndex) {
+                NavigationRailItem(
+                    selected = currentRoute.isSearchRoute(),
+                    onClick = { if (!currentRoute.isSearchRoute()) onNavigateSearch() },
+                    icon = MiuixIcons.Basic.Search,
+                    label = stringResource(R.string.common_search)
+                )
+            }
             val selected = if (tab.route.isSearchRoute()) currentRoute.isSearchRoute()
                 else !currentRoute.isSearchRoute() && currentTabRoute == tab.route
             NavigationRailItem(
@@ -81,7 +107,7 @@ internal fun MainNavigationRail(
                 label = tab.label
             )
         }
-        if (!mergeSearch && tabs.none { it.route.isSearchRoute() }) {
+        if (searchInsertIndex >= tabs.size) {
             NavigationRailItem(
                 selected = currentRoute.isSearchRoute(),
                 onClick = { if (!currentRoute.isSearchRoute()) onNavigateSearch() },
