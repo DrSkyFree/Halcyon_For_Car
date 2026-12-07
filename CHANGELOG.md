@@ -1,3 +1,24 @@
+# 未发布
+
+宽屏车机布局的侧边栏取消展开 / 收起开关，固定为默认宽度。
+
+中文更新日志
+
+### 变更
+
+- **侧边栏展开功能下线**：宽屏布局左侧导航栏顶部原本有一个展开按钮，点开后侧边栏会
+  变成图标与文字并排的宽面板。现在这个按钮与展开状态一起下线，侧边栏固定为默认
+  宽度，导航项仍是图标在上、文字在下；相应的无障碍描述文案一并删除。
+
+English changelog
+
+### Changes
+
+- **The navigation rail no longer expands**: the rail in wide layouts had a button above
+  it that widened the panel into an icon-and-label row. That button and the expanded
+  state are gone; the rail keeps its default width with the icon above each label, and
+  the now-unused accessibility strings are removed as well.
+
 # 0.2.1
 
 车机版首次整修：修复 U 盘曲库归类失效，并从底层压降 CPU 与运行内存占用；
