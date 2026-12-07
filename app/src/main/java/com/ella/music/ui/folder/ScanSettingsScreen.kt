@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +34,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ella.music.R
+import com.ella.music.storage.SafLocations
 import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.components.ScanRefreshIconButton
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.settings.rememberSettingsLazyListState
 import com.ella.music.viewmodel.MainViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -69,10 +73,13 @@ fun ScanSettingsScreen(
         .collectAsState(initial = FileNameParseMode.ARTIST_FIRST)
     var allFilesAccessGranted by remember { mutableStateOf(AllFilesAccess.isGranted(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    // SAF 授权可能被用户在系统设置里撤销，回到页面时重新校验一次。
+    var safPermissionCheckToken by remember { mutableStateOf(0) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 allFilesAccessGranted = AllFilesAccess.isGranted(context)
+                safPermissionCheckToken++
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -92,41 +99,68 @@ fun ScanSettingsScreen(
     var confirmForceFullRescan by remember { mutableStateOf(false) }
     var pendingRemoveScanFolder by remember { mutableStateOf<String?>(null) }
     var pendingRemoveUsbUri by remember { mutableStateOf<String?>(null) }
+    // 正在被「重新选择」替换的失效 URI。
+    var pendingReselectUri by remember { mutableStateOf<String?>(null) }
 
-    val usbFolderUrisRaw by mainViewModel.settingsManager.usbFolderUris.collectAsState(initial = "")
+    // 读原始存储值：已失效的授权也要列出来，才能提示用户重新选择。
+    val usbFolderUrisRaw by mainViewModel.settingsManager.usbFolderUrisStored.collectAsState(initial = "")
     val usbFolderUris = remember(usbFolderUrisRaw) {
         usbFolderUrisRaw.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+    }
+    var authorizedUsbUris by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(usbFolderUris, safPermissionCheckToken) {
+        val authorized = withContext(Dispatchers.IO) {
+            SafLocations.filterAuthorizedStrings(context, usbFolderUris)
+        }
+        authorizedUsbUris = authorized.toSet()
     }
     val listState = rememberSettingsLazyListState("settings_scan")
 
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        if (uri != null) {
-            val readOnly = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            val readWrite = readOnly or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, readWrite)
-            }.recoverCatching {
-                context.contentResolver.takePersistableUriPermission(uri, readOnly)
+        if (uri == null) {
+            // 用户取消选择：放弃这次「重新授权」，列表保持原样。
+            pendingReselectUri = null
+            return@rememberLauncherForActivityResult
+        }
+        val readOnly = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val readWrite = readOnly or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        // 部分车机 ROM 的 DocumentsProvider 会静默忽略取授权请求（不抛异常），
+        // 所以必须回查 persistedUriPermissions 才能确认持久授权真的拿到了。
+        val persisted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, readWrite)
+        }.recoverCatching {
+            context.contentResolver.takePersistableUriPermission(uri, readOnly)
+        }.isSuccess && SafLocations.isAuthorized(context, uri)
+        val folderPath = uri.toPrimaryStoragePath()
+        if (folderPath == null) {
+            // Non-primary storage (e.g. USB drive) -- store the SAF URI instead
+            val reselectTarget = pendingReselectUri
+            pendingReselectUri = null
+            scope.launch {
+                mainViewModel.settingsManager.setUseAndroidMediaLibrary(false)
+                if (reselectTarget != null) {
+                    mainViewModel.settingsManager.replaceUsbFolderUri(reselectTarget, uri.toString())
+                } else {
+                    // 同一目录只保留一条：重新授权后旧记录（授权对象可能不同）会被替换。
+                    mainViewModel.settingsManager.upsertUsbFolderUri(uri.toString())
+                }
+                mainViewModel.scanMusic()
             }
-            val folderPath = uri.toPrimaryStoragePath()
-            if (folderPath == null) {
-                // Non-primary storage (e.g. USB drive) -- store the SAF URI instead
-                scope.launch {
-                    mainViewModel.settingsManager.setUseAndroidMediaLibrary(false)
-                    mainViewModel.settingsManager.addUsbFolderUri(uri.toString())
-                    mainViewModel.scanMusic()
-                }
-                Toast.makeText(context, R.string.folder_usb_added, Toast.LENGTH_SHORT).show()
-            } else {
-                scope.launch {
-                    mainViewModel.settingsManager.setUseAndroidMediaLibrary(false)
-                    mainViewModel.settingsManager.setScanIncludeFolders(
-                        (savedFolders + folderPath).distinct().joinToString("；")
-                    )
-                    mainViewModel.scanMusic()
-                }
+            Toast.makeText(
+                context,
+                if (persisted) R.string.folder_usb_added else R.string.folder_usb_auth_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            pendingReselectUri = null
+            scope.launch {
+                mainViewModel.settingsManager.setUseAndroidMediaLibrary(false)
+                mainViewModel.settingsManager.setScanIncludeFolders(
+                    (savedFolders + folderPath).distinct().joinToString("；")
+                )
+                mainViewModel.scanMusic()
             }
         }
     }
@@ -273,9 +307,13 @@ fun ScanSettingsScreen(
             // 常驻显示：没有「所有文件访问」权限时，SAF 目录授权是扫 U 盘的唯一入口。
             item {
                 UsbFoldersCard(
-                    usbFolderUris = usbFolderUris,
+                    usbFolderUris = usbFolderUris.map { UsbFolderEntry(it, it in authorizedUsbUris) },
                     highlight = highlightKey == "scan_usb_folders",
                     onRemove = { uri -> pendingRemoveUsbUri = uri },
+                    onReselect = { uri ->
+                        pendingReselectUri = uri
+                        folderPicker.launch(null)
+                    },
                     onAdd = { folderPicker.launch(null) },
                     scanEnabled = !isScanning,
                     onScan = { mainViewModel.scanMusic() }

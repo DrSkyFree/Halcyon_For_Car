@@ -51,6 +51,12 @@ internal class PersistentMetadataCache internal constructor(
         return records.containsKey(key)
     }
 
+    /** 缓存里记录的时长；没有记录时返回 null。 */
+    fun cachedDuration(song: Song): Long? {
+        val key = cacheKey(song.path, song.fileSize, song.dateModified)
+        return records[key]?.duration?.takeIf { it > 0L }
+    }
+
     fun isFolderAlbumConfirmed(song: Song): Boolean {
         val key = cacheKey(song.path, song.fileSize, song.dateModified)
         return records[key]?.folderAlbumConfirmed == true
@@ -85,7 +91,7 @@ internal class PersistentMetadataCache internal constructor(
 
     companion object {
         private const val TAG = "MetadataCache"
-        private const val CACHE_VERSION = 1
+        private const val CACHE_VERSION = 2
         private const val FILE_NAME = "music_metadata_cache.json"
 
         fun cacheKey(path: String, fileSize: Long, dateModified: Long): String =
@@ -144,6 +150,7 @@ internal class PersistentMetadataCache internal constructor(
         val producer: String,
         val trackNumber: Int,
         val discNumber: Int,
+        val duration: Long = 0,
         val folderAlbumConfirmed: Boolean = false,
         val customTags: Map<String, List<String>> = emptyMap(),
         val customTagsLoaded: Boolean = false
@@ -161,6 +168,7 @@ internal class PersistentMetadataCache internal constructor(
             producer = producer.ifBlank { shallow.producer },
             trackNumber = if (trackNumber > 0) trackNumber else shallow.trackNumber,
             discNumber = if (discNumber > 0) discNumber else shallow.discNumber,
+            duration = if (duration > 0L) duration else shallow.duration,
             customTags = if (customTagsLoaded) customTags else shallow.customTags,
             customTagsLoaded = customTagsLoaded || shallow.customTagsLoaded
         )
@@ -181,6 +189,7 @@ internal class PersistentMetadataCache internal constructor(
             .put("producer", producer)
             .put("trackNumber", trackNumber)
             .put("discNumber", discNumber)
+            .put("duration", duration)
             .put("customTags", JSONObject().apply { customTags.forEach { (key, values) -> put(key, JSONArray(values)) } })
             .put("customTagsLoaded", customTagsLoaded)
             .apply { if (folderAlbumConfirmed) put("folderAlbumConfirmed", true) }
@@ -202,6 +211,7 @@ internal class PersistentMetadataCache internal constructor(
                 producer = song.producer,
                 trackNumber = song.trackNumber,
                 discNumber = song.discNumber,
+                duration = song.duration,
                 folderAlbumConfirmed = folderAlbumConfirmed,
                 customTags = song.customTags,
                 customTagsLoaded = song.customTagsLoaded
@@ -228,6 +238,7 @@ internal class PersistentMetadataCache internal constructor(
                     producer = obj.optString("producer", ""),
                     trackNumber = obj.optInt("trackNumber", 0),
                     discNumber = obj.optInt("discNumber", 0),
+                    duration = obj.optLong("duration", 0L),
                     folderAlbumConfirmed = obj.optBoolean("folderAlbumConfirmed", false),
                     customTags = obj.optJSONObject("customTags")?.let { tags ->
                         tags.keys().asSequence().associateWith { key ->

@@ -525,6 +525,9 @@
     <string name="folder_usb_directories">USB / 外部存储目录</string>
     <string name="folder_usb_directories_summary">%1$d 个 USB 目录已添加</string>
     <string name="folder_usb_added">USB 目录已添加</string>
+    <string name="folder_usb_auth_expired">授权已失效，请重新选择</string>
+    <string name="folder_usb_reselect">重新选择</string>
+    <string name="folder_usb_auth_failed">未获得持久授权，重启后可能需要重新选择该目录</string>
     <string name="folder_usb_removed">USB 目录已移除</string>
     <string name="folder_remove_usb_folder_title">移除 USB 目录</string>
     <string name="folder_remove_usb_folder_message">确定要移除这个 USB 目录吗？USB 驱动器上的文件不会被删除。</string>

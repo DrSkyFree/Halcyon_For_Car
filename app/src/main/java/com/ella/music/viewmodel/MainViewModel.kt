@@ -383,19 +383,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     refreshMediaStore = refreshMediaStore
                 )
             }
-            val usbFolderUris = settingsManager.usbFolderUris.first()
-                .split('\n')
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-            if (usbFolderUris.isNotEmpty()) {
-                val uris = usbFolderUris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
-                repository.scanUsbFolders(
-                    usbUris = uris,
-                    minDurationMs = minDuration,
-                    deepMetadata = effectiveDeepRescan
-                )
-            }
-            summary
+summary
         } finally {
             if (scanJob === ownerJob) {
                 repository.finishScanning()

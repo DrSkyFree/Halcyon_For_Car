@@ -78,8 +78,12 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SONG_RATING_DISPLAY_MOD
 import com.ella.music.data.SettingsManager.Companion.KEY_TAG_IGNORE_CASE
 import com.ella.music.data.SettingsManager.Companion.KEY_USB_FOLDER_URIS
 import com.ella.music.data.SettingsManager.Companion.KEY_USE_ANDROID_MEDIA_LIBRARY
+import com.ella.music.storage.SafLocations
+import com.ella.music.storage.SafUriMatcher
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /**
@@ -127,6 +131,8 @@ interface LibrarySettingsAccess {
     val scanIncludeFolders: Flow<String>
     val scanExcludeFolders: Flow<String>
     val usbFolderUris: Flow<String>
+    /** U 盘目录 URI 的原始存储值（含已失效的授权），供 UI 提示重新选择。 */
+    val usbFolderUrisStored: Flow<String>
     val useAndroidMediaLibrary: Flow<Boolean>
     val fullTagSearchEnabled: Flow<Boolean>
     val fullTagSearchPromptHandled: Flow<Boolean>
@@ -225,6 +231,10 @@ interface LibrarySettingsAccess {
     suspend fun updateScanExcludeFolders(transform: (String) -> String)
     suspend fun setUsbFolderUris(uris: String)
     suspend fun addUsbFolderUri(uri: String)
+    /** 写入 U 盘目录授权，同一目录只保留最新一条（按目录去重键）。 */
+    suspend fun upsertUsbFolderUri(uri: String)
+    /** 重新授权：把失效的旧记录换成新授权。 */
+    suspend fun replaceUsbFolderUri(oldUri: String, newUri: String)
     suspend fun removeUsbFolderUri(uri: String)
 }
 
@@ -340,7 +350,20 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override val scanIncludeFolders: Flow<String> = context.dataStore.data.map { it[KEY_SCAN_INCLUDE_FOLDERS] ?: "" }
     override val scanExcludeFolders: Flow<String> = context.dataStore.data.map { it[KEY_SCAN_EXCLUDE_FOLDERS] ?: "" }
-    override val usbFolderUris: Flow<String> = context.dataStore.data.map { it[KEY_USB_FOLDER_URIS] ?: "" }
+    /**
+     * 读取侧过滤：已被撤销的 SAF 授权不再参与扫描。
+     *
+     * 失效记录仍保留在 DataStore 里——重新授权后可以恢复原列表，
+     * 而自动删除会让「误删记录」变得不可挽回。
+     */
+    override val usbFolderUris: Flow<String> = context.dataStore.data
+        .map { it[KEY_USB_FOLDER_URIS] ?: "" }
+        .map { raw -> authorizedUsbFolderUris(raw) }
+        .flowOn(Dispatchers.IO)
+
+    // 未过滤的原始值：UI 需要看到失效项，才能提示用户重新选择。
+    override val usbFolderUrisStored: Flow<String> =
+        context.dataStore.data.map { it[KEY_USB_FOLDER_URIS] ?: "" }
     override val useAndroidMediaLibrary: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_USE_ANDROID_MEDIA_LIBRARY] ?: true }
     override val fullTagSearchEnabled: Flow<Boolean> =
@@ -774,6 +797,30 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
     }
 
+    override suspend fun upsertUsbFolderUri(uri: String) {
+        val target = uri.trim()
+        if (target.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val existing = prefs[KEY_USB_FOLDER_URIS].orEmpty().splitUsbFolderUris()
+            // 新 URI 排在最后：同一目录的旧记录（授权对象可能不同）会被它替换掉。
+            val merged = SafUriMatcher.dedupeByFolder(existing + target).distinct()
+            prefs[KEY_USB_FOLDER_URIS] = merged.joinToString("\n")
+        }
+    }
+
+    override suspend fun replaceUsbFolderUri(oldUri: String, newUri: String) {
+        val old = oldUri.trim()
+        val target = newUri.trim()
+        if (target.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val existing = prefs[KEY_USB_FOLDER_URIS].orEmpty()
+                .splitUsbFolderUris()
+                .filter { it != old }
+            val merged = SafUriMatcher.dedupeByFolder(existing + target).distinct()
+            prefs[KEY_USB_FOLDER_URIS] = merged.joinToString("\n")
+        }
+    }
+
     override suspend fun removeUsbFolderUri(uri: String) {
         context.dataStore.edit { prefs ->
             val existing = prefs[KEY_USB_FOLDER_URIS].orEmpty()
@@ -787,6 +834,21 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
             }
         }
     }
+
+    /**
+     * 读取侧过滤：把已被撤销（失效）的 SAF 授权从存储值里剔除。
+     *
+     * 只影响返回结果，不动 DataStore 里的原始记录。
+     */
+    private fun authorizedUsbFolderUris(raw: String): String {
+        val uris = raw.splitUsbFolderUris()
+        if (uris.isEmpty()) return ""
+        return SafLocations.filterAuthorizedStrings(context, uris).joinToString("\n")
+    }
+
+    /** 拆出 DataStore 里以换行分隔的 URI 列表。 */
+    private fun String.splitUsbFolderUris(): List<String> =
+        split('\n').map { it.trim() }.filter { it.isNotBlank() }
 
     private fun parseSearchAllCategoryTypes(raw: String?, version: Int): Set<String> {
         val saved = raw.orEmpty()

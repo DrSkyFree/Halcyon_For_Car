@@ -195,7 +195,7 @@ internal class MusicLyricsManager(
     private fun loadEmbeddedLyricsByFormat(
         song: Song, effectivePath: String, preferTtml: Boolean, ignoreHeaderTags: Boolean
     ): List<LyricLine>? {
-        val embedded = audioTagRepository.readTagsBlocking(effectivePath)
+        val embedded = audioTagRepository.readTagsBlocking(effectivePath, song.contentTagCacheStamp())
             ?.embeddedLyricsContent(preferTtml = preferTtml) ?: return null
         val parsed = parseEmbeddedLyrics(song, embedded, ignoreHeaderTags) ?: return null
         return parsed.takeIf { lines -> lines.any { it.isTtml } == preferTtml }

@@ -104,7 +104,10 @@ internal class MusicCoverArtManager(
                 if (song.isWebDavRemoteSong() && metadataPath == song.path) {
                     null
                 } else {
-                    audioTagRepository.readEmbeddedCoverDataBlocking(metadataPath)
+                    audioTagRepository.readEmbeddedCoverDataBlocking(
+                        metadataPath,
+                        song.contentTagCacheStamp()
+                    )
                         ?: com.ella.music.data.metadata.EmbeddedArtworkReader.extractCoverArt(metadataPath, context)
                         ?: if (metadataPath.isHttpAudioSource()) null
                         else readEmbeddedPictureWithRetriever(metadataPath)

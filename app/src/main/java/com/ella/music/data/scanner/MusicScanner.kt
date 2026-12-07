@@ -16,6 +16,7 @@ import com.ella.music.storage.DualChannelFs
 import com.ella.music.storage.StorageRoots
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -112,8 +113,24 @@ class MusicScanner(private val context: Context) {
      *
      * 主卷目录不取：主卷由 MediaStore 覆盖，重复遍历既慢又会引入同一首歌的第二条记录。
      */
-    private fun persistedExternalTreeUris(): List<Uri> {
-        val persisted = runCatching {
+    private suspend fun persistedExternalTreeUris(): List<Uri> {
+        // 优先用用户在「扫描设置 → U 盘目录」里显式添加的音乐目录。
+        // 其它用途（封面下载目录、歌词目录、导出目录）同样可能是持久授权的 tree URI，
+        // 把它们全当音乐源会把非音乐文件扫进曲库。
+        val explicit = runCatching {
+            SettingsManager.getInstance(context).usbFolderUris.first()
+                .split('\n')
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+        }.getOrDefault(emptyList())
+        if (explicit.isNotEmpty()) {
+            Log.i(TAG, "SAF channel uses explicitly added USB folders: " + explicit.size)
+            return explicit.filter { DocumentsContract.isTreeUri(it) }.distinctBy { it.toString() }
+        }
+        // 老设备可能从没添加过目录：回退到「全部非主卷授权目录」，避免曲库变空。
+        Log.i(TAG, "No USB folder configured, falling back to all persisted external tree URIs")
+                val persisted = runCatching {
             context.contentResolver.persistedUriPermissions.map { it.uri }
         }.getOrDefault(emptyList())
         return persisted
@@ -407,154 +424,6 @@ class MusicScanner(private val context: Context) {
             folders = emptyList(),
             extraPaths = paths
         )
-    }
-
-    /**
-     * Scan audio files from a SAF document tree URI (e.g. USB drive).
-     * Returns a list of songs found recursively under the given URI.
-     */
-    suspend fun scanUsbFolder(
-        treeUri: Uri,
-        minDurationMs: Long = 0,
-        deepMetadata: Boolean = false,
-        onProgress: ((Int) -> Unit)? = null
-    ): List<Song> = withContext(Dispatchers.IO) {
-        val songs = mutableListOf<Song>()
-        try {
-            val documentId = android.provider.DocumentsContract.getTreeDocumentId(treeUri)
-            val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(
-                treeUri, documentId
-            )
-            scanDocumentTreeRecursive(
-                context, treeUri, childrenUri, songs, minDurationMs, deepMetadata, onProgress
-            )
-        } catch (e: Exception) {
-            Log.w(TAG, "USB folder scan failed for $treeUri", e)
-        }
-        songs
-    }
-
-    private fun scanDocumentTreeRecursive(
-        context: Context,
-        rootTreeUri: Uri,
-        childrenUri: Uri,
-        songs: MutableList<Song>,
-        minDurationMs: Long,
-        deepMetadata: Boolean,
-        onProgress: ((Int) -> Unit)?
-    ) {
-        val projection = arrayOf(
-            android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
-            android.provider.DocumentsContract.Document.COLUMN_SIZE,
-            android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED
-        )
-        try {
-            context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
-                val docIdCol = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                val nameCol = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                val mimeCol = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE)
-                val sizeCol = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_SIZE)
-                val modifiedCol = cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-
-                while (cursor.moveToNext()) {
-                    val docId = cursor.getString(docIdCol) ?: continue
-                    val name = cursor.getString(nameCol) ?: continue
-                    val mimeType = cursor.getString(mimeCol) ?: ""
-                    val size = cursor.getLong(sizeCol)
-                    val lastModified = cursor.getLong(modifiedCol) * 1000L
-
-                    if (mimeType == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
-                        val subChildrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(
-                            rootTreeUri, docId
-                        )
-                        scanDocumentTreeRecursive(
-                            context, rootTreeUri, subChildrenUri, songs, minDurationMs, deepMetadata, onProgress
-                        )
-                        continue
-                    }
-
-                    val ext = name.substringAfterLast('.', "").lowercase()
-                    if (ext !in AUDIO_EXTENSIONS) continue
-
-                    val songUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(rootTreeUri, docId)
-                    var title = name.substringBeforeLast('.')
-                    var artist = ""
-                    var album = ""
-                    var albumArtist = ""
-                    var genre = ""
-                    var year = ""
-                    var composer = ""
-                    var arranger = ""
-                    var lyricist = ""
-                    var producer = ""
-                    var duration = 0L
-                    var trackNumber = 0
-                    var discNumber = 0
-                    var albumId = 0L
-
-                    if (deepMetadata || title.isBlank()) {
-                        try {
-                            context.contentResolver.openFileDescriptor(songUri, "r")?.use { pfd ->
-                                val retriever = MediaMetadataRetriever()
-                                try {
-                                    retriever.setDataSource(pfd.fileDescriptor)
-                                    val metaTitle = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                                    val metaArtist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                                    val metaAlbum = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                                    val metaDuration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                                    if (!metaTitle.isNullOrBlank()) title = metaTitle
-                                    if (!metaArtist.isNullOrBlank()) artist = metaArtist
-                                    if (!metaAlbum.isNullOrBlank()) album = metaAlbum
-                                    if (metaDuration != null) duration = metaDuration.toLongOrNull() ?: 0L
-                                } finally {
-                                    retriever.release()
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Metadata extraction failed for USB file $name", e)
-                        }
-                    }
-
-                    title = title.cleanTagText().ifBlank { name.substringBeforeLast('.') }
-                    artist = LibraryNormalizer.cleanedArtistText(artist).ifBlank { "Unknown Artist" }
-                    album = LibraryNormalizer.cleanedAlbumText(album).ifBlank { "Unknown Album" }
-
-                    if (duration > 0 && duration >= minDurationMs) {
-                        val stableId = kotlin.math.abs(songUri.hashCode().toLong()).takeIf { it != 0L } ?: 1L
-                        songs.add(
-                            Song(
-                                id = stableId,
-                                title = title,
-                                artist = artist,
-                                album = album,
-                                albumId = albumId,
-                                duration = duration,
-                                path = songUri.toString(),
-                                fileName = name,
-                                fileSize = size,
-                                mimeType = mimeType.substringBefore(';').trim().lowercase(),
-                                dateAdded = System.currentTimeMillis(),
-                                dateModified = lastModified,
-                                trackNumber = trackNumber,
-                                discNumber = discNumber,
-                                albumArtist = albumArtist,
-                                genre = genre,
-                                year = year,
-                                composer = composer,
-                                arranger = arranger,
-                                lyricist = lyricist,
-                                producer = producer
-                            )
-                        )
-                        onProgress?.invoke(songs.size)
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error scanning SAF document tree", e)
-        }
     }
 
     /**

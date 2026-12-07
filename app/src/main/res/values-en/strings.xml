@@ -503,6 +503,9 @@
     <string name="folder_usb_directories">USB / External storage directories</string>
     <string name="folder_usb_directories_summary">%1$d USB directories added</string>
     <string name="folder_usb_added">USB directory added</string>
+    <string name="folder_usb_auth_expired">Authorization expired, please select the folder again</string>
+    <string name="folder_usb_reselect">Select again</string>
+    <string name="folder_usb_auth_failed">Persistent access was not granted; you may need to select this folder again after restart</string>
     <string name="folder_usb_removed">USB directory removed</string>
     <string name="folder_remove_usb_folder_title">Remove USB directory</string>
     <string name="folder_remove_usb_folder_message">Remove this USB directory? Files on the USB drive will not be deleted.</string>

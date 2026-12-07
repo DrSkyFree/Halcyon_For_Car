@@ -195,7 +195,8 @@ internal object TwoStageScanCoordinator {
         val songsToEnrich = quickSongs.filter { song ->
             !cache.contains(song) || song.needsMetadataPlaceholderRefresh(
                 folderNameAsAlbumWhenMissing = folderNameAsAlbumWhenMissing,
-                folderAlbumConfirmed = cache.isFolderAlbumConfirmed(song)
+                folderAlbumConfirmed = cache.isFolderAlbumConfirmed(song),
+                cachedDurationMs = cache.cachedDuration(song)
             )
         }
 
@@ -294,11 +295,13 @@ internal object TwoStageScanCoordinator {
      */
     internal fun Song.needsMetadataPlaceholderRefresh(
         folderNameAsAlbumWhenMissing: Boolean = false,
-        folderAlbumConfirmed: Boolean = false
+        folderAlbumConfirmed: Boolean = false,
+        cachedDurationMs: Long? = null
     ): Boolean =
         // A zero duration means the vendor's MediaStore never decoded the file
         // (seen on vivo); enrichment fills it from the tag/stream reader (#780).
-        duration <= 0L ||
+        // 缓存里已经有时长就不必再刷新，否则 U 盘歌曲每轮扫描都会被全量重解析。
+        (duration <= 0L && (cachedDurationMs ?: 0L) <= 0L) ||
             LibraryNormalizer.isGeneratedUnknownArtistPlaceholder(artist) ||
             LibraryNormalizer.isGeneratedUnknownAlbumPlaceholder(album) ||
             (!folderAlbumConfirmed && hasFolderLookalikeAlbum(folderNameAsAlbumWhenMissing))

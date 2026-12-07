@@ -5,6 +5,7 @@ import android.provider.DocumentsContract
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -198,11 +199,18 @@ internal fun MediaSourceModeCard(
     }
 }
 
+/** U 盘目录条目：URI + 当前是否仍持有持久授权（被系统撤销后为 false）。 */
+internal data class UsbFolderEntry(
+    val uri: String,
+    val authorized: Boolean
+)
+
 @Composable
 internal fun UsbFoldersCard(
-    usbFolderUris: List<String>,
+    usbFolderUris: List<UsbFolderEntry>,
     highlight: Boolean = false,
     onRemove: (String) -> Unit,
+    onReselect: (String) -> Unit,
     onAdd: () -> Unit,
     scanEnabled: Boolean,
     onScan: () -> Unit
@@ -231,7 +239,10 @@ internal fun UsbFoldersCard(
                         color = MiuixTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.folder_usb_directories_summary, usbFolderUris.size),
+                        text = stringResource(
+                            R.string.folder_usb_directories_summary,
+                            usbFolderUris.count { it.authorized }
+                        ),
                         fontSize = 13.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
@@ -252,7 +263,8 @@ internal fun UsbFoldersCard(
                     )
                 }
             }
-            usbFolderUris.forEach { uri ->
+            usbFolderUris.forEach { entry ->
+                val uri = entry.uri
                 val displayName = runCatching {
                     val docUri = Uri.parse(uri)
                     val docId = DocumentsContract.getTreeDocumentId(docUri)
@@ -264,7 +276,11 @@ internal fun UsbFoldersCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FolderOutlineIcon(
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = if (entry.authorized) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.error
+                        },
                         modifier = Modifier.size(24.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -275,12 +291,32 @@ internal fun UsbFoldersCard(
                             color = MiuixTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = uri,
+                            text = if (entry.authorized) {
+                                uri
+                            } else {
+                                stringResource(R.string.folder_usb_auth_expired)
+                            },
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = if (entry.authorized) {
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            } else {
+                                MiuixTheme.colorScheme.error
+                            },
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    // 授权被撤销后给出重新选择的入口，否则用户只能移除再重来。
+                    if (!entry.authorized) {
+                        Text(
+                            text = stringResource(R.string.folder_usb_reselect),
+                            fontSize = 13.sp,
+                            color = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onReselect(uri) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                     IconButton(onClick = { onRemove(uri) }) {

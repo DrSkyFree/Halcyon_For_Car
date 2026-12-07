@@ -359,63 +359,6 @@ class MusicRepository(private val context: Context) {
     }
 
     /**
-     * Scan USB folders via SAF and merge the results into the current library.
-     */
-    suspend fun scanUsbFolders(
-        usbUris: List<android.net.Uri>,
-        minDurationMs: Long = 0,
-        deepMetadata: Boolean = false
-    ): MusicScanSummary {
-        currentCoroutineContext().ensureActive()
-        if (usbUris.isEmpty()) return MusicScanSummary(total = _songs.value.size)
-        if (settingsManager.librarySource.first() != SettingsManager.LIBRARY_SOURCE_LOCAL) {
-            return MusicScanSummary(total = _songs.value.size)
-        }
-        val generation = librarySnapshotGeneration.get()
-        val existingSongs = _songs.value
-        val existingPaths = existingSongs.map { it.path }.toSet()
-        val usbSongs = mutableListOf<Song>()
-        for (uri in usbUris) {
-            val accessible = scanner.isUsbUriAccessible(uri)
-            if (!accessible) {
-                AppLogStore.info(
-                    context,
-                    "MusicScanner",
-                    "USB URI not accessible, skipping: $uri",
-                    AppLogType.LIBRARY
-                )
-                continue
-            }
-            val found = scanner.scanUsbFolder(
-                treeUri = uri,
-                minDurationMs = minDurationMs,
-                deepMetadata = deepMetadata
-            ) { count -> scanProgressState.update(count) }
-            usbSongs.addAll(found.filter { it.path !in existingPaths })
-        }
-        if (usbSongs.isNotEmpty()) {
-        currentCoroutineContext().ensureActive()
-        val merged = existingSongs + usbSongs
-            if (!publishLibrarySnapshot(generation, merged)) {
-                return MusicScanSummary(total = _songs.value.size)
-            }
-            libraryCacheStore.saveLibraryCacheTo(
-                libraryCacheStore.libraryCacheFile,
-                merged,
-                merged.toAlbums()
-            )
-            AppLogStore.info(
-                context,
-                "MusicScanner",
-                "USB scan finished: ${usbSongs.size} new songs from ${usbUris.size} folders, total=${merged.size}",
-                AppLogType.LIBRARY
-            )
-            return MusicScanSummary(total = merged.size, added = usbSongs.size)
-        }
-        return MusicScanSummary(total = _songs.value.size)
-    }
-
-    /**
      * Refreshes (re-scans) the songs within the given [folders] and **merges** the results into
      * the current library, rather than replacing the entire library. This is used by the
      * "文件夹歌单" (folder playlist) refresh action: only songs under the playlist's folders are
@@ -1228,12 +1171,6 @@ class MusicRepository(private val context: Context) {
     // 车机版裁剪（D-02）：远程曲库下线后，元数据只从本地文件读取
     private fun Song.effectiveLocalPathForMetadata(allowFullDownload: Boolean = false): String = path
 
-    /**
-     * content:// 路径（SAF 通道）没有 File 句柄，取不到 lastModified，
-     * 用歌曲自带的大小 + 修改时间做缓存指纹，文件被替换后缓存才会失效。
-     */
-    private fun Song.contentTagCacheStamp(): String? =
-        if (path.isContentAudioSource()) "\$fileSize:\$dateModified" else null
 
     private fun List<Song>.toAlbums(): List<Album> {
         return LibraryAlbumAggregator.toAlbums(this)
@@ -1278,6 +1215,8 @@ class MusicRepository(private val context: Context) {
         val mergedAlbumArtist = tagInfo?.albumArtist.takeIf { it.isUsableArtistText() }
             ?: wavMetadata?.albumArtist.takeIf { it.isUsableArtistText() }
             ?: albumArtist.takeIf { it.isUsableArtistText() }
+            // 专辑艺术家缺失时用主艺术家兜底，否则同一张专辑会被拆成两张。
+            ?: artist.takeIf { it.isUsableArtistText() }
             ?: ""
 
         val tagTitle = tagInfo?.title.takeIf { it.isUsableTagText() }
@@ -1301,6 +1240,8 @@ class MusicRepository(private val context: Context) {
 
         return copy(
             title = resolvedTitle,
+            // U 盘歌曲的时长只能从标签里读出来；不填的话列表里永远是 0:00。
+            duration = tagInfo?.durationMs?.takeIf { it > 0L } ?: duration,
             artist = mergedArtist,
             album = mergedAlbum,
             albumArtist = mergedAlbumArtist,
@@ -1542,3 +1483,13 @@ class MusicRepository(private val context: Context) {
         val discNumber: Int
     )
 }
+
+/**
+ * content:// 路径（SAF 通道）没有 File 句柄，取不到 lastModified，
+ * 用歌曲自带的大小 + 修改时间做缓存指纹，文件被替换后缓存才会失效。
+ *
+ * 顶层函数：封面与歌词的缓存读取也要用同一把指纹，否则 U 盘上被替换过的文件
+ * 会一直命中旧缓存（标签字段会刷新、封面与歌词不会）。
+ */
+internal fun Song.contentTagCacheStamp(): String? =
+    if (path.isContentAudioSource()) "\$fileSize:\$dateModified" else null
