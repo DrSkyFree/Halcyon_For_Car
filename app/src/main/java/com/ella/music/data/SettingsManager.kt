@@ -669,7 +669,7 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_RECENT_PLAYBACK_LIMIT = 100
         const val DEFAULT_RECENT_PLAYBACK_SHOW_DATE = true
         const val DEFAULT_RECENT_PLAYBACK_COLLECTION_TYPES =
-            "playlist,artist,album,folder,folder_playlists,year,genre,composer,arranger,lyricist,producer"
+            "playlist,artist,album,folder,year,genre,composer,arranger,lyricist,producer"
 
         const val LYRIC_FONT_SCALE_MIN = 75
         const val LYRIC_FONT_SCALE_PHONE_MAX = 125
@@ -1063,9 +1063,7 @@ class SettingsManager(private val context: Context) :
         const val BOTTOM_DOCK_ITEM_LIBRARY = "library"
         const val BOTTOM_DOCK_ITEM_SEARCH = "search"
         const val BOTTOM_DOCK_ITEM_PLAYLISTS = "playlists"
-        const val BOTTOM_DOCK_ITEM_FOLDER = "folder"
         const val BOTTOM_DOCK_ITEM_FOLDER_TREE = "folder_tree"
-        const val BOTTOM_DOCK_ITEM_FOLDER_PLAYLISTS = "folder_playlist"
         const val BOTTOM_DOCK_ITEM_ARTIST = "artist"
         const val BOTTOM_DOCK_ITEM_ALBUM = "album"
         const val BOTTOM_DOCK_ITEM_SCAN_SETTINGS = "scan_settings"
@@ -1080,7 +1078,10 @@ class SettingsManager(private val context: Context) :
         const val BOTTOM_DOCK_ITEM_LIBRARY_ANALYSIS = "library_analysis"
         const val MAX_BOTTOM_DOCK_ITEMS = 4
         const val MAX_BOTTOM_DOCK_ITEMS_WITH_SEARCH = 5
-        const val DEFAULT_BOTTOM_DOCK_ITEMS = "$BOTTOM_DOCK_ITEM_HOME,$BOTTOM_DOCK_ITEM_LIBRARY,$BOTTOM_DOCK_ITEM_SETTINGS,$BOTTOM_DOCK_ITEM_PLAYLISTS,$BOTTOM_DOCK_ITEM_SEARCH"
+        const val DEFAULT_BOTTOM_DOCK_ITEMS = "$BOTTOM_DOCK_ITEM_HOME,$BOTTOM_DOCK_ITEM_LIBRARY,$BOTTOM_DOCK_ITEM_PLAYLISTS,$BOTTOM_DOCK_ITEM_SEARCH,$BOTTOM_DOCK_ITEM_SETTINGS"
+        // 旧默认顺序（设置排在歌单/搜索之前）。存量设备 DataStore 里保存的就是这个串，
+        // 读取时需要一次性迁移到新的默认顺序；用户自定义过的其它顺序保持不变。
+        const val LEGACY_DEFAULT_BOTTOM_DOCK_ITEMS = "$BOTTOM_DOCK_ITEM_HOME,$BOTTOM_DOCK_ITEM_LIBRARY,$BOTTOM_DOCK_ITEM_SETTINGS,$BOTTOM_DOCK_ITEM_PLAYLISTS,$BOTTOM_DOCK_ITEM_SEARCH"
         const val DEFAULT_BOTTOM_DOCK_STARTUP_ITEM = BOTTOM_DOCK_ITEM_HOME
         const val BOTTOM_BAR_CORNER_RADIUS_MIN_DP = 0
         const val BOTTOM_BAR_CORNER_RADIUS_MAX_DP = 32
@@ -1149,7 +1150,7 @@ class SettingsManager(private val context: Context) :
                 .distinct()
                 .take(2)
         }
-        val SEARCH_ALL_CATEGORY_TYPES = setOf("folder", "folder_playlist", "composer", "arranger", "lyricist", "producer", "genre", "year")
+        val SEARCH_ALL_CATEGORY_TYPES = setOf("composer", "arranger", "lyricist", "producer", "genre", "year")
         val SEARCH_ALL_SONG_MATCH_TYPES = linkedSetOf(
             "title", "artist", "album", "file_name", "translated_name", "alias", "comment", "tag",
             "lyricist", "composer", "arranger", "producer", "album_artist", "genre", "year", "lyrics"
@@ -1181,9 +1182,7 @@ class SettingsManager(private val context: Context) :
         const val APP_SHORTCUT_PLAY = "play"
         const val APP_SHORTCUT_SHUFFLE_ALL = "shuffle_all"
         const val APP_SHORTCUT_PLAYLISTS = "playlists"
-        const val APP_SHORTCUT_FOLDERS = "folders"
         const val APP_SHORTCUT_FOLDER_TREE = "folder_tree"
-        const val APP_SHORTCUT_FOLDER_PLAYLISTS = "folder_playlists"
         const val APP_SHORTCUT_ALBUMS = "albums"
         const val APP_SHORTCUT_ARTISTS = "artists"
         const val APP_SHORTCUT_GENRES = "genres"
@@ -1203,9 +1202,7 @@ class SettingsManager(private val context: Context) :
             APP_SHORTCUT_PLAY,
             APP_SHORTCUT_SHUFFLE_ALL,
             APP_SHORTCUT_PLAYLISTS,
-            APP_SHORTCUT_FOLDERS,
             APP_SHORTCUT_FOLDER_TREE,
-            APP_SHORTCUT_FOLDER_PLAYLISTS,
             APP_SHORTCUT_ALBUMS,
             APP_SHORTCUT_ARTISTS,
             APP_SHORTCUT_GENRES,
@@ -1238,7 +1235,7 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_RANDOM_SORT_SEED = 0
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
-        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,poster_wall,folder,folder_tree,folder_playlist,playlist,genre,year,composer,arranger,lyricist,producer"
+        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,poster_wall,folder_tree,playlist"
         const val LEGACY_DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,"
         const val DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,\n、"
         const val DEFAULT_GENRE_SEPARATORS = ";"
@@ -1259,15 +1256,13 @@ class SettingsManager(private val context: Context) :
         val BOTTOM_DOCK_ITEM_IDS = listOf(
             BOTTOM_DOCK_ITEM_HOME,
             BOTTOM_DOCK_ITEM_LIBRARY,
-            BOTTOM_DOCK_ITEM_SEARCH,
             BOTTOM_DOCK_ITEM_PLAYLISTS,
-            BOTTOM_DOCK_ITEM_FOLDER,
+            BOTTOM_DOCK_ITEM_SEARCH,
+            BOTTOM_DOCK_ITEM_SETTINGS,
             BOTTOM_DOCK_ITEM_FOLDER_TREE,
-            BOTTOM_DOCK_ITEM_FOLDER_PLAYLISTS,
             BOTTOM_DOCK_ITEM_ARTIST,
             BOTTOM_DOCK_ITEM_ALBUM,
             BOTTOM_DOCK_ITEM_SCAN_SETTINGS,
-            BOTTOM_DOCK_ITEM_SETTINGS,
             BOTTOM_DOCK_ITEM_YEAR,
             BOTTOM_DOCK_ITEM_GENRE,
             BOTTOM_DOCK_ITEM_COMPOSER,
@@ -1310,6 +1305,16 @@ class SettingsManager(private val context: Context) :
                 PLAYER_PROGRESS_INFO_OUTPUT.takeIf { showOutputDevice != false }
             ).joinToString(",")
         }
+
+        /**
+         * 存量设备的底栏顺序串是旧默认顺序（设置排在搜索之前）。只有当存的值恰好等于
+         * 旧默认串时才迁移到新的默认顺序；用户自定义过的其它顺序原样保留。
+         */
+        fun migrateBottomDockItemsOrder(stored: String?): String =
+            when (stored) {
+                null, LEGACY_DEFAULT_BOTTOM_DOCK_ITEMS -> DEFAULT_BOTTOM_DOCK_ITEMS
+                else -> stored
+            }
 
         fun normalizeBottomDockItems(value: String): String {
             val requested = value

@@ -338,7 +338,9 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.data.map { it[KEY_BOTTOM_DOCK_MERGE_SEARCH] ?: true }
     override val bottomDockItems: Flow<List<String>> =
         context.dataStore.data.map {
-            normalizeBottomDockItems(it[KEY_BOTTOM_DOCK_ITEMS] ?: DEFAULT_BOTTOM_DOCK_ITEMS)
+            // 存量设备保存的是旧默认顺序（设置在搜索之前），这里一次性迁移到新顺序；
+            // 用户自定义过的其它顺序原样保留。
+            normalizeBottomDockItems(SettingsManager.migrateBottomDockItemsOrder(it[KEY_BOTTOM_DOCK_ITEMS]))
                 .split(',')
                 .filter(String::isNotBlank)
         }
@@ -347,7 +349,7 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
             val mergeSearch = preferences[KEY_BOTTOM_DOCK_MERGE_SEARCH] ?: true
             val configuredItems = visibleBottomDockItems(
                 normalizeBottomDockItems(
-                    preferences[KEY_BOTTOM_DOCK_ITEMS] ?: DEFAULT_BOTTOM_DOCK_ITEMS
+                    SettingsManager.migrateBottomDockItemsOrder(preferences[KEY_BOTTOM_DOCK_ITEMS])
                 ).split(',').filter(String::isNotBlank),
                 mergeSearch
             )

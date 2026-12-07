@@ -29,29 +29,24 @@ internal fun bottomDockTabCatalog(): Map<String, BottomDockTab> = linkedMapOf(
         label = stringResource(R.string.tab_library),
         icon = MiuixIcons.Regular.Music
     ),
-    SettingsManager.BOTTOM_DOCK_ITEM_SEARCH to BottomDockTab(
-        route = Screen.LibrarySearch.createRoute(),
-        label = stringResource(R.string.common_search),
-        icon = MiuixIcons.Basic.Search
-    ),
     SettingsManager.BOTTOM_DOCK_ITEM_PLAYLISTS to BottomDockTab(
         route = Screen.Playlists.createRoute(fromDock = true),
         label = stringResource(R.string.category_playlist),
         icon = MiuixIcons.Regular.Notes
     ),
-    SettingsManager.BOTTOM_DOCK_ITEM_FOLDER to BottomDockTab(
-        route = Screen.MetadataCategory.createRoute("folder", fromDock = true),
-        label = stringResource(R.string.category_folder),
-        icon = MiuixIcons.Regular.Folder
+    SettingsManager.BOTTOM_DOCK_ITEM_SEARCH to BottomDockTab(
+        route = Screen.LibrarySearch.createRoute(),
+        label = stringResource(R.string.common_search),
+        icon = MiuixIcons.Basic.Search
+    ),
+    SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS to BottomDockTab(
+        route = Screen.Settings.createRoute(fromDock = true),
+        label = stringResource(R.string.tab_settings),
+        icon = MiuixIcons.Regular.Settings
     ),
     SettingsManager.BOTTOM_DOCK_ITEM_FOLDER_TREE to BottomDockTab(
         route = Screen.Folder.createRoute(fromDock = true),
         label = stringResource(R.string.category_folder_tree),
-        icon = MiuixIcons.Regular.Folder
-    ),
-    SettingsManager.BOTTOM_DOCK_ITEM_FOLDER_PLAYLISTS to BottomDockTab(
-        route = Screen.FolderPlaylists.route,
-        label = stringResource(R.string.folder_playlist_title),
         icon = MiuixIcons.Regular.Folder
     ),
     SettingsManager.BOTTOM_DOCK_ITEM_ARTIST to BottomDockTab(
@@ -67,11 +62,6 @@ internal fun bottomDockTabCatalog(): Map<String, BottomDockTab> = linkedMapOf(
     SettingsManager.BOTTOM_DOCK_ITEM_SCAN_SETTINGS to BottomDockTab(
         route = Screen.ScanSettings.createRoute(fromDock = true),
         label = stringResource(R.string.folder_scan_settings),
-        icon = MiuixIcons.Regular.Settings
-    ),
-    SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS to BottomDockTab(
-        route = Screen.Settings.createRoute(fromDock = true),
-        label = stringResource(R.string.tab_settings),
         icon = MiuixIcons.Regular.Settings
     ),
     SettingsManager.BOTTOM_DOCK_ITEM_YEAR to BottomDockTab(
