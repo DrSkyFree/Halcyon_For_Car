@@ -18,8 +18,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.platform.LocalWindowInfo
-import top.yukonga.miuix.kmp.basic.NavigationRailValue
-import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
@@ -830,7 +828,6 @@ fun EllaApp(
         val tabSwipe = previousRoute != null && previousRoute in dockTabRoutes && currentRoute in dockTabRoutes
         if (!tabSwipe) bottomDockMode = BottomDockMode.Expanded
     }
-    val railState = rememberNavigationRailState(NavigationRailValue.Collapsed)
     val currentTabRoute = currentRoute.toCurrentTabRoute()
     // While the user drags the tab pager, the floating dock bubble tracks the destination
     // page mid-gesture (Miuix demo behaviour) instead of waiting for the route to settle.
@@ -1051,7 +1048,6 @@ fun EllaApp(
             Row(Modifier.fillMaxSize()) {
                 if (showNavigationRail) {
                     MainNavigationRail(
-                        state = railState,
                         backdrop = if (hasSharedBackground) sharedBackgroundBackdrop else null,
                         tabs = tabs,
                         currentTabRoute = currentTabRoute,

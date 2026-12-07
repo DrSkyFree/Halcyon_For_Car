@@ -2080,8 +2080,6 @@
     <string name="settings_home_features">首页功能块</string>
     <string name="settings_artist_cover_internal_storage">应用内部存储</string>
     <string name="settings_artist_cover_custom_storage">自定义目录</string>
-    <string name="navigation_rail_expand">展开导航</string>
-    <string name="navigation_rail_collapse">收起导航</string>
     <string name="home_daily_shuffle_summary">每天从曲库随机选取 30–50 首，点击立即播放</string>
     <string name="settings_lyric_sustain_motion">长音上浮与呼吸</string>
     <string name="settings_lyric_sustain_motion_summary">长音随演唱上浮、放大和呼吸；关闭恢复原有歌词动效</string>

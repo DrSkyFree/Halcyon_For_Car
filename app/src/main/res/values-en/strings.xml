@@ -2078,8 +2078,6 @@
     <string name="settings_home_features">Home feature blocks</string>
     <string name="settings_artist_cover_internal_storage">App internal storage</string>
     <string name="settings_artist_cover_custom_storage">Custom folder</string>
-    <string name="navigation_rail_expand">Expand navigation</string>
-    <string name="navigation_rail_collapse">Collapse navigation</string>
     <string name="home_daily_shuffle_summary">Play a daily selection of 30–50 library songs</string>
     <string name="settings_lyric_sustain_motion">Sustained-note motion</string>
     <string name="settings_lyric_sustain_motion_summary">Lift, expand and breathe on sustained notes. Turn off for the original lyric motion.</string>

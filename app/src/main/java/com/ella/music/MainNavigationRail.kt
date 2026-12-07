@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import com.ella.music.data.BottomBarStyle
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.NavigationRailState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -37,7 +36,6 @@ internal fun useNavigationRail(
 
 @Composable
 internal fun MainNavigationRail(
-    state: NavigationRailState,
     tabs: List<BottomDockTab>,
     currentTabRoute: String?,
     currentRoute: String?,
@@ -60,13 +58,14 @@ internal fun MainNavigationRail(
         backdrop != null -> Modifier.background(surface.copy(alpha = 0.86f))
         else -> Modifier.background(surface)
     }
+    // 车机版 D-08：侧边栏固定为默认宽度，不再提供展开 / 收起开关。
+    // MIUIX 的 NavigationRail 只在传入 state 时才渲染展开按钮，不传 state 即没有该按钮，
+    // 同时条目走不可展开的固定布局，宽度取默认 minWidth。
     NavigationRail(
-        state = state,
+        expanded = false,
         modifier = modifier.then(railBackground),
         defaultWindowInsetsPadding = true,
-        color = Color.Transparent,
-        expandContentDescription = stringResource(R.string.navigation_rail_expand),
-        collapseContentDescription = stringResource(R.string.navigation_rail_collapse)
+        color = Color.Transparent
     ) {
         tabs.forEach { tab ->
             val selected = if (tab.route.isSearchRoute()) currentRoute.isSearchRoute()
