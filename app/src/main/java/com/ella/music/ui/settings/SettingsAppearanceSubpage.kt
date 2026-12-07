@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun AppearanceSubpageScreen(
@@ -98,7 +99,7 @@ fun AppearanceSubpageScreen(
                 onNavigateToAppearancePage = onNavigateToAppearancePage,
                 onNavigateBack = onBack
             )
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
 
         // 车机显示设置二级页：使用设备 + 屏幕缩放与边距调整。

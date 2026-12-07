@@ -13,6 +13,7 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import com.ella.music.ui.theme.ellaTokens
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class SettingsCardFrosting(
@@ -49,12 +50,13 @@ fun frostedCardColor(
     frosting: SettingsCardFrosting? = LocalSettingsCardFrosting.current,
     defaultAlpha: Float = 0.42f
 ): Color {
+    val tokens = ellaTokens()
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     return when {
         frosting != null && frosting.blurEnable -> Color.Transparent
-        frosting != null -> MiuixTheme.colorScheme.surfaceContainer
+        frosting != null -> tokens.surface
         isAppWallpaperVisible() -> wallpaperAwareCardColor(defaultAlpha = defaultAlpha)
-        isDark -> MiuixTheme.colorScheme.surfaceContainer
-        else -> Color(0xFFFFFFFF)
+        isDark -> tokens.surface
+        else -> Color.White
     }
 }

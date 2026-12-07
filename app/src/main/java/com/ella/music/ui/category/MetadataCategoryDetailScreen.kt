@@ -444,7 +444,7 @@ fun MetadataCategoryDetailScreen(
                             Icon(
                                 imageVector = MiuixIcons.Regular.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = Color(0xFFE5484D),
+                                tint = MiuixTheme.colorScheme.error,
                                 modifier = Modifier.size(24.dp)
                             )
                         }

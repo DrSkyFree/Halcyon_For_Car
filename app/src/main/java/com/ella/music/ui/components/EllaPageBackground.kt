@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.navigation.Screen
+import com.ella.music.ui.theme.ellaCanvasToken
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -46,10 +47,7 @@ fun isAppWallpaperVisible(): Boolean {
 }
 
 @Composable
-fun ellaPageCanvasColor(): Color {
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF101014) else Color(0xFFF4F4F7)
-}
+fun ellaPageCanvasColor(): Color = ellaCanvasToken()
 
 @Composable
 fun ellaPageBackground(): Color =

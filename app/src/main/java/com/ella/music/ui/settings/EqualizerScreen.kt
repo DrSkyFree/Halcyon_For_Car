@@ -59,6 +59,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun EqualizerScreen(
@@ -167,7 +168,7 @@ fun EqualizerScreen(
                         modifier = Modifier.padding(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(160.dp))
+                Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
                 return@Column
             }
 
@@ -180,7 +181,7 @@ fun EqualizerScreen(
                         modifier = Modifier.padding(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(160.dp))
+                Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
                 return@Column
             } else {
                 SmallTitle(text = stringResource(R.string.equalizer_section_eq))
@@ -948,7 +949,7 @@ fun EqualizerScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
     }
 }

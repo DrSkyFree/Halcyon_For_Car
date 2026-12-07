@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 import java.util.Calendar
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun AnalyticsScreen(
@@ -146,7 +147,7 @@ fun AnalyticsScreen(
                 start = 12.dp,
                 end = 12.dp,
                 top = 4.dp,
-                bottom = 160.dp
+                bottom = ellaBottomContentPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

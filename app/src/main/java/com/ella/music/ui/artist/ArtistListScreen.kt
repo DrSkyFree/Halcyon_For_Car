@@ -61,6 +61,9 @@ import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
+import com.ella.music.ui.components.EllaEmptyState
+import com.ella.music.ui.components.EllaEmptyStateIcons
+import com.ella.music.ui.theme.ellaTokens
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
@@ -99,6 +102,7 @@ import top.yukonga.miuix.kmp.icon.extended.SelectAll
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 private data class ArtistListAggregate(
     val artists: List<Artist> = emptyList(),
@@ -224,6 +228,7 @@ fun ArtistListScreen(
     onArtistClick: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val tokens = ellaTokens()
     val songs by mainViewModel.songs.collectAsState()
     val albums by mainViewModel.albums.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
@@ -491,7 +496,7 @@ fun ArtistListScreen(
                             Icon(
                                 imageVector = MiuixIcons.Regular.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = androidx.compose.ui.graphics.Color(0xFFE5484D),
+                                tint = tokens.error,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -623,7 +628,10 @@ fun ArtistListScreen(
             EllaCenteredLoadingIndicator(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()))
         } else if (filteredArtists.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()), contentAlignment = Alignment.Center) {
-                Text(text = stringResource(R.string.artist_list_empty), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                EllaEmptyState(
+                    icon = EllaEmptyStateIcons.artist,
+                    title = stringResource(R.string.artist_list_empty)
+                )
             }
         } else {
             val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -655,7 +663,7 @@ fun ArtistListScreen(
                             sortMode in setOf(ArtistSortMode.Name, ArtistSortMode.NameDesc) -> SideIndexListEndPadding
                             else -> ScrollIndicatorListEndPadding
                         },
-                        bottom = 160.dp
+                        bottom = ellaBottomContentPadding()
                     )
                 ) {
                     items(filteredArtists, key = { it.name }) { artist ->

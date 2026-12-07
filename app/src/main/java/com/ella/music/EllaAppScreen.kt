@@ -95,6 +95,7 @@ import com.ella.music.ui.components.BottomBarLiquidGlassConfig
 import com.ella.music.ui.about.aboutCardBlendColors
 import com.ella.music.ui.components.LocalSettingsCardFrosting
 import com.ella.music.ui.components.SettingsCardFrosting
+import com.ella.music.ui.components.LocalBottomBarHeight
 import com.ella.music.ui.components.LocalSharedAppBackgroundVisible
 import com.ella.music.ui.components.LocalBackdrop
 import com.ella.music.ui.components.LocalTopBarBlurStyle
@@ -1075,6 +1076,9 @@ fun EllaApp(
                         else Modifier
                     )
                 ) {
+            // 把底栏浮条的实测高度下发给页面：页面底部留白跟着底栏走，
+            // 既不会被底栏压住，也不用再写死 160dp。
+            CompositionLocalProvider(LocalBottomBarHeight provides bottomDockHeight) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1100,6 +1104,7 @@ fun EllaApp(
                         showPlayerOverlay = true
                     }
                 )
+            }
             }
                 FloatingBottomControls(
                     showMiniPlayer = showMiniPlayer,

@@ -29,7 +29,10 @@ import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.components.AddToPlaylistActionIcon
 import com.ella.music.ui.components.PlayNextActionIcon
 import com.ella.music.ui.components.SelectionBatchEditButton
+import com.ella.music.ui.components.EllaEmptyState
+import com.ella.music.ui.components.EllaEmptyStateIcons
 import com.ella.music.ui.components.ellaPageBackground
+import com.ella.music.ui.theme.ellaTokens
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -64,6 +67,7 @@ internal fun PlaylistDetailTopBar(
     onDoubleTapTitle: (() -> Unit)? = null,
     bottomContent: @Composable () -> Unit = {}
 ) {
+    val tokens = ellaTokens()
     EllaSmallTopAppBar(
         backdrop = backdrop,
         title = title,
@@ -85,7 +89,7 @@ internal fun PlaylistDetailTopBar(
                 Icon(
                     imageVector = GlassChevronBackwardIcon,
                     contentDescription = stringResource(R.string.common_back),
-                    tint = MiuixTheme.colorScheme.onSurface
+                    tint = tokens.textPrimary
                 )
             }
         },
@@ -95,13 +99,13 @@ internal fun PlaylistDetailTopBar(
                 IconButton(onClick = onPlayNextSelectedClick) {
                     PlayNextActionIcon(
                         contentDescription = stringResource(R.string.song_more_play_next),
-                        tint = MiuixTheme.colorScheme.primary
+                        tint = tokens.accent
                     )
                 }
                 IconButton(onClick = onAddSelectedClick) {
                     AddToPlaylistActionIcon(
                         contentDescription = stringResource(R.string.player_add_to_playlist),
-                        tint = MiuixTheme.colorScheme.primary
+                        tint = tokens.accent
                     )
                 }
                 if (showRemoveSelected) {
@@ -109,7 +113,7 @@ internal fun PlaylistDetailTopBar(
                         Icon(
                             imageVector = MiuixIcons.Regular.Delete,
                             contentDescription = stringResource(R.string.common_delete),
-                            tint = Color(0xFFE5484D),
+                            tint = tokens.error,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -182,9 +186,9 @@ internal fun PlaylistDetailSearchSection(
 @Composable
 internal fun PlaylistDetailNotFoundState() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(R.string.playlist_not_found),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        EllaEmptyState(
+            icon = EllaEmptyStateIcons.music,
+            title = stringResource(R.string.playlist_not_found)
         )
     }
 }
@@ -200,15 +204,14 @@ internal fun PlaylistDetailEmptyState(
             .padding(top = 60.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = when {
+        EllaEmptyState(
+            icon = EllaEmptyStateIcons.playlist,
+            title = when {
                 searchQuery.isNotBlank() -> stringResource(R.string.playlist_empty_song_search)
                 playlist.isFavorites -> stringResource(R.string.playlist_favorites_hint)
                 playlist.isFiveStarRating -> stringResource(R.string.playlist_five_star_hint)
                 else -> stringResource(R.string.playlist_empty_songs)
-            },
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            fontSize = 14.sp
+            }
         )
     }
 }

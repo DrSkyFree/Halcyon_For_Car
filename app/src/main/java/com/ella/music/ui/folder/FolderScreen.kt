@@ -49,6 +49,8 @@ import com.ella.music.ui.components.AddToPlaylistSheet
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.components.EllaSearchBar
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
+import com.ella.music.ui.components.EllaEmptyState
+import com.ella.music.ui.components.EllaEmptyStateIcons
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.ScrollIndicatorListEndPadding
@@ -78,11 +80,11 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun FolderScreen(
@@ -434,23 +436,14 @@ fun FolderScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = MiuixIcons.Regular.Folder,
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (blockedFolders.isNotEmpty()) {
-                            stringResource(R.string.folder_empty_blocked_hint)
-                        } else {
-                            stringResource(R.string.folder_empty)
-                        },
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
+                EllaEmptyState(
+                    icon = EllaEmptyStateIcons.folder,
+                    title = if (blockedFolders.isNotEmpty()) {
+                        stringResource(R.string.folder_empty_blocked_hint)
+                    } else {
+                        stringResource(R.string.folder_empty)
+                    }
+                )
             }
         } else {
             val folders = remember(rootChildFolders, rootSongs, rootFolderPath, folderSortMode, searchQuery, pinnedFolderPaths) {
@@ -502,7 +495,7 @@ fun FolderScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     state = activeListState,
                     modifier = Modifier.fillMaxSize().layerBackdrop(folderBackdrop),
-                    contentPadding = PaddingValues(bottom = 160.dp, end = if (folders.size > 30) ScrollIndicatorListEndPadding else 0.dp)
+                    contentPadding = PaddingValues(bottom = ellaBottomContentPadding(), end = if (folders.size > 30) ScrollIndicatorListEndPadding else 0.dp)
                 ) {
                     items(
                         items = folderRows,

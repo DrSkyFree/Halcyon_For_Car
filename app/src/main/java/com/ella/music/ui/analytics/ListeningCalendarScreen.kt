@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun ListeningCalendarHistoryScreen(
@@ -173,7 +174,7 @@ fun ListeningCalendarHistoryScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 160.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = ellaBottomContentPadding()),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 item("month-calendar:${selectedMonth?.label.orEmpty()}") {

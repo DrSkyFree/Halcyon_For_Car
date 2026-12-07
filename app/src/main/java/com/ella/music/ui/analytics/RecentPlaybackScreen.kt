@@ -134,6 +134,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 internal enum class RecentPlaybackTab(val routeValue: String, val labelRes: Int) {
     Collection("collection", R.string.recent_playback_tab_collection),
@@ -668,7 +669,7 @@ fun RecentPlaybackScreen(
                 LazyColumn(
                     state = pageActiveListState,
                     modifier = Modifier.fillMaxSize().dragSelectList(pageActiveListState, selectionMode && pageTab == currentTab, remember(pageRows) { pageRows.map { it.key } }, selection.selectedIds, onSelectionChange = { selection.selectedIds = it; selection.rangeAnchorId = null; selection.rangeTargetId = null }, onToggle = selection::toggleSelection),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 160.dp)
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = ellaBottomContentPadding())
                 ) {
                     daySections.forEach { section ->
                         if (pageShowDate) item(key = "day-${section.dayKey}") {

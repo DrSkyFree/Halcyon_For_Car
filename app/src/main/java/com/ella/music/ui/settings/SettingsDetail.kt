@@ -46,6 +46,7 @@ import com.ella.music.ui.components.EllaSmallTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 enum class SettingsDetailMode {
     AppearanceHome,
@@ -216,7 +217,7 @@ fun SettingsDetailScreen(
                     }
                 }
                 if (!showHomeDisplayPage) {
-                    Spacer(modifier = Modifier.height(160.dp))
+                    Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
                     return@Column
                 }
             }
@@ -255,7 +256,7 @@ fun SettingsDetailScreen(
                         scope.launch { settingsManager.setHomeTilePinButtonsVisible(value) }
                     },
                 )
-                Spacer(modifier = Modifier.height(160.dp))
+                Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
                 return@Column
             }
 
@@ -280,7 +281,7 @@ fun SettingsDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
         val closeActionForHomeDisplay = onCloseSettings ?: com.ella.music.ui.components.LocalSettingsCloseAction.current
         androidx.compose.runtime.CompositionLocalProvider(

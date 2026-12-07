@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.ella.music.data.SettingsManager
+import com.ella.music.ui.theme.ellaTokens
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -91,6 +92,7 @@ fun ellaDialogCanvasColor(): Color = MiuixTheme.colorScheme.background
 @Composable
 fun ellaOverlayCardColor(): Color {
     val scheme = MiuixTheme.colorScheme
+    val tokens = ellaTokens()
     val dark = ellaSchemeIsDark()
     return when {
         LocalInBottomSheet.current -> {
@@ -105,7 +107,7 @@ fun ellaOverlayCardColor(): Color {
             // Light: grey card on white dialog = the darker of the pair
             else listOf(scheme.background, scheme.secondaryContainer).minBy { it.luminance() }
         }
-        else -> scheme.surfaceContainer
+        else -> tokens.surface
     }
 }
 
@@ -253,15 +255,16 @@ fun EllaMiuixChip(
     verticalPadding: Dp = 8.dp,
     content: @Composable RowScope.(contentColor: Color) -> Unit
 ) {
+    val tokens = ellaTokens()
     val chipBackground = if (selected) {
-        MiuixTheme.colorScheme.primary.copy(alpha = 0.18f)
+        tokens.accent.copy(alpha = 0.18f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
+        tokens.surface.copy(alpha = 0.6f)
     }
     val chipContentColor = if (selected) {
-        MiuixTheme.colorScheme.primary
+        tokens.accent
     } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
+        tokens.textSecondary
     }
     val clickModifier = if (onLongClick != null) {
         Modifier.combinedClickable(
@@ -320,8 +323,8 @@ fun SelectionCheck(
     selected: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
-    selectedColor: Color = MiuixTheme.colorScheme.primary,
-    unselectedColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    selectedColor: Color = ellaTokens().accent,
+    unselectedColor: Color = ellaTokens().surface,
     checkColor: Color = MiuixTheme.colorScheme.onPrimary
 ) {
     Box(
@@ -345,7 +348,7 @@ fun SelectionCheck(
 @Composable
 fun EllaMiuixSurfaceCard(
     modifier: Modifier = Modifier,
-    color: Color = if (LocalInBottomSheet.current || LocalInDialog.current) ellaOverlayCardColor() else MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f),
+    color: Color = if (LocalInBottomSheet.current || LocalInDialog.current) ellaOverlayCardColor() else ellaTokens().surface.copy(alpha = 0.82f),
     shape: Shape = RoundedCornerShape(18.dp),
     contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
@@ -440,7 +443,7 @@ fun EllaMiuixActionRow(
                     enabled = action.enabled,
                     modifier = buttonModifier,
                     colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.error,
+                        color = ellaTokens().error,
                         textColor = MiuixTheme.colorScheme.onError
                     )
                 )
@@ -459,8 +462,8 @@ fun EllaMiuixActionRow(
                     enabled = action.enabled,
                     modifier = buttonModifier,
                     colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        textColor = MiuixTheme.colorScheme.onSurface
+                        color = ellaTokens().textPrimary.copy(alpha = 0.12f),
+                        textColor = ellaTokens().textPrimary
                     )
                 )
             }
@@ -513,7 +516,7 @@ fun EllaMiuixSheetHandle(
                 .width(42.dp)
                 .height(4.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.18f))
+                .background(ellaTokens().textPrimary.copy(alpha = 0.18f))
         )
     }
 }
@@ -527,8 +530,9 @@ fun EllaMiuixMenuItem(
     danger: Boolean = false,
     icon: ImageVector? = null
 ) {
-    val titleColor = if (danger) Color(0xFFE5484D) else MiuixTheme.colorScheme.onSurface
-    val iconTint = if (danger) Color(0xFFE5484D) else MiuixTheme.colorScheme.onSurfaceVariantActions
+    val tokens = ellaTokens()
+    val titleColor = if (danger) tokens.error else tokens.textPrimary
+    val iconTint = if (danger) tokens.error else MiuixTheme.colorScheme.onSurfaceVariantActions
     BasicComponent(
         title = text,
         titleColor = BasicComponentDefaults.titleColor(color = titleColor),
@@ -611,15 +615,15 @@ fun <T> EllaCheckOptionGroup(
                     text = label,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isSelected) top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary
-                    else top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
+                    color = if (isSelected) ellaTokens().accent
+                    else ellaTokens().textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 if (isSelected) {
                     top.yukonga.miuix.kmp.basic.Icon(
                         imageVector = MiuixIcons.Regular.Ok,
                         contentDescription = null,
-                        tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
+                        tint = ellaTokens().accent,
                         modifier = Modifier.padding(start = 12.dp).size(22.dp)
                     )
                 }

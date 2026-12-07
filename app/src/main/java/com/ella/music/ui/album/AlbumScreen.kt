@@ -64,6 +64,9 @@ import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
+import com.ella.music.ui.components.EllaEmptyState
+import com.ella.music.ui.components.EllaEmptyStateIcons
+import com.ella.music.ui.theme.ellaTokens
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
@@ -101,6 +104,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.ella.music.data.LibraryAlbumAggregator
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun AlbumScreen(
@@ -115,6 +119,7 @@ fun AlbumScreen(
 ) {
     val context = LocalContext.current
     val albums by mainViewModel.albums.collectAsState()
+    val tokens = ellaTokens()
     val songs by mainViewModel.songs.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
@@ -341,7 +346,7 @@ fun AlbumScreen(
                             Icon(
                                 imageVector = MiuixIcons.Regular.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = androidx.compose.ui.graphics.Color(0xFFE5484D),
+                                tint = tokens.error,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -452,9 +457,9 @@ fun AlbumScreen(
                 modifier = Modifier.fillMaxSize().padding(top = paddingValues.calculateTopPadding()),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = stringResource(R.string.album_empty),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                EllaEmptyState(
+                    icon = EllaEmptyStateIcons.album,
+                    title = stringResource(R.string.album_empty)
                 )
             }
         } else {
@@ -501,7 +506,7 @@ fun AlbumScreen(
                         contentPadding = PaddingValues(
                             top = paddingValues.calculateTopPadding() + 8.dp,
                             end = if (showAlbumSideIndex) SideIndexListEndPadding else 0.dp,
-                            bottom = 160.dp
+                            bottom = ellaBottomContentPadding()
                         )
                     ) {
                         items(

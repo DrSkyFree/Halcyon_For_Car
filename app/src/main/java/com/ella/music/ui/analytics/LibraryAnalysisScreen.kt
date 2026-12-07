@@ -73,6 +73,7 @@ import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.ella.music.ui.components.EllaGlassListPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 @Composable
 fun LibraryAnalysisScreen(
@@ -349,7 +350,7 @@ fun LibraryAnalysisScreen(
                 start = 12.dp,
                 end = 12.dp,
                 top = 8.dp,
-                bottom = 160.dp
+                bottom = ellaBottomContentPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

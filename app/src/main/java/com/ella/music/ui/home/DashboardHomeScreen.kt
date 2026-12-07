@@ -25,8 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -41,7 +39,10 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.artistNamesForSong
 import com.ella.music.data.splitArtistNames
 import com.ella.music.data.tagIdentityKey
+import com.ella.music.ui.components.EllaEmptyState
+import com.ella.music.ui.components.EllaEmptyStateStyle
 import com.ella.music.ui.components.EllaSmallTopAppBar
+import com.ella.music.ui.theme.ellaTokens
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.ella.music.ui.components.LocalSettingsCardFrosting
@@ -75,6 +76,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 /** Session memory for the dashboard scroll offset. When the home destination is re-entered
  * while its data is still arriving, the restored offset can exceed the momentarily shorter
@@ -152,10 +154,10 @@ fun HomeScreen(
     val homeLibraryTileOrder by settingsManager.homeLibraryTileOrder.collectAsState(initial = initialSettings.homeLibraryTileOrder)
     val homeHiddenLibraryTiles by settingsManager.homeHiddenLibraryTiles.collectAsState(initial = initialSettings.homeHiddenLibraryTiles)
     val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsState(initial = initialSettings.homeTilePinButtonsVisible)
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val tokens = ellaTokens()
     val pageBackground = ellaPageBackground()
-    val cardText = if (isDark) Color.White else Color(0xFF15151A)
-    val homeTileCardColor = MiuixTheme.colorScheme.surfaceContainer
+    val cardText = tokens.textPrimary
+    val homeTileCardColor = tokens.surface
     var startingDailyShuffle by remember { mutableStateOf(false) }
     val nameSplitRevision by com.ella.music.data.NameSplitConfigStore.revision.collectAsState()
     val artistCount = remember(songs, showAlbumArtists, tagIgnoreCase, parseFeaturedArtists, nameSplitRevision) {
@@ -451,10 +453,9 @@ fun HomeScreen(
                     "recent" -> {
                         SectionTitle(recentSectionTitle)
                         if (recentSongs.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.home_no_history),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                fontSize = 14.sp,
+                            EllaEmptyState(
+                                title = stringResource(R.string.home_no_history),
+                                style = EllaEmptyStateStyle.Inline,
                                 modifier = Modifier.padding(vertical = 12.dp)
                             )
                         } else {
@@ -474,7 +475,7 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
         }
     }

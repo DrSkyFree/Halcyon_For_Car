@@ -61,6 +61,7 @@ import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 private const val TAG = "BackupSettings"
 
@@ -584,7 +585,7 @@ fun BackupSettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(160.dp))
+            Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
     }
 

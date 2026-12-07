@@ -379,14 +379,14 @@ fun SongItem(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFE5484D).copy(alpha = 0.12f))
+                    .background(MiuixTheme.colorScheme.error.copy(alpha = 0.12f))
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "×",
                     fontSize = 16.sp,
-                    color = Color(0xFFE5484D)
+                    color = MiuixTheme.colorScheme.error
                 )
             }
         }

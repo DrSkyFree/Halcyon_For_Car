@@ -159,6 +159,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeoutOrNull
+import com.ella.music.ui.components.ellaBottomContentPadding
 
 private const val LibraryListHeaderItemCount = 1
 private const val LibraryListHeaderKey = "library-list-header"
@@ -863,7 +864,7 @@ internal fun LibraryScreen(
                     val pinchListContentPadding = PaddingValues(
                         top = libraryTopBarHeight,
                         end = listEndInset,
-                        bottom = 160.dp
+                        bottom = ellaBottomContentPadding()
                     )
                     val onPinchCommitted: () -> Unit = {
                         // Swap the two list states so the freshly committed layout keeps the
@@ -1375,7 +1376,7 @@ internal fun LibraryScreen(
                             Icon(
                                 imageVector = MiuixIcons.Regular.Delete,
                                 contentDescription = stringResource(R.string.common_delete),
-                                tint = Color(0xFFE5484D),
+                                tint = MiuixTheme.colorScheme.error,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
