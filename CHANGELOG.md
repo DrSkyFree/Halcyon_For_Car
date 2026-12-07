@@ -1,3 +1,71 @@
+# 未发布
+
+外接 U 盘链路修复与全局视觉统一：U 盘歌曲的时长不再恒为 0、也不再每轮扫描整盘重读标签，
+封面与歌词随文件替换刷新；同时建立全局色彩 token、统一空态，并让页面底部留白跟随底栏实际高度。
+
+中文更新日志
+
+### 修复
+
+- **U 盘歌曲时长恒为 0**：标签里读到的时长没有回填进曲库，U 盘歌曲在列表里一直是 0:00。
+  现在标签时长会写回曲库，持久化元数据缓存也带上时长，U 盘歌曲不会再被判定成「需要补全」
+  而每轮扫描都整盘重读标签，扫描时的缓存命中率会明显上升。
+- **封面与歌词不随文件替换刷新**：content:// 路径的封面与歌词缓存键没有带内容指纹，
+  U 盘上同名文件被替换后仍然显示旧封面、旧歌词。现在两者都带上「大小 + 修改时间」指纹。
+- **专辑艺术家缺失时同一张专辑被拆开**：专辑艺术家为空时改用主艺术家兜底。
+
+### 变更
+
+- **页面底部留白跟随底栏实际高度**：15 个页面原先写死 160dp 的底部留白，改为底栏浮条实测高度
+  加系统导航栏 inset。720p 车机屏上不再白占约五分之一的竖屏空间，也不会被浮条压住。
+- **全局色彩 token 与统一空态**：新增 EllaTokens（画布 / 三级表面 / 四级文字 / 分隔线 / 强调 / 错误），
+  11 个文件里 12 处硬编码错误红改走主题色，专辑、艺人、文件夹、首页、歌单五个页面的空态
+  统一为 EllaEmptyState 组件。
+
+### 移除
+
+- **U 盘目录的重复扫描链路**：删除一条恒返回 0 的旧 SAF 扫描实现。它与现在的双通道扫描重复，
+  同一个 U 盘目录会被扫两遍、同一首歌可能产生两条记录。
+- **SAF 扫描来源收敛**：只扫用户在「扫描设置 → U 盘目录」里显式添加的音乐目录；封面下载目录、
+  歌词目录、导出目录不再被当成音乐目录入库。老设备若从未添加过目录，仍回退到原来的全部授权目录，
+  曲库不会因此变空。
+- **失效的 U 盘目录授权不再伪装成「已添加」**：授权被撤销或换了 U 盘之后，目录项会显示
+  「授权已失效，请重新选择」，并提供重新选择入口；添加时拿不到持久授权会明确提示。
+
+English changelog
+
+### Fixes
+
+- **USB songs always showed a 0:00 duration**: the duration read from the tags was never written
+  back into the library. Tag durations now reach the library, and the persistent metadata cache
+  carries the duration too, so USB songs are no longer treated as incomplete and re-read from
+  scratch on every scan.
+- **Cover art and lyrics did not follow a replaced file**: the cache keys for content:// paths
+  carried no content fingerprint, so replacing a file on the USB stick kept the old cover and
+  lyrics. Both now carry a size + modification-time fingerprint.
+- **Albums split when the album artist was missing**: the main artist is now used as a fallback.
+
+### Changes
+
+- **Bottom padding follows the real dock height**: fifteen pages hard-coded 160dp of bottom
+  padding; it is now the measured dock height plus the system navigation bar inset, which
+  reclaims about a fifth of the vertical space on a 720p head unit and stops the dock from
+  covering the last row.
+- **Global colour tokens and one empty state**: EllaTokens now carries the canvas, three
+  surface levels, four text levels, a divider, an accent and an error colour; twelve hard-coded
+  error reds became the themed error colour, and five pages share one EllaEmptyState.
+
+### Removed
+
+- **The duplicate USB scan path**: an old SAF scan implementation that always returned nothing
+  was removed. It duplicated the dual-channel scan, so the same folder was walked twice and a
+  song could end up in the library twice.
+- **The SAF source set is narrowed**: only the folders added under Settings → USB directories
+  are scanned, so cover, lyric and export folders are no longer imported as music. Devices that
+  never added a folder still fall back to every granted directory, so the library never empties.
+- **Revoked USB folder grants no longer look granted**: a revoked or replaced folder is shown as
+  expired with a re-select action, and a failed persistent grant is now reported.
+
 # 0.2.2
 
 车机版界面精简与交互修复：侧边栏固定为默认宽度、页签顺序调整为设置置于搜索之下；
