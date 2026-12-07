@@ -41,6 +41,14 @@
   FileProvider 对应路径与相关字符串一并删除。歌词本体（显示、滚动、字体、翻译音译）保留。
 - **失效的动作菜单项清理**：歌曲评论 / 歌曲百科两个动作早已没有对应实现，却仍出现在
   动作菜单编排页里，用户能配置一个点了没反应的操作；连同常量、图标与文案一并删除。
+- **Spotify Canvas 铺屏 chrome 体系删除**：Spotify 下线后，铺屏 chrome（状态对象、
+  淡入淡出修饰符、覆盖层组件）与「铺屏即填满播放器」的判定已无任何真实调用方——
+  动态封面来源的失败标记只会是本地视频 / 目录树 / 文件，永远不会出现 spotify-canvas
+  前缀，那套判定恒为假。连同两个只写不读的分辨率字段一并删除，原先由它分流的界面
+  分支改写为等价逻辑，播放页行为不变。
+- **MV 残留死常量与死分支清理**：MV 下线后，播放页仍留着 `isMusicVideoLandscape` 与
+  `useMusicVideoBackground` 两个恒为假的开关，以及一段只写入、从未被读取的
+  「上一解码器已释放」状态。一并删除，并把因此失效的 effect key 与导入清干净。
 
 ### 新增
 
@@ -84,6 +92,12 @@
 - **评分快照查表去掉全表扫描**：原先每次查询都遍历整张评分表，改为维护副索引
   直接定位。评分与搜索快照需要落盘，因此保持原有存储方式，不做有界化，
   避免保存时丢用户数据。
+- **LX / MusicFree 残留设置键删除**：「首页在线源宫格顺序」与「首页隐藏在线源」两个键
+  及其默认值注册已无任何读取方，删除后备份也不再携带这两个键。
+- **过时文案与空资源文件收敛**：把仍写着 MV、词幕、在线源、远程曲库（Navidrome /
+  Emby）的说明改成中性描述；删掉 5 条零引用文案、随之为空的 9 个资源文件，以及
+  随 Canvas chrome 下线而失效的孤儿文案。两种语言一起改，改完复查两份语言的
+  键集合完全一致（各 2180 条）。
 
 English changelog
 
@@ -136,6 +150,16 @@ English changelog
 - **Dead action menu items are cleaned up**: song comments and the song encyclopedia had no
   implementation left but were still configurable in the action menu editor, so the user
   could configure an action that does nothing; the ids, icons and strings are removed.
+- **The Spotify Canvas chrome is gone**: with Spotify removed, the canvas chrome (its state
+  holder, the fade modifier and the overlay composable) and the "canvas fills the player"
+  check had no real caller left - a dynamic cover source can only fail with a local video,
+  tree or file key, never a spotify-canvas one, so the check was always false. The two
+  resolution fields that were written but never read are removed as well, and the branches
+  it used to split are rewritten to the same behaviour.
+- **Dead MV switches are cleaned up**: the player screen still carried
+  `isMusicVideoLandscape` and `useMusicVideoBackground`, both permanently false, plus a
+  "previous decoder released" state that was only ever written and never read. They are
+  removed together with the effect keys and the imports they left unused.
 
 ### Added
 
@@ -166,6 +190,14 @@ English changelog
   the settings search index, and about a hundred now-unreferenced strings were dropped from
   both locales (`values` / `values-en`). Descriptions that still mentioned MV, NetEase or an
   outdated default were rewritten so no setting points at a feature that no longer exists.
+- **The leftover LX / MusicFree settings keys are removed**: the "online source tile order"
+  and "hidden online source tiles" keys and their default registrations had no reader left;
+  they are gone, and backups no longer carry them.
+- **Copy and empty resources are cleaned up**: descriptions that still mentioned MV, Lyricon,
+  online sources or remote music libraries (Navidrome / Emby) now read neutrally; five
+  unreferenced strings, the nine resource files they emptied and one orphan left behind by
+  the canvas chrome removal are dropped. Both locales are updated together and re-checked
+  for identical key sets.
 
 - **The release pipeline now builds every ABI in parallel**: `arm64-v8a` and `armeabi-v7a` are
   built by separate matrix jobs, so the wall-clock time of the pipeline is the slowest single job
