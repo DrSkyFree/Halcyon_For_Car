@@ -4,13 +4,39 @@
 
 中文更新日志
 
+### 移除
+
+- **「文件夹」与「文件夹歌单」入口下线**：首页入口、底栏条目、桌面快捷方式、搜索页
+  筛选与功能本体（列表页、详情页、关联弹窗、数据模型）一并删除，不再有跳转到它们的
+  路径；历史备份里残留的相关数据仍能被解析，但界面上不再出现入口。「文件夹层次结构」
+  （按嵌套目录浏览）保留。
+- **首页内置分类磁贴下线**：流派 / 年份 / 作曲家 / 编曲家 / 作词家 / 制作人这六个
+  内置分类磁贴从首页移除，首页下方那块两列分类网格不再出现；用户自己添加的自定义
+  分类磁贴不受影响。
+
 ### 变更
 
 - **侧边栏展开功能下线**：宽屏布局左侧导航栏顶部原本有一个展开按钮，点开后侧边栏会
   变成图标与文字并排的宽面板。现在这个按钮与展开状态一起下线，侧边栏固定为默认
   宽度，导航项仍是图标在上、文字在下；相应的无障碍描述文案一并删除。
+- **侧边栏页签顺序调整**：默认顺序由「首页 / 音乐库 / 设置 / 歌单 / 搜索」改为
+  「首页 / 音乐库 / 歌单 / 搜索 / 设置」，设置入口移到搜索之后。存量设备如果保存的
+  仍是旧默认顺序，会在读取时自动迁移；用户自己调整过的顺序保持不变。
+- **首页快捷磁贴排成两排**：横屏（车机）布局下快捷磁贴固定分成两排、每排数量均分，
+  磁贴数量减少后不再把整行撑开。
 
 English changelog
+
+### Removed
+
+- **The "Folders" and "Folder playlists" entries are gone**: the home entry, the dock
+  item, the desktop shortcut, the search filters and the feature itself (list screen,
+  detail screen, link sheets, data model) are removed, so nothing links to them anymore.
+  Leftover data in older backups is still parsed, but no entry point is shown. The folder
+  tree (browsing nested directories) stays.
+- **The built-in category tiles are gone from the home screen**: genre, year, composer,
+  arranger, lyricist and producer no longer appear, so the two-column category grid is
+  no longer rendered. User-defined custom category tiles are unaffected.
 
 ### Changes
 
@@ -18,6 +44,13 @@ English changelog
   it that widened the panel into an icon-and-label row. That button and the expanded
   state are gone; the rail keeps its default width with the icon above each label, and
   the now-unused accessibility strings are removed as well.
+- **The rail order changed**: the default order is now Home → Library → Playlists →
+  Search → Settings, so Settings sits below Search. Devices that still store the old
+  default order are migrated when the value is read; orders the user arranged by hand
+  are kept as they are.
+- **Home shortcuts are laid out in two rows**: in the landscape (car) layout the shortcut
+  tiles are split into two evenly filled rows instead of stretching one row across the
+  screen.
 
 # 0.2.1
 
