@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.ella.music.R
+import com.ella.music.data.model.Song
+import com.ella.music.data.repository.mediaStoreAlbumArtUri
 import com.ella.music.ui.components.*
 import com.ella.music.ui.settings.SettingsIntSliderPreference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +68,13 @@ internal object FolderDisplayStore {
         }
     }
 }
+
+/**
+ * 迁自已删除的 FolderPlaylistDetailModels.kt：文件夹封面回退到歌曲封面。
+ */
+internal fun Song?.folderPlaylistCoverModel(): Any? =
+    this?.coverUrl?.takeIf(String::isNotBlank)
+        ?: this?.albumId?.let(::mediaStoreAlbumArtUri)
 
 @Composable internal fun FolderHierarchyCover(folder: FolderTreeEntry, modifier: Modifier) {
     val fallback = folder.coverSong.folderPlaylistCoverModel()

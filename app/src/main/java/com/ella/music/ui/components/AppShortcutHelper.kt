@@ -123,14 +123,8 @@ private fun Context.appShortcutTarget(
     SettingsManager.APP_SHORTCUT_PLAYLISTS -> appRouteShortcut(
         shortcutId, R.string.settings_library_tile_playlist, Screen.Playlists.createRoute(), R.drawable.ic_shortcut_playlist
     )
-    SettingsManager.APP_SHORTCUT_FOLDERS -> appRouteShortcut(
-        shortcutId, R.string.category_folder, Screen.MetadataCategory.createRoute("folder"), R.drawable.ic_shortcut_folder
-    )
     SettingsManager.APP_SHORTCUT_FOLDER_TREE -> appRouteShortcut(
         shortcutId, R.string.category_folder_tree, Screen.Folder.createRoute(), R.drawable.ic_shortcut_folder_hierarchy
-    )
-    SettingsManager.APP_SHORTCUT_FOLDER_PLAYLISTS -> appRouteShortcut(
-        shortcutId, R.string.folder_playlist_title, Screen.FolderPlaylists.route, R.drawable.ic_shortcut_playlist
     )
     SettingsManager.APP_SHORTCUT_ALBUMS -> appRouteShortcut(
         shortcutId, R.string.settings_library_tile_album, Screen.Album.createRoute(), R.drawable.ic_shortcut_album
@@ -266,7 +260,6 @@ private fun shortcutIconForRoute(route: String): Int = when (route) {
     Screen.Folder.createRoute() -> R.drawable.ic_shortcut_folder
     Screen.Album.createRoute() -> R.drawable.ic_shortcut_album
     Screen.Artist.createRoute() -> R.drawable.ic_shortcut_artist
-    "category/folder" -> R.drawable.ic_shortcut_folder
     "category/genre" -> R.drawable.ic_shortcut_tag
     "category/year" -> R.drawable.ic_shortcut_calendar
     "category/composer" -> R.drawable.ic_shortcut_composer
@@ -285,7 +278,6 @@ private fun shortcutIconForRoutePrefix(route: String): Int = when {
     route.startsWith("artist/") -> R.drawable.ic_shortcut_artist
     route.startsWith("folder/") -> R.drawable.ic_shortcut_folder_hierarchy
     route.startsWith("playlist/") -> R.drawable.ic_shortcut_playlist
-    route.startsWith("category/folder/") -> R.drawable.ic_shortcut_folder
     route.startsWith("category/genre/") -> R.drawable.ic_shortcut_tag
     route.startsWith("category/year/") -> R.drawable.ic_shortcut_calendar
     route.startsWith("category/composer/") -> R.drawable.ic_shortcut_composer
@@ -296,7 +288,7 @@ private fun shortcutIconForRoutePrefix(route: String): Int = when {
 }
 
 private fun String.shortcutLabelForRoute(route: String): String {
-    return if (route.startsWith("folder/") || route.startsWith("category/folder/")) {
+    return if (route.startsWith("folder/")) {
         trim()
             .trimEnd('/', '\\')
             .substringAfterLast('/')

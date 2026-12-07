@@ -42,6 +42,11 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 车机版裁剪：「文件夹歌单」功能已下线，但枚举值必须保留 ——
+ * 历史备份里仍含 folder_playlist 相关键，恢复时还要能解析并按类型归类。
+ * 用户可见的选择列表里通过 [userVisibleBackupTypes] 过滤掉它。
+ */
 enum class BackupType(val titleRes: Int, val summaryRes: Int) {
     Personalization(
         titleRes = R.string.settings_backup_type_personalization,
@@ -82,7 +87,12 @@ enum class BackupType(val titleRes: Int, val summaryRes: Int) {
     Fonts(
         titleRes = R.string.settings_backup_type_fonts,
         summaryRes = R.string.settings_backup_type_fonts_summary
-    )
+    );
+
+    companion object {
+        /** 用户可见的备份类型（「文件夹歌单」已下线，保留枚举值仅用于历史备份解析）。 */
+        val userVisibleBackupTypes: Set<BackupType> = entries.filterNot { it == FolderPlaylists }.toSet()
+    }
 }
 
 @Composable
@@ -92,10 +102,12 @@ internal fun BackupTypeSelectionSheet(
     confirmText: String,
     onDismiss: () -> Unit,
     onConfirm: (Set<BackupType>) -> Unit,
-    initialSelected: Set<BackupType> = BackupType.entries.toSet(),
-    availableTypes: Set<BackupType> = BackupType.entries.toSet()
+    initialSelected: Set<BackupType> = BackupType.userVisibleBackupTypes,
+    availableTypes: Set<BackupType> = BackupType.userVisibleBackupTypes
 ) {
-    val visibleTypes = remember(availableTypes) { BackupType.entries.filter { it in availableTypes } }
+    val visibleTypes = remember(availableTypes) {
+        BackupType.entries.filter { it in availableTypes && it in BackupType.userVisibleBackupTypes }
+    }
     var selected by remember(show, initialSelected, availableTypes) {
         mutableStateOf(initialSelected.intersect(availableTypes))
     }

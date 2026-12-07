@@ -15,7 +15,9 @@ class PinnedBackupCategoryTest {
     @Test
     fun otherPinNamespacesUseTheirExistingBackupCategories() {
         assertEquals(BackupType.LibraryAndScan, "pinned_category:genre".backupType())
+        // 「文件夹歌单」已下线，但枚举值保留，历史备份里的 pinned_folder_playlist 仍能解析。
         assertEquals(BackupType.FolderPlaylists, "pinned_folder_playlist".backupType())
+        assertFalse(BackupType.FolderPlaylists in BackupType.userVisibleBackupTypes)
     }
 
     @Test

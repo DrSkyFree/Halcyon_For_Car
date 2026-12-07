@@ -51,28 +51,3 @@ import top.yukonga.miuix.kmp.icon.extended.Refresh
         }
     }
 }
-
-@Composable internal fun FolderPlaylistTile(name: String, songCount: Int, cover: Any?, onClick: () -> Unit,
-    onLongClick: () -> Unit, onMore: () -> Unit, onSync: () -> Unit) {
-    val scale = rememberFolderDisplaySettings().sizePercent / 100f
-    Card(modifier = frostedCardModifier(Modifier.fillMaxWidth()).combinedClickable(interactionSource = null, indication = null, onClick = onClick, onLongClick = onLongClick),
-        cornerRadius = 16.dp, insideMargin = PaddingValues(10.dp),
-        colors = CardDefaults.defaultColors(color = frostedCardColor())) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val edge = minOf(maxWidth, (80 * scale).dp)
-                if (cover != null) SafeCoverImage(cover, name, Modifier.size(edge).clip(RoundedCornerShape(12.dp)), sizePx = 320)
-                else FolderOutlineIcon(tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(edge))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(name, fontSize = (16 * scale).sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text(stringResource(R.string.song_count, songCount), fontSize = (12 * scale).sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                IconButton(onClick = onSync) { Icon(MiuixIcons.Regular.Refresh, stringResource(R.string.folder_playlist_more_refresh), modifier = Modifier.size(20.dp)) }
-                IconButton(onClick = onMore) { Icon(MiuixIcons.Regular.More, stringResource(R.string.player_more_actions), modifier = Modifier.size(20.dp)) }
-            }
-        }
-    }
-}

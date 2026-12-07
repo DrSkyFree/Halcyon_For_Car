@@ -619,8 +619,6 @@ private fun SearchAllCategoryTypesPreference(
     onEnabledChange: (String, Boolean) -> Unit
 ) {
     val options = listOf(
-        "folder" to R.string.library_search_folders,
-        "folder_playlist" to R.string.folder_playlist_title,
         "composer" to R.string.library_search_composers,
         "arranger" to R.string.library_search_arrangers,
         "lyricist" to R.string.library_search_lyricists,

@@ -32,8 +32,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_CLICK_PLAYBACK_M
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SHOW_RATING_FILTER
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SHOW_FAVORITE_FILTER
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SHOW_RATING_FILTER
-import com.ella.music.data.SettingsManager.Companion.KEY_FOLDER_PLAYLISTS
-import com.ella.music.data.SettingsManager.Companion.KEY_FOLDER_PLAYLIST_CUSTOM_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_FILTER_VIDEO_FILES
@@ -80,9 +78,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SONG_RATING_DISPLAY_MOD
 import com.ella.music.data.SettingsManager.Companion.KEY_TAG_IGNORE_CASE
 import com.ella.music.data.SettingsManager.Companion.KEY_USB_FOLDER_URIS
 import com.ella.music.data.SettingsManager.Companion.KEY_USE_ANDROID_MEDIA_LIBRARY
-import com.ella.music.data.model.FolderPlaylist
-import com.ella.music.data.model.toFolderPlaylistJson
-import com.ella.music.data.model.toFolderPlaylists
 import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -153,7 +148,6 @@ interface LibrarySettingsAccess {
     val tagIgnoreCase: Flow<Boolean>
     val albumMergeFields: Flow<String>
     val playlistCustomOrder: Flow<List<String>>
-    val folderPlaylistCustomOrder: Flow<List<String>>
     val addToPlaylistAppendToEnd: Flow<Boolean>
     val categoryGridColumns: Flow<Int>
     val librarySongGridColumnsPhone: Flow<Int>
@@ -163,7 +157,6 @@ interface LibrarySettingsAccess {
     val libraryAnalysisBySize: Flow<Boolean>
     suspend fun setLibraryAnalysisBySize(bySize: Boolean)
     val librarySongTitleMarquee: Flow<Boolean>
-    val folderPlaylists: Flow<List<FolderPlaylist>>
     suspend fun setAutoScan(enabled: Boolean)
     suspend fun setColdStartAutoScan(enabled: Boolean)
     suspend fun setAutoScanLocalPlaylists(enabled: Boolean)
@@ -195,10 +188,6 @@ interface LibrarySettingsAccess {
     suspend fun setLyricTimingEditorId(id: String)
     suspend fun setSpectrumViewerId(id: String)
     suspend fun setPlaylistCustomOrder(ids: List<String>)
-    suspend fun setFolderPlaylistCustomOrder(ids: List<String>)
-    suspend fun setFolderPlaylistSongOrder(playlistId: String, keys: List<String>)
-    suspend fun setFolderPlaylistFolderOrder(playlistId: String, paths: List<String>)
-    suspend fun setFolderPlaylistHiddenFolders(playlistId: String, paths: List<String>)
     fun refreshPinnedStateAfterRestore(preferences: androidx.datastore.preferences.core.Preferences, keyNames: Set<String>)
     fun pinnedKeysFlow(namespace: String): Flow<List<String>>
     suspend fun setPinned(namespace: String, key: String, pinned: Boolean)
@@ -210,12 +199,6 @@ interface LibrarySettingsAccess {
     suspend fun setLibrarySongGrid(enabled: Boolean)
     suspend fun setLibrarySongLayout(layout: Int)
     suspend fun setLibrarySongTitleMarquee(enabled: Boolean)
-    suspend fun upsertFolderPlaylist(
-        playlistId: String?,
-        name: String,
-        folders: List<String>
-    ): FolderPlaylist?
-    suspend fun deleteFolderPlaylist(playlistId: String)
     suspend fun setScanIncludeFolders(folders: String)
     suspend fun setUseAndroidMediaLibrary(enabled: Boolean)
     suspend fun setFullTagSearchEnabled(enabled: Boolean)
@@ -412,14 +395,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
             .filter(String::isNotBlank)
     }
 
-    override val folderPlaylistCustomOrder: Flow<List<String>> = context.dataStore.data.map {
-        it[KEY_FOLDER_PLAYLIST_CUSTOM_ORDER]
-            .orEmpty()
-            .split('\n')
-            .map(String::trim)
-            .filter(String::isNotBlank)
-    }
-
     override val addToPlaylistAppendToEnd: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ADD_TO_PLAYLIST_APPEND_TO_END] ?: false }
     override val categoryGridColumns: Flow<Int> = context.dataStore.data.map {
@@ -455,9 +430,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     override suspend fun setLibraryAnalysisBySize(bySize: Boolean) {
         context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("library_analysis_by_size")] = bySize }
     }
-
-    override val folderPlaylists: Flow<List<FolderPlaylist>> =
-        context.dataStore.data.map { it[KEY_FOLDER_PLAYLISTS].orEmpty().toFolderPlaylists() }
 
     override suspend fun setAutoScan(enabled: Boolean) {
         context.dataStore.edit { it[KEY_AUTO_SCAN] = enabled }
@@ -621,68 +593,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
     }
 
-    override suspend fun setFolderPlaylistCustomOrder(ids: List<String>) {
-        context.dataStore.edit {
-            it[KEY_FOLDER_PLAYLIST_CUSTOM_ORDER] = ids
-                .map(String::trim)
-                .filter(String::isNotBlank)
-                .joinToString(separator = "\n")
-        }
-    }
-
-    override suspend fun setFolderPlaylistSongOrder(playlistId: String, keys: List<String>) {
-        updateFolderPlaylistOrder(playlistId = playlistId, songOrder = keys, folderOrder = null)
-    }
-
-    override suspend fun setFolderPlaylistFolderOrder(playlistId: String, paths: List<String>) {
-        updateFolderPlaylistOrder(playlistId = playlistId, songOrder = null, folderOrder = paths)
-    }
-
-    override suspend fun setFolderPlaylistHiddenFolders(playlistId: String, paths: List<String>) {
-        val safeId = playlistId.trim()
-        if (safeId.isBlank()) return
-        context.dataStore.edit { prefs ->
-            val current = prefs[KEY_FOLDER_PLAYLISTS].orEmpty().toFolderPlaylists()
-            if (current.none { it.id == safeId }) return@edit
-            val next = current.map { playlist ->
-                if (playlist.id != safeId) playlist else playlist.copy(
-                    hiddenFolders = paths
-                        .map { it.replace('\\', '/').trim().trimEnd('/') }
-                        .filter(String::isNotBlank)
-                        .distinctBy { it.lowercase(Locale.ROOT) },
-                    updatedAt = System.currentTimeMillis()
-                )
-            }
-            prefs[KEY_FOLDER_PLAYLISTS] = next.toFolderPlaylistJson()
-        }
-    }
-
-    private suspend fun updateFolderPlaylistOrder(
-        playlistId: String,
-        songOrder: List<String>?,
-        folderOrder: List<String>?
-    ) {
-        val safeId = playlistId.trim()
-        if (safeId.isBlank()) return
-        context.dataStore.edit { prefs ->
-            val current = prefs[KEY_FOLDER_PLAYLISTS].orEmpty().toFolderPlaylists()
-            val target = current.firstOrNull { it.id == safeId } ?: return@edit
-            val next = current.map { playlist ->
-                if (playlist.id != safeId) return@map playlist
-                playlist.copy(
-                    songOrder = songOrder?.map(String::trim)?.filter(String::isNotBlank)?.distinct()
-                        ?: playlist.songOrder,
-                    folderOrder = folderOrder?.map { it.replace('\\', '/').trim().trimEnd('/') }
-                        ?.filter(String::isNotBlank)
-                        ?.distinctBy { it.lowercase(Locale.ROOT) }
-                        ?: playlist.folderOrder,
-                    updatedAt = System.currentTimeMillis()
-                )
-            }
-            prefs[KEY_FOLDER_PLAYLISTS] = next.toFolderPlaylistJson()
-        }
-    }
-
     // Generic "pin to top" store, keyed by an arbitrary namespace (e.g. "artist",
     // "album", "category:genre"). The ordered list keeps the most-recently pinned first.
     private val pinnedPreferences = PinnedPreferences(context.dataStore)
@@ -736,59 +646,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit {
             it[KEY_LIBRARY_SONG_LAYOUT] = resolved
             it[KEY_LIBRARY_SONG_GRID] = resolved == SettingsManager.LIBRARY_LAYOUT_GRID
-        }
-    }
-
-    override suspend fun upsertFolderPlaylist(
-        playlistId: String?,
-        name: String,
-        folders: List<String>
-    ): FolderPlaylist? {
-        val safeName = name.trim()
-        val safeFolders = folders
-            .map { it.replace('\\', '/').trim().trimEnd('/').ifBlank { "/" } }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase(Locale.ROOT) }
-        if (safeName.isBlank() || safeFolders.isEmpty()) return null
-        var saved: FolderPlaylist? = null
-        context.dataStore.edit { prefs ->
-            val now = System.currentTimeMillis()
-            val current = prefs[KEY_FOLDER_PLAYLISTS].orEmpty().toFolderPlaylists()
-            val existing = playlistId?.let { id -> current.firstOrNull { it.id == id } }
-            if (current.any { it.id != existing?.id && it.name.trim().equals(safeName, ignoreCase = true) }) {
-                return@edit
-            }
-            val nextItem = FolderPlaylist(
-                id = existing?.id ?: "folder-playlist-$now",
-                name = safeName,
-                folders = safeFolders,
-                createdAt = existing?.createdAt ?: now,
-                updatedAt = now,
-                songOrder = existing?.songOrder.orEmpty(),
-                folderOrder = existing?.folderOrder.orEmpty()
-                    .filter { path -> safeFolders.any { it.equals(path, ignoreCase = true) } },
-                hiddenFolders = existing?.hiddenFolders.orEmpty()
-                    .filter { path -> safeFolders.any { it.equals(path, ignoreCase = true) } }
-            )
-            saved = nextItem
-            val next = if (existing == null) {
-                current + nextItem
-            } else {
-                current.map { if (it.id == existing.id) nextItem else it }
-            }
-            prefs[KEY_FOLDER_PLAYLISTS] = next.toFolderPlaylistJson()
-        }
-        return saved
-    }
-
-    override suspend fun deleteFolderPlaylist(playlistId: String) {
-        val safeId = playlistId.trim()
-        if (safeId.isBlank()) return
-        context.dataStore.edit { prefs ->
-            val next = prefs[KEY_FOLDER_PLAYLISTS].orEmpty()
-                .toFolderPlaylists()
-                .filterNot { it.id == safeId }
-            if (next.isEmpty()) prefs.remove(KEY_FOLDER_PLAYLISTS) else prefs[KEY_FOLDER_PLAYLISTS] = next.toFolderPlaylistJson()
         }
     }
 
@@ -937,7 +794,8 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
             .map { it.trim().lowercase() }
             .filter { it in SEARCH_ALL_CATEGORY_TYPES }
             .toSet()
-        return if (raw == null) SEARCH_ALL_CATEGORY_TYPES else if (version < 2) saved + "folder_playlist" else saved
+        // 「文件夹」与「文件夹歌单」已下线，旧版本迁移不再补回 folder_playlist。
+        return if (raw == null) SEARCH_ALL_CATEGORY_TYPES else saved
     }
 
     private fun parseSearchAllSongMatchTypes(raw: String?): Set<String> {

@@ -7,13 +7,15 @@ import org.junit.Test
 
 class HomeTileMigrationTest {
     @Test fun migrationKeepsVisibleOrderAndSeparatesGroups() {
-        val order = "folder,album,artist,recent_playback,playlist,genre"
+        // 「文件夹」磁贴已下线，迁移时不在有效磁贴集合里的 id 会被丢弃。
+        val order = "folder,album,artist,recent_playback,playlist,poster_wall"
         val shortcuts = migratedHomeItems(order, "album", true).split(',')
         val features = migratedHomeItems(order, "album", false).split(',')
-        assertEquals(listOf("folder", "artist", "recent_playback", "playlist"), shortcuts)
-        assertEquals("genre", features.first())
+        assertEquals(listOf("artist", "recent_playback", "playlist", "poster_wall"), shortcuts)
+        assertEquals(listOf("folder_tree"), features)
         assertTrue(shortcuts.intersect(features.toSet()).isEmpty())
         assertFalse("album" in features)
+        assertFalse("folder" in shortcuts)
     }
 
     @Test fun tabletsDefaultToEightShortcutsWhilePhonesKeepFour() {

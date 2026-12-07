@@ -810,11 +810,13 @@ fun EllaApp(
     val tabs = SettingsManager.visibleBottomDockItems(bottomDockItemIds, bottomDockMergeSearch)
         .mapNotNull { bottomDockSpecs[it] }
         .ifEmpty {
+            // 兜底顺序与 DEFAULT_BOTTOM_DOCK_ITEMS 保持一致：首页 → 音乐库 → 歌单 → 搜索 → 设置。
             listOfNotNull(
                 bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_HOME],
                 bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_LIBRARY],
-                bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS],
-                bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_PLAYLISTS]
+                bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_PLAYLISTS],
+                bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_SEARCH],
+                bottomDockSpecs[SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS]
             )
         }
     // Reset the compact dock on real navigation, but not on horizontal tab swipes between
@@ -1388,8 +1390,6 @@ private fun playbackSourceRoute(key: String?): String? {
         source.startsWith("album:") -> source.substringAfter("album:").toLongOrNull()
             ?.let(Screen.AlbumDetail::createRoute)
         source.startsWith("playlist:") -> Screen.PlaylistDetail.createRoute(source.substringAfter("playlist:"))
-        source.startsWith("folderPlaylist:") ->
-            Screen.FolderPlaylistDetail.createRoute(source.substringAfter("folderPlaylist:"))
         source == com.ella.music.data.CategoryResumeKeys.FOLDER_HIERARCHY -> Screen.Folder.createRoute()
         source.startsWith("folder:") -> Screen.FolderDetail.createRoute(source.substringAfter("folder:"))
         source.startsWith("artist:") -> Screen.ArtistDetail.createRoute(source.substringAfter("artist:"))

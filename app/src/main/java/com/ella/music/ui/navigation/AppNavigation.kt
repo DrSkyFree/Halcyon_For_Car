@@ -40,8 +40,6 @@ import com.ella.music.ui.artist.ArtistScreen
 import com.ella.music.ui.category.MetadataCategoryDetailScreen
 import com.ella.music.ui.category.MetadataCategoryScreen
 import com.ella.music.ui.folder.FolderDetailScreen
-import com.ella.music.ui.folder.FolderPlaylistDetailScreen
-import com.ella.music.ui.folder.FolderPlaylistsScreen
 import com.ella.music.ui.folder.FolderScreen
 import com.ella.music.ui.folder.ScanSettingsScreen
 import com.ella.music.ui.home.HomeScreen
@@ -141,10 +139,6 @@ sealed class Screen(val route: String) {
 
     data object FolderDetail : Screen("folder/{folderPath}") {
         fun createRoute(folderPath: String) = "folder/${java.net.URLEncoder.encode(folderPath, "UTF-8")}"
-    }
-    data object FolderPlaylists : Screen("folder_playlists")
-    data object FolderPlaylistDetail : Screen("folder_playlist/{playlistId}") {
-        fun createRoute(playlistId: String) = "folder_playlist/${java.net.URLEncoder.encode(playlistId, "UTF-8")}"
     }
     data object LibraryAnalysis : Screen("library_analysis") {
         fun createBucketRoute(quality: Boolean, label: String): String {
@@ -323,7 +317,6 @@ internal fun AppNavigation(
                     onNavigateToArtist = { navigateRestorableTopLevel(Screen.Artist.createRoute()) },
                     onNavigateToAlbum = { navigateRestorableTopLevel(Screen.Album.createRoute()) },
                     onNavigateToFolder = { navigateRestorableTopLevel(Screen.Folder.createRoute()) },
-                    onNavigateToFolderPlaylists = { navigateRestorableTopLevel(Screen.FolderPlaylists.route) },
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
@@ -455,18 +448,6 @@ internal fun AppNavigation(
                         highlightKey = pageArguments?.getString("highlight").orEmpty()
                     )
                 }
-
-            }
-            Screen.FolderPlaylists.route -> {
-                FolderPlaylistsScreen(
-                    mainViewModel = mainViewModel,
-                    playerViewModel = playerViewModel,
-                    showBackButton = !fromPager,
-                    onBack = onMainPageBack,
-                    onOpenPlaylist = { playlistId ->
-                        navController.navigate(Screen.FolderPlaylistDetail.createRoute(playlistId))
-                    }
-                )
 
             }
             Screen.MetadataCategory.route -> {
@@ -663,7 +644,6 @@ internal fun AppNavigation(
                         Screen.Home.route.substringBefore('?').substringBefore('/') -> Screen.Home.route
                         Screen.LibraryAnalysis.route.substringBefore('?').substringBefore('/') -> Screen.LibraryAnalysis.route
                         Screen.Library.route.substringBefore('?').substringBefore('/') -> Screen.Library.route
-                        Screen.FolderPlaylists.route.substringBefore('?').substringBefore('/') -> Screen.FolderPlaylists.route
                         Screen.Playlists.route.substringBefore('?').substringBefore('/') -> Screen.Playlists.route
                         Screen.MetadataCategory.route.substringBefore('?').substringBefore('/') -> Screen.MetadataCategory.route
                         Screen.ScanSettings.route.substringBefore('?').substringBefore('/') -> Screen.ScanSettings.route
@@ -773,32 +753,6 @@ internal fun AppNavigation(
             )
         ) { backStackEntry ->
             mainDestination(Screen.ScanSettings.route, backStackEntry)
-        }
-
-        navigationPage(Screen.FolderPlaylists.route) { backStackEntry ->
-            mainDestination(Screen.FolderPlaylists.route, backStackEntry)
-        }
-
-        navigationPage(
-            route = Screen.FolderPlaylistDetail.route,
-            arguments = listOf(navArgument("playlistId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val playlistId = java.net.URLDecoder.decode(
-                backStackEntry.arguments?.getString("playlistId").orEmpty(),
-                "UTF-8"
-            )
-            FolderPlaylistDetailScreen(
-                playlistId = playlistId,
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToPlayer = onNavigateToPlayer,
-                onNavigateToFolder = { path ->
-                    navController.navigate(Screen.FolderDetail.createRoute(path))
-                },
-                onNavigateToAlbum = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
-                onNavigateToArtist = { artistName -> navController.navigate(Screen.ArtistDetail.createRoute(artistName)) }
-            )
         }
 
         navigationPage(
@@ -1277,7 +1231,6 @@ private fun SettingsLevel3Or4Scope(
 }
 
 private fun String.bottomDockItemIdForMetadataCategory(): String? = when (this) {
-    "folder" -> SettingsManager.BOTTOM_DOCK_ITEM_FOLDER
     "year" -> SettingsManager.BOTTOM_DOCK_ITEM_YEAR
     "genre" -> SettingsManager.BOTTOM_DOCK_ITEM_GENRE
     "composer" -> SettingsManager.BOTTOM_DOCK_ITEM_COMPOSER

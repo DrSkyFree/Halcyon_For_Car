@@ -14,7 +14,7 @@ class RecentPlaybackSourceTest {
             Song(2, "child", "a", "al", 1, 1000, "/Music/华语/子目录/2.flac", "2.flac")
         )
         val history = listOf(entry("flat", 1, "category:folder:/Music/华语"), entry("nested", 2, "folder:/Music/华语"))
-        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(history, library), library, emptyList(), emptyList(), RecentPlaybackTab.Folder)
+        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(history, library), library, emptyList(), RecentPlaybackTab.Folder)
         assertEquals(2, rows.size)
         assertEquals(2, rows.map { it.key }.distinct().size)
         val flat = rows.single { !it.nestedFolder }
@@ -45,15 +45,15 @@ class RecentPlaybackSourceTest {
         PlaybackHistoryEntry(id, 1L, "Song 1", "Artist", "Album", time, categorySourceKey = source, mediaUri = video)
 
     @Test fun playlistPlaybackOnlyAddsItsActualCategoryAndUsesFullCount() {
-        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1)), songs), songs, listOf(playlist), emptyList(), RecentPlaybackTab.Collection)
+        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1)), songs), songs, listOf(playlist), RecentPlaybackTab.Collection)
         assertEquals(1, rows.size)
         assertEquals(RecentPlaybackTab.Playlist, rows.single().kind)
         assertTrue(rows.single().subtitle.startsWith("150首"))
-        assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1)), songs), songs, listOf(playlist), emptyList(), RecentPlaybackTab.Artist).isEmpty())
+        assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1)), songs), songs, listOf(playlist), RecentPlaybackTab.Artist).isEmpty())
     }
 
     @Test fun repeatedSongsKeepLatestAndRemoveAllMatchingHistoryTogether() {
-        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1), entry("b", 2)), songs), songs, emptyList(), emptyList(), RecentPlaybackTab.Song)
+        val rows = buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1), entry("b", 2)), songs), songs, emptyList(), RecentPlaybackTab.Song)
         assertEquals(1, rows.size)
         assertEquals(2L, rows.single().playedAt)
         assertEquals(setOf("a", "b"), rows.single().entryIds.toSet())
@@ -62,7 +62,7 @@ class RecentPlaybackSourceTest {
 
 
     @Test fun legacyHistoryDoesNotInventCategorySources() {
-        assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1, "")), songs), songs, listOf(playlist), emptyList(), RecentPlaybackTab.Collection).isEmpty())
+        assertTrue(buildRecentPlaybackRowsForResolved(resolveRecentPlaybackEntries(listOf(entry("a", 1, "")), songs), songs, listOf(playlist), RecentPlaybackTab.Collection).isEmpty())
     }
 
 }

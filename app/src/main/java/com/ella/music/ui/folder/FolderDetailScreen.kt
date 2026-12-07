@@ -118,7 +118,6 @@ fun FolderDetailScreen(
     val songs = librarySongs
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
-    val folderPlaylists by mainViewModel.settingsManager.folderPlaylists.collectAsState(initial = emptyList())
     val currentSong by playerViewModel.currentSong.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val favoriteSongKeys by playerViewModel.favoriteSongKeys.collectAsState()
@@ -144,7 +143,6 @@ fun FolderDetailScreen(
     var pendingDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var folderToBlock by remember { mutableStateOf<String?>(null) }
     var folderMenuTarget by remember { mutableStateOf<FolderTreeEntry?>(null) }
-    var associateFolderPaths by remember { mutableStateOf<List<String>?>(null) }
     val persistedSortIndex by mainViewModel.settingsManager.folderDetailSongSortIndex.collectAsState(
         initial = LibrarySortUiState.folderDetailSongSortIndex
     )
@@ -242,9 +240,8 @@ fun FolderDetailScreen(
     }
     val deleteSelectedSongs = rememberSongDeleteResultHandler(mainViewModel) { selection.finishSelectionMode() }
 
-    BackHandler(enabled = selection.selectionMode || searchExpanded || sortExpanded || folderToBlock != null || folderMenuTarget != null || associateFolderPaths != null) {
+    BackHandler(enabled = selection.selectionMode || searchExpanded || sortExpanded || folderToBlock != null || folderMenuTarget != null) {
         when {
-            associateFolderPaths != null -> associateFolderPaths = null
             folderMenuTarget != null -> folderMenuTarget = null
             folderToBlock != null -> folderToBlock = null
             selection.selectionMode -> {
@@ -787,10 +784,6 @@ fun FolderDetailScreen(
                     shareLocalSongs(context, folderSongs)
                     folderMenuTarget = null
                 },
-                onAssociate = {
-                    associateFolderPaths = listOf(folder.path)
-                    folderMenuTarget = null
-                },
                 onAddToPlaylist = {
                     playlistPickerSongs = folderSongs
                     folderMenuTarget = null
@@ -823,38 +816,6 @@ fun FolderDetailScreen(
                 onBlock = {
                     folderToBlock = folder.path
                     folderMenuTarget = null
-                }
-            )
-        }
-
-        associateFolderPaths?.let { sourceFolders ->
-            LinkToFolderPlaylistSheet(
-                show = true,
-                songs = songs,
-                selectedFolderCount = sourceFolders.size,
-                folderPlaylists = folderPlaylists,
-                onDismiss = { associateFolderPaths = null },
-                onLink = { targets ->
-                    scope.launch {
-                        targets.forEach { target ->
-                            mainViewModel.settingsManager.upsertFolderPlaylist(
-                                target.id,
-                                target.name,
-                                (target.folders + sourceFolders).distinctBy { it.lowercase() }
-                            )
-                        }
-                        Toast.makeText(
-                            context,
-                            if (targets.size == 1) context.getString(R.string.folder_playlist_associate_done, targets.first().name)
-                            else context.getString(R.string.folder_playlist_associate_multi_done, targets.size),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    associateFolderPaths = null
-                },
-                onCreatePlaylist = { name ->
-                    scope.launch { mainViewModel.settingsManager.upsertFolderPlaylist(null, name, sourceFolders) }
-                    associateFolderPaths = null
                 }
             )
         }

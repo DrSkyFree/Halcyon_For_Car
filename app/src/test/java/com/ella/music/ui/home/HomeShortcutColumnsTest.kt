@@ -6,14 +6,15 @@ import org.junit.Test
 class HomeShortcutColumnsTest {
     @Test
     fun portraitUsesFourShortcuts() {
-        assertEquals(4, homeShortcutColumnCount(isLandscape = false, smallestScreenWidthDp = 360))
-        assertEquals(4, homeShortcutColumnCount(isLandscape = false, smallestScreenWidthDp = 800))
+        assertEquals(4, homeShortcutColumnCount(isLandscape = false, shortcutCount = 6))
+        assertEquals(4, homeShortcutColumnCount(isLandscape = false, shortcutCount = 12))
     }
 
     @Test
-    fun landscapeAdaptsToPhoneAndTabletWidths() {
-        assertEquals(6, homeShortcutColumnCount(isLandscape = true, smallestScreenWidthDp = 411))
-        assertEquals(8, homeShortcutColumnCount(isLandscape = true, smallestScreenWidthDp = 600))
+    fun landscapeSplitsShortcutsIntoTwoRows() {
+        assertEquals(3, homeShortcutColumnCount(isLandscape = true, shortcutCount = 6))
+        assertEquals(4, homeShortcutColumnCount(isLandscape = true, shortcutCount = 7))
+        assertEquals(1, homeShortcutColumnCount(isLandscape = true, shortcutCount = 1))
+        assertEquals(1, homeShortcutColumnCount(isLandscape = true, shortcutCount = 0))
     }
-
 }

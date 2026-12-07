@@ -86,7 +86,6 @@ internal fun LibrarySearchFilterBar(
     albumResultsCount: Int,
     artistResultsCount: Int,
     playlistResultsCount: Int,
-    folderPlaylistResultsCount: Int,
     categoryResultsByType: Map<String, List<*>>,
     onFilterChange: (SearchFilter) -> Unit
 ) {
@@ -103,14 +102,12 @@ internal fun LibrarySearchFilterBar(
         visibleFilters.forEach { item ->
             val baseLabel = stringResource(item.labelRes())
             val itemCount = when (item) {
-                SearchFilter.All -> songResultsCount + albumResultsCount + artistResultsCount + playlistResultsCount + folderPlaylistResultsCount + categoryResultsByType.values.sumOf { it.size }
+                SearchFilter.All -> songResultsCount + albumResultsCount + artistResultsCount + playlistResultsCount + categoryResultsByType.values.sumOf { it.size }
                 SearchFilter.Songs -> if (filter in listOf(SearchFilter.All, SearchFilter.Songs) || duplicatesOnlyActive) songResultsCount else 0
                 SearchFilter.Lyrics -> if (filter == SearchFilter.Lyrics) songResultsCount else 0
                 SearchFilter.Albums -> albumResultsCount
                 SearchFilter.Artists -> artistResultsCount
                 SearchFilter.Playlists -> playlistResultsCount
-                SearchFilter.Folders -> categoryResultsByType["folder"].orEmpty().size
-                SearchFilter.FolderPlaylists -> folderPlaylistResultsCount
                 SearchFilter.Composers -> categoryResultsByType["composer"].orEmpty().size
                 SearchFilter.Arrangers -> categoryResultsByType["arranger"].orEmpty().size
                 SearchFilter.Lyricists -> categoryResultsByType["lyricist"].orEmpty().size

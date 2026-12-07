@@ -105,7 +105,6 @@ import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.folder.FolderActionSheet
 import com.ella.music.ui.folder.FolderBlockDialog
-import com.ella.music.ui.folder.LinkToFolderPlaylistSheet
 import com.ella.music.ui.folder.normalizeFolderPath
 import com.ella.music.ui.navigation.Screen
 import java.util.Locale
@@ -163,8 +162,6 @@ fun MetadataCategoryScreen(
     var batchEditSongs by remember { mutableStateOf<List<Song>?>(null) }
     var createPlaylistSongs by remember { mutableStateOf<List<Song>?>(null) }
     var pendingDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
-    var associateFolderPaths by remember { mutableStateOf<List<String>?>(null) }
-    val folderPlaylists by mainViewModel.settingsManager.folderPlaylists.collectAsState(initial = emptyList())
     val librarySongs by mainViewModel.songs.collectAsState()
     val displayedItems = remember(pinnedOrderedItems, searchQuery, type) {
         val query = searchQuery.trim()
@@ -591,10 +588,6 @@ fun MetadataCategoryScreen(
                     shareLocalSongs(context, selectedSongs)
                     categoryMenuItem = null
                 },
-                onAssociate = {
-                    associateFolderPaths = listOf(item.name)
-                    categoryMenuItem = null
-                },
                 onAddToPlaylist = {
                     scope.launch {
                         playlistPickerSongs = mainViewModel.detailSortedSongsForMetadataCategory(type, item.name)
@@ -734,41 +727,6 @@ fun MetadataCategoryScreen(
 
     if (com.ella.music.data.metadataCategoryEditKey(type) != null) {
         MetadataCategoryBatchSheet(type, batchCategory, mainViewModel) { batchCategory = null }
-    }
-
-    associateFolderPaths?.let { sourceFolders ->
-        LinkToFolderPlaylistSheet(
-            show = true,
-            songs = librarySongs,
-            selectedFolderCount = sourceFolders.size,
-            folderPlaylists = folderPlaylists,
-            onDismiss = { associateFolderPaths = null },
-            onLink = { targets ->
-                scope.launch {
-                    targets.forEach { target ->
-                        mainViewModel.settingsManager.upsertFolderPlaylist(
-                            target.id,
-                            target.name,
-                            (target.folders + sourceFolders).distinctBy { it.lowercase() }
-                        )
-                    }
-                    Toast.makeText(
-                        context,
-                        if (targets.size == 1) {
-                            context.getString(R.string.folder_playlist_associate_done, targets.first().name)
-                        } else {
-                            context.getString(R.string.folder_playlist_associate_multi_done, targets.size)
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                associateFolderPaths = null
-            },
-            onCreatePlaylist = { name ->
-                scope.launch { mainViewModel.settingsManager.upsertFolderPlaylist(null, name, sourceFolders) }
-                associateFolderPaths = null
-            }
-        )
     }
 
     folderToBlock?.let { folderPath ->

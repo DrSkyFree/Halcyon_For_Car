@@ -31,7 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ella.music.LocalMainPageActive
 import com.ella.music.R
-import com.ella.music.ui.folder.songsForFolderPlaylist
 import com.ella.music.data.BottomBarStyle
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.artistNamesForSong
@@ -385,10 +384,9 @@ fun LibrarySearchScreen(
     val requestedCategoryTypes = remember(filter, searchAllCategoryTypes) {
         when (filter) {
             SearchFilter.All -> {
-                listOf("folder", "composer", "arranger", "lyricist", "producer", "genre", "year")
+                listOf("composer", "arranger", "lyricist", "producer", "genre", "year")
                     .filter { it in searchAllCategoryTypes }
             }
-            SearchFilter.Folders -> listOf("folder")
             SearchFilter.Composers -> listOf("composer")
             SearchFilter.Arrangers -> listOf("arranger")
             SearchFilter.Lyricists -> listOf("lyricist")
@@ -530,12 +528,6 @@ fun LibrarySearchScreen(
     val albumResults = visibleFacetResults.albums
     val artistResults = visibleFacetResults.artists
     val playlistResults = visibleFacetResults.playlists
-    val folderPlaylists by settingsManager.folderPlaylists.collectAsState(initial = emptyList())
-    val folderPlaylistResults = remember(folderPlaylists, trimmedQuery, filter, searchAllCategoryTypes, duplicatesOnlyActive, contentFilters) {
-        if (trimmedQuery.isBlank() || duplicatesOnlyActive || contentFilters.hasActiveFilter ||
-            (filter != SearchFilter.FolderPlaylists && (filter != SearchFilter.All || "folder_playlist" !in searchAllCategoryTypes))) emptyList()
-        else folderPlaylists.filter { it.name.contains(trimmedQuery, ignoreCase = true) }
-    }
     val categoryResultsByType = visibleFacetResults.categoriesByType
     val categoryResultsCount = remember(categoryResultsByType) { categoryResultsByType.values.sumOf { it.size } }
     val visibleAlbumCount = if (filter in listOf(SearchFilter.All, SearchFilter.Albums)) albumResults.size else 0
@@ -556,7 +548,7 @@ fun LibrarySearchScreen(
             .flatMap { (_, entries) -> entries.map { it.result } }
             .distinctBy { it.song.searchIdentityKey() }
     }
-    val visibleResultCount = displayedSongResults.size + visibleAlbumCount + visibleArtistCount + visiblePlaylistCount + categoryResultsCount + folderPlaylistResults.size
+    val visibleResultCount = displayedSongResults.size + visibleAlbumCount + visibleArtistCount + visiblePlaylistCount + categoryResultsCount
 
     // Any producer still walking the library keeps the pane in its loading state so the
     // "all results loaded" footer only appears once every section has finished.
@@ -617,7 +609,6 @@ fun LibrarySearchScreen(
             includeAlbumArtist = showAlbumArtists
         )
         is SearchActionTarget.PlaylistTarget -> mainViewModel.playlistSongs(target.playlist)
-        is SearchActionTarget.FolderPlaylistTarget -> songs.songsForFolderPlaylist(target.playlist.folders)
         is SearchActionTarget.CategoryTarget -> mainViewModel.getSongsForMetadataCategory(target.type, target.item.name)
     }
 
@@ -625,7 +616,6 @@ fun LibrarySearchScreen(
         is SearchActionTarget.AlbumTarget -> Screen.AlbumDetail.createRoute(target.album.id)
         is SearchActionTarget.ArtistTarget -> Screen.ArtistDetail.createRoute(target.artist.name)
         is SearchActionTarget.PlaylistTarget -> Screen.PlaylistDetail.createRoute(target.playlist.id)
-        is SearchActionTarget.FolderPlaylistTarget -> Screen.FolderPlaylistDetail.createRoute(target.playlist.id)
         is SearchActionTarget.CategoryTarget -> Screen.MetadataCategoryDetail.createRoute(target.type, target.item.name)
     }
 
@@ -633,7 +623,6 @@ fun LibrarySearchScreen(
         is SearchActionTarget.AlbumTarget -> "album_${target.album.id}"
         is SearchActionTarget.ArtistTarget -> "artist_${target.artist.name.tagIdentityKey()}"
         is SearchActionTarget.PlaylistTarget -> "playlist_${target.playlist.id}"
-        is SearchActionTarget.FolderPlaylistTarget -> "folder_playlist_${target.playlist.id}"
         is SearchActionTarget.CategoryTarget -> "category_${target.type}_${target.item.name.tagIdentityKey()}"
     }
 
@@ -715,7 +704,6 @@ fun LibrarySearchScreen(
             albumResultsCount = albumResults.size,
             artistResultsCount = artistResults.size,
             playlistResultsCount = playlistResults.size,
-            folderPlaylistResultsCount = folderPlaylistResults.size,
             categoryResultsByType = categoryResultsByType,
             onFilterChange = { item ->
                 filter = item
@@ -808,7 +796,6 @@ fun LibrarySearchScreen(
             albumResults = albumResults,
             artistResults = artistResults,
             playlistResults = playlistResults,
-            folderPlaylistResults = folderPlaylistResults,
             categoryResultsByType = categoryResultsByType,
             artistCoverFolderUri = artistCoverFolderUri,
             visibleResultCount = visibleResultCount,

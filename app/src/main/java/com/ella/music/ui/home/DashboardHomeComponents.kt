@@ -106,20 +106,21 @@ internal fun HomeTileSection(
         com.ella.music.util.isTelevisionDevice(context)
     }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val shortcutColumns = homeShortcutColumnCount(
-        isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-        smallestScreenWidthDp = configuration.smallestScreenWidthDp
-    )
     val (shortcutTiles, featureTiles) = if (televisionDevice) {
         emptyList<HomeTileSpec>() to (shortcuts + features).distinctBy { it.id }
     } else {
         shortcuts to features
     }
+    // Landscape (车机) 固定排成两排：列数 = ceil(磁贴数 / 2)，最少 1；竖屏仍为每排 4 个。
+    val shortcutColumns = homeShortcutColumnCount(
+        isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        shortcutCount = shortcutTiles.size
+    )
     if (shortcutTiles.isEmpty() && featureTiles.isNotEmpty()) {
         SectionTitle(title)
     }
     if (shortcutTiles.isNotEmpty()) {
-        // A section-level inset keeps the header gap independent of 4/6/8-column layouts.
+        // A section-level inset keeps the header gap independent of the column layout.
         Spacer(modifier = Modifier.height(16.dp))
         shortcutTiles.chunked(shortcutColumns).forEachIndexed { index, row ->
             if (index > 0) Spacer(modifier = Modifier.height(12.dp))
@@ -318,13 +319,14 @@ private val homeTileAccents = listOf(
     Color(0xFF39B58A), Color(0xFF9C68F2), Color(0xFF34A8D8), Color(0xFFEB75B1)
 )
 
+/** Shortcut tiles per row. Portrait keeps four per row; landscape (车机) splits the
+ * tiles into two rows, so the column count is ceil(tileCount / 2) with a minimum of one. */
 internal fun homeShortcutColumnCount(
     isLandscape: Boolean,
-    smallestScreenWidthDp: Int
+    shortcutCount: Int
 ): Int = when {
     !isLandscape -> 4
-    smallestScreenWidthDp >= 600 -> 8
-    else -> 6
+    else -> ((shortcutCount + 1) / 2).coerceAtLeast(1)
 }
 
 @OptIn(ExperimentalFoundationApi::class)

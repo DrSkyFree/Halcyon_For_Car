@@ -79,7 +79,6 @@ import com.ella.music.data.PlaybackHistoryEntry
 import com.ella.music.data.ActionMenuIds
 import com.ella.music.data.ActionMenuLayout
 import com.ella.music.data.artistNamesForSong
-import com.ella.music.data.model.FolderPlaylist
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.data.model.albumIdentityId
@@ -104,10 +103,6 @@ import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.components.requestPinnedEllaShortcut
-import com.ella.music.ui.folder.FolderPlaylistEditorSheet
-import com.ella.music.ui.folder.FolderPlaylistFolderSortMode
-import com.ella.music.ui.folder.LinkToFolderPlaylistSheet
-import com.ella.music.ui.folder.songsForFolderPlaylist
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.playlist.CreatePlaylistDialog
@@ -147,7 +142,6 @@ internal enum class RecentPlaybackTab(val routeValue: String, val labelRes: Int)
     Artist("artist", R.string.category_artist),
     Album("album", R.string.category_album),
     Folder("folder", R.string.category_folder),
-    FolderPlaylists("folder_playlists", R.string.folder_playlist_title),
     Year("year", R.string.category_year),
     Genre("genre", R.string.category_genre),
     Composer("composer", R.string.category_composer),
@@ -203,7 +197,6 @@ fun RecentPlaybackScreen(
     val songs = librarySongs
     val history by mainViewModel.recentPlaybackHistory.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
-    val folderPlaylists by mainViewModel.settingsManager.folderPlaylists.collectAsState(initial = emptyList())
     var selectedTab by rememberSaveable(initialType) {
         mutableStateOf(RecentPlaybackTab.fromRoute(initialType).routeValue)
     }
@@ -249,18 +242,18 @@ fun RecentPlaybackScreen(
     val resolvedHistory by produceState<List<ResolvedRecentEntry>?>(initialValue = null, history, songs) {
         value = withContext(Dispatchers.Default) { resolveRecentPlaybackEntries(history, songs) }
     }
-    val rowsByTab = remember(resolvedHistory, songs, playlists, folderPlaylists) {
+    val rowsByTab = remember(resolvedHistory, songs, playlists) {
         androidx.compose.runtime.mutableStateMapOf<RecentPlaybackTab, List<RecentPlaybackRow>>()
     }
     // Last rows shown per tab; kept across data changes so a refresh never flashes an empty list.
     val lastRowsByTab = remember { androidx.compose.runtime.mutableStateMapOf<RecentPlaybackTab, List<RecentPlaybackRow>>() }
-    LaunchedEffect(resolvedHistory, songs, playlists, folderPlaylists, currentTab) {
+    LaunchedEffect(resolvedHistory, songs, playlists, currentTab) {
         val resolved = resolvedHistory ?: return@LaunchedEffect
         // Current tab first, then prefetch the rest in the background so later switches are instant.
         (listOf(currentTab) + tabs.filter { it != currentTab }).forEach { tab ->
             if (tab !in rowsByTab) {
                 val built = withContext(Dispatchers.Default) {
-                    buildRecentPlaybackRowsForResolved(resolved, songs, playlists, folderPlaylists, tab)
+                    buildRecentPlaybackRowsForResolved(resolved, songs, playlists, tab)
                 }
                 rowsByTab[tab] = built
                 lastRowsByTab[tab] = built
@@ -332,24 +325,10 @@ fun RecentPlaybackScreen(
     var pendingDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var playlistToRename by remember { mutableStateOf<UserPlaylist?>(null) }
     var playlistPendingDelete by remember { mutableStateOf<UserPlaylist?>(null) }
-    var folderPlaylistPendingDelete by remember { mutableStateOf<FolderPlaylist?>(null) }
-    var associateFolderPaths by remember { mutableStateOf<List<String>?>(null) }
     var exportPlaylistTarget by remember { mutableStateOf<UserPlaylist?>(null) }
     var showExportFormatSheet by remember { mutableStateOf(false) }
     var pendingM3uExportFormat by remember { mutableStateOf<PlaylistExportFormat?>(null) }
-    var folderPlaylistEditorTarget by remember { mutableStateOf<FolderPlaylist?>(null) }
-    var showFolderPlaylistEditor by remember { mutableStateOf(false) }
-    var editorDraftName by remember { mutableStateOf("") }
-    var editorDraftFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var editorPinnedFolders by remember { mutableStateOf<Set<String>>(emptySet()) }
     val requestDeleteSongs = rememberSongDeleteRequester(mainViewModel)
-    val availableFolders = remember(songs) {
-        songs.map { it.path.substringBeforeLast('/', missingDelimiterValue = "") }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .sorted()
-    }
-    val folderEditorSortMode = FolderPlaylistFolderSortMode.Name
     val txtExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val target = exportPlaylistTarget
         if (uri == null || target == null) return@rememberLauncherForActivityResult
@@ -856,8 +835,8 @@ fun RecentPlaybackScreen(
     )
 
     entityMenuRow?.let { menuRow ->
-        val resolvedSongs = remember(menuRow, playlists, folderPlaylists, songs) {
-            resolveRecentRowSongs(menuRow, mainViewModel, playlists, folderPlaylists, songs)
+        val resolvedSongs = remember(menuRow, playlists, songs) {
+            resolveRecentRowSongs(menuRow, mainViewModel, playlists, songs)
         }
         val displayName = recentRowDisplayName(menuRow)
         LibraryEntityActionSheet(
@@ -869,7 +848,6 @@ fun RecentPlaybackScreen(
                 displayName = displayName,
                 resolvedSongs = resolvedSongs,
                 playlists = playlists,
-                folderPlaylists = folderPlaylists,
                 context = context,
                 mainViewModel = mainViewModel,
                 playerViewModel = playerViewModel,
@@ -916,26 +894,6 @@ fun RecentPlaybackScreen(
                 },
                 onDeletePlaylist = { playlist ->
                     playlistPendingDelete = playlist
-                    entityMenuRow = null
-                },
-                onRefreshFolderPlaylist = { playlist ->
-                    scope.launch { mainViewModel.refreshFolderPlaylistFolders(playlist.folders) }
-                    entityMenuRow = null
-                },
-                onAssociateFolders = { paths ->
-                    associateFolderPaths = paths
-                    entityMenuRow = null
-                },
-                onEditFolderPlaylist = { playlist ->
-                    folderPlaylistEditorTarget = playlist
-                    editorDraftName = playlist.name
-                    editorDraftFolders = playlist.folders.toSet()
-                    editorPinnedFolders = emptySet()
-                    showFolderPlaylistEditor = true
-                    entityMenuRow = null
-                },
-                onDeleteFolderPlaylist = { playlist ->
-                    folderPlaylistPendingDelete = playlist
                     entityMenuRow = null
                 },
                 onDesktopShortcut = { id, label, route ->
@@ -1035,21 +993,6 @@ fun RecentPlaybackScreen(
         )
     }
 
-    folderPlaylistPendingDelete?.let { playlist ->
-        ConfirmDangerDialog(
-            show = true,
-            title = stringResource(R.string.folder_playlist_delete_title),
-            message = stringResource(R.string.folder_playlist_delete_message, playlist.name),
-            onDismiss = { folderPlaylistPendingDelete = null },
-            onConfirm = {
-                scope.launch {
-                    mainViewModel.settingsManager.deleteFolderPlaylist(playlist.id)
-                }
-                folderPlaylistPendingDelete = null
-            }
-        )
-    }
-
     if (pendingDeleteSongs.isNotEmpty()) {
         ConfirmDangerDialog(
             show = true,
@@ -1063,81 +1006,6 @@ fun RecentPlaybackScreen(
             }
         )
     }
-
-    associateFolderPaths?.let { sourceFolders ->
-        LinkToFolderPlaylistSheet(
-            show = true,
-            songs = songs,
-            selectedFolderCount = sourceFolders.size,
-            folderPlaylists = folderPlaylists,
-            onDismiss = { associateFolderPaths = null },
-            onLink = { targets ->
-                scope.launch {
-                    targets.forEach { target ->
-                        val mergedFolders = (target.folders + sourceFolders).distinctBy { it.lowercase() }
-                        mainViewModel.settingsManager.upsertFolderPlaylist(
-                            playlistId = target.id,
-                            name = target.name,
-                            folders = mergedFolders
-                        )
-                    }
-                    Toast.makeText(
-                        context,
-                        if (targets.size == 1) {
-                            context.getString(R.string.folder_playlist_associate_done, targets.first().name)
-                        } else {
-                            context.getString(R.string.folder_playlist_associate_multi_done, targets.size)
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                associateFolderPaths = null
-            },
-            onCreatePlaylist = { name ->
-                scope.launch { mainViewModel.settingsManager.upsertFolderPlaylist(null, name, sourceFolders) }
-                associateFolderPaths = null
-            }
-        )
-    }
-
-    FolderPlaylistEditorSheet(
-        show = showFolderPlaylistEditor,
-        target = folderPlaylistEditorTarget,
-        availableFolders = availableFolders,
-        songs = songs,
-        coverModel = folderPlaylistEditorTarget?.let { fp ->
-            songs.songsForFolderPlaylist(fp.folders).firstOrNull()?.let { song ->
-                song.coverUrl.takeIf { it.isNotBlank() } ?: mainViewModel.getAlbumArtUri(song.albumId)
-            }
-        },
-        draftName = editorDraftName,
-        onDraftNameChange = { editorDraftName = it },
-        selectedFolders = editorDraftFolders,
-        onSelectedFoldersChange = { editorDraftFolders = it },
-        pinnedFolders = editorPinnedFolders,
-        onPinnedFoldersChange = { editorPinnedFolders = it },
-        editorSort = folderEditorSortMode,
-        onEditorSortChange = { },
-        onDismiss = { showFolderPlaylistEditor = false },
-        onSave = { target, name, folders ->
-            scope.launch {
-                val safeName = name.trim()
-                val nameExists = folderPlaylists.any { playlist ->
-                    playlist.id != target?.id && playlist.name.trim().equals(safeName, ignoreCase = true)
-                }
-                if (nameExists) {
-                    Toast.makeText(context, R.string.playlist_name_exists, Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                val saved = mainViewModel.settingsManager.upsertFolderPlaylist(target?.id, name, folders)
-                if (saved == null) {
-                    Toast.makeText(context, R.string.folder_playlist_save_failed, Toast.LENGTH_SHORT).show()
-                } else {
-                    showFolderPlaylistEditor = false
-                }
-            }
-        }
-    )
 
     if (showExportFormatSheet && exportPlaylistTarget != null) {
         ExportPlaylistFormatSheet(
@@ -1585,7 +1453,6 @@ internal fun buildRecentPlaybackRowsForResolved(
     resolved: List<ResolvedRecentEntry>,
     allSongs: List<Song>,
     playlists: List<UserPlaylist>,
-    folderPlaylists: List<FolderPlaylist>,
     tab: RecentPlaybackTab
 ): List<RecentPlaybackRow> {
     val sorted = resolved.sortedByDescending { it.entry.playedAt }
@@ -1627,9 +1494,6 @@ internal fun buildRecentPlaybackRowsForResolved(
                     val refs = playlists.find { it.id == id }?.songs.orEmpty()
                     refs.map { libraryByKey[it.key] ?: libraryById[it.id] ?: it.toSong() }
                 }
-                RecentPlaybackTab.FolderPlaylists -> folderPlaylists.find { it.id == id }?.let {
-                    allSongs.songsForFolderPlaylist(it.folders)
-                }.orEmpty()
                 RecentPlaybackTab.Folder -> allSongs.filter {
                     it.folderPathValue().equals(id, true) || (nestedFolder && it.folderPathValue().startsWith("${id.trimEnd('/')}/", true))
                 }
@@ -1637,7 +1501,6 @@ internal fun buildRecentPlaybackRowsForResolved(
             }
             val title = when (kind) {
                 RecentPlaybackTab.Playlist -> playlists.find { it.id == id }?.name ?: return@mapNotNull null
-                RecentPlaybackTab.FolderPlaylists -> folderPlaylists.find { it.id == id }?.name ?: return@mapNotNull null
                 RecentPlaybackTab.Album -> members.firstOrNull()?.album ?: latest.entry.album
                 RecentPlaybackTab.Folder -> id.substringAfterLast('/').ifBlank { id }
                 else -> id
@@ -1659,7 +1522,6 @@ internal fun recentCategoryFromSource(source: String): Pair<RecentPlaybackTab, S
     val rest = source.substringAfter(':', "")
     val kind = when (prefix) {
         "playlist" -> RecentPlaybackTab.Playlist
-        "folderPlaylist" -> RecentPlaybackTab.FolderPlaylists
         "album" -> RecentPlaybackTab.Album
         "artist" -> RecentPlaybackTab.Artist
         "folder" -> RecentPlaybackTab.Folder
@@ -1672,7 +1534,6 @@ internal fun recentCategoryFromSource(source: String): Pair<RecentPlaybackTab, S
 
 internal fun recentPlaybackRowRoute(row: RecentPlaybackRow): String? = when (row.kind) {
     RecentPlaybackTab.Playlist -> Screen.PlaylistDetail.createRoute(row.entityId)
-    RecentPlaybackTab.FolderPlaylists -> Screen.FolderPlaylistDetail.createRoute(row.entityId)
     RecentPlaybackTab.Album -> Screen.AlbumDetail.createRoute(row.albumId)
     RecentPlaybackTab.Artist -> Screen.ArtistDetail.createRoute(row.entityId)
     RecentPlaybackTab.Folder -> if (row.nestedFolder) Screen.FolderDetail.createRoute(row.entityId)
@@ -1738,7 +1599,6 @@ private fun RecentPlaybackTab.countDescriptionRes(): Int = when (this) {
     RecentPlaybackTab.Artist -> R.string.recent_playback_count_artist
     RecentPlaybackTab.Album -> R.string.recent_playback_count_album
     RecentPlaybackTab.Folder -> R.string.recent_playback_count_folder
-    RecentPlaybackTab.FolderPlaylists -> R.string.recent_playback_count_folder_playlist
     RecentPlaybackTab.Year -> R.string.recent_playback_count_year
     RecentPlaybackTab.Genre -> R.string.recent_playback_count_genre
     RecentPlaybackTab.Composer -> R.string.recent_playback_count_composer
@@ -1759,7 +1619,6 @@ private fun formatCollectionTitle(tab: RecentPlaybackTab, name: String): String 
         RecentPlaybackTab.Artist -> "艺术家"
         RecentPlaybackTab.Album -> "专辑"
         RecentPlaybackTab.Folder -> "文件夹"
-        RecentPlaybackTab.FolderPlaylists -> "文件夹歌单"
         RecentPlaybackTab.Year -> "年份"
         RecentPlaybackTab.Genre -> "流派"
         RecentPlaybackTab.Composer -> "作曲家"
@@ -1781,7 +1640,6 @@ private fun resolveRecentRowSongs(
     row: RecentPlaybackRow,
     mainViewModel: MainViewModel,
     playlists: List<UserPlaylist>,
-    folderPlaylists: List<FolderPlaylist>,
     allSongs: List<Song>
 ): List<Song> {
     val fallback = row.rowSongs.ifEmpty { listOfNotNull(row.song) }
@@ -1790,10 +1648,6 @@ private fun resolveRecentRowSongs(
         RecentPlaybackTab.Playlist -> {
             val playlist = playlists.find { it.id == row.entityId }
             if (playlist != null) mainViewModel.playlistSongs(playlist).ifEmpty { fallback } else fallback
-        }
-        RecentPlaybackTab.FolderPlaylists -> {
-            val fp = folderPlaylists.find { it.id == row.entityId }
-            if (fp != null) allSongs.songsForFolderPlaylist(fp.folders).ifEmpty { fallback } else fallback
         }
         RecentPlaybackTab.Artist ->
             mainViewModel.getSongsForArtist(row.entityId).ifEmpty { fallback }
@@ -1828,7 +1682,6 @@ private fun buildRecentEntityActions(
     displayName: String,
     resolvedSongs: List<Song>,
     playlists: List<UserPlaylist>,
-    folderPlaylists: List<FolderPlaylist>,
     @Suppress("UNUSED_PARAMETER") context: android.content.Context,
     mainViewModel: MainViewModel,
     @Suppress("UNUSED_PARAMETER") playerViewModel: PlayerViewModel,
@@ -1842,10 +1695,6 @@ private fun buildRecentEntityActions(
     onExportPlaylist: (UserPlaylist) -> Unit,
     onRenamePlaylist: (UserPlaylist) -> Unit,
     onDeletePlaylist: (UserPlaylist) -> Unit,
-    onRefreshFolderPlaylist: (FolderPlaylist) -> Unit,
-    onAssociateFolders: (List<String>) -> Unit,
-    onEditFolderPlaylist: (FolderPlaylist) -> Unit,
-    onDeleteFolderPlaylist: (FolderPlaylist) -> Unit,
     onDesktopShortcut: (id: String, label: String, route: String) -> Unit
 ): List<LibraryEntityAction> {
     val removeRecent = LibraryEntityAction(
@@ -1869,28 +1718,12 @@ private fun buildRecentEntityActions(
     val deletePlaylistAction = LibraryEntityActions.delete {
         playlists.find { it.id == row.entityId }?.let(onDeletePlaylist)
     }
-    val refreshFolderPlaylistAction = LibraryEntityActions.refresh {
-        folderPlaylists.find { it.id == row.entityId }?.let(onRefreshFolderPlaylist)
-    }
-    val associateFolderPlaylistAction = LibraryEntityActions.associate {
-        folderPlaylists.find { it.id == row.entityId }?.folders?.let(onAssociateFolders)
-    }
-    val editFolderPlaylistAction = LibraryEntityActions.edit {
-        folderPlaylists.find { it.id == row.entityId }?.let(onEditFolderPlaylist)
-    }
-    val deleteFolderPlaylistAction = LibraryEntityActions.delete {
-        folderPlaylists.find { it.id == row.entityId }?.let(onDeleteFolderPlaylist)
-    }
     val refreshFolderAction = LibraryEntityActions.refresh {
         mainViewModel.refreshFolderPlaylistFolders(listOf(row.entityId))
         onDismiss()
     }
-    val associateFolderAction = LibraryEntityActions.associate {
-        onAssociateFolders(listOf(row.entityId))
-    }
 
     val playlist = playlists.find { it.id == row.entityId }
-    val folderPlaylist = folderPlaylists.find { it.id == row.entityId }
 
     val playlistShortcut = if (playlist != null) {
         LibraryEntityActions.desktopShortcut {
@@ -1898,15 +1731,6 @@ private fun buildRecentEntityActions(
                 "playlist_${playlist.id}",
                 playlist.name,
                 Screen.PlaylistDetail.createRoute(playlist.id)
-            )
-        }
-    } else null
-    val folderPlaylistShortcut = if (folderPlaylist != null) {
-        LibraryEntityActions.desktopShortcut {
-            onDesktopShortcut(
-                "folder_playlist_${folderPlaylist.id}",
-                folderPlaylist.name,
-                Screen.FolderPlaylistDetail.createRoute(folderPlaylist.id)
             )
         }
     } else null
@@ -1952,22 +1776,9 @@ private fun buildRecentEntityActions(
             removeRecent,
             deletePlaylistAction.takeIf { playlist != null }
         )
-        RecentPlaybackTab.FolderPlaylists -> listOfNotNull(
-            refreshFolderPlaylistAction.takeIf { folderPlaylist != null },
-            share,
-            associateFolderPlaylistAction.takeIf { folderPlaylist != null },
-            addPlaylist,
-            addQueue,
-            playNext,
-            editFolderPlaylistAction.takeIf { folderPlaylist != null },
-            folderPlaylistShortcut,
-            removeRecent,
-            deleteFolderPlaylistAction.takeIf { folderPlaylist != null }
-        )
         RecentPlaybackTab.Folder -> listOfNotNull(
             refreshFolderAction,
             share,
-            associateFolderAction,
             addPlaylist,
             addQueue,
             playNext,

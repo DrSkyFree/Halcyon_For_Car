@@ -14,7 +14,6 @@ class NowPlayingFlowRouteTest {
             Screen.Album.route,
             Screen.Artist.route,
             Screen.Folder.route,
-            Screen.FolderPlaylists.route,
             Screen.Playlists.route,
             Screen.MetadataCategory.route,
             Screen.Settings.route,

@@ -30,7 +30,6 @@ internal fun supportsNowPlayingFlowBackground(route: String?): Boolean {
         Screen.Album.baseRoute,
         Screen.Artist.baseRoute,
         Screen.Folder.baseRoute,
-        Screen.FolderPlaylists.route,
         Screen.Playlists.baseRoute,
         Screen.MetadataCategory.route.substringBefore('/')
     ).any { path == it.substringBefore('?') } || isCategoryRoot || route.isSettingsGraphRoute()

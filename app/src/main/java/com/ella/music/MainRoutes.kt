@@ -67,10 +67,6 @@ private fun Uri.toHalcyonRoute(): String? {
             .takeIf { it.isNotBlank() }
             ?.let { Screen.PlaylistDetail.createRoute(it) }
             ?: Screen.Playlists.createRoute()
-        "folder_playlists" -> path.joinToString("/")
-            .takeIf { it.isNotBlank() }
-            ?.let { Screen.FolderPlaylistDetail.createRoute(it) }
-            ?: Screen.FolderPlaylists.route
         "category" -> {
             val type = path.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return null
             val name = path.drop(1).joinToString("/").takeIf { it.isNotBlank() }
@@ -119,7 +115,6 @@ internal fun String?.toCurrentTabRoute(): String? {
         this == null -> null
         this == Screen.Home.route -> Screen.Home.route
         this == Screen.Library.route -> Screen.Library.route
-        this == Screen.FolderPlaylists.route -> Screen.FolderPlaylists.route
         this.isSearchRoute() -> Screen.LibrarySearch.createRoute()
         this.isTopLevelRoute(Screen.Playlists.baseRoute) -> Screen.Playlists.createRoute(fromDock = true)
         this.isTopLevelRoute(Screen.Folder.baseRoute) -> Screen.Folder.createRoute(fromDock = true)
@@ -182,7 +177,6 @@ internal fun String?.isBottomDockRoute(): Boolean {
         this.isSearchRoute() -> true
         this == Screen.Home.route -> true
         this == Screen.Library.route -> true
-        this == Screen.FolderPlaylists.route -> true
         this.isTopLevelRoute(Screen.Playlists.baseRoute) -> true
         this.isTopLevelRoute(Screen.Folder.baseRoute) -> true
         this.isTopLevelRoute(Screen.Artist.baseRoute) -> true
@@ -263,11 +257,6 @@ internal fun isAtPlaybackSourceRoute(
             playbackSourceRoutesMatch(target, Screen.FolderDetail.createRoute(folderPath)) ||
                 playbackSourceRoutesMatch(target, "folder/$folderPath")
         }
-        Screen.FolderPlaylistDetail.route -> {
-            val playlistId = argument("playlistId")?.toString()?.takeIf { it.isNotBlank() } ?: return false
-            playbackSourceRoutesMatch(target, Screen.FolderPlaylistDetail.createRoute(playlistId)) ||
-                playbackSourceRoutesMatch(target, "folder_playlist/$playlistId")
-        }
         Screen.MetadataCategoryDetail.route -> {
             val type = argument("type")?.toString()?.takeIf { it.isNotBlank() } ?: return false
             val name = argument("name")?.toString()?.takeIf { it.isNotBlank() } ?: return false
@@ -291,7 +280,6 @@ internal fun navRouteIdentity(
     if (destinationRoute.isNullOrBlank()) return ""
     val extras = when (destinationRoute) {
         Screen.FolderDetail.route -> argument("folderPath")?.toString().orEmpty()
-        Screen.FolderPlaylistDetail.route -> argument("playlistId")?.toString().orEmpty()
         Screen.AlbumDetail.route -> argument("albumId")?.toString().orEmpty()
         Screen.ArtistDetail.route -> argument("artistName")?.toString().orEmpty()
         Screen.PlaylistDetail.route -> argument("playlistId")?.toString().orEmpty()
@@ -450,7 +438,7 @@ private fun String?.metadataCategoryType(): String? {
     val parts = route.split('/')
     if (parts.size != 2 || parts[0] != Screen.MetadataCategory.baseRoute) return null
     return parts[1].urlDecode().takeIf { type ->
-        type in setOf("folder", "genre", "year", "composer", "arranger", "lyricist", "producer")
+        type in setOf("genre", "year", "composer", "arranger", "lyricist", "producer")
     }
 }
 

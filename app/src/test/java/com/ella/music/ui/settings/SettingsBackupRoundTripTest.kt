@@ -36,7 +36,8 @@ class SettingsBackupRoundTripTest {
         context.dataStore.edit { it.clear() }
         val settings = SettingsManager.getInstance(context)
         val defaultShortcuts = settings.homeShortcutItems.first().split(',')
-        assertEquals(8, defaultShortcuts.size)
+        // 默认磁贴已随「文件夹 / 文件夹歌单 / 内置分类」下线而收敛为 6 项。
+        assertEquals(SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.split(',').size, defaultShortcuts.size)
         org.junit.Assert.assertTrue(defaultShortcuts.intersect(settings.homeFeatureItems.first().split(',').toSet()).isEmpty())
         settings.setHomeShortcutItems("artist,genre,year")
         settings.setHomeFeatureItems("artist,album,genre,year,composer")
@@ -66,24 +67,24 @@ class SettingsBackupRoundTripTest {
         assertEquals("genre,year,${category.type}", settings.homeFeatureItems.first())
     }
 
-    @Test fun legacySearchCategoriesEnableFolderPlaylistsAndRespectAnExplicitDisableAfterRestore() = runBlocking {
+    @Test fun legacySearchCategoriesDropRemovedFolderScopesAfterRestore() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val settings = SettingsManager.getInstance(context)
         context.dataStore.edit { prefs ->
-            prefs[SettingsManager.KEY_SEARCH_ALL_CATEGORY_TYPES] = "folder,genre"
+            prefs[SettingsManager.KEY_SEARCH_ALL_CATEGORY_TYPES] = "genre,year"
             prefs.remove(SettingsManager.KEY_SEARCH_ALL_CATEGORY_TYPES_VERSION)
         }
-        assertEquals(setOf("folder", "genre", "folder_playlist"), settings.searchAllCategoryTypes.first())
-        settings.setSearchAllCategoryTypeEnabled("folder_playlist", false)
-        assertEquals(setOf("folder", "genre"), settings.searchAllCategoryTypes.first())
+        // 「文件夹」与「文件夹歌单」已下线，旧值不再被补回。
+        assertEquals(setOf("genre", "year"), settings.searchAllCategoryTypes.first())
+        settings.setSearchAllCategoryTypeEnabled("genre", false)
+        assertEquals(setOf("year"), settings.searchAllCategoryTypes.first())
         val backup = settings.exportSettingsJson()
-        settings.setSearchAllCategoryTypeEnabled("folder_playlist", true)
+        settings.setSearchAllCategoryTypeEnabled("genre", true)
         settings.restoreSettingsJson(backup)
-        assertEquals(setOf("folder", "genre"), settings.searchAllCategoryTypes.first())
-        settings.restoreSettingsJson(org.json.JSONObject().put("search_all_category_types", "folder"))
-        assertEquals(setOf("folder", "folder_playlist"), settings.searchAllCategoryTypes.first())
+        assertEquals(setOf("year"), settings.searchAllCategoryTypes.first())
+        settings.restoreSettingsJson(org.json.JSONObject().put("search_all_category_types", "folder,genre"))
+        assertEquals(setOf("genre"), settings.searchAllCategoryTypes.first())
     }
-
     @Test fun newExportStackAndWebDavPreferencesSurviveSettingsRoundTrip() = runBlocking {
         val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
         settings.setArtistImageSaveLocation("content://artist-directory")

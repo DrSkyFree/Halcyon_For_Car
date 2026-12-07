@@ -38,7 +38,6 @@ import com.ella.music.ui.components.rememberBackgroundBrowseCalculation
 import com.ella.music.data.CategoryResumeKeys
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.model.Song
-import com.ella.music.data.model.FolderPlaylist
 import com.ella.music.data.artistNamesForSong
 import com.ella.music.data.splitArtistNames
 import com.ella.music.data.tagIdentityKey
@@ -92,7 +91,6 @@ fun HomeScreen(
     onNavigateToArtist: () -> Unit,
     onNavigateToAlbum: () -> Unit,
     onNavigateToFolder: () -> Unit,
-    onNavigateToFolderPlaylists: () -> Unit,
     onNavigateToPlaylists: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
     onNavigateToRecentPlayback: () -> Unit = {},
@@ -120,7 +118,6 @@ fun HomeScreen(
     val initialSettings = remember(settingsManager) {
         runBlocking(Dispatchers.IO) {
             HomeInitialSettings(
-                folderPlaylists = settingsManager.folderPlaylists.first(),
                 openPlayerOnPlay = settingsManager.openPlayerOnPlay.first(),
                 showAlbumArtists = settingsManager.showAlbumArtists.first(),
                 tagIgnoreCase = settingsManager.tagIgnoreCase.first(),
@@ -136,7 +133,6 @@ fun HomeScreen(
             )
         }
     }
-    val folderPlaylists by settingsManager.folderPlaylists.collectAsState(initial = initialSettings.folderPlaylists)
     val openPlayerOnPlay by settingsManager.openPlayerOnPlay.collectAsState(initial = initialSettings.openPlayerOnPlay)
     val showAlbumArtists by settingsManager.showAlbumArtists.collectAsState(initial = initialSettings.showAlbumArtists)
     val tagIgnoreCase by settingsManager.tagIgnoreCase.collectAsState(initial = initialSettings.tagIgnoreCase)
@@ -171,20 +167,10 @@ fun HomeScreen(
             .distinctBy { it.tagIdentityKey() }
             .size
     }
-    val metadataCategoryCounts = remember(songs, nameSplitRevision) {
-        mainViewModel.getMetadataCategoryCounts(listOf("folder", "genre", "year", "composer", "arranger", "lyricist", "producer"))
-    }
-    val folderCount = metadataCategoryCounts["folder"] ?: 0
     val customCategories by settingsManager.customMetadataCategories.collectAsState(initial = emptyList())
     val customCategoryCounts by rememberBackgroundBrowseCalculation(emptyMap<String, Int>(), songs, customCategories, nameSplitRevision) {
         mainViewModel.getMetadataCategoryCounts(customCategories.map { it.type })
     }
-    val genreCount = metadataCategoryCounts["genre"] ?: 0
-    val yearCount = metadataCategoryCounts["year"] ?: 0
-    val composerCount = metadataCategoryCounts["composer"] ?: 0
-    val arrangerCount = metadataCategoryCounts["arranger"] ?: 0
-    val lyricistCount = metadataCategoryCounts["lyricist"] ?: 0
-    val producerCount = metadataCategoryCounts["producer"] ?: 0
     val recentlyAddedSongs = remember(songs) {
         songs
             .sortedWith(compareByDescending<Song> { it.dateAdded }.thenByDescending { it.dateModified })
@@ -393,15 +379,7 @@ fun HomeScreen(
                 hiddenTiles,
                 artistCount,
                 albums.size,
-                folderCount,
-                folderPlaylists.size,
                 playlists.size,
-                genreCount,
-                yearCount,
-                composerCount,
-                arrangerCount,
-                lyricistCount,
-                producerCount,
                 playbackHistory.size,
                 customCategories,
                 customCategoryCounts
@@ -431,67 +409,17 @@ fun HomeScreen(
                         Screen.RecentPlayback.route, onNavigateToRecentPlayback,
                         icon = MiuixIcons.Regular.Play
                     ),
-                    "folder" to HomeTileSpec(
-                        "folder", context.getString(R.string.category_folder),
-                        context.getString(R.string.home_count_folders, folderCount),
-                        Screen.MetadataCategory.createRoute("folder"),
-                        { onNavigateToMetadataCategory("folder") },
-                        icon = MiuixIcons.Regular.Folder
-                    ),
                     "folder_tree" to HomeTileSpec(
                         "folder_tree", context.getString(R.string.category_folder_tree),
                         context.getString(R.string.home_browse_nested_folders),
                         Screen.Folder.createRoute(), onNavigateToFolder,
                         icon = MiuixIcons.Regular.Folder
                     ),
-                    "folder_playlist" to HomeTileSpec(
-                        "folder_playlist", context.getString(R.string.folder_playlist_title),
-                        context.getString(R.string.home_count_folder_playlists, folderPlaylists.size),
-                        Screen.FolderPlaylists.route, onNavigateToFolderPlaylists,
-                        icon = MiuixIcons.Regular.Playlist
-                    ),
                     "playlist" to HomeTileSpec(
                         "playlist", context.getString(R.string.category_playlist),
                         context.getString(R.string.home_count_playlists, playlists.size),
                         Screen.Playlists.createRoute(), onNavigateToPlaylists,
                         icon = MiuixIcons.Regular.Playlist
-                    ),
-                    "genre" to HomeTileSpec(
-                        "genre", context.getString(R.string.category_genre),
-                        context.getString(R.string.home_count_genres, genreCount),
-                        Screen.MetadataCategory.createRoute("genre"),
-                        { onNavigateToMetadataCategory("genre") },
-                        icon = MiuixIcons.Regular.Music
-                    ),
-                    "year" to HomeTileSpec(
-                        "year", context.getString(R.string.category_year),
-                        context.getString(R.string.home_count_folders, yearCount),
-                        Screen.MetadataCategory.createRoute("year"),
-                        { onNavigateToMetadataCategory("year") }
-                    ),
-                    "composer" to HomeTileSpec(
-                        "composer", context.getString(R.string.category_composer),
-                        context.getString(R.string.home_count_artists, composerCount),
-                        Screen.MetadataCategory.createRoute("composer"),
-                        { onNavigateToMetadataCategory("composer") }
-                    ),
-                    "arranger" to HomeTileSpec(
-                        "arranger", context.getString(R.string.category_arranger),
-                        context.getString(R.string.home_count_artists, arrangerCount),
-                        Screen.MetadataCategory.createRoute("arranger"),
-                        { onNavigateToMetadataCategory("arranger") }
-                    ),
-                    "lyricist" to HomeTileSpec(
-                        "lyricist", context.getString(R.string.category_lyricist),
-                        context.getString(R.string.home_count_artists, lyricistCount),
-                        Screen.MetadataCategory.createRoute("lyricist"),
-                        { onNavigateToMetadataCategory("lyricist") }
-                    ),
-                    "producer" to HomeTileSpec(
-                        "producer", context.getString(R.string.category_producer),
-                        context.getString(R.string.home_count_artists, producerCount),
-                        Screen.MetadataCategory.createRoute("producer"),
-                        { onNavigateToMetadataCategory("producer") }
                     )
                 )
                 val customTiles = customCategories.associate { category ->
@@ -599,7 +527,6 @@ private fun RecentPlaybackFeatureCard(
 }
 
 private data class HomeInitialSettings(
-    val folderPlaylists: List<FolderPlaylist>,
     val openPlayerOnPlay: Boolean,
     val showAlbumArtists: Boolean,
     val tagIgnoreCase: Boolean,

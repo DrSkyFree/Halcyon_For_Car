@@ -163,7 +163,6 @@ internal fun FolderActionSheet(
     onDismiss: () -> Unit,
     onTogglePin: () -> Unit,
     onShare: () -> Unit,
-    onAssociate: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
@@ -177,7 +176,6 @@ internal fun FolderActionSheet(
         actions = listOf(
             com.ella.music.ui.components.LibraryEntityActions.pin(isPinned = isPinned, onClick = onTogglePin),
             com.ella.music.ui.components.LibraryEntityActions.share(onClick = onShare),
-            com.ella.music.ui.components.LibraryEntityActions.associate(onClick = onAssociate),
             com.ella.music.ui.components.LibraryEntityActions.addToPlaylist(onClick = onAddToPlaylist),
             com.ella.music.ui.components.LibraryEntityActions.addToQueue(onClick = onAddToQueue),
             com.ella.music.ui.components.LibraryEntityActions.playNext(onClick = onPlayNext),

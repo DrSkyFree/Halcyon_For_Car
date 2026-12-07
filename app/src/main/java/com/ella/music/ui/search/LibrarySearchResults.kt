@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import kotlinx.coroutines.delay
-import com.ella.music.ui.folder.songsForFolderPlaylist
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.navigation.LocalAppNavigator
 import com.ella.music.data.model.Album
@@ -66,7 +65,6 @@ internal fun LibrarySearchResultsPane(
     albumResults: List<Album>,
     artistResults: List<ArtistSearchResult>,
     playlistResults: List<UserPlaylist>,
-    folderPlaylistResults: List<com.ella.music.data.model.FolderPlaylist>,
     categoryResultsByType: Map<String, List<MetadataCategoryItem>>,
     artistCoverFolderUri: String,
     visibleResultCount: Int,
@@ -298,27 +296,7 @@ internal fun LibrarySearchResultsPane(
                 )
             }
         }
-        listOf("folder", "folder_playlist", "composer", "arranger", "lyricist", "producer", "genre", "year").forEach { categoryType ->
-            if (categoryType == "folder_playlist") {
-                if (folderPlaylistResults.isNotEmpty()) {
-                    item { SearchSectionHeader(stringResource(R.string.folder_playlist_title) + " (${folderPlaylistResults.size})") }
-                    items(folderPlaylistResults, key = { "folder-playlist:${it.id}" }) { playlist ->
-                        val playlistSongs = remember(playlist, songs) { songs.songsForFolderPlaylist(playlist.folders) }
-                        val coverSong = playlistSongs.firstOrNull()
-                        MetadataCategoryResultRow(
-                            item = MetadataCategoryItem(playlist.name, playlistSongs.size,
-                                playlistSongs.map { it.albumIdentityId() }.distinct().size, playlistSongs.sumOf { it.duration }),
-                            displayName = playlist.name,
-                            coverModel = coverSong?.coverUrl?.takeIf { it.isNotBlank() }
-                                ?: coverSong?.albumId?.takeIf { it > 0L }?.let(mainViewModel::getAlbumArtUri),
-                            roundCover = false, query = trimmedQuery,
-                            onClick = { onCommitSearch(); navigate(Screen.FolderPlaylistDetail.createRoute(playlist.id)) },
-                            onLongClick = { onActionTarget(SearchActionTarget.FolderPlaylistTarget(playlist)) }
-                        )
-                    }
-                }
-                return@forEach
-            }
+        listOf("composer", "arranger", "lyricist", "producer", "genre", "year").forEach { categoryType ->
             val results = categoryResultsByType[categoryType].orEmpty()
             if (results.isNotEmpty()) {
                 item { SearchSectionHeader(stringResource(categoryType.searchLabelRes()) + " (${results.size})") }
@@ -344,7 +322,7 @@ internal fun LibrarySearchResultsPane(
                     }
                     MetadataCategoryResultRow(
                         item = item,
-                        displayName = if (categoryType == "folder") item.name.substringAfterLast('/').ifBlank { item.name } else item.name,
+                        displayName = item.name,
                         coverModel = coverModel,
                         roundCover = isPersonCategory,
                         query = trimmedQuery,

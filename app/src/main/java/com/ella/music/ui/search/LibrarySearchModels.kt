@@ -23,8 +23,6 @@ internal enum class SearchFilter {
     Artists,
     Albums,
     Playlists,
-    Folders,
-    FolderPlaylists,
     Composers,
     Arrangers,
     Lyricists,
@@ -41,8 +39,6 @@ internal enum class SearchFilter {
                 "artist", "artists" -> Artists
                 "album", "albums" -> Albums
                 "playlist", "playlists" -> Playlists
-                "folder", "folders" -> Folders
-                "folder_playlist", "folder_playlists" -> FolderPlaylists
                 "composer", "composers" -> Composers
                 "arranger", "arrangers" -> Arrangers
                 "lyricist", "lyricists" -> Lyricists

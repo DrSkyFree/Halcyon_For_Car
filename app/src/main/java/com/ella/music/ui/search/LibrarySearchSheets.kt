@@ -24,7 +24,6 @@ import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.folder.FolderBlockDialog
-import com.ella.music.ui.folder.LinkToFolderPlaylistSheet
 import com.ella.music.ui.folder.normalizeFolderPath
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
@@ -63,8 +62,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var folderToBlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    val folderPlaylists by settingsManager.folderPlaylists.collectAsState(initial = emptyList())
-    var associateFolderPath by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var batchEditTarget by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<SearchActionTarget?>(null) }
 
     actionTarget?.let { target ->
@@ -80,7 +77,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
             is SearchActionTarget.CategoryTarget -> com.ella.music.ui.category.batchFieldSpecs(target.type, target.item.name)
             else -> emptyList()
         }
-        val isFolder = target is SearchActionTarget.CategoryTarget && target.type == "folder"
         LibraryEntityActionSheet(
             title = target.title,
             onDismissRequest = { onActionTargetChange(null) },
@@ -88,14 +84,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
                 LibraryEntityActions.share {
                     shareLocalSongs(context, songsForActionTarget(target))
                     onActionTargetChange(null)
-                },
-                if (isFolder) {
-                    LibraryEntityActions.associate {
-                        associateFolderPath = target.item.name.normalizeFolderPath()
-                        onActionTargetChange(null)
-                    }
-                } else {
-                    null
                 },
                 LibraryEntityActions.addToPlaylist {
                     onPlaylistPickerSongsChange(songsForActionTarget(target))
@@ -125,14 +113,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
                     ).show()
                     onActionTargetChange(null)
                 },
-                if (isFolder) {
-                    LibraryEntityActions.block {
-                        folderToBlock = target.item.name.normalizeFolderPath()
-                        onActionTargetChange(null)
-                    }
-                } else {
-                    null
-                },
                 imageSearchName?.let { name ->
                     LibraryEntityActions.searchImage {
                         com.ella.music.ArtistImageSearchActivity.open(context, name)
@@ -156,43 +136,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
                     onActionTargetChange(null)
                 },
             )
-        )
-    }
-
-    associateFolderPath?.let { folderPath ->
-        LinkToFolderPlaylistSheet(
-            show = true,
-            songs = allSongs,
-            selectedFolderCount = 1,
-            folderPlaylists = folderPlaylists,
-            onDismiss = { associateFolderPath = null },
-            onLink = { targets ->
-                scope.launch {
-                    targets.forEach { target ->
-                        mainViewModel.settingsManager.upsertFolderPlaylist(
-                            target.id,
-                            target.name,
-                            (target.folders + folderPath).distinctBy { it.lowercase() }
-                        )
-                    }
-                    Toast.makeText(
-                        context,
-                        if (targets.size == 1) {
-                            context.getString(R.string.folder_playlist_associate_done, targets.first().name)
-                        } else {
-                            context.getString(R.string.folder_playlist_associate_multi_done, targets.size)
-                        },
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                associateFolderPath = null
-            },
-            onCreatePlaylist = { name ->
-                scope.launch {
-                    mainViewModel.settingsManager.upsertFolderPlaylist(null, name, listOf(folderPath))
-                }
-                associateFolderPath = null
-            }
         )
     }
 
