@@ -43,7 +43,6 @@ import com.ella.music.data.tagIdentityKey
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.rememberSongDeleteRequester
-import com.ella.music.ui.folder.toFolderSettingList
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.player.buildDynamicCoverNameIndex
 import com.ella.music.ui.player.matchesDynamicCoverIndex
@@ -114,8 +113,6 @@ fun LibrarySearchScreen(
         initial = SettingsManager.SEARCH_ALL_SONG_MATCH_TYPES
     )
     val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFolders.collectAsState(initial = emptyList())
-    val scanExcludeFolders by settingsManager.scanExcludeFolders.collectAsState(initial = "")
-    val blockedFolders = remember(scanExcludeFolders) { scanExcludeFolders.toFolderSettingList() }
     val searchDock = LocalLibrarySearchDockState.current
     val useDockSearchBar = searchDock != null
     val bottomBarStyle by settingsManager.bottomBarStyle.collectAsState(
@@ -837,10 +834,8 @@ fun LibrarySearchScreen(
     LibrarySearchAuxiliarySurfaces(
         mainViewModel = mainViewModel,
         playerViewModel = playerViewModel,
-        settingsManager = settingsManager,
         allSongs = songs,
         playlists = playlists,
-        blockedFolders = blockedFolders,
         actionSong = actionSong,
         onActionSongChange = { actionSong = it },
         actionTarget = actionTarget,

@@ -23,21 +23,15 @@ import com.ella.music.ui.components.SongMoreActionHost
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
-import com.ella.music.ui.folder.FolderBlockDialog
-import com.ella.music.ui.folder.normalizeFolderPath
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
-import java.util.Locale
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun LibrarySearchAuxiliarySurfaces(
     mainViewModel: MainViewModel,
     playerViewModel: PlayerViewModel,
-    settingsManager: SettingsManager,
     allSongs: List<Song>,
     playlists: List<UserPlaylist>,
-    blockedFolders: List<String>,
     actionSong: Song?,
     onActionSongChange: (Song?) -> Unit,
     actionTarget: SearchActionTarget?,
@@ -60,8 +54,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
     onNavigateToArtist: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var folderToBlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var batchEditTarget by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<SearchActionTarget?>(null) }
 
     actionTarget?.let { target ->
@@ -136,22 +128,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
                     onActionTargetChange(null)
                 },
             )
-        )
-    }
-
-    folderToBlock?.let { folderPath ->
-        FolderBlockDialog(
-            folderPath = folderPath,
-            onDismiss = { folderToBlock = null },
-            onBlock = {
-                scope.launch {
-                    val nextBlockedFolders = (blockedFolders + folderPath)
-                        .distinctBy { it.normalizeFolderPath().lowercase(Locale.ROOT) }
-                    settingsManager.setScanExcludeFolders(nextBlockedFolders.joinToString("；"))
-                    mainViewModel.scanMusic()
-                }
-                folderToBlock = null
-            }
         )
     }
 
