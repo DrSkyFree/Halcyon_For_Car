@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ella.music.R
+import com.ella.music.ui.display.touchTargetSize
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
@@ -63,15 +64,15 @@ fun LocateCurrentSongFloatingButton(
                     scope.launch { listState.animateScrollToItem(currentItemIndex) }
                 }
             },
-            minWidth = 46.dp,
-            minHeight = 46.dp,
+            minWidth = touchTargetSize(46.dp, 56.dp),
+            minHeight = touchTargetSize(46.dp, 56.dp),
             containerColor = MiuixTheme.colorScheme.primary
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_my_location),
                 contentDescription = stringResource(R.string.player_locate_current_song),
                 tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(touchTargetSize(21.dp, 26.dp))
             )
         }
     }

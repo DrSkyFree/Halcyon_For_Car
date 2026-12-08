@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.ActionMenuIds
+import com.ella.music.ui.display.touchTargetSize
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -139,19 +140,19 @@ internal fun PlayerQuickAction(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(42.dp)
+            .size(touchTargetSize(42.dp))
             .playerNoIndicationClick(onClick, LocalPlayerQuickGestures.current.more.takeIf { kind == PlayerQuickActionKind.More })
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(touchTargetSize(36.dp, 44.dp))
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
             QuickActionIcon(
                 kind = kind,
                 color = LocalPlayerContentColor.current.copy(alpha = 0.9f),
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(touchTargetSize(19.dp, 23.dp))
             )
         }
     }
@@ -167,19 +168,19 @@ internal fun PlayerQuickAction(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(42.dp)
+            .size(touchTargetSize(42.dp))
             .playerNoIndicationClick(onClick, LocalPlayerQuickGestures.current.quickActionLongPress(id))
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(touchTargetSize(36.dp, 44.dp))
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
             com.ella.music.ui.settings.PlayerShortcutItemIcon(
                 id = id,
                 tint = contentColor,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(touchTargetSize(19.dp, 23.dp))
             )
         }
         if (!caption.isNullOrBlank()) {
@@ -295,7 +296,7 @@ internal fun PlayerHeaderAction(
     if (kind == PlayerHeaderActionKind.Favorite && !gestures.showFavorite) return
     Box(
         modifier = Modifier
-            .size(42.dp)
+            .size(touchTargetSize(42.dp))
             .clip(CircleShape)
             .playerNoIndicationClick(onClick, when (kind) {
                 PlayerHeaderActionKind.Favorite -> gestures.favorite

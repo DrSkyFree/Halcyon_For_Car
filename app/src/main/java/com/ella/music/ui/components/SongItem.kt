@@ -53,6 +53,9 @@ import com.ella.music.data.audioQualitySummary
 import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.SongTagInfo
+import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.display.touchTargetSize
+import com.ella.music.ui.display.touchTargetTextSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
@@ -345,8 +348,8 @@ fun SongItem(
                         Spacer(modifier = Modifier.width(4.dp))
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .size(touchTargetSize(28.dp, 44.dp))
+                                .clip(RoundedCornerShape(22.dp))
                                 .clickable(onClick = onMore),
                             contentAlignment = Alignment.Center
                         ) {
@@ -354,7 +357,7 @@ fun SongItem(
                                 imageVector = MiuixIcons.Regular.More,
                                 contentDescription = stringResource(R.string.player_quick_more),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(touchTargetSize(18.dp, 22.dp))
                             )
                         }
                     }
@@ -377,15 +380,15 @@ fun SongItem(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(touchTargetSize(28.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(MiuixTheme.colorScheme.error.copy(alpha = 0.12f))
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "×",
-                    fontSize = 16.sp,
+                    fontSize = touchTargetTextSize(16, 22).sp,
                     color = MiuixTheme.colorScheme.error
                 )
             }
@@ -394,8 +397,8 @@ fun SongItem(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(touchTargetSize(32.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .clickable(onClick = onMore),
                 contentAlignment = Alignment.Center
             ) {
@@ -403,7 +406,7 @@ fun SongItem(
                     imageVector = MiuixIcons.Regular.More,
                     contentDescription = stringResource(R.string.player_quick_more),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(touchTargetSize(20.dp, 24.dp))
                 )
             }
         }
@@ -424,9 +427,10 @@ fun PlayNextQuickButton(
     modifier: Modifier = Modifier
 ) {
     val playNextDescription = stringResource(R.string.song_more_play_next)
+    val isCar = LocalDisplaySettings.current.isCar
     Text(
         text = "+",
-        fontSize = 18.sp,
+        fontSize = if (isCar) 24.sp else 18.sp,
         color = MiuixTheme.colorScheme.primary,
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -435,7 +439,11 @@ fun PlayNextQuickButton(
                 role = Role.Button
             }
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            // 车机形态下把命中区域撑到 48dp 以上，驾驶中不必精确点按这个小加号。
+            .padding(
+                horizontal = if (isCar) 20.dp else 10.dp,
+                vertical = if (isCar) 12.dp else 4.dp
+            )
     )
 }
 

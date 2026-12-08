@@ -44,6 +44,8 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.model.playlistIdentityKey
 import sh.calvin.reorderable.ReorderableItem
 import com.ella.music.ui.components.rememberEllaReorderableLazyListState
+import com.ella.music.ui.components.ConfirmDangerDialog
+import com.ella.music.ui.display.touchTargetSize
 import androidx.compose.ui.graphics.vector.ImageVector
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -79,6 +81,9 @@ internal fun AppleMusicQueueSessionPage(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+
+    // 清空队列要二次确认：车机上误触一次就丢掉整条队列，且无法撤销。
+    var confirmClearQueue by remember { mutableStateOf(false) }
 
     var manualPlaylist by remember(queueSnapshotKey(playlist)) {
         mutableStateOf(buildQueueEntries(playlist))
@@ -182,7 +187,7 @@ internal fun AppleMusicQueueSessionPage(
             Spacer(modifier = Modifier.width(8.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(touchTargetSize(8.dp, 12.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Clear Queue Button
@@ -190,7 +195,7 @@ internal fun AppleMusicQueueSessionPage(
                     imageVector = MiuixIcons.Regular.Delete,
                     contentDescription = stringResource(R.string.player_clear_queue),
                     pagePalette = pagePalette,
-                    onClick = onClearQueue
+                    onClick = { confirmClearQueue = true }
                 )
 
                 // Shuffle Button (icon only)
@@ -272,6 +277,19 @@ internal fun AppleMusicQueueSessionPage(
             }
         }
     }
+
+    // 清空队列在车机上是不可撤销的大动作，必须二次确认：
+    // 驾驶中误触一次就会丢掉整条播放队列，且无法恢复。
+    ConfirmDangerDialog(
+        show = confirmClearQueue,
+        title = stringResource(R.string.player_clear_queue),
+        message = stringResource(R.string.player_clear_queue_confirm),
+        onDismiss = { confirmClearQueue = false },
+        onConfirm = {
+            confirmClearQueue = false
+            onClearQueue()
+        }
+    )
 }
 
 @Composable
@@ -297,7 +315,7 @@ private fun AppleMusicCircleIconButton(
 
     Box(
         modifier = modifier
-            .size(34.dp)
+            .size(touchTargetSize(34.dp))
             .clip(CircleShape)
             .background(containerColor)
             .clickable(onClick = onClick),
@@ -307,14 +325,14 @@ private fun AppleMusicCircleIconButton(
             Icon(
                 imageVector = imageVector,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(touchTargetSize(18.dp, 24.dp)),
                 tint = contentColor
             )
         } else if (iconRes != null) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(touchTargetSize(18.dp, 24.dp)),
                 tint = contentColor
             )
         }
@@ -383,14 +401,14 @@ private fun AppleMusicQueueRowItem(
 
         Box(
             modifier = dragHandleModifier
-                .size(36.dp)
+                .size(touchTargetSize(36.dp))
                 .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nowplaying_drag_handle),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(touchTargetSize(20.dp, 24.dp)),
                 tint = pagePalette.onBackground.copy(alpha = 0.40f)
             )
         }

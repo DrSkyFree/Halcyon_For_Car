@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ella.music.data.SettingsManager
+import com.ella.music.ui.display.touchTargetSize
 import kotlinx.coroutines.launch
 
 /**
@@ -48,7 +49,7 @@ internal fun LyricsCornerActions(
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(touchTargetSize(44.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -59,12 +60,12 @@ internal fun LyricsCornerActions(
             AppleTranslationIcon(
                 color = contentColor,
                 active = showTranslation,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(touchTargetSize(36.dp, 40.dp))
             )
         }
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(touchTargetSize(44.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -77,7 +78,7 @@ internal fun LyricsCornerActions(
             AppleVocalIcon(
                 color = contentColor,
                 active = karaokeEnabled,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(touchTargetSize(36.dp, 40.dp))
             )
         }
     }

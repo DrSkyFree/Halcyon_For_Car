@@ -1,5 +1,9 @@
 package com.ella.music.ui.display
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
 /**
  * 车机 / 手机 / 平板的设备形态枚举。
  *
@@ -121,3 +125,47 @@ object DeviceProfileTable {
         DeviceProfile.CAR_LANDSCAPE -> CAR_LANDSCAPE
     }
 }
+
+/**
+ * 车机形态下的触控尺寸基线。
+ *
+ * 驾驶中无法像手机那样依赖精确点按：Android Automotive 指南要求触控目标
+ * 不小于 48dp，驾驶中需要反复使用的主控件建议更大。
+ * 这些取值只作用于车机形态，手机形态沿用上游的小尺寸，
+ * 因此每个控件都要通过 [touchTargetSize] 按当前形态取值。
+ */
+object CarTouchTargets {
+    /** 次要控件的最小命中区域。 */
+    val Minimum: Dp = 48.dp
+
+    /** 驾驶中频繁操作的主控件命中区域。 */
+    val Primary: Dp = 56.dp
+
+    /** 相邻控件之间的最小间距。 */
+    val Spacing: Dp = 12.dp
+
+    /** 配套 [Minimum] 的图标尺寸。 */
+    val IconMedium: Dp = 24.dp
+
+    /** 配套 [Primary] 的图标尺寸。 */
+    val IconLarge: Dp = 28.dp
+}
+
+/**
+ * 按当前设备形态返回触控尺寸。
+ *
+ * 车机形态取 [carSize]（默认 [CarTouchTargets.Minimum]），手机形态取 [phoneSize]。
+ */
+@Composable
+internal fun touchTargetSize(phoneSize: Dp, carSize: Dp = CarTouchTargets.Minimum): Dp =
+    if (LocalDisplaySettings.current.isCar) carSize else phoneSize
+
+/**
+ * 按当前设备形态返回字号（sp）。
+ *
+ * 车机形态下控件变大，配套的图标字号也要跟着放大，
+ * 否则会出现「大按钮里放小图标」的失衡。
+ */
+@Composable
+internal fun touchTargetTextSize(phoneSp: Int, carSp: Int): Int =
+    if (LocalDisplaySettings.current.isCar) carSp else phoneSp

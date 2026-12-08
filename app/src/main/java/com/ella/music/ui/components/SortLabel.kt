@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.R
+import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.home.HomeDailyShuffleIcon
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -56,13 +57,13 @@ internal fun ShuffleAllSummaryButton(
     if (!visible) return
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier.size(touchTargetSize(40.dp))
     ) {
         Icon(
             imageVector = HomeDailyShuffleIcon,
             contentDescription = stringResource(R.string.shuffle),
             tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(touchTargetSize(24.dp, 28.dp))
         )
     }
 }
