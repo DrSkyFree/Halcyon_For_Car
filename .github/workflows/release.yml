@@ -49,7 +49,7 @@ jobs:
   # 拉取请求只做编译检查：不出包、不签名、不发布，
   # 避免把「非必须的完整发行验证」压在每次 PR 上。
   build:
-    name: Build ${{ inputs.build_type || 'pr-check' }}
+    name: ${{ github.event_name == 'pull_request' && 'PR check' || (inputs.build_type || 'release') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
