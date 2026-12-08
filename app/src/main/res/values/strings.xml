@@ -1384,6 +1384,7 @@
     <string name="player_quick_timer">定时</string>
     <string name="player_quick_edit">编辑</string>
     <string name="player_quick_more">更多</string>
+    <string name="player_open_full_page">打开播放页</string>
     <string name="player_queue_title">当前播放列表</string>
     <string name="player_show_pronunciation">显示注音</string>
     <string name="player_pronunciation_below">注音显示在下方</string>

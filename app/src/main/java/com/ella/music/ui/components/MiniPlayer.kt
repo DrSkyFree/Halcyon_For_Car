@@ -1,7 +1,9 @@
 package com.ella.music.ui.components
 
 import com.ella.music.ui.player.miniPlayerOpeningGesture
+import com.ella.music.ui.display.CarTouchTargets
 import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.player.miniMorphAnchor
 
 import android.graphics.Bitmap
@@ -402,6 +404,20 @@ fun MiniPlayer(
                 if (isCarProfile) {
                     // 车机形态：播放按钮移到最左侧（驾驶员侧），并拉开间距、放大按钮，
                     // 触屏与旋钮操作都更从容。
+                    // 上滑打开播放页是看不见的手势，车机上必须再给一个显式按钮，
+                    // 否则驾驶员根本不知道播放页可以打开。
+                    IconButton(
+                        onClick = onClick,
+                        modifier = Modifier.size(CarTouchTargets.Primary)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_fullscreen),
+                            contentDescription = stringResource(R.string.player_open_full_page),
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(touchTargetSize(20.dp, 28.dp))
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
                     MiniPlayerTransportControls(
                         isPlaying = isPlaying,
                         isCarProfile = true,
