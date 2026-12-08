@@ -1,3 +1,44 @@
+# 0.2.5
+
+按交互审计清单补齐剩余的车机可达性改造：横屏播放页传输键、队列页破坏性操作、
+队列重排手势与播放页音质胶囊的命中区域。
+
+中文更新日志
+
+### 变更
+
+- **横屏播放页传输键放大**：车机 720dp 高的屏幕实际走的就是这条横屏播放器路径，
+  而它的上一首 / 播放 / 下一首只有 42dp，驾驶中几乎点不准。
+  现在车机形态下切歌键 56dp、播放键 64dp，图标同步放大到 32 / 36dp；手机形态保持原样。
+- **队列页破坏性操作重新布局**：清空队列按钮 42dp → 56dp；
+  队列行的移除键在车机形态下从行尾移到行首，离主驾更近，
+  也不再和拖拽手柄挤在一起被误触；两处破坏性操作都带二次确认。
+- **队列重排改成「立即拖动」**：原来必须长按手柄才能拖动，行驶中成功率太低。
+  车机形态改用与歌单重排相同的「立即拖动 / 长按拖动都可用」识别器。
+- **播放页音质胶囊可点区域放大**：胶囊本体原本只有约 20dp 高，
+  车机形态下纵向内边距放大到 10dp，命中区域约 32dp。
+- **播放页顶栏收藏 / 更多放大到 56dp**：这两个键在车机上是常用的次级主操作。
+
+English changelog
+
+### Changes
+
+- **The landscape player transport grew**: a 720dp-high head unit actually uses this landscape
+  player path, where previous, play and next were only 42dp — nearly impossible to hit while
+  driving. The car profile now uses 56dp for the skip buttons, 64dp for play and 32/36dp
+  icons. The phone layout is unchanged.
+- **The queue's destructive actions were re-laid out**: the clear-queue button grew from 42dp
+  to 56dp, and the row's remove key moved to the start of the row in the car profile, closer
+  to the driver and no longer crowded against the drag handle. Both destructive actions ask
+  for confirmation.
+- **Queue reordering now drags immediately**: the handle used to require a long press, which
+  rarely succeeds at the wheel. The car profile reuses the playlist detector, where both an
+  immediate drag and a long-press drag work.
+- **The audio-quality chip got a real hit area**: it was only about 20dp tall, so the car
+  profile doubles its vertical padding to roughly 32dp.
+- **The player header's favorite and more buttons grew to 56dp**: both are frequent secondary
+  actions on a head unit.
+
 # 0.2.4
 
 车机交互与持续运行性能的一轮改造：横屏右栏重排为「播放信息 → 封面」，搜索页调出时收起
