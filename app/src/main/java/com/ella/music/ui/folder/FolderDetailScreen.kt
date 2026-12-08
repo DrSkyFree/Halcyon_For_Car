@@ -66,8 +66,8 @@ import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.LocateCurrentSongFloatingButton
 import com.ella.music.ui.components.ShuffleAllSummaryButton
-import com.ella.music.ui.components.SideIndexListEndPadding
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.SongItem
 import com.ella.music.ui.components.SongMoreActionHost
 import com.ella.music.ui.components.DirectionalSortModeField
@@ -577,8 +577,8 @@ fun FolderDetailScreen(
                 )
             val showScrollIndicator = !showFastIndex && sortedSongs.size > 30
             val listEndInset = when {
-                showFastIndex -> SideIndexListEndPadding
-                showScrollIndicator -> ScrollIndicatorListEndPadding
+                showFastIndex -> sideIndexListEndPadding()
+                showScrollIndicator -> scrollIndicatorListEndPadding()
                 else -> 0.dp
             }
             Box(modifier = Modifier.fillMaxSize()) {

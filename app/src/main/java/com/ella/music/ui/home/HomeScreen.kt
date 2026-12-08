@@ -100,8 +100,8 @@ import com.ella.music.ui.components.DirectionalSortField
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.components.FastIndexBar
 import com.ella.music.ui.components.LazyListScrollIndicator
-import com.ella.music.ui.components.SideIndexListEndPadding
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.SongItem
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.ui.components.DefaultAlbumCover
@@ -799,8 +799,8 @@ internal fun LibraryScreen(
                 val showScrollIndicator = sortedSongs.size > 30 && !showFastIndexBar
                 // Keep a small inset so the more button sits near, but not under, the side index bar.
                 val listEndInset = when {
-                    showFastIndexBar -> SideIndexListEndPadding
-                    showScrollIndicator -> ScrollIndicatorListEndPadding
+                    showFastIndexBar -> sideIndexListEndPadding()
+                    showScrollIndicator -> scrollIndicatorListEndPadding()
                     else -> 0.dp
                 }
                 Column(modifier = Modifier.fillMaxSize()) {

@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.display.touchTargetSize
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
@@ -60,6 +62,22 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 val SideIndexListEndPadding: Dp = 8.dp
 // Song actions may have a 48 dp minimum touch target even when their visible icon is smaller.
 val ScrollIndicatorListEndPadding: Dp = 16.dp
+
+/**
+ * 车机形态：索引条与滚动指示器的抓取区都加宽到 40dp（见 [touchTargetSize]），
+ * 列表尾部必须让出同样的宽度，否则行尾的「更多」按钮会被压在抓取区下面。
+ */
+val CarEdgeIndicatorListEndPadding: Dp = 44.dp
+
+/** 车机形态下列表尾部的留白（索引条）。 */
+@Composable
+fun sideIndexListEndPadding(): Dp =
+    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else SideIndexListEndPadding
+
+/** 车机形态下列表尾部的留白（滚动指示器）。 */
+@Composable
+fun scrollIndicatorListEndPadding(): Dp =
+    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else ScrollIndicatorListEndPadding
 
 @Composable
 fun FastIndexBar(
@@ -107,7 +125,7 @@ fun FastIndexBar(
 
     BoxWithConstraints(
         modifier = modifier
-            .width(24.dp)
+            .width(touchTargetSize(24.dp, 40.dp))
             .fillMaxHeight()
             // The bar is a sibling of the list. Explicitly place it above the list for hit
             // testing; this changes no dimensions or touch target width.
@@ -396,19 +414,26 @@ private fun ScrollIndicator(
         }
     }
 
+    // 车机形态：抓取区加宽到 40dp，驾驶中更容易按住并拖动。
+    // 手机形态保持 28dp，避免挤占行尾按钮的位置。
+    val trackWidth = touchTargetSize(28.dp, 40.dp)
+    // 车机形态：40dp 的抓取区整体贴住屏幕右缘，可见的滑块也跟着贴边，
+    // 手指落点范围变大，但视觉位置仍在屏幕边上。
+    val isCarProfile = LocalDisplaySettings.current.isCar
+    val stripAlignment = if (isCarProfile) Alignment.TopEnd else Alignment.TopCenter
     Box(
         modifier = modifier
-            // Keep the grab area close enough to the edge to avoid covering the last row's
-            // trailing actions, while leaving a small inset for the system back gesture.
-            .width(28.dp)
+            .width(trackWidth)
             .fillMaxHeight()
             .zIndex(1f)
-            .padding(end = 2.dp, top = 28.dp, bottom = 28.dp)
+            // 车机形态：抓取区本身就是 40dp 的命中范围，不再额外留出 2dp 的右内边距，
+            // 否则滑块的可视宽度会被挤到命中区之外。
+            .padding(end = touchTargetSize(2.dp, 0.dp), top = 28.dp, bottom = 28.dp)
             .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
     ) {
         if (thumbAlpha > 0f) {
             Box(
-                Modifier.align(Alignment.TopCenter).fillMaxHeight().width(8.dp)
+                Modifier.align(stripAlignment).fillMaxHeight().width(8.dp)
                     .alpha(thumbAlpha * if (dragging) 0.20f else 0.08f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(MiuixTheme.colorScheme.primary)
@@ -475,14 +500,14 @@ private fun ScrollIndicator(
         val thumbHeight = with(density) { geometry.height.toDp() }
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(stripAlignment)
                 .offset { IntOffset(0, thumbOffsetPx.roundToInt()) }
                 .height(thumbHeight)
-                .width(22.dp)
+                .width(touchTargetSize(22.dp, 40.dp))
                 .then(if (visible && onDragToIndex != null) Modifier.systemGestureExclusion() else Modifier)
                 .then(if (visible) Modifier.testTag("scroll-indicator-thumb") else Modifier)
                 .then(thumbGesture),
-            contentAlignment = Alignment.Center
+            contentAlignment = if (isCarProfile) Alignment.CenterEnd else Alignment.Center
         ) {
           Box(
             Modifier.fillMaxHeight()

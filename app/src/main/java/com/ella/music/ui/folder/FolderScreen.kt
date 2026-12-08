@@ -53,7 +53,7 @@ import com.ella.music.ui.components.EllaEmptyState
 import com.ella.music.ui.components.EllaEmptyStateIcons
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.LazyListScrollIndicator
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
 import com.ella.music.ui.components.LocateCurrentSongFloatingButton
@@ -495,7 +495,7 @@ fun FolderScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     state = activeListState,
                     modifier = Modifier.fillMaxSize().layerBackdrop(folderBackdrop),
-                    contentPadding = PaddingValues(bottom = ellaBottomContentPadding(), end = if (folders.size > 30) ScrollIndicatorListEndPadding else 0.dp)
+                    contentPadding = PaddingValues(bottom = ellaBottomContentPadding(), end = if (folders.size > 30) scrollIndicatorListEndPadding() else 0.dp)
                 ) {
                     items(
                         items = folderRows,

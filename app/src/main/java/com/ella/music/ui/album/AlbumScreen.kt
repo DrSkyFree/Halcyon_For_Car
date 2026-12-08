@@ -80,7 +80,7 @@ import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
 import com.ella.music.ui.components.LazyGridScrollIndicator
 import com.ella.music.ui.components.rememberSearchGridState
 import com.ella.music.ui.components.ShuffleAllSummaryButton
-import com.ella.music.ui.components.SideIndexListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
 import com.ella.music.ui.components.DirectionalSortModeField
 import com.ella.music.ui.components.SortDropdownMenu
 import com.ella.music.ui.components.directionalSortModeDropdownItems
@@ -505,7 +505,7 @@ fun AlbumScreen(
                         modifier = Modifier.fillMaxSize().dragSelectGrid(activeGridState, selection, sortedAlbumIds),
                         contentPadding = PaddingValues(
                             top = paddingValues.calculateTopPadding() + 8.dp,
-                            end = if (showAlbumSideIndex) SideIndexListEndPadding else 0.dp,
+                            end = if (showAlbumSideIndex) sideIndexListEndPadding() else 0.dp,
                             bottom = ellaBottomContentPadding()
                         )
                     ) {

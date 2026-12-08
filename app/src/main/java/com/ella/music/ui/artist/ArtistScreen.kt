@@ -55,7 +55,7 @@ import com.ella.music.ui.components.CoverPreviewDialog
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
 import com.ella.music.ui.components.FastIndexBar
 import com.ella.music.ui.components.LazyListScrollIndicator
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
@@ -544,7 +544,7 @@ fun ArtistScreen(
         LazyColumn(
             state = activeListState,
             modifier = Modifier.fillMaxSize().layerBackdrop(artistBackdrop).dragSelectList(activeListState, selection, currentSelectionIds, itemIdsByKey = remember(currentSelectionIds) { currentSelectionIds.associate { (it as Any) to listOf(it) } }),
-            contentPadding = PaddingValues(bottom = 120.dp, end = if (showScrollIndicator) ScrollIndicatorListEndPadding else 0.dp)
+            contentPadding = PaddingValues(bottom = 120.dp, end = if (showScrollIndicator) scrollIndicatorListEndPadding() else 0.dp)
         ) {
             item {
                 ArtistHeader(

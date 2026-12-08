@@ -69,8 +69,8 @@ import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.LocateCurrentSongFloatingButton
 import com.ella.music.ui.components.ShuffleAllSummaryButton
-import com.ella.music.ui.components.SideIndexListEndPadding
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.SongItem
 import com.ella.music.ui.components.DirectionalSortModeField
 import com.ella.music.ui.components.SortDropdownMenu
@@ -649,8 +649,8 @@ fun MetadataCategoryDetailScreen(
                     end = when {
                         !showSongSideIndex -> 0.dp
                         sortMode in setOf(MetadataDetailSongSortMode.Title, MetadataDetailSongSortMode.TitleDesc,
-                            MetadataDetailSongSortMode.FileName, MetadataDetailSongSortMode.FileNameDesc) -> SideIndexListEndPadding
-                        else -> ScrollIndicatorListEndPadding
+                            MetadataDetailSongSortMode.FileName, MetadataDetailSongSortMode.FileNameDesc) -> sideIndexListEndPadding()
+                        else -> scrollIndicatorListEndPadding()
                     },
                     bottom = 120.dp
                 )

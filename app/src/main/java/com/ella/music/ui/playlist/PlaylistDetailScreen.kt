@@ -52,7 +52,7 @@ import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
 import com.ella.music.ui.components.LazyListScrollIndicator
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.LocateCurrentSongFloatingButton
 import com.ella.music.ui.components.SongItem
@@ -235,7 +235,7 @@ fun PlaylistDetailScreen(
         }
     }
     val showScrollIndicator = displayedSongs.size > 30 && !showSongSideIndex
-    val songActionsEndPadding = if (showScrollIndicator) ScrollIndicatorListEndPadding else 0.dp
+    val songActionsEndPadding = if (showScrollIndicator) scrollIndicatorListEndPadding() else 0.dp
     val reorderableLazyListState = rememberEllaReorderableLazyListState(
         lazyListState = activeListState,
         onMove = { from, to ->

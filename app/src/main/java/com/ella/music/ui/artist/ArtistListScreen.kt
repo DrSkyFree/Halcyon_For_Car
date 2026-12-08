@@ -76,8 +76,8 @@ import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
 import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.ShuffleAllSummaryButton
-import com.ella.music.ui.components.SideIndexListEndPadding
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.DirectionalSortModeField
 import com.ella.music.ui.components.SortDropdownMenu
 import com.ella.music.ui.components.directionalSortModeDropdownItems
@@ -660,8 +660,8 @@ fun ArtistListScreen(
                         top = paddingValues.calculateTopPadding() + 8.dp,
                         end = when {
                             !showArtistSideIndex -> 0.dp
-                            sortMode in setOf(ArtistSortMode.Name, ArtistSortMode.NameDesc) -> SideIndexListEndPadding
-                            else -> ScrollIndicatorListEndPadding
+                            sortMode in setOf(ArtistSortMode.Name, ArtistSortMode.NameDesc) -> sideIndexListEndPadding()
+                            else -> scrollIndicatorListEndPadding()
                         },
                         bottom = ellaBottomContentPadding()
                     )

@@ -58,8 +58,8 @@ import com.ella.music.ui.components.FastIndexBar
 import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.rememberSearchListState
-import com.ella.music.ui.components.SideIndexListEndPadding
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.DirectionalSortModeField
 import com.ella.music.ui.components.directionalSortModeDropdownItems
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
@@ -526,8 +526,8 @@ fun PlaylistScreen(
                 start = 12.dp,
                 end = when {
                     !showPlaylistSideIndex -> 12.dp
-                    playlistSortMode == PlaylistSortMode.Name -> SideIndexListEndPadding
-                    else -> ScrollIndicatorListEndPadding
+                    playlistSortMode == PlaylistSortMode.Name -> sideIndexListEndPadding()
+                    else -> scrollIndicatorListEndPadding()
                 },
                 top = playlistTopBarHeight + 8.dp,
                 bottom = 8.dp

@@ -76,7 +76,7 @@ import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
 import com.ella.music.ui.components.LazyListScrollIndicator
-import com.ella.music.ui.components.ScrollIndicatorListEndPadding
+import com.ella.music.ui.components.scrollIndicatorListEndPadding
 import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.LocateCurrentSongFloatingButton
 import com.ella.music.ui.components.SongMoreActionHost
@@ -602,7 +602,7 @@ fun AlbumDetailScreen(
         } else LazyColumn(
             state = activeListState,
             modifier = Modifier.fillMaxSize().dragSelectList(activeListState, selection, remember(sortedAlbumSongs) { sortedAlbumSongs.map { it.id } }),
-            contentPadding = PaddingValues(bottom = 120.dp, end = if (showScrollIndicator) ScrollIndicatorListEndPadding else 0.dp)
+            contentPadding = PaddingValues(bottom = 120.dp, end = if (showScrollIndicator) scrollIndicatorListEndPadding() else 0.dp)
         ) {
             item {
                 AlbumHeader(

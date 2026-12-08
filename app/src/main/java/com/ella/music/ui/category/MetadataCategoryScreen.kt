@@ -70,7 +70,7 @@ import com.ella.music.ui.components.rememberSearchGridState
 import com.ella.music.ui.components.ShuffleAllSummaryButton
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
 import com.ella.music.ui.components.LibraryFloatingControlsEndPadding
-import com.ella.music.ui.components.SideIndexListEndPadding
+import com.ella.music.ui.components.sideIndexListEndPadding
 import com.ella.music.ui.components.SortDropdownMenu
 import com.ella.music.ui.components.directionalSortDropdownItems
 import com.ella.music.ui.components.ellaPageBackground
@@ -492,7 +492,7 @@ fun MetadataCategoryScreen(
                     modifier = Modifier.fillMaxSize().dragSelectGrid(activeGridState, selection, currentSelectionKeys),
                     contentPadding = PaddingValues(
                         top = paddingValues.calculateTopPadding() + 8.dp,
-                        end = if (showCategorySideIndex) SideIndexListEndPadding else 0.dp,
+                        end = if (showCategorySideIndex) sideIndexListEndPadding() else 0.dp,
                         bottom = 120.dp
                     )
                 ) {
