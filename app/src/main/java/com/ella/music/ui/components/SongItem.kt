@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,7 @@ import com.ella.music.data.audioQualitySummary
 import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.SongTagInfo
+import com.ella.music.ui.display.DeviceProfileTable
 import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.display.touchTargetTextSize
@@ -137,6 +139,13 @@ fun SongItem(
     // 车机形态：封面、行高与字号整体放大（曲库行高基线 84dp），
     // 驾驶中一眼能看清曲目名，不必凑近屏幕。
     val isCar = LocalDisplaySettings.current.isCar
+    // 行高以形态基线为准：DeviceProfileTable.listRowHeight（车机 84dp）此前没有任何
+    // 消费方，行高全靠封面尺寸加内边距凑出来，不同布局的行高对不上。
+    // 这里把基线接上：车机形态下列表行不低于该基线，手机形态保持上游现状不变。
+    val carListRowHeight = DeviceProfileTable
+        .of(LocalDisplaySettings.current.deviceProfile)
+        .listRowHeight
+        .dp
 
     Row(
         modifier = modifier
@@ -172,6 +181,9 @@ fun SongItem(
                     }
                     if (!dragStarted) onLongClick()
                 }
+            )
+            .then(
+                if (isCar) Modifier.heightIn(min = carListRowHeight) else Modifier
             )
             .padding(
                 horizontal = if (isCar) 20.dp else if (compactMultiRow) 10.dp else 16.dp,
