@@ -788,6 +788,9 @@ fun EllaApp(
     val miniPlayerLyricProgress = miniPlayerLyricTiming?.progressAt(currentPosition) ?: 0f
 
     val showMiniPlayer = currentSong != null &&
+        // 搜索界面调出时直接隐藏 mini 播放器：搜索框与结果列表占据屏幕下部，
+        // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
+        !currentRoute.isSearchRoute() &&
         currentRoute != Screen.PosterWall.route &&
         currentRoute != Screen.Player.route &&
         currentRoute != Screen.AiChat.route &&
