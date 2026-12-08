@@ -3,17 +3,7 @@ package com.ella.music.data
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.Preferences
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_DE
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_EN
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_FR
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_JA
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_KO
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_RU
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_SYSTEM
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_TR
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_AR
 import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_CN
-import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_TW
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_LIBRARY_TILE_ORDER
@@ -231,8 +221,9 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override val themeMode: Flow<Int> = context.dataStore.data.map { it[KEY_THEME_MODE] ?: 0 }
     override val monetColorMode: Flow<Int> = context.dataStore.data.map { it[KEY_MONET_COLOR_MODE] ?: 0 }
 
+    // 车机版只保留简体中文：历史遗留的其它语种偏好一律归一化为简体中文。
     override val appLanguage: Flow<String> =
-        context.dataStore.data.map { it[KEY_APP_LANGUAGE] ?: APP_LANGUAGE_SYSTEM }
+        context.dataStore.data.map { APP_LANGUAGE_ZH_CN }
     override val appFontScalePercent: Flow<Int> =
         context.dataStore.data.map {
             (it[KEY_APP_FONT_SCALE_PERCENT]
@@ -520,15 +511,8 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     }
 
     override suspend fun setAppLanguage(languageTag: String) {
-        // 车机版 D-07 只保留中文与英文：繁中回退到简体，其余旧语种回退到英文。
-        val normalized = when (languageTag) {
-            APP_LANGUAGE_ZH_CN, APP_LANGUAGE_ZH_TW -> APP_LANGUAGE_ZH_CN
-            APP_LANGUAGE_EN -> APP_LANGUAGE_EN
-            APP_LANGUAGE_JA, APP_LANGUAGE_KO, APP_LANGUAGE_DE, APP_LANGUAGE_FR,
-            APP_LANGUAGE_RU, APP_LANGUAGE_TR, APP_LANGUAGE_AR -> APP_LANGUAGE_EN
-            else -> APP_LANGUAGE_SYSTEM
-        }
-        context.dataStore.edit { it[KEY_APP_LANGUAGE] = normalized }
+        // 车机版只保留简体中文：任何选择都写回简体中文。
+        context.dataStore.edit { it[KEY_APP_LANGUAGE] = APP_LANGUAGE_ZH_CN }
     }
 
     override suspend fun setAppFontScalePercent(percent: Int) {

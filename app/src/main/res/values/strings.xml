@@ -103,12 +103,8 @@
 
     <string name="settings_appearance">外观</string>
     <string name="settings_language">应用语言</string>
-    <string name="settings_language_system">跟随系统</string>
     <string name="settings_language_simplified_chinese">简体中文</string>
-    <string name="settings_language_english">English</string>
-    <string name="settings_language_summary_system">使用系统语言</string>
     <string name="settings_language_summary_simplified_chinese">强制使用简体中文</string>
-    <string name="settings_language_summary_english">强制使用英文界面</string>
     <string name="settings_app_icon">应用图标</string>
     <string name="settings_app_icon_summary">切换桌面启动图标，当前：%1$s。部分启动器可能需要稍候刷新</string>
     <string name="settings_app_icon_default">原版</string>

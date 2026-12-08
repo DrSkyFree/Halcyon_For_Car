@@ -1025,7 +1025,7 @@ class SettingsManager(private val context: Context) :
             "$PLAYER_PROGRESS_INFO_QUALITY,$PLAYER_PROGRESS_INFO_AUDIO,$PLAYER_PROGRESS_INFO_OUTPUT"
 
         const val PLAYER_FLOW_EFFECT_DARK = 0
-        const val APP_LANGUAGE_SYSTEM = "system"
+        // 车机版只随包发布简体中文：应用语言固定，不再有「跟随系统」选项。
         // Music-library source: the whole library (songs/artists/albums/genres/years) is served from
         // local storage, or streamed from a configured Navidrome / Emby / WebDAV server.
         const val LIBRARY_SOURCE_LOCAL = "local"
@@ -1044,16 +1044,8 @@ class SettingsManager(private val context: Context) :
         @Suppress("UNUSED_PARAMETER")
         fun normalizeLibrarySource(source: String): String = LIBRARY_SOURCE_LOCAL
 
+        // 车机版只随包发布简体中文，其余语种资源已随体积优化移除。
         const val APP_LANGUAGE_ZH_CN = "zh-CN"
-        const val APP_LANGUAGE_ZH_TW = "zh-TW"
-        const val APP_LANGUAGE_EN = "en"
-        const val APP_LANGUAGE_JA = "ja"
-        const val APP_LANGUAGE_KO = "ko"
-        const val APP_LANGUAGE_DE = "de"
-        const val APP_LANGUAGE_FR = "fr"
-        const val APP_LANGUAGE_RU = "ru"
-        const val APP_LANGUAGE_TR = "tr"
-        const val APP_LANGUAGE_AR = "ar"
         const val DEFAULT_RECENTS_ICON_FOLLOWS_SYSTEM_THEME = true
         const val APP_ICON_STYLE_DEFAULT = "default"
         const val APP_ICON_STYLE_ANIME = "anime"

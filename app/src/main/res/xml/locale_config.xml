@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 车机版只随包发布简体中文：系统「应用语言」里不再出现其它语种。 -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="zh-CN" />
-    <locale android:name="en" />
 </locale-config>

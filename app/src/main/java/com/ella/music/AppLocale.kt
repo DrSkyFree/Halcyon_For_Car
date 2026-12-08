@@ -5,76 +5,47 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
-import com.ella.music.data.SettingsManager
 import java.util.Locale
+
+/**
+ * 车机版只随包发布简体中文。
+ *
+ * 英文等语种资源已随体积优化移除，应用界面语言因此固定为简体中文：
+ * 系统语言、历史遗留的应用语言偏好都不再影响界面文案。
+ */
+internal const val HALCYON_LOCALE_TAG = "zh-CN"
 
 internal fun Context.withHalcyonLocale(languageTag: String): Context {
     // Use this app's incoming configuration. On Android 13+ it already contains the locale
     // selected by Settings > Apps > Halcyon > Language; Resources.getSystem() loses that override.
     val incoming = resources.configuration
-    val systemLocales = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        List(incoming.locales.size()) { incoming.locales[it] }
-    } else {
-        @Suppress("DEPRECATION")
-        listOf(incoming.locale)
-    }
-    val locale = resolveHalcyonLocale(languageTag, systemLocales)
+    val locale = resolveHalcyonLocale(languageTag)
     val configuration = Configuration(incoming).apply {
         Locale.setDefault(locale)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             setLocales(LocaleList(locale))
         } else {
-            @Suppress("DEPRECATION")
+            @Suppress("DEPRECATED")
             setLocale(locale)
         }
     }
     return createConfigurationContext(configuration)
 }
 
-internal fun resolveHalcyonLocale(languageTag: String, systemLocales: List<Locale>): Locale {
-    val explicit = explicitHalcyonLocale(languageTag)
-    if (explicit != null) return explicit
+/** 车机版固定简体中文：参数只保留签名兼容，不再参与语言选择。 */
+internal fun resolveHalcyonLocale(languageTag: String): Locale = Locale.SIMPLIFIED_CHINESE
 
-    // Respect the user's ordered language list, choosing the first translation the app ships.
-    // If none is available, show English instead of falling through to the Chinese base strings.
-    return systemLocales.firstNotNullOfOrNull(::supportedLocaleFor) ?: Locale.ENGLISH
-}
-
-// 车机版 D-07：随语言包收敛，繁中与已下线语种分别回退到简体中文与英文。
-private fun explicitHalcyonLocale(languageTag: String): Locale? = when (languageTag) {
-    SettingsManager.APP_LANGUAGE_ZH_CN -> Locale.SIMPLIFIED_CHINESE
-    SettingsManager.APP_LANGUAGE_ZH_TW -> Locale.SIMPLIFIED_CHINESE
-    SettingsManager.APP_LANGUAGE_EN -> Locale.ENGLISH
-    SettingsManager.APP_LANGUAGE_JA, SettingsManager.APP_LANGUAGE_KO, SettingsManager.APP_LANGUAGE_DE,
-    SettingsManager.APP_LANGUAGE_FR, SettingsManager.APP_LANGUAGE_RU, SettingsManager.APP_LANGUAGE_TR,
-    SettingsManager.APP_LANGUAGE_AR -> Locale.ENGLISH
-    else -> null
-}
-
-private fun supportedLocaleFor(deviceLocale: Locale): Locale? = when (deviceLocale.language.lowercase(Locale.ROOT)) {
-    "zh" -> Locale.SIMPLIFIED_CHINESE
-    "en" -> Locale.ENGLISH
-    else -> null
-}
-
-/** Sync an explicit in-app choice to Android 13's system-managed app-language setting. */
+/**
+ * Sync the app language to Android 13's system-managed app-language setting.
+ *
+ * 只剩简体中文一种语言，这里把系统侧的应用语言也钉到简体中文，
+ * 避免用户在系统设置里把应用切到没有资源包的语种而看到空文案。
+ */
 internal fun Context.syncPlatformApplicationLocale(languageTag: String): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        languageTag == SettingsManager.APP_LANGUAGE_SYSTEM
-    ) return false
-    val manager = getSystemService(LocaleManager::class.java) ?: return false
-    val desired = LocaleList.forLanguageTags(languageTag)
-    if (manager.applicationLocales == desired) return false
-    manager.applicationLocales = desired
-    return true
-}
-
-/** Called only when the user explicitly chooses “Follow system” inside Halcyon's settings. */
-internal fun Context.resetPlatformApplicationLocale(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
     val manager = getSystemService(LocaleManager::class.java) ?: return false
-    val systemLocales = LocaleList.getEmptyLocaleList()
-    if (manager.applicationLocales == systemLocales) return false
-    manager.applicationLocales = systemLocales
+    val desired = LocaleList.forLanguageTags(HALCYON_LOCALE_TAG)
+    if (manager.applicationLocales == desired) return false
+    manager.applicationLocales = desired
     return true
 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.ella.music.resetPlatformApplicationLocale
 import com.ella.music.syncPlatformApplicationLocale
 import com.ella.music.R
 import com.ella.music.data.BottomBarStyle
@@ -195,7 +194,7 @@ internal fun SettingsAppearanceSection(
     }
 
     val themeMode by settingsManager.themeMode.collectCachedAsState("themeMode", 0)
-    val appLanguage by settingsManager.appLanguage.collectCachedAsState("appLanguage", SettingsManager.APP_LANGUAGE_SYSTEM)
+    val appLanguage by settingsManager.appLanguage.collectCachedAsState("appLanguage", SettingsManager.APP_LANGUAGE_ZH_CN)
     val appFontScalePercent by settingsManager.appFontScalePercent.collectCachedAsState(
         "appFontScalePercent",
         SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
@@ -617,21 +616,15 @@ internal fun SettingsAppearanceSection(
     val selectedMonetMode = monetMode.coerceIn(monetLabels.indices)
     val monetEntries = remember(monetLabels) { monetLabels.map { DropdownItem(title = it) } }
 
-    // 车机版 D-07：语言包收敛到中文与英文，其余语种资源已随体积优化移除。
+    // 车机版只随包发布简体中文：语言选项收敛为唯一一项，其余语种资源已移除。
     val languageOptions = listOf(
-        SettingsManager.APP_LANGUAGE_SYSTEM to stringResource(R.string.settings_language_system),
-        SettingsManager.APP_LANGUAGE_ZH_CN to stringResource(R.string.settings_language_simplified_chinese),
-        SettingsManager.APP_LANGUAGE_EN to stringResource(R.string.settings_language_english)
+        SettingsManager.APP_LANGUAGE_ZH_CN to stringResource(R.string.settings_language_simplified_chinese)
     )
     val selectedLanguageIndex = languageOptions.indexOfFirst { it.first == appLanguage }.takeIf { it >= 0 } ?: 0
     val languageEntries = remember(languageOptions) {
         languageOptions.map { (_, label) -> DropdownItem(title = label) }
     }
-    val languageSummary = when (languageOptions.getOrNull(selectedLanguageIndex)?.first) {
-        SettingsManager.APP_LANGUAGE_ZH_CN -> stringResource(R.string.settings_language_summary_simplified_chinese)
-        SettingsManager.APP_LANGUAGE_EN -> stringResource(R.string.settings_language_summary_english)
-        else -> stringResource(R.string.settings_language_summary_system)
-    }
+    val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
     // The classic note icon is the default again; the legacy "traditional" entry rendered
     // the same artwork, so it is folded into the default instead of offering a duplicate.
     val appIconOptions = listOf(
@@ -901,11 +894,7 @@ internal fun SettingsAppearanceSection(
                     languageOptions.getOrNull(index)?.first?.let { language ->
                         scope.launch {
                             settingsManager.setAppLanguage(language)
-                            if (language == SettingsManager.APP_LANGUAGE_SYSTEM) {
-                                context.resetPlatformApplicationLocale()
-                            } else {
-                                context.syncPlatformApplicationLocale(language)
-                            }
+                            context.syncPlatformApplicationLocale(language)
                         }
                     }
                 }

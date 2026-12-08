@@ -8,7 +8,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * Guard tests that catch resource and backup coverage regressions when new features are added:
  *  - a new DataStore setting that is exported but never re-applied by restoreSettingsJson, and
- *  - a new string that only lands in the default resources and never in the locale files, or
+ *  - a new language resource directory that would break the Chinese-only shipping rule, or
  *  - Chinese fallback text copied into a non-CJK locale.
  *
  * They parse the source/resource files directly (no instrumentation) so they run as plain JVM
@@ -58,44 +58,34 @@ class SettingsCoverageTest {
     }
 
     @Test
-    fun everyDefaultStringExistsInAllLocales() {
+    fun appShipsSimplifiedChineseOnly() {
         val resDir = moduleFile("src/main/res")
         val nameRegex = Regex("""<string\s+name="([^"]+)"""")
-
-        fun stringNames(file: File): Set<String> =
-            if (file.exists()) {
-                nameRegex.findAll(file.readText()).map { it.groupValues[1] }.toHashSet()
-            } else {
-                emptySet()
-            }
-
-        val defaultNames = stringNames(File(resDir, "values/strings.xml"))
+        val defaultNames = nameRegex.findAll(File(resDir, "values/strings.xml").readText())
+            .map { it.groupValues[1] }
+            .toHashSet()
         assertTrue("default strings.xml is empty/missing", defaultNames.isNotEmpty())
 
+        // 车机版只随包发布简体中文：除夜间主题外不再有其它语言目录。
+        // 英文等设备会回落到中文文案，语言包还会白白占掉安装包体积。
         val localeDirs = resDir.listFiles { f ->
-            f.isDirectory && f.name.startsWith("values-") && File(f, "strings.xml").exists()
+            f.isDirectory && f.name.startsWith("values-") &&
+                f.name != "values-night" && File(f, "strings.xml").exists()
         }.orEmpty()
-        assertTrue("no locale strings.xml found", localeDirs.isNotEmpty())
-
-        val problems = buildString {
-            for (dir in localeDirs.sortedBy { it.name }) {
-                val missing = defaultNames - stringNames(File(dir, "strings.xml"))
-                if (missing.isNotEmpty()) {
-                    appendLine("${dir.name}: missing ${missing.size} -> ${missing.sorted()}")
-                }
-            }
-        }
-        assertTrue("Locale string files are out of sync:\n$problems", problems.isBlank())
+        assertTrue(
+            "Unexpected locale resource directories: ${localeDirs.map { it.name }.sorted()}",
+            localeDirs.isEmpty()
+        )
     }
 
     @Test
     fun nonCjkLocalesDoNotContainChineseFallbackText() {
         val resDir = moduleFile("src/main/res")
-        // 车机版（D-07）语言包收敛到中英，这里改为动态扫描现存的非中文语言目录，
-        // 避免以后新增 / 删除语言时测试里残留过期的硬编码路径。
+        // 车机版只发布简体中文，这里动态扫描现存的非中文语言目录，
+        // 避免以后新增语言时测试里残留过期的硬编码路径。
         val checkedLocales = resDir.listFiles { f ->
-            f.isDirectory && f.name.startsWith("values-") && f.name != "values-en" &&
-                File(f, "strings.xml").exists()
+            f.isDirectory && f.name.startsWith("values-") &&
+                f.name != "values-night" && File(f, "strings.xml").exists()
         }.orEmpty().map { it.name }.sorted()
         val hanRegex = Regex("[\\u3400-\\u4DBF\\u4E00-\\u9FFF]")
         val factory = DocumentBuilderFactory.newInstance()
