@@ -1,3 +1,65 @@
+# 0.2.7
+
+按交互可达性审计清单补齐车机版最后 8 项改造：索引条与滚动指示器加宽并改贴左缘，
+顶栏玻璃按钮与「多选」入口放大，播放页补上可见的音质详情按钮，迷你播放条补上
+打开播放页按钮，列表行高接入形态基线，横屏播放页的传输键挪到标题下方。
+
+中文更新日志
+
+### 变更
+
+- **索引条与滚动指示器加宽到 40dp**：车机形态下两者的抓取区都从 24 / 28dp 放大到 40dp，
+  列表尾部同时让出 44dp，行尾的「更多」按钮不会再被压在抓取区下面；手机形态保持原样。
+- **顶栏玻璃按钮放大到 56dp**：车机形态下顶栏按钮的玻璃圆从 44dp 放大到 56dp，
+  并且按钮自身的命中区跟着玻璃圆一起长大（MIUIX 的 IconButton 默认只有 40dp）。
+  只改 EllaTopAppBar 里的覆盖值，MIUIX 的共享常量 GlassTopAppBarDefaults.ButtonSize 未动。
+- **索引条支持贴靠列表左缘**：FastIndexBar 新增 edge 参数，字母列与拖拽气泡跟随贴靠边缘。
+  车机横屏的曲库、专辑、歌手、分类、歌单列表把索引条贴到列表左缘，和左侧导航栏同侧，
+  驾驶员的手不必伸到屏幕另一侧；带通栏头图的详情页仍保持右缘。
+- **顶栏新增带文字的「多选」入口**：车机形态下顶栏用带文字的胶囊按钮替代纯图标的全选按钮，
+  命中区不小于 48dp，一眼能看懂；长按曲目进入多选的手势保持不变。
+- **播放页新增可见的音质详情按钮**：原先只能长按进度条上的音质胶囊才能打开实时音频输出面板，
+  车机形态下胶囊旁新增一个 48dp 的信息按钮，驾驶中长按既慢又容易误触。
+- **迷你播放条新增打开播放页按钮**：上滑打开播放页是看不见的手势，
+  车机形态下迷你播放条最左侧（驾驶员侧）新增 56dp 的展开按钮。
+- **列表行高接入形态基线**：DeviceProfileTable.listRowHeight（车机 84dp）此前没有任何消费方，
+  行高全靠封面尺寸加内边距凑出来，不同布局之间对不齐；现在车机形态下列表行以该基线为下限。
+- **横屏播放页传输键移到标题下方**：车机形态下上一首 / 播放 / 下一首从右端挪到标题下方并左对齐，
+  右端离驾驶员太远；手机形态保持右端排列不变。
+
+English changelog
+
+### Changes
+
+- **The index bar and the scroll indicator were widened to 40dp**: in the car profile both grab
+  areas grow from 24 / 28dp to 40dp, and the list tail reserves 44dp so the row's more button is
+  no longer covered. The phone layout is unchanged.
+- **The top-bar glass buttons grew to 56dp**: the glass circle behind every top-bar button goes
+  from 44dp to 56dp in the car profile, and the button's own hit area grows with it (a Miuix
+  IconButton only reserves 40dp on its own). Only the override inside EllaTopAppBar changed; the
+  shared Miuix constant GlassTopAppBarDefaults.ButtonSize is untouched.
+- **The index bar can now hug the list's leading edge**: FastIndexBar takes an edge parameter and
+  the letter column plus the drag bubble follow it. The car landscape library, album, artist,
+  category and playlist lists put the index bar on the list's left edge, next to the navigation
+  rail, so the driver does not have to reach across the screen. Detail pages with a full-bleed
+  hero keep the right edge.
+- **A labelled multi-select entry in the top bar**: the car profile replaces the icon-only
+  select-all button with a labelled pill whose hit area is at least 48dp. Long-pressing a row to
+  start multi-select still works.
+- **A visible audio-details button on the player page**: the real-time audio output sheet used to
+  be reachable only by long-pressing the quality chip on the progress bar; in the car profile a
+  48dp info button sits next to the chip, because long-pressing while driving is slow and easy to
+  misfire.
+- **A button that opens the player page from the mini bar**: swiping up to open the player is an
+  invisible gesture, so the car profile adds a 56dp expand button at the far left of the mini bar
+  (the driver's side).
+- **List row heights follow the device profile baseline**: DeviceProfileTable.listRowHeight (84dp
+  in the car) had no consumer at all, so row heights were whatever the cover size plus padding
+  happened to add up to. In the car profile the baseline is now the lower bound for list rows.
+- **The landscape player's transport keys moved below the title**: in the car profile previous /
+  play / next moved from the far right of the right column to below the title, left-aligned,
+  because the right edge is out of the driver's reach. The phone layout keeps the right edge.
+
 # 0.2.6
 
 车机横屏曲库页重排：右侧的正在播放面板整块移除，曲目列表改为横排 3 列通栏排布；
