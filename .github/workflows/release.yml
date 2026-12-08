@@ -3,7 +3,7 @@ name: Release
 # 触发条件：
 # - 推送 v* 标签（正式发布，走固化签名与 GitHub Release）
 # - 手动触发（workflow_dispatch，可选构建类型）
-# - 拉取请求（只构建，不发布）
+# - 拉取请求（只做编译检查，不出包、不发布）
 on:
   push:
     tags:
@@ -38,32 +38,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 每个 ABI 一个独立 job 并行构建。
+  # 单 job 一次构建：两种车机必需的 ARM ABI 在同一次 Gradle 调用里产出，
+  # 随后在同一个 job 里发布，省掉一次「上传产物 → 下载产物」的往返。
   #
-  # 为什么改成矩阵并行：原先两个 ABI 是同一个 job 里两次串行的 Gradle 调用，
-  # 墙钟时间等于「两次构建之和」（实测 5.77 + 4.03 = 9.8 分钟），
-  # 而两次调用里的 Kotlin 编译、R8 混淆、资源压缩、dex、打包签名几乎完全重复。
-  # 矩阵并行后墙钟时间只剩「最慢的那一次」（约 6 分钟），
-  # 并且每个 ABI 都能单独重跑，互不牵连。
+  # 为什么不再按 ABI 拆矩阵并行：矩阵的每个 job 都要完整跑一遍 Kotlin 编译、
+  # R8 混淆、资源压缩、dex 与打包签名，这些重复工作量约等于整个构建的一半；
+  # 合并成一次调用后，Kotlin/R8/dex/签名都只跑一遍，
+  # 墙钟时间与 runner 分钟数同时下降，产出的两个分包内容也完全一致。
+  #
+  # 拉取请求只做编译检查：不出包、不签名、不发布，
+  # 避免把「非必须的完整发行验证」压在每次 PR 上。
   build:
-    name: Build ${{ matrix.abi }}
+    name: Build ${{ inputs.build_type || 'pr-check' }}
     runs-on: ubuntu-latest
-    strategy:
-      # 一个 ABI 失败不影响其它 ABI 继续出包，便于单独重试。
-      fail-fast: false
-      matrix:
-        # x86_64 只用于模拟器测试，真实车机（MT8666 等）都是 ARM 架构。
-        # 该 ABI 需要从源码编译 TagLib，耗时更长，因此默认不构建；
-        # 需要模拟器安装包时用 workflow_dispatch 手动开启（include_emulator: true）。
-        #
-        # 这里必须用 fromJSON 直接算出 ABI 列表：job 级 if 在 strategy.matrix
-        # 展开之前求值，拿不到 matrix 上下文，写 matrix.abi 会让工作流直接解析失败。
-        abi: ${{ fromJSON(inputs.include_emulator == 'true' && '["arm64-v8a","armeabi-v7a","x86_64"]' || '["arm64-v8a","armeabi-v7a"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Check application license provenance
         run: python3 tools/check_licenses.py
@@ -74,6 +64,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+
+      # 只用 Gradle 缓存，不上传 Build Scan：
+      # Build Scan 的上传与远端构建对发布没有帮助，却会拖慢流水线。
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          build-scan: false
 
       # runner 已预装 Android SDK 与 cmdline-tools。
       # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 tools 包，
@@ -100,15 +97,13 @@ jobs:
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           echo "Using sdkmanager at $SDKMANAGER"
 
+      # 平台与 build-tools 两种构建都要装；NDK/CMake 只有真正编译原生库时才装，
+      # PR 的编译检查不碰原生库，因此完全跳过这两项大体积下载。
       - name: Install Android SDK packages
         run: |
           set -euo pipefail
           SDKMANAGER="$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" \
-            "platform-tools" \
-            "cmake;3.22.1" \
-            "ndk;28.2.13676358"
           if ! "$SDKMANAGER" --channel=3 "platforms;android-37"; then
             echo "platforms;android-37 unavailable; falling back to android-36."
             "$SDKMANAGER" "platforms;android-36"
@@ -118,16 +113,17 @@ jobs:
           fi
           "$SDKMANAGER" --channel=3 "build-tools;37.0.0" || "$SDKMANAGER" "build-tools;36.0.0"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      - name: Install NDK and CMake
+        if: ${{ github.event_name != 'pull_request' }}
+        run: |
+          set -euo pipefail
+          "$SDKMANAGER" "cmake;3.22.1" "ndk;28.2.13676358"
 
       # 固化签名：密钥以 base64 存放在 Secrets，构建时解码还原。
       # 同一份密钥贯穿整个项目生命周期，保证后续版本可以覆盖安装。
+      # PR 的编译检查不需要签名，因此不还原密钥。
       - name: Restore signing keystore
-        if: ${{ inputs.build_type != 'debug' }}
+        if: ${{ github.event_name != 'pull_request' && inputs.build_type != 'debug' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -174,21 +170,47 @@ jobs:
             exit 1
           fi
 
-      # 一个 job 只出一种 ABI：splits.abi 的产物写在同一个 variant 输出目录，
-      # 同一 variant 的下一次构建会把上一次的包清掉，所以每个 job 内部各自归档自己的产物。
-      # 构建目标只写这一个 ABI，原生库也只编译这一个 ABI（见 app/build.gradle.kts 的 ndk.abiFilters）。
-      - name: Build ${{ matrix.abi }}
+      # 拉取请求只做编译检查：不编译原生库、不混淆、不打包、不签名。
+      - name: Compile check
+        if: ${{ github.event_name == 'pull_request' }}
+        run: ./gradlew :app:compileReleaseKotlin
+
+      # 手动触发 debug 时走 debug 变体：跳过 R8 混淆与资源压缩，出包最快。
+      - name: Build debug APK
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'debug' }}
+        run: ./gradlew :app:assembleDebug
+
+      # 车机必需的两个 ABI 在同一次调用里产出：Kotlin 编译、R8 混淆、
+      # 资源压缩、dex 与签名都只跑一遍，原生库也只编这两个 ABI。
+      - name: Build release APKs
+        if: ${{ github.event_name != 'pull_request' && inputs.build_type != 'debug' }}
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
-        run: ./gradlew :app:assembleRelease -PellaAbi=${{ matrix.abi }} --stacktrace
+        run: |
+          set -euo pipefail
+          abis="arm64-v8a,armeabi-v7a"
+          if [ "${{ inputs.include_emulator }}" = "true" ]; then
+            abis="arm64-v8a,armeabi-v7a,x86_64"
+          fi
+          ./gradlew :app:assembleRelease -PellaAbi="$abis" -PellaUniversal=false --stacktrace
 
-      - name: Stage ${{ matrix.abi }} APK
-        run: bash scripts/ci/stage-apk.sh ${{ matrix.abi }}
+      # 归档：Gradle 的 splits.abi 会把每个 ABI 的包写到同一个 variant 输出目录，
+      # 必须在构建完成后立刻归档，并按 APK 内部 lib/<abi>/ 目录二次确认，
+      # 杜绝「文件名是 arm64、内容其实是 v7a」的张冠李戴。
+      - name: Stage APKs
+        if: ${{ github.event_name != 'pull_request' && inputs.build_type != 'debug' }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/stage-apk.sh arm64-v8a
+          bash scripts/ci/stage-apk.sh armeabi-v7a
+          if [ "${{ inputs.include_emulator }}" = "true" ]; then
+            bash scripts/ci/stage-apk.sh x86_64
+          fi
 
-      # 固化签名的校验闸门：任何一次发布的证书指纹必须与既有指纹一致，
-      # 否则用户只能卸载重装，本次发布立即中止。
-      - name: Verify signing fingerprint
-        if: ${{ inputs.build_type != 'debug' }}
+      # 固化签名的密钥库闸门：密钥必须与既有指纹一致，否则用户只能卸载重装。
+      # 产物自身的指纹在发布前统一校验一次即可，不必在这里再验一遍。
+      - name: Verify signing keystore fingerprint
+        if: ${{ github.event_name != 'pull_request' && inputs.build_type != 'debug' }}
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -203,70 +225,13 @@ jobs:
             echo "::error::Signing fingerprint changed; refusing to publish. The keystore must stay identical for the whole project lifetime."
             exit 1
           fi
-          # 逐个校验产物签名，确认 CI 产出的包用的是同一份固化密钥。
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -r | head -n 1)
-          if [ -z "$APKSIGNER" ]; then
-            echo "::error::apksigner not found under $ANDROID_HOME/build-tools"
-            exit 1
-          fi
-          for apk in dist/*.apk; do
-            echo "Checking $apk"
-            # 必须核对产物本身的证书指纹：只校验密钥库无法发现「构建时改用 debug 签名」
-            # 这类问题，而产物才是最终交付给用户的文件。
-            apk_actual=$("$APKSIGNER" verify --print-certs "$apk" \
-              | grep -m1 'certificate SHA-256 digest:' \
-              | sed -E 's/.*digest: *//' \
-              | tr -d '[:space:]' \
-              | sed -E 's/(..)/\1:/g' \
-              | sed -E 's/:$//' \
-              | tr 'a-f' 'A-F')
-            echo "apk_fingerprint=$apk_actual"
-            if [ "$apk_actual" != "$expected" ]; then
-              echo "::error::$apk is not signed with the permanent key."
-              echo "::error::expected=$expected"
-              echo "::error::actual=$apk_actual"
-              exit 1
-            fi
-          done
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: HalcyonCar-apk-${{ matrix.abi }}
-          path: dist/*.apk
-          if-no-files-found: error
-
-  # 汇总所有 ABI 的产物，复核指纹后再发布。
-  # 指纹在这里再验一遍，是针对「最终上传给用户的那个文件」做校验：
-  # 构建 job 已经验过各自产物，但发布的是下载回来的文件，边界上再确认一次。
-  publish:
-    name: Publish release
-    needs: build
-    runs-on: ubuntu-latest
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download APK artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: HalcyonCar-apk-*
-          merge-multiple: true
-          path: dist
-
-      - name: Locate apksigner
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -r | head -n 1)
-          if [ -z "$APKSIGNER" ]; then
-            echo "::error::apksigner not found under $SDK_ROOT/build-tools"
-            exit 1
-          fi
-          echo "APKSIGNER=$APKSIGNER" >> "$GITHUB_ENV"
-
-      - name: Collect and verify published APKs
+      # 发布：先复核最终产物的原生架构与固化签名，再上传。
+      # 指纹在这里只验一次，且验的就是用户最终下载到的那个文件。
+      - name: Publish release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(grep -m1 'val appVersionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
@@ -294,6 +259,12 @@ jobs:
           done
 
           # 固化指纹闸门：发布出去的文件必须与项目生命周期内的固化密钥一致。
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -r | head -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
           expected="70:12:80:CC:03:28:00:67:F3:FC:97:46:E0:55:E0:DD:94:77:C1:7C:F0:94:6D:C7:78:23:0B:D9:5B:40:9A:76"
           for apk in dist/*.apk; do
             echo "Checking $apk"
@@ -313,12 +284,6 @@ jobs:
             fi
           done
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
           # 本仓库的 CHANGELOG 用一级标题分版本，取到下一个一级标题之前的内容作为 Release 说明。
           changelog=$(awk -v v="# $version" '
             $0 == v { found = 1; print; next }
