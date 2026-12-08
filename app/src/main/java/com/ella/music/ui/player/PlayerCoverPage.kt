@@ -1499,8 +1499,10 @@ internal fun CoverPlayerPage(
             // Continuous turntable spin. Pausing keeps the record where it stopped; resuming
             // continues from the stored angle instead of snapping back to zero.
             val vinylRotation = remember { Animatable(0f) }
-            LaunchedEffect(visualIsPlaying) {
-                if (visualIsPlaying) {
+            // 播放页收起后停止逐帧重绘：车机弱 GPU 上全屏 canvas 的持续动画开销很大。
+            val playerSurfaceActive = LocalPlayerSurfaceActive.current
+            LaunchedEffect(visualIsPlaying, playerSurfaceActive) {
+                if (visualIsPlaying && playerSurfaceActive) {
                     while (true) {
                         vinylRotation.animateTo(
                             targetValue = vinylRotation.value + 360f,
@@ -2439,8 +2441,9 @@ internal fun CoverPlayerPage(
             }
             // Synthetic oscilloscope phase; freezes exactly where playback pauses.
             val wavePhase = remember { Animatable(0f) }
-            LaunchedEffect(visualIsPlaying) {
-                if (visualIsPlaying) {
+            val playerSurfaceActive = LocalPlayerSurfaceActive.current
+            LaunchedEffect(visualIsPlaying, playerSurfaceActive) {
+                if (visualIsPlaying && playerSurfaceActive) {
                     while (true) {
                         wavePhase.animateTo(
                             targetValue = wavePhase.value + (2f * PI).toFloat(),

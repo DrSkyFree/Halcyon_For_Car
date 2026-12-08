@@ -176,6 +176,15 @@ internal object PlaybackWidgetUpdater {
         isPlaying: Boolean
     ) {
         val appContext = context.applicationContext
+        // 没有挂载小组件时不必构造签名、读写 SharedPreferences；
+        // 只有此前已经存过歌词时才继续维护，免得后来添加的小组件拿到空白。
+        if (!hasWidgets(appContext) &&
+            prefs(appContext).getString(KEY_LYRIC_TEXT, null).isNullOrBlank()
+        ) {
+            lastLyricSignature = null
+            lastLyricUpdateElapsedMs = 0L
+            return
+        }
         val lyricLine = line
         val primaryText = lyricLine?.text?.takeIf(String::isNotBlank)
             ?: lyricLine?.backgroundText?.takeIf(String::isNotBlank)

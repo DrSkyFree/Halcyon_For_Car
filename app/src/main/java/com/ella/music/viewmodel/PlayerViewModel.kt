@@ -561,13 +561,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     playerManager.updatePosition()
                     enforceAbRepeat()
                     updateCurrentLyricIndex()
-                    PlaybackWidgetUpdater.updateLyrics(
-                        context = getApplication<Application>(),
-                        song = currentSong.value,
-                        line = loadedLyricsForCurrentSong().getOrNull(_currentLyricIndex.value),
-                        positionMs = playerManager.currentPosition.value,
-                        isPlaying = isPlaying.value
-                    )
                     updatePlaybackStats()
                     updateSleepTimer()
 
@@ -764,6 +757,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** 小组件上一次刷新的歌词内单词索引：只在单词变化时才刷新小组件。 */
+    private var lastWidgetLyricWordIndex = -1
+
     private fun updateCurrentLyricIndex() {
         val songKey = currentSong.value?.lyricIdentityKey()
         if (songKey == null || _lyricsSongKey.value != songKey) {
@@ -816,11 +812,37 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             if (index >= 0 && index < currentLyrics.size) {
                 sendBluetoothLyric(index, currentLyrics)
             }
+
+            // 小组件歌词只在歌词行变化时刷新。原来放在 10 Hz 的位置循环里，
+            // 没有挂载小组件时也要构造签名并读写 SharedPreferences，持续吃 CPU 与 IO。
+            PlaybackWidgetUpdater.updateLyrics(
+                context = getApplication<Application>(),
+                song = currentSong.value,
+                line = loadedLyricsForCurrentSong().getOrNull(index),
+                positionMs = playerManager.currentPosition.value,
+                isPlaying = isPlaying.value
+            )
         }
         if (index >= 0 && index < currentLyrics.size) {
-            // Word-timed lyrics can change while the line index remains stable. The Live Update
-            // helper deduplicates unchanged results, so this stays a 10 Hz calculation rather
-            // than a 10 Hz notification stream.
+            // Word-timed lyrics can change while the line index remains stable. The widget
+            // highlights the word being sung, so refresh it when the word index changes
+            // instead of on every 10 Hz position tick.
+            val activeLine = loadedLyricsForCurrentSong().getOrNull(index)
+            val wordIndex = activeLine?.let {
+                PlaybackWidgetUpdater.activeLyricWordIndex(it, effectivePosition)
+            } ?: -1
+            if (wordIndex != lastWidgetLyricWordIndex) {
+                lastWidgetLyricWordIndex = wordIndex
+                PlaybackWidgetUpdater.updateLyrics(
+                    context = getApplication<Application>(),
+                    song = currentSong.value,
+                    line = activeLine,
+                    positionMs = playerManager.currentPosition.value,
+                    isPlaying = isPlaying.value
+                )
+            }
+        } else {
+            lastWidgetLyricWordIndex = -1
         }
         lastLyricPositionSongKey = songKey
         lastLyricPositionMs = effectivePosition

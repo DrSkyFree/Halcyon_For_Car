@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.player.PlayerMorphState
+import com.ella.music.ui.player.rememberThrottledPlayerPosition
 import com.ella.music.ui.player.LocalPlayerMorphSurface
 import com.ella.music.ui.player.LocalPlayerMorph
 import com.ella.music.ui.player.playerMorphSurface
@@ -686,7 +687,13 @@ fun EllaApp(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    val currentPosition by playerViewModel.currentPosition.collectAsState()
+    // 播放进度是 10 Hz 的高频流。挂在 AppScreen 顶层会让整个 AppScreen 作用域以 10 Hz 重组，
+    // 这是持续运行 CPU 占用最大的单一来源；改成节流读取，UI 只在需要时更新。
+    val currentPosition = rememberThrottledPlayerPosition(
+        positionFlow = playerViewModel.currentPosition,
+        isPlaying = isPlaying,
+        anchorKey = currentSong?.id
+    )
     val duration by playerViewModel.duration.collectAsState()
     val lyrics by playerViewModel.lyrics.collectAsState()
     val currentLyricIndex by playerViewModel.currentLyricIndex.collectAsState()

@@ -40,7 +40,8 @@ sealed interface UsbVolumeEvent {
  * 2. 轮询卷指纹（根目录 mtime × 31 + 直接子项数），兜底「广播没送到」的 ROM。
  *
  * 直读通道没有变更通知（见 [com.ella.music.storage.DirectFs]），只能靠指纹轮询发现问题；
- * 轮询间隔 5 秒，因此插入 U 盘后最迟一个轮询周期（5 秒）内一定有事件，扫描随之刷新。
+ * 有外部卷活动时轮询间隔为 5 秒，因此插入 U 盘后最迟一个轮询周期（5 秒）内一定有事件；
+ * 长时间没有变化时轮询间隔会逐步退避到 20 秒，避免空闲状态下反复遍历外置卷目录。
  */
 object UsbMountWatcher {
 
@@ -54,8 +55,11 @@ object UsbMountWatcher {
      */
     const val ACTION_MEDIA_EJECTED = "android.intent.action.MEDIA_EJECTED"
 
-    /** 指纹轮询间隔。 */
+    /** 指纹轮询间隔：外部卷有活动时的快轮询间隔。 */
     const val DEFAULT_POLL_INTERVAL_MS = 5_000L
+
+    /** 空闲时的轮询上限：连续没有变化就逐步退避到这里，压低持续运行的 CPU 占用。 */
+    const val MAX_IDLE_POLL_INTERVAL_MS = 20_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -74,6 +78,10 @@ object UsbMountWatcher {
     @Volatile
     private var started = false
 
+    /** 系统广播到达说明外部卷正在活动，下一轮轮询立刻回到快间隔。 */
+    @Volatile
+    private var fastPollRequested = false
+
     private var pollJob: Job? = null
     private var receiver: BroadcastReceiver? = null
     private var lastFingerprints: Map<String, Long> = emptyMap()
@@ -88,11 +96,26 @@ object UsbMountWatcher {
         registerReceiver(application)
         pollJob = scope.launch {
             lastFingerprints = fingerprintSnapshot()
+            var idleIntervalMs = DEFAULT_POLL_INTERVAL_MS
             while (isActive) {
-                delay(DEFAULT_POLL_INTERVAL_MS)
+                delay(idleIntervalMs)
+                if (fastPollRequested) {
+                    fastPollRequested = false
+                    idleIntervalMs = DEFAULT_POLL_INTERVAL_MS
+                }
                 val current = fingerprintSnapshot()
                 val diff = StorageMountRules.diffVolumeFingerprints(lastFingerprints, current)
                 lastFingerprints = current
+                val changed = diff.mounted.isNotEmpty() ||
+                    diff.ejected.isNotEmpty() ||
+                    diff.changed.isNotEmpty()
+                // 有变化就回到快轮询；长时间没有变化则逐步退避，
+                // 空闲状态下不再每 5 秒遍历一次外置卷目录。
+                idleIntervalMs = if (changed) {
+                    DEFAULT_POLL_INTERVAL_MS
+                } else {
+                    (idleIntervalMs * 2).coerceAtMost(MAX_IDLE_POLL_INTERVAL_MS)
+                }
                 diff.mounted.forEach { emit(UsbVolumeEvent.Mounted(it)) }
                 diff.ejected.forEach { emit(UsbVolumeEvent.Ejected(it)) }
                 diff.changed.forEach { emit(UsbVolumeEvent.ContentChanged(it)) }
@@ -121,6 +144,7 @@ object UsbMountWatcher {
      * 静态接收器（[UsbMountEventReceiver]）与运行时注册的接收器都走这里。
      */
     fun dispatch(intent: Intent) {
+        fastPollRequested = true
         val path = intent.data?.path ?: intent.data?.toString().orEmpty()
         when (intent.action) {
             Intent.ACTION_MEDIA_MOUNTED -> emit(UsbVolumeEvent.Mounted(path))
