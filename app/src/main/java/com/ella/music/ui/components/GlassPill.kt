@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ella.music.data.BottomBarGlassEffect
 import kotlinx.coroutines.CoroutineScope
@@ -114,6 +115,13 @@ fun GlassPill(
     liquidGlassConfig: BottomBarLiquidGlassConfig? = null,
     touchHighlight: Boolean = false,
     containerColor: Color? = null,
+    // 阴影与描边强度：手机形态保持原值，车机形态由调用方加强，
+    // 否则浮条在浅色页面上几乎看不出投影，视觉上接近透明。
+    shadowRadius: Dp = 10.dp,
+    shadowAlphaLight: Float = 0.1f,
+    shadowAlphaDark: Float = 0.2f,
+    edgeAlphaLight: Float? = null,
+    edgeAlphaDark: Float? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val resolvedShape = shape ?: RoundedCornerShape(
@@ -156,7 +164,12 @@ fun GlassPill(
                 light = GlassEdgeStrokes.SmallLight,
                 dark = GlassEdgeStrokes.SmallDark,
             ),
-            alpha = bottomBarGlassHighlightAlpha(isLight, glassEffect),
+            alpha = if (isInDark) {
+                edgeAlphaDark ?: bottomBarGlassHighlightAlpha(isLight, glassEffect)
+            } else {
+                edgeAlphaLight ?: bottomBarGlassHighlightAlpha(isLight, glassEffect)
+            },
+
         )
     } else {
         Modifier.background(resolvedContainerColor, resolvedShape)
@@ -172,9 +185,9 @@ fun GlassPill(
             .dropShadow(
                 shape = resolvedShape,
                 shadow = Shadow(
-                    radius = 10.dp,
+                    radius = shadowRadius,
                     color = Color.Black,
-                    alpha = if (isInDark) 0.2f else 0.1f,
+                    alpha = if (isInDark) shadowAlphaDark else shadowAlphaLight,
                 ),
             )
             .then(glassModifier)

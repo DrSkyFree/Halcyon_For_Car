@@ -81,6 +81,21 @@ internal fun bottomBarGlassHighlightAlpha(isLight: Boolean, glassEffect: BottomB
         BottomBarGlassEffect.LiquidGlass -> if (isLight) 0.18f else 0.10f
     }
 
+/**
+ * 车机形态 mini 播放器浮条的表面色。
+ *
+ * 页面画布是浅色 #F4F4F7 / 深色 #101014，浮条必须比画布更「实」一点，
+ * 否则浮条与背景几乎融在一起，看起来像透明。
+ */
+internal fun carMiniPlayerSurfaceColor(isLight: Boolean): Color =
+    if (isLight) Color(0xFFFFFFFF) else Color(0xFF262B34)
+
+/** 车机浮条的投影强度：浅底要更深才立得住，暗底要更实才不会糊进背景。 */
+internal fun carMiniPlayerShadowAlpha(isLight: Boolean): Float = if (isLight) 0.32f else 0.55f
+
+/** 车机浮条的描边高光强度。 */
+internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.55f else 0.36f
+
 internal fun Color.simpleLuminance(): Float {
     return 0.2126f * red + 0.7152f * green + 0.0722f * blue
 }
