@@ -1,5 +1,35 @@
 # 未发布
 
+车机 mini 播放器浮条重做：与页面背景拉开层次，播放按钮移到最左侧并放大。
+
+中文更新日志
+
+### 变更
+
+- **mini 播放器浮条不再「接近透明」**：浮条的投影原本写死在半径 10dp、浅色 alpha 0.1，
+  在浅色页面上几乎看不出立体感，浮条与背景糊在一起。现在车机形态下投影半径提到 22dp、
+  浅色 alpha 0.32 / 深色 alpha 0.55，描边高光同步加强，表面色也换成与页面画布明确区分的
+  浅色纯白 / 深色 #262B34；日间与夜间两态都验过，浮条稳稳浮在页面之上。
+- **播放按钮移到最左侧**：原先上一首 / 播放 / 下一首贴在浮条右端。车机形态下这三个按钮
+  改到浮条最左侧（驾驶员一侧），按钮尺寸由 44dp 提到 60dp、图标由 24dp 提到 28~32dp，
+  按钮之间留出 12dp 间距，触屏与旋钮操作都更从容；手机形态保持原样。
+
+English changelog
+
+### Changes
+
+- **The mini player no longer looks almost transparent**: its shadow was hard-coded to a 10dp
+  radius at 0.1 alpha in light mode, which left it flat against a light page. The car profile
+  now uses a 22dp radius with 0.32 alpha in light and 0.55 in dark, a stronger edge highlight,
+  and a surface that is clearly apart from the page canvas (pure white in light, #262B34 in
+  dark). Both the day and the night theme were checked on a 1920x720 head unit.
+- **The playback buttons moved to the far left**: previous, play and next used to sit at the
+  right end of the bar. In the car profile they now lead the bar on the driver's side, the
+  buttons grew from 44dp to 60dp, the icons from 24dp to 28-32dp and the gaps between them
+  are 12dp wide, so both touch and rotary operation are easier. The phone layout is unchanged.
+
+# 0.2.3
+
 外接 U 盘链路修复与全局视觉统一：U 盘歌曲的时长不再恒为 0、也不再每轮扫描整盘重读标签，
 封面与歌词随文件替换刷新；同时建立全局色彩 token、统一空态，并让页面底部留白跟随底栏实际高度。
 
