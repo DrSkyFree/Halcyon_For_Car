@@ -134,6 +134,9 @@ fun SongItem(
     val coverModel = coverState.model
     var focused by remember { mutableStateOf(false) }
     val itemShape = remember { RoundedCornerShape(14.dp) }
+    // 车机形态：封面、行高与字号整体放大（曲库行高基线 84dp），
+    // 驾驶中一眼能看清曲目名，不必凑近屏幕。
+    val isCar = LocalDisplaySettings.current.isCar
 
     Row(
         modifier = modifier
@@ -171,8 +174,8 @@ fun SongItem(
                 }
             )
             .padding(
-                horizontal = if (compactMultiRow) 10.dp else 16.dp,
-                vertical = if (compactMultiRow) 8.dp else 10.dp
+                horizontal = if (isCar) 20.dp else if (compactMultiRow) 10.dp else 16.dp,
+                vertical = if (isCar) 12.dp else if (compactMultiRow) 8.dp else 10.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -195,7 +198,13 @@ fun SongItem(
             Spacer(modifier = Modifier.width(10.dp))
         }
 
-        val coverSize = if (detailed) 120.dp else if (compactMultiRow) 64.dp else 48.dp
+        // 车机形态：封面与行高一起放大（曲库行高基线 84dp），
+        // 驾驶中一眼能看清曲目名，不必凑近屏幕。
+        val coverSize = when {
+            detailed -> 120.dp
+            compactMultiRow -> if (isCar) 96.dp else 64.dp
+            else -> if (isCar) 56.dp else 48.dp
+        }
         Box(
             modifier = Modifier
                 .size(coverSize)
@@ -242,7 +251,7 @@ fun SongItem(
             ) {
                 ExplicitSongTitle(
                     title = titleOverride?.takeIf { it.isNotBlank() } ?: song.title,
-                    fontSize = 15.sp,
+                    fontSize = if (isCar) 19.sp else 15.sp,
                     fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                     color = if (isCurrent) MiuixTheme.colorScheme.primary
                     else MiuixTheme.colorScheme.onBackground,
@@ -294,7 +303,7 @@ fun SongItem(
                     } else {
                         song.artist.ifBlank { unknownArtist }
                     },
-                    fontSize = 13.sp,
+                    fontSize = if (isCar) 15.sp else 13.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = if (compactTitleMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
