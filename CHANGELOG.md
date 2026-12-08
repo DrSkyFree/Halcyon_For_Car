@@ -1,11 +1,28 @@
 # 未发布
 
-车机 mini 播放器浮条重做：与页面背景拉开层次，播放按钮移到最左侧并放大。
+车机交互与持续运行性能的一轮改造：横屏右栏重排为「播放信息 → 封面」，搜索页调出时收起
+mini 播放器；界面语言收敛为只保留简体中文；同时压低持续运行的 CPU 占用，
+并把发行构建流程压成一次构建。
 
 中文更新日志
 
 ### 变更
 
+- **横屏右栏重排为「播放信息 → 封面」**：车机横屏首页的「正在播放」面板原先是封面在左、
+  播放信息在右，三个播放按钮也偏小。现在先排媒体播放信息（标题 / 歌手 / 歌词 / 播放控制），
+  播放封面放到最右侧，尺寸按面板实测宽高取（不小于 160dp）；上一首 / 下一首放大到 64dp、
+  播放键放大到 80dp、图标 34~44dp，按钮间距 24dp，主驾伸手可及，驾驶中盲操作也不易误触。
+- **搜索页调出时隐藏 mini 播放器**：搜索框与结果列表占据屏幕下部，浮条会压住输入区，
+  也会把驾驶中的注意力从路面带走。现在进入搜索路由时 mini 播放器直接隐藏。
+- **界面语言只保留简体中文**：随包发布的英文资源（约 2000 条文案）已移除，
+  系统「应用语言」也不再列出其它语种；应用语言固定为简体中文，
+  历史设备上残留的英文等旧偏好会归一化为简体中文。
+- **车机触控尺寸批量放大**：曲库行的「更多 / 移除 / 下一首播放」、队列页的
+  「清空 / 随机 / 循环」与拖拽手柄、「定位当前歌曲」悬浮按钮、排序区的随机播放按钮、
+  播放页快捷操作与歌词角落开关，在车机形态下统一放大到 48dp 以上（定位按钮 56dp），
+  图标同步放大；手机形态保持原尺寸。
+- **清空队列二次确认**：车机上误触一次就会丢掉整条播放队列且无法撤销，
+  队列页的清空按钮现在会先弹出确认框。
 - **mini 播放器浮条不再「接近透明」**：浮条的投影原本写死在半径 10dp、浅色 alpha 0.1，
   在浅色页面上几乎看不出立体感，浮条与背景糊在一起。现在车机形态下投影半径提到 22dp、
   浅色 alpha 0.32 / 深色 alpha 0.55，描边高光同步加强，表面色也换成与页面画布明确区分的
@@ -14,10 +31,50 @@
   改到浮条最左侧（驾驶员一侧），按钮尺寸由 44dp 提到 60dp、图标由 24dp 提到 28~32dp，
   按钮之间留出 12dp 间距，触屏与旋钮操作都更从容；手机形态保持原样。
 
+### 性能
+
+- **AppScreen 不再 10 Hz 重组**：播放进度是 10 Hz 的高频流，挂在 AppScreen 顶层会让整个
+  AppScreen 作用域以 10 Hz 重组，这是持续运行 CPU 占用最大的单一来源；改为节流读取。
+- **小组件歌词不再每 100 ms 刷新**：歌词刷新从 10 Hz 位置循环移到「歌词行变化」分支，
+  并按单词索引变化补一次刷新，逐字歌词的高亮不再丢；没有挂载小组件时直接早退，
+  不再构造签名与读写 SharedPreferences。
+- **播放页无限动画按可见性门控**：播放页收起后，黑胶唱盘旋转与波形动画停止逐帧重绘。
+- **U 盘轮询退避**：外置卷指纹轮询在连续无变化时从 5 秒逐步退避到 20 秒，
+  收到系统广播立刻回到 5 秒，空闲状态下不再反复遍历外置卷目录。
+
+### 构建
+
+- **发行流水线压成一次构建**：两个 ARM ABI 改在同一次 Gradle 调用里产出，
+  Kotlin 编译 / R8 混淆 / 资源压缩 / dex / 签名都只跑一遍，
+  省掉「上传产物 → 下载产物」的往返，也省掉重复的签名指纹校验。
+- **拉取请求只做编译检查**：PR 不再出包、不签名、不发布，也不下载 NDK 与 CMake。
+- **手动 debug 构建走 debug 变体**：跳过 R8 混淆与资源压缩，出包最快。
+
 English changelog
 
 ### Changes
 
+- **The car landscape panel now reads "info first, artwork last"**: the now-playing panel used
+  to put the cover on the left and the playback info on the right, with three rather small
+  transport buttons. The media information (title, artist, lyrics and the transport controls)
+  is now laid out first and the artwork moved to the far right, sized from the measured panel
+  bounds (at least 160dp). Previous and next grew to 64dp, play to 80dp, the icons to 34-44dp
+  and the gaps to 24dp, so the driver can reach them without looking away from the road.
+- **The mini player is hidden while the search screen is open**: the search field and its
+  results occupy the lower part of the screen, where the floating bar used to cover the input
+  area and pull the driver's attention away from the road. Entering a search route now hides
+  the mini player entirely.
+- **Simplified Chinese is the only shipped language**: the bundled English resources (about
+  2000 strings) were removed and the system app-language list no longer offers other
+  languages. The app language is pinned to Simplified Chinese, and stale English or other
+  preferences left on older devices are normalized to it.
+- **Car touch targets grew across the app**: the library row actions (more, remove, play
+  next), the queue header buttons (clear, shuffle, repeat) and its drag handle, the locate
+  current song button, the shuffle-all button, the player quick actions and the lyric corner
+  switches now use at least 48dp hit areas (56dp for the locate button) in the car profile,
+  with matching icon sizes. The phone layout keeps its original sizes.
+- **Clearing the queue asks for confirmation**: a mis-tap on a head unit throws away the whole
+  queue with no way back, so the clear button now asks first.
 - **The mini player no longer looks almost transparent**: its shadow was hard-coded to a 10dp
   radius at 0.1 alpha in light mode, which left it flat against a light page. The car profile
   now uses a 22dp radius with 0.32 alpha in light and 0.55 in dark, a stronger edge highlight,
@@ -27,6 +84,30 @@ English changelog
   right end of the bar. In the car profile they now lead the bar on the driver's side, the
   buttons grew from 44dp to 60dp, the icons from 24dp to 28-32dp and the gaps between them
   are 12dp wide, so both touch and rotary operation are easier. The phone layout is unchanged.
+
+### Performance
+
+- **The app screen no longer recomposes at 10 Hz**: the playback position is a 10 Hz stream
+  and reading it at the top level of the app screen recomposed the whole screen scope ten
+  times per second, the single largest source of steady-state CPU usage. It is now throttled.
+- **Widget lyrics no longer refresh every 100 ms**: the lyric refresh moved from the 10 Hz
+  position loop into the "the lyric line changed" branch, with one extra refresh when the
+  word index changes so word-timed highlighting keeps working. With no widget mounted the
+  update returns early instead of building a signature and touching SharedPreferences.
+- **Endless player animations follow visibility**: the turntable spin and the waveform
+  animation stop redrawing every frame once the player page is dismissed.
+- **The USB poll backs off**: the volume fingerprint poll grows from 5s to 20s while nothing
+  changes and returns to 5s as soon as a system broadcast arrives, so the idle app no longer
+  walks the external volume directory over and over.
+
+### Build
+
+- **The release pipeline builds once**: both ARM ABIs now come out of a single Gradle
+  invocation, so Kotlin compilation, R8, resource shrinking, dexing and signing each run once.
+  The upload/download round trip between jobs and the duplicated fingerprint check are gone.
+- **Pull requests only compile**: no packaging, no signing, no publishing, and no NDK or
+  CMake download.
+- **Manual debug builds use the debug variant**: R8 and resource shrinking are skipped.
 
 # 0.2.3
 
