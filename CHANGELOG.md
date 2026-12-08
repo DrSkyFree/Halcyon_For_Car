@@ -1,3 +1,46 @@
+# 0.2.6
+
+车机横屏曲库页重排：右侧的正在播放面板整块移除，曲目列表改为横排 3 列通栏排布；
+迷你播放器的封面与播放信息一起挪到右端，播放封面落在最右侧，三个播放按钮继续放大。
+
+中文更新日志
+
+### 变更
+
+- **曲库页右侧的正在播放面板移除**：车机横屏的曲库页原先是「左侧窄列表 + 右侧正在播放面板」。
+  现在右侧面板整块移除，整屏宽度都留给曲目列表。
+- **曲目列表改成横排 3 列**：车机横屏固定使用「多行」布局，而横屏下的多行布局列数正好是 3，
+  曲目按 3 列排布、纵向滑动查看；布局切换按钮与捏合切换手势在车机形态下一并关闭，
+  避免切到不适配车机大屏的窄列表。
+- **曲库条目按车机放大**：条目封面 96dp（普通单行 56dp），曲目名 19sp、歌手/专辑 15sp，
+  条目上下留白 12dp，左右留白 20dp，驾驶中一眼能看清，不必凑近屏幕。
+- **迷你播放器的封面与播放信息挪到右端**：车机形态下播放信息（歌名 / 歌词）整体右对齐，
+  播放封面排在整条浮条的最右侧；手机形态保持「封面在左、文字在右」。
+- **迷你播放器播放按钮继续放大**：三个按钮 60dp → 68dp，播放图标 32dp → 40dp，
+  切歌图标 28dp → 34dp，按钮间距 12dp → 16dp。
+- **删除已无调用方的组件**：车机正在播放面板 CarLandscapeNowPlayingPanel 及其专用宽度常量。
+
+English changelog
+
+### Changes
+
+- **The now-playing panel is gone from the car library page**: the car landscape library used
+  to be a narrow list on the left plus a now-playing panel on the right. The panel is removed
+  and the full width now belongs to the song list.
+- **The song list is now three across**: the car landscape pins the library to the multi-row
+  layout, whose column count in landscape is exactly three, so songs sit in three columns
+  and scroll vertically. The layout switch button and the pinch-to-switch gesture are
+  disabled in the car profile so the list can never fall back to a phone-width column.
+- **Library rows are sized for a head unit**: 96dp covers (56dp for single-line rows), 19sp
+  titles, 15sp artist/album lines, 12dp vertical and 20dp horizontal padding.
+- **The mini player's artwork and track info moved to the right end**: in the car profile the
+  track information is right-aligned and the artwork sits at the very end of the bar. The
+  phone layout still leads with the artwork.
+- **The mini player transport grew again**: 68dp buttons, a 40dp play glyph, 34dp skip glyphs
+  and 16dp gaps.
+- **Removed the now-unused component**: the car now-playing panel and its dedicated width
+  constant were deleted.
+
 # 0.2.5
 
 按交互审计清单补齐剩余的车机可达性改造：横屏播放页传输键、队列页破坏性操作、
