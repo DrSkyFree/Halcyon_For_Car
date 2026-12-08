@@ -55,6 +55,8 @@ import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.FastIndexBar
+import com.ella.music.ui.components.fastIndexEdgeAlignment
+import com.ella.music.ui.components.fastIndexListStartPadding
 import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.rememberSearchListState
@@ -523,7 +525,8 @@ fun PlaylistScreen(
             state = activeListState,
             modifier = Modifier.fillMaxSize().layerBackdrop(playlistBackdrop).dragSelectList(activeListState, selection, remember(reorderablePlaylists) { reorderablePlaylists.filterNot { it.isRemote }.map { it.id } }, excludedEndWidth = 112.dp),
             contentPadding = PaddingValues(
-                start = 12.dp,
+                // 车机形态：索引条贴列表左缘，行首内容要让出抓取区宽度。
+                start = 12.dp + fastIndexListStartPadding(),
                 end = when {
                     !showPlaylistSideIndex -> 12.dp
                     playlistSortMode == PlaylistSortMode.Name -> sideIndexListEndPadding()
@@ -663,8 +666,9 @@ fun PlaylistScreen(
             if (playlistSortMode == PlaylistSortMode.Name && showPlaylistSideIndex) {
                 FastIndexBar(
                     letters = playlistFastIndexLetters,
+                    edge = fastIndexEdgeAlignment(),
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
+                        .align(fastIndexEdgeAlignment())
                         .fillMaxHeight(),
                     onLetterClick = { letter ->
                         val index = playlistFastIndexTargets[letter]

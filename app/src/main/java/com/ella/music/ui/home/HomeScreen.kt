@@ -99,6 +99,8 @@ import com.ella.music.ui.components.DoubleTapScrollOverlay
 import com.ella.music.ui.components.DirectionalSortField
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.components.FastIndexBar
+import com.ella.music.ui.components.fastIndexEdgeAlignment
+import com.ella.music.ui.components.fastIndexListStartPadding
 import com.ella.music.ui.components.LazyListScrollIndicator
 import com.ella.music.ui.components.sideIndexListEndPadding
 import com.ella.music.ui.components.scrollIndicatorListEndPadding
@@ -861,6 +863,8 @@ internal fun LibraryScreen(
                     val pinchSurfaceScale = if (pinchTransitionActive) pinchOverpullScale else libraryPinch.boundaryElasticScale
                     val pinchListContentPadding = PaddingValues(
                         top = libraryTopBarHeight,
+                        // 车机形态：索引条贴列表左缘，行首内容要让出抓取区宽度。
+                        start = fastIndexListStartPadding(),
                         end = listEndInset,
                         bottom = ellaBottomContentPadding()
                     )
@@ -1061,8 +1065,9 @@ internal fun LibraryScreen(
                     FastIndexBar(
                         letters = fastIndexData.letters,
                         reverse = sortMode == HomeSortMode.TitleDesc || sortMode == HomeSortMode.FileNameDesc,
+                        edge = fastIndexEdgeAlignment(),
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(fastIndexEdgeAlignment())
                             .fillMaxHeight()
                             .padding(end = 0.dp),
                         onLetterClick = { letter ->

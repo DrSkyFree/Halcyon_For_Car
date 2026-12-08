@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -79,12 +80,39 @@ fun sideIndexListEndPadding(): Dp =
 fun scrollIndicatorListEndPadding(): Dp =
     if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else ScrollIndicatorListEndPadding
 
+/** 索引条贴住列表右缘（上游默认）。 */
+private val FastIndexBarEndEdge = BiasAlignment(1f, 0f)
+
+/** 索引条贴住列表左缘（车机形态）。 */
+private val FastIndexBarStartEdge = BiasAlignment(-1f, 0f)
+
+/**
+ * 索引条贴靠的边缘。
+ *
+ * 车机横屏把索引条贴到列表左缘，和左侧导航栏同侧：驾驶员的手不必伸到屏幕
+ * 另一侧去找字母。手机沿用上游的右缘。
+ */
+@Composable
+fun fastIndexEdgeAlignment(): BiasAlignment =
+    if (LocalDisplaySettings.current.isCar) FastIndexBarStartEdge else FastIndexBarEndEdge
+
+/**
+ * 车机形态下列表左缘的留白。
+ *
+ * 索引条贴到左缘后，行首内容必须让出抓取区宽度，否则第一列的封面会被压住。
+ */
+@Composable
+fun fastIndexListStartPadding(): Dp =
+    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else 0.dp
+
 @Composable
 fun FastIndexBar(
     letters: List<String>,
     onLetterClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    reverse: Boolean = false
+    reverse: Boolean = false,
+    /** 索引条贴靠的边缘，默认沿用上游的右缘；车机横屏用 [fastIndexEdgeAlignment]。 */
+    edge: BiasAlignment = FastIndexBarEndEdge
 ) {
     val view = LocalView.current
     // The pointer coroutine can survive a layout transition when the letter list and bar size
@@ -92,6 +120,9 @@ fun FastIndexBar(
     // layout always scrolls the newly active LazyListState rather than the old one.
     val currentOnLetterClick by rememberUpdatedState(onLetterClick)
     val indexLetters = remember(letters, reverse) { letters.toFastIndexLetters(reverse) }
+    // The bar hugs the list edge it is given; the drag bubble always opens towards the
+    // list, so it mirrors when the bar moves to the leading edge.
+    val bubbleOffsetX = if (edge.horizontalBias < 0f) 46.dp else (-46).dp
     var heightPx by remember { mutableStateOf(1) }
     var contentHeightPx by remember { mutableStateOf(1) }
     var lastSelectedLetter by remember { mutableStateOf<String?>(null) }
@@ -159,7 +190,7 @@ fun FastIndexBar(
                     }
                 }
             },
-        contentAlignment = Alignment.CenterEnd
+        contentAlignment = edge
     ) {
         val cellSize = if (indexLetters.isEmpty()) {
             10.dp
@@ -205,8 +236,8 @@ fun FastIndexBar(
         if (bubbleAlpha > 0f) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset(x = (-46).dp)
+                    .align(edge)
+                    .offset(x = bubbleOffsetX)
                     .size(50.dp)
                     .alpha(bubbleAlpha)
                     .clip(CircleShape)

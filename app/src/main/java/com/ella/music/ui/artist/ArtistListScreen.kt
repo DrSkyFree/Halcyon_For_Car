@@ -70,6 +70,8 @@ import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.components.EllaSearchBar
 import com.ella.music.ui.components.FastIndexBar
+import com.ella.music.ui.components.fastIndexEdgeAlignment
+import com.ella.music.ui.components.fastIndexListStartPadding
 import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
@@ -658,6 +660,8 @@ fun ArtistListScreen(
                     modifier = Modifier.fillMaxSize().dragSelectList(activeListState, selection, filteredArtistKeys, itemIdsByKey = remember(filteredArtists) { filteredArtists.associate { (it.name as Any) to listOf(it.name.tagIdentityKey()) } }),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         top = paddingValues.calculateTopPadding() + 8.dp,
+                        // 车机形态：索引条贴列表左缘，行首内容要让出抓取区宽度。
+                        start = fastIndexListStartPadding(),
                         end = when {
                             !showArtistSideIndex -> 0.dp
                             sortMode in setOf(ArtistSortMode.Name, ArtistSortMode.NameDesc) -> sideIndexListEndPadding()
@@ -703,8 +707,9 @@ fun ArtistListScreen(
                 if (sortMode in setOf(ArtistSortMode.Name, ArtistSortMode.NameDesc) && showArtistSideIndex) {
                     FastIndexBar(
                         letters = fastIndexLetters,
+                        edge = fastIndexEdgeAlignment(),
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(fastIndexEdgeAlignment())
                             .fillMaxHeight()
                             .padding(end = 2.dp),
                         onLetterClick = { letter ->

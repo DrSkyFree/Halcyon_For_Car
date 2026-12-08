@@ -73,6 +73,8 @@ import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.components.EllaSearchBar
 import com.ella.music.ui.components.FastIndexBar
+import com.ella.music.ui.components.fastIndexEdgeAlignment
+import com.ella.music.ui.components.fastIndexListStartPadding
 import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.LibraryFloatingControlsBottomPadding
@@ -505,6 +507,8 @@ fun AlbumScreen(
                         modifier = Modifier.fillMaxSize().dragSelectGrid(activeGridState, selection, sortedAlbumIds),
                         contentPadding = PaddingValues(
                             top = paddingValues.calculateTopPadding() + 8.dp,
+                            // 车机形态：索引条贴列表左缘，行首内容要让出抓取区宽度。
+                            start = fastIndexListStartPadding(),
                             end = if (showAlbumSideIndex) sideIndexListEndPadding() else 0.dp,
                             bottom = ellaBottomContentPadding()
                         )
@@ -564,8 +568,9 @@ fun AlbumScreen(
                 ) {
                     FastIndexBar(
                         letters = fastIndexLetters,
+                        edge = fastIndexEdgeAlignment(),
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(fastIndexEdgeAlignment())
                             .fillMaxHeight()
                             .padding(end = 2.dp),
                         onLetterClick = { letter ->

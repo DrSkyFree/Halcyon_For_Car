@@ -64,6 +64,8 @@ import com.ella.music.ui.components.DirectionalSortField
 import com.ella.music.ui.components.EllaSearchBar
 import com.ella.music.ui.components.EllaCenteredLoadingIndicator
 import com.ella.music.ui.components.FastIndexBar
+import com.ella.music.ui.components.fastIndexEdgeAlignment
+import com.ella.music.ui.components.fastIndexListStartPadding
 import com.ella.music.ui.components.FloatingSelectionControls
 import com.ella.music.ui.components.LazyGridScrollIndicator
 import com.ella.music.ui.components.rememberSearchGridState
@@ -492,6 +494,8 @@ fun MetadataCategoryScreen(
                     modifier = Modifier.fillMaxSize().dragSelectGrid(activeGridState, selection, currentSelectionKeys),
                     contentPadding = PaddingValues(
                         top = paddingValues.calculateTopPadding() + 8.dp,
+                        // 车机形态：索引条贴列表左缘，行首内容要让出抓取区宽度。
+                        start = fastIndexListStartPadding(),
                         end = if (showCategorySideIndex) sideIndexListEndPadding() else 0.dp,
                         bottom = 120.dp
                     )
@@ -534,8 +538,9 @@ fun MetadataCategoryScreen(
                     FastIndexBar(
                         letters = categoryIndexLetters,
                         reverse = sortMode == MetadataCategorySortMode.NameDesc,
+                        edge = fastIndexEdgeAlignment(),
                         modifier = Modifier
-                            .align(Alignment.CenterEnd)
+                            .align(fastIndexEdgeAlignment())
                             .fillMaxHeight()
                             .padding(end = 0.dp),
                         onLetterClick = { letter ->
