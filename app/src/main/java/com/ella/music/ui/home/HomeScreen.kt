@@ -151,7 +151,6 @@ import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.icon.extended.Undo
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import androidx.compose.foundation.layout.widthIn
 import com.ella.music.ui.display.DeviceProfile
 import com.ella.music.ui.display.LocalDisplaySettings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -181,7 +180,7 @@ internal fun LibraryScreen(
     val songs by mainViewModel.songs.collectAsState()
     val playlists by mainViewModel.playlists.collectAsState()
     val currentSong by playerViewModel.currentSong.collectAsState()
-    // 车机横屏：右栏显示正在播放面板（封面 + 歌词 + 控制）。
+    // 车机横屏：曲库页通栏排布（横排 3 列），右侧不再保留正在播放面板。
     val carLandscapeLayout =
         LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
     val isPlaying by playerViewModel.isPlaying.collectAsState()
@@ -219,9 +218,16 @@ internal fun LibraryScreen(
     val searchClickPlaybackMode by settingsManager.searchClickPlaybackMode.collectAsState(
         initial = SettingsManager.DEFAULT_SEARCH_CLICK_PLAYBACK_MODE
     )
-    val librarySongLayout by settingsManager.librarySongLayout.collectAsState(
+    val librarySongLayoutPreference by settingsManager.librarySongLayout.collectAsState(
         initial = SettingsManager.LIBRARY_LAYOUT_LIST
     )
+    // 车机横屏：曲库固定用「多行」布局 —— 横屏下多行布局的列数就是 3，
+    // 正好对应「横排 3 列」，纵向滑动查看全部曲目。
+    val librarySongLayout = if (carLandscapeLayout) {
+        SettingsManager.LIBRARY_LAYOUT_MULTI_ROW
+    } else {
+        librarySongLayoutPreference
+    }
     val librarySongGridColumnsPhone by settingsManager.librarySongGridColumnsPhone.collectAsState(initial = 2)
     val librarySongGridColumnsTablet by settingsManager.librarySongGridColumnsTablet.collectAsState(initial = 5)
     val librarySongRatingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
@@ -788,15 +794,7 @@ internal fun LibraryScreen(
             }
 
             Box(
-                modifier = if (carLandscapeLayout) {
-                    // 车机横屏：左栏收窄成歌曲列表栏，右侧留给正在播放面板。
-                    Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.36f)
-                        .widthIn(max = CarLandscapeLibraryListWidth)
-                } else {
-                    Modifier.fillMaxSize()
-                }
+                modifier = Modifier.fillMaxSize()
             ) {
                 val showScrollIndicator = sortedSongs.size > 30 && !showFastIndexBar
                 // Keep a small inset so the more button sits near, but not under, the side index bar.
@@ -909,7 +907,8 @@ internal fun LibraryScreen(
                                 )
                             },
                             trailingContent = {
-                                IconButton(
+                                // 车机横屏的曲库布局固定为横排 3 列，不提供布局切换按钮。
+                                if (!carLandscapeLayout) IconButton(
                                     onClick = {
                                         val nextLayout = when (librarySongLayout) {
                                             SettingsManager.LIBRARY_LAYOUT_LIST ->
@@ -1004,7 +1003,8 @@ internal fun LibraryScreen(
                             }
                             .libraryMorphSurface(libraryMorph)
                             .libraryPinchGesture(
-                                enabled = !selection.selectionMode,
+                                // 车机横屏的曲库布局是固定的（横排 3 列），不再允许手势切换。
+                                enabled = !selection.selectionMode && !carLandscapeLayout,
                                 state = libraryPinch,
                                 onCommitted = onPinchCommitted
                             )
@@ -1254,29 +1254,12 @@ internal fun LibraryScreen(
         }
     }
 
-        if (carLandscapeLayout) {
-            CarLandscapeNowPlayingPanel(
-                song = currentSong,
-                isPlaying = isPlaying,
-                albumArtUri = currentSong?.let { mainViewModel.getAlbumArtUri(it.albumId) },
-                lyrics = lyrics,
-                currentLyricIndex = currentLyricIndex,
-                onPlayPause = { playerViewModel.togglePlayPause() },
-                onSkipPrevious = { playerViewModel.skipToPrevious() },
-                onSkipNext = { playerViewModel.skipToNext() },
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .fillMaxWidth(0.64f)
-            )
-        }
-
         Box(
             modifier = (if (carLandscapeLayout) {
+                // 车机横屏：顶栏通栏，与下面的曲目列表同宽。
                 Modifier
                     .align(Alignment.TopStart)
-                    .fillMaxWidth(0.36f)
-                    .widthIn(max = CarLandscapeLibraryListWidth)
+                    .fillMaxWidth()
             } else {
                 Modifier.align(Alignment.TopCenter)
             }).onSizeChanged { libraryTopBarHeightPx = it.height }
