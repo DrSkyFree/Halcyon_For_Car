@@ -40,6 +40,8 @@ import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.PlayerQueueListIcon
 import com.ella.music.ui.components.EllaMiuixBottomSheet
+import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.display.touchTargetSize
 import kotlinx.coroutines.launch
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text
@@ -401,7 +403,9 @@ private fun PlayerQualityInfoChip(
             }
             .padding(
                 horizontal = if (isAppleMusic) 7.dp else 10.dp,
-                vertical = if (isAppleMusic) 2.5.dp else 3.dp
+                // 车机形态：胶囊原本只有 ~20dp 高，驾驶中根本点不中；
+                // 这里把纵向内边距放大到 10dp，命中区域约 32dp。
+                vertical = if (LocalDisplaySettings.current.isCar) 10.dp else if (isAppleMusic) 2.5.dp else 3.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -486,7 +490,8 @@ internal fun PlayerTransportControls(
                 painter = painterResource(id = R.drawable.ic_skip_previous),
                 contentDescription = stringResource(R.string.common_previous),
                 tint = palette.onBackground.copy(alpha = 0.92f),
-                modifier = Modifier.size(30.dp)
+                // 车机形态：切歌图标原本只有 30dp，驾驶中识别与点按都吃力。
+                modifier = Modifier.size(touchTargetSize(30.dp, 36.dp))
             )
         }
         Box(
@@ -500,7 +505,7 @@ internal fun PlayerTransportControls(
             CenteredPlayPauseGlyph(
                 isPlaying = isPlaying,
                 tint = palette.onBackground.copy(alpha = 0.96f),
-                modifier = Modifier.size(if (isPlaying) 34.dp else 36.dp)
+                modifier = Modifier.size(touchTargetSize(if (isPlaying) 34.dp else 36.dp, 42.dp))
             )
         }
         PlayerTransportIconButton(onClick = onNext) {
@@ -508,14 +513,14 @@ internal fun PlayerTransportControls(
                 painter = painterResource(id = R.drawable.ic_skip_next),
                 contentDescription = stringResource(R.string.common_next),
                 tint = palette.onBackground.copy(alpha = 0.92f),
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(touchTargetSize(30.dp, 36.dp))
             )
         }
         Box(contentAlignment = Alignment.Center) {
             PlayerTransportIconButton(onClick = onToggleQueue) {
                 PlayerQueueListIcon(
                     color = palette.onBackground.copy(alpha = 0.92f),
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(touchTargetSize(34.dp, 38.dp))
                 )
             }
             PlayerQueueSheet(

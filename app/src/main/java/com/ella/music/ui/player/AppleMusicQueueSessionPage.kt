@@ -45,7 +45,9 @@ import com.ella.music.data.model.playlistIdentityKey
 import sh.calvin.reorderable.ReorderableItem
 import com.ella.music.ui.components.rememberEllaReorderableLazyListState
 import com.ella.music.ui.components.ConfirmDangerDialog
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
+import com.ella.music.ui.playlist.ImmediateOrLongPressDragGestureDetector
 import androidx.compose.ui.graphics.vector.ImageVector
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -84,6 +86,7 @@ internal fun AppleMusicQueueSessionPage(
 
     // 清空队列要二次确认：车机上误触一次就丢掉整条队列，且无法撤销。
     var confirmClearQueue by remember { mutableStateOf(false) }
+    val isCar = LocalDisplaySettings.current.isCar
 
     var manualPlaylist by remember(queueSnapshotKey(playlist)) {
         mutableStateOf(buildQueueEntries(playlist))
@@ -249,7 +252,12 @@ internal fun AppleMusicQueueSessionPage(
                     val queueSong = item.song
                     val isCurrentSong = index == currentIndex
                     val dragHandleModifier = Modifier.draggableHandle(
-                        dragGestureDetector = DragGestureDetector.LongPress,
+                        // 车机形态：长按再拖的成功率太低，改成「立即拖动」。
+                        dragGestureDetector = if (isCar) {
+                            ImmediateOrLongPressDragGestureDetector
+                        } else {
+                            DragGestureDetector.LongPress
+                        },
                         onDragStopped = {
                             val move = resolveQueueMoveCommit(
                                 fromIndex = pendingMoveStart,

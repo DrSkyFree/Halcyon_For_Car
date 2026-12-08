@@ -69,6 +69,8 @@ import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.icon.extended.Unlock
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.ella.music.ui.components.sheetContentMaxHeight
+import com.ella.music.ui.playlist.ImmediateOrLongPressDragGestureDetector
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.display.touchTargetTextSize
 
@@ -169,6 +171,8 @@ internal fun PlayerQueueMenu(
     }
     var confirmClearQueue by remember { mutableStateOf(false) }
     val queueContext = LocalContext.current
+    // 车机形态：破坏性操作与手势按车机可达性单独处理，手机形态保持原样。
+    val isCar = LocalDisplaySettings.current.isCar
     val settingsManager = remember { com.ella.music.data.SettingsManager.getInstance(queueContext) }
     val queueToolbarLayout by settingsManager.queueToolbarLayout.collectAsState(initial = "")
     val ratingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
@@ -418,7 +422,7 @@ internal fun PlayerQueueMenu(
                         com.ella.music.data.ActionMenuIds.QUEUE_CLEAR -> if (!queueLocked) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(touchTargetSize(42.dp, 56.dp))
                                     .clip(CircleShape)
                                     .playerNoIndicationClick { confirmClearQueue = true },
                                 contentAlignment = Alignment.Center
@@ -427,7 +431,7 @@ internal fun PlayerQueueMenu(
                                     imageVector = MiuixIcons.Regular.Delete,
                                     contentDescription = stringResource(R.string.player_clear_queue),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(touchTargetSize(22.dp, 28.dp))
                                 )
                             }
                         }
@@ -456,7 +460,13 @@ internal fun PlayerQueueMenu(
                             Modifier
                         } else {
                             Modifier.draggableHandle(
-                                dragGestureDetector = DragGestureDetector.LongPress,
+                                // 车机形态：长按再拖的成功率太低，改成「立即拖动」，
+                                // 与歌单重排用的是同一个手势识别器。
+                                dragGestureDetector = if (isCar) {
+                                    ImmediateOrLongPressDragGestureDetector
+                                } else {
+                                    DragGestureDetector.LongPress
+                                },
                                 onDragStopped = {
                                     val move = resolveQueueMoveCommit(
                                         fromIndex = pendingMoveStart,
@@ -526,6 +536,25 @@ internal fun PlayerQueueMenu(
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (isCar && !queueLocked) {
+                                // 车机形态：破坏性的移除键放在行首，离主驾更近，
+                                // 也不再和行尾的拖拽手柄挤在一起被误触。
+                                Box(
+                                    modifier = Modifier
+                                        .size(touchTargetSize(42.dp, 56.dp))
+                                        .clip(CircleShape)
+                                        .playerNoIndicationClick { onRemoveSong(index) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Regular.Delete,
+                                        contentDescription = stringResource(R.string.player_remove_from_queue),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(touchTargetSize(18.dp, 28.dp))
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
                             QueueAlbumArtView(
                                 song = queueSong,
                                 modifier = Modifier.size(40.dp)
@@ -623,20 +652,22 @@ internal fun PlayerQueueMenu(
                                         }
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(touchTargetSize(42.dp))
-                                        .clip(CircleShape)
-                                        .playerNoIndicationClick { onRemoveSong(index) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Regular.Delete,
-                                        contentDescription = stringResource(R.string.player_remove_from_queue),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        modifier = Modifier.size(touchTargetSize(18.dp, 24.dp))
-                                    )
+                                if (!isCar) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(touchTargetSize(42.dp, 56.dp))
+                                            .clip(CircleShape)
+                                            .playerNoIndicationClick { onRemoveSong(index) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = MiuixIcons.Regular.Delete,
+                                            contentDescription = stringResource(R.string.player_remove_from_queue),
+                                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            modifier = Modifier.size(touchTargetSize(18.dp, 28.dp))
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.data.model.*
+import com.ella.music.ui.display.touchTargetSize
 import top.yukonga.miuix.kmp.basic.Text
 
 /** Based on the early phone landscape split; the artwork melts into the shared player canvas. */
@@ -89,21 +90,23 @@ internal fun ClassicSplitLandscapePlayer(
                         color = foreground.copy(alpha = 0.65f), maxLines = 1, softWrap = false,
                         modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
                 }
+                // 车机形态：横屏播放页是 720dp 高车机屏实际走的路径，
+                // 传输键必须按车机尺寸放大，否则驾驶中够不准。
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlayerTransportIconButton(onClick = onPrevious, buttonSize = 42.dp) {
+                    PlayerTransportIconButton(onClick = onPrevious, buttonSize = touchTargetSize(42.dp, 56.dp)) {
                         top.yukonga.miuix.kmp.basic.Icon(
                             painter = androidx.compose.ui.res.painterResource(com.ella.music.R.drawable.ic_skip_previous),
                             contentDescription = androidx.compose.ui.res.stringResource(com.ella.music.R.string.common_previous),
-                            tint = foreground, modifier = Modifier.size(24.dp))
+                            tint = foreground, modifier = Modifier.size(touchTargetSize(24.dp, 32.dp)))
                     }
-                    PlayerTransportIconButton(onClick = onPlayPause, buttonSize = 42.dp) {
-                        CenteredPlayPauseGlyph(isPlaying, foreground, Modifier.size(28.dp))
+                    PlayerTransportIconButton(onClick = onPlayPause, buttonSize = touchTargetSize(42.dp, 64.dp)) {
+                        CenteredPlayPauseGlyph(isPlaying, foreground, Modifier.size(touchTargetSize(28.dp, 36.dp)))
                     }
-                    PlayerTransportIconButton(onClick = onNext, buttonSize = 42.dp) {
+                    PlayerTransportIconButton(onClick = onNext, buttonSize = touchTargetSize(42.dp, 56.dp)) {
                         top.yukonga.miuix.kmp.basic.Icon(
                             painter = androidx.compose.ui.res.painterResource(com.ella.music.R.drawable.ic_skip_next),
                             contentDescription = androidx.compose.ui.res.stringResource(com.ella.music.R.string.common_next),
-                            tint = foreground, modifier = Modifier.size(24.dp))
+                            tint = foreground, modifier = Modifier.size(touchTargetSize(24.dp, 32.dp)))
                     }
                 }
                 PlayerHeaderAction(PlayerHeaderActionKind.Favorite, selected = isFavorite, onClick = onToggleFavorite)

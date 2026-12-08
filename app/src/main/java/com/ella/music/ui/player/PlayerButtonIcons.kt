@@ -296,7 +296,7 @@ internal fun PlayerHeaderAction(
     if (kind == PlayerHeaderActionKind.Favorite && !gestures.showFavorite) return
     Box(
         modifier = Modifier
-            .size(touchTargetSize(42.dp))
+            .size(touchTargetSize(42.dp, 56.dp))
             .clip(CircleShape)
             .playerNoIndicationClick(onClick, when (kind) {
                 PlayerHeaderActionKind.Favorite -> gestures.favorite
