@@ -185,6 +185,8 @@ internal fun LibraryScreen(
     // 车机横屏：曲库页通栏排布（横排 3 列），右侧不再保留正在播放面板。
     val carLandscapeLayout =
         LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
+    // 车机形态（含竖屏）：顶栏动作改成带文字的按钮，命中区按车机标准放大。
+    val isCarProfile = LocalDisplaySettings.current.isCar
     val isPlaying by playerViewModel.isPlaying.collectAsState()
     val lyrics by playerViewModel.lyrics.collectAsState()
     val currentLyricIndex by playerViewModel.currentLyricIndex.collectAsState()
@@ -1389,16 +1391,27 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        IconButton(onClick = {
-                            selection.selectionMode = true
-                            selection.selectedIds = emptySet()
-                        }) {
-                            Icon(
-                                imageVector = MiuixIcons.Regular.SelectAll,
-                                contentDescription = stringResource(R.string.common_select_all),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
+                        if (isCarProfile) {
+                            // 车机形态：顶栏给出带文字的「多选」入口，命中区不小于 48dp；
+                            // 长按曲目进入多选的手势同时保留。
+                            com.ella.music.ui.components.MultiSelectTextButton(
+                                onClick = {
+                                    selection.selectionMode = true
+                                    selection.selectedIds = emptySet()
+                                }
                             )
+                        } else {
+                            IconButton(onClick = {
+                                selection.selectionMode = true
+                                selection.selectedIds = emptySet()
+                            }) {
+                                Icon(
+                                    imageVector = MiuixIcons.Regular.SelectAll,
+                                    contentDescription = stringResource(R.string.common_select_all),
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         IconButton(onClick = {
                             searchExpanded = !searchExpanded

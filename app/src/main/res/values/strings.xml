@@ -2066,6 +2066,7 @@
     <string name="netease_download_song">下载歌曲到本地</string>
     <string name="player_visualizer_rainbow">彩虹色可视化</string>
     <string name="library_audio_filter">音质与格式筛选</string>
+    <string name="library_multi_select">多选</string>
     <string name="library_audio_other">其它</string>
     <string name="folder_display_settings">文件夹显示</string>
     <string name="folder_display_size">列表大小</string>

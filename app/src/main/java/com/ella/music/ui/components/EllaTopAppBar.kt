@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Measured
+import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -539,6 +540,18 @@ private object TopBarRowScope : RowScope {
 }
 
 /**
+ * 顶栏动作的父数据标记：带这个标记的动作不再绘制背后的玻璃圆。
+ *
+ * 玻璃圆是正圆，只适合图标按钮；带文字的胶囊按钮套上圆会盖不住文字。
+ */
+class GlassCircleFree : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = GlassCircleFree()
+}
+
+/** 让顶栏动作跳过玻璃圆底（见 [GlassCircleFree]）。 */
+fun Modifier.withoutGlassCircle(): Modifier = this then GlassCircleFree()
+
+/**
  * Lays out each direct child emitted by [content] in a row and paints a glass circle behind
  * every one — the liquid-glass top bar's per-button pill. Material, stroke, shadow, style and
  * circle geometry come from [LocalGlassTopAppBarContext] exactly like a Miuix [GlassIconButton]
@@ -582,15 +595,20 @@ private fun GlassCircledButtons(
         val height = items.maxOf { it.height }
         val xs = IntArray(items.size)
         val circleSizes = IntArray(items.size)
+        // A labelled pill keeps its own background: a circle behind it would not cover the label.
+        val circled = BooleanArray(items.size) { true }
         var x = 0
         items.forEachIndexed { i, p ->
             xs[i] = x
             // The demo's button pill is a fixed diameter; a child only grows its circle.
             circleSizes[i] = maxOf(minOf(p.width, p.height), minCirclePx)
+            circled[i] = p.parentData !is GlassCircleFree
             x += p.width + spacingPx
         }
+        val circleIndices = items.indices.filter { circled[it] }
         val circles = subcompose("glass-top-bar-circles") {
-            circleSizes.forEach { dPx ->
+            circleIndices.forEach { i ->
+                val dPx = circleSizes[i]
                 val circleRadius = with(this@SubcomposeLayout) { (dPx / 2f).toDp() }
                 Box(
                     modifier = Modifier.glassPanel(
@@ -605,11 +623,13 @@ private fun GlassCircledButtons(
                     )
                 )
             }
-        }.mapIndexed { i, measurable ->
-            measurable.measure(Constraints.fixed(circleSizes[i], circleSizes[i]))
+        }.mapIndexed { k, measurable ->
+            val dPx = circleSizes[circleIndices[k]]
+            measurable.measure(Constraints.fixed(dPx, dPx))
         }
         layout(width, height) {
-            circles.forEachIndexed { i, circle ->
+            circles.forEachIndexed { k, circle ->
+                val i = circleIndices[k]
                 circle.placeRelative(
                     xs[i] + (items[i].width - circleSizes[i]) / 2,
                     (height - circleSizes[i]) / 2,
