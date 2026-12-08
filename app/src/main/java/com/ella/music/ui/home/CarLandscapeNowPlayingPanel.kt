@@ -67,12 +67,100 @@ internal fun CarLandscapeNowPlayingPanel(
             .fillMaxHeight()
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
-        val coverSize = minOf(maxWidth * 0.62f, maxHeight * 0.50f).coerceAtLeast(140.dp)
-        Column(
+        // 车机横屏：右栏按「媒体播放信息 → 播放封面」排列，封面落在最右侧；
+        // 播放控制放在信息一侧，紧邻主驾一侧，盲操作与驾驶安全都更友好。
+        val coverSize = minOf(maxWidth * 0.32f, maxHeight * 0.68f).coerceAtLeast(160.dp)
+        Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = song?.title.orEmpty(),
+                    fontSize = 20.sp,
+                    color = onSurface,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = song?.artist.orEmpty(),
+                    fontSize = 14.sp,
+                    color = onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                if (currentLine != null) {
+                    Text(
+                        text = currentLine.text,
+                        fontSize = 19.sp,
+                        color = primary,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (nextLine != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = nextLine.text,
+                            fontSize = 14.sp,
+                            color = onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.player_no_lyrics),
+                        fontSize = 14.sp,
+                        color = onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(modifier = Modifier.height(22.dp))
+                // 车机触控：三个播放按钮整体放大，避免驾驶中误触。
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onSkipPrevious,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_skip_previous),
+                            contentDescription = stringResource(R.string.common_previous),
+                            tint = onSurface,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(24.dp))
+                    IconButton(
+                        onClick = onPlayPause,
+                        modifier = Modifier.size(80.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                            id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy
+                        ),
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.common_pause else R.string.common_play
+                        ),
+                        tint = primary,
+                        modifier = Modifier.size(44.dp)
+                    )
+                    }
+                    Spacer(modifier = Modifier.width(24.dp))
+                    IconButton(
+                        onClick = onSkipNext,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_skip_next),
+                            contentDescription = stringResource(R.string.common_next),
+                            tint = onSurface,
+                            modifier = Modifier.size(34.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(28.dp))
+            // 封面放在最右侧。
             Box(
                 modifier = Modifier
                     .size(coverSize)
@@ -88,86 +176,6 @@ internal fun CarLandscapeNowPlayingPanel(
                         contentDescription = song?.title,
                         modifier = Modifier.fillMaxSize(),
                         artworkIdentity = song?.id?.toString()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = song?.title.orEmpty(),
-                fontSize = 20.sp,
-                color = onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                text = song?.artist.orEmpty(),
-                fontSize = 14.sp,
-                color = onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            if (currentLine != null) {
-                Text(
-                    text = currentLine.text,
-                    fontSize = 19.sp,
-                    color = primary,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (nextLine != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = nextLine.text,
-                        fontSize = 14.sp,
-                        color = onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.player_no_lyrics),
-                    fontSize = 14.sp,
-                    color = onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            Spacer(modifier = Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onSkipPrevious,
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_skip_previous),
-                        contentDescription = stringResource(R.string.common_previous),
-                        tint = onSurface,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(20.dp))
-                IconButton(
-                    onClick = onPlayPause,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy
-                        ),
-                        contentDescription = stringResource(
-                            if (isPlaying) R.string.common_pause else R.string.common_play
-                        ),
-                        tint = primary,
-                        modifier = Modifier.size(38.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(20.dp))
-                IconButton(
-                    onClick = onSkipNext,
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_skip_next),
-                        contentDescription = stringResource(R.string.common_next),
-                        tint = onSurface,
-                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
