@@ -40,12 +40,16 @@ import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.PlayerQueueListIcon
 import com.ella.music.ui.components.EllaMiuixBottomSheet
+import com.ella.music.ui.display.CarTouchTargets
 import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import kotlinx.coroutines.launch
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Info
 
 @Composable
 internal fun LandscapeTransportControls(
@@ -146,6 +150,8 @@ internal fun PlayerProgressBlock(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
+    // 车机形态：进度条上的信息芯片不再承担「打开音质详情」的唯一入口。
+    val isCarProfile = LocalDisplaySettings.current.isCar
     val savedInfoMode by settingsManager.playerProgressInfoIndex.collectAsState(initial = 0)
     val savedProgressStyle by settingsManager.playerProgressStyle.collectAsState(
         initial = SettingsManager.DEFAULT_PLAYER_PROGRESS_STYLE
@@ -329,6 +335,21 @@ internal fun PlayerProgressBlock(
                             }
                         }
                     )
+                }
+                // 车机形态：音质详情不能只藏在「长按芯片」里 ——
+                // 驾驶中长按既慢又容易误触，必须有一个看得见、点得中的按钮。
+                if (isCarProfile) {
+                    IconButton(
+                        onClick = { showAudioOutputSheet = true },
+                        modifier = Modifier.size(CarTouchTargets.Minimum)
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Regular.Info,
+                            contentDescription = stringResource(R.string.player_audio_details),
+                            tint = palette.onBackground.copy(alpha = 0.82f),
+                            modifier = Modifier.size(touchTargetSize(20.dp, 24.dp))
+                        )
+                    }
                 }
             }
             Text(

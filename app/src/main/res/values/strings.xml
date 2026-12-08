@@ -1899,6 +1899,7 @@
     <string name="settings_lyric_opening_as_fallback">无歌词时使用开头空白歌词</string>
     <string name="settings_lyric_opening_as_fallback_summary">没有歌词时，把开头空白显示歌词当作整首歌的歌词，并可在该行上跳转</string>
     <string name="player_audio_output_info">实时音频输出</string>
+    <string name="player_audio_details">音质详情</string>
     <string name="player_audio_output_path">实际播放链</string>
     <string name="player_audio_output_device">输出设备</string>
     <string name="player_audio_output_resampling">重采样</string>
