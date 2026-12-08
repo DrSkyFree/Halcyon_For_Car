@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.ella.music.R
 import androidx.compose.ui.graphics.RectangleShape
+import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.data.SettingsManager
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
@@ -168,6 +170,9 @@ fun EllaSmallTopAppBar(
     // Same contract upstream GlassTopAppBar gives its buttons: children wrapped in
     // GlassIconButton (or our per-child circle) inherit the recorded band backdrop,
     // the pured-thin material, bloom stroke, shadow and 44dp circle geometry.
+    // The car form widens that circle to 56dp: at driving speed a 44dp target is too small
+    // to hit without aiming, so the driver has to look away from the road longer.
+    val glassButtonSize = touchTargetSize(GlassTopAppBarDefaults.ButtonSize, CarTopBarButtonSize)
     val glassBarContext = if (bandBackdrop != null) {
         GlassTopAppBarContext(
             backdrop = blurBackdrop,
@@ -181,8 +186,8 @@ fun EllaSmallTopAppBar(
             materialProgress = remember { mutableStateOf(1f) },
             keepMaterial = true,
             style = GlassDefaults.Style,
-            size = GlassTopAppBarDefaults.ButtonSize,
-            shape = GlassShape(GlassTopAppBarDefaults.ButtonSize / 2),
+            size = glassButtonSize,
+            shape = GlassShape(glassButtonSize / 2),
             fill = GlassTopAppBarDefaults.buttonFill(),
             stroke = GlassTopAppBarDefaults.buttonStroke(),
             shadow = GlassShadows.Regular,
@@ -413,6 +418,15 @@ private val LiquidBandGradient = ProgressiveBlur.Top.copy(curve = 0.6f)
 private const val GlassButtonTintAlpha = 0.34f
 private val GlassButtonSpacing = 6.dp
 
+/**
+ * 车机形态下顶栏玻璃按钮的直径。
+ *
+ * 44dp 的玻璃圆在驾驶中太小，驾驶员必须精确瞄准才能点中；
+ * 车机形态放大到 56dp（[com.ella.music.ui.display.CarTouchTargets.Primary]）。
+ * 手机形态保持上游的 44dp 不变。
+ */
+private val CarTopBarButtonSize: Dp = 56.dp
+
 /** How far the progressive layer spills below the bar so its ramp ends over content. */
 private val ProgressiveOverhang = 16.dp
 
@@ -543,14 +557,23 @@ private fun GlassCircledButtons(
         content()
         return
     }
+    val isCarProfile = LocalDisplaySettings.current.isCar
     SubcomposeLayout { constraints ->
         val spacingPx = GlassButtonSpacing.roundToPx()
         val minCirclePx = context.size.roundToPx()
+        // The glass circle is only the painted backdrop; the node that reacts to a tap is the
+        // child button, and a Miuix IconButton reserves just 40dp on its own. In the car form
+        // the circle grows to 56dp, so the child is measured with that minimum as well,
+        // otherwise the visible target would be larger than the area that really reacts.
+        val widthBound = if (constraints.hasBoundedWidth) constraints.maxWidth else 384.dp.roundToPx()
+        val heightBound = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
+        val childMaxHeight = minOf(maxOf(56.dp.roundToPx(), minCirclePx), heightBound)
+        val childMinSize = if (isCarProfile) minOf(minCirclePx, childMaxHeight) else 0
         val itemConstraints = Constraints(
-            minWidth = 0,
-            minHeight = 0,
-            maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else 384.dp.roundToPx(),
-            maxHeight = 56.dp.roundToPx(),
+            minWidth = childMinSize.coerceAtMost(widthBound),
+            minHeight = childMinSize,
+            maxWidth = widthBound,
+            maxHeight = childMaxHeight,
         )
         val items = subcompose("glass-top-bar-buttons", content)
             .map { it.measure(itemConstraints) }
