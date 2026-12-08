@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ella.music.data.model.*
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -81,18 +82,14 @@ internal fun ClassicSplitLandscapePlayer(
         }
         Column(Modifier.weight(0.55f).fillMaxHeight().windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 12.dp, end = 18.dp, top = 4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).playerNoIndicationClick(onArtist)) {
-                    Text(song?.title.orEmpty(), fontFamily = fontFamily, fontSize = if (compact) 20.sp else 24.sp,
-                        color = foreground, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                        modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
-                    Text(song?.artist.orEmpty(), fontFamily = fontFamily, fontSize = 13.sp,
-                        color = foreground.copy(alpha = 0.65f), maxLines = 1, softWrap = false,
-                        modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
-                }
-                // 车机形态：横屏播放页是 720dp 高车机屏实际走的路径，
-                // 传输键必须按车机尺寸放大，否则驾驶中够不准。
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 车机形态：横屏播放页是 720dp 高车机屏实际走的路径，
+            // 传输键必须按车机尺寸放大，否则驾驶中够不准。
+            val isCarProfile = LocalDisplaySettings.current.isCar
+            val transportControls: @Composable () -> Unit = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(touchTargetSize(2.dp, 12.dp)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     PlayerTransportIconButton(onClick = onPrevious, buttonSize = touchTargetSize(42.dp, 56.dp)) {
                         top.yukonga.miuix.kmp.basic.Icon(
                             painter = androidx.compose.ui.res.painterResource(com.ella.music.R.drawable.ic_skip_previous),
@@ -108,6 +105,27 @@ internal fun ClassicSplitLandscapePlayer(
                             contentDescription = androidx.compose.ui.res.stringResource(com.ella.music.R.string.common_next),
                             tint = foreground, modifier = Modifier.size(touchTargetSize(24.dp, 32.dp)))
                     }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Column(Modifier.playerNoIndicationClick(onArtist)) {
+                        Text(song?.title.orEmpty(), fontFamily = fontFamily, fontSize = if (compact) 20.sp else 24.sp,
+                            color = foreground, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
+                        Text(song?.artist.orEmpty(), fontFamily = fontFamily, fontSize = 13.sp,
+                            color = foreground.copy(alpha = 0.65f), maxLines = 1, softWrap = false,
+                            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
+                    }
+                    // 车机形态：传输键从右端挪到标题下方并左对齐 ——
+                    // 屏幕最右侧离驾驶员太远，播放/上一首/下一首必须放在伸手可及的一侧。
+                    if (isCarProfile) {
+                        Spacer(Modifier.height(8.dp))
+                        transportControls()
+                    }
+                }
+                if (!isCarProfile) {
+                    transportControls()
                 }
                 PlayerHeaderAction(PlayerHeaderActionKind.Favorite, selected = isFavorite, onClick = onToggleFavorite)
             }
