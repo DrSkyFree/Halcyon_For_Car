@@ -419,23 +419,26 @@ fun MiniPlayer(
                     Spacer(modifier = Modifier.width(16.dp))
                 }
 
-                if (isFloating) {
-                    MiniPlayerCoverProgress(
-                        coverState = coverState,
-                        isPlaying = isPlaying,
-                        progress = progress,
-                        coverRotationEnabled = coverRotationEnabled,
-                        coverSize = if (isCarProfile) 56.dp else if (os4Style) 40.dp else 44.dp,
-                        ringSize = if (isCarProfile) 62.dp else if (os4Style) 46.dp else 50.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                } else {
-                    MiniPlayerSquareCover(
-                        coverState = coverState,
-                        size = if (isCarProfile) 56.dp else 44.dp,
-                        shape = RoundedCornerShape(6.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
+                if (!isCarProfile) {
+                    // 手机形态：封面在左、播放信息在右。
+                    if (isFloating) {
+                        MiniPlayerCoverProgress(
+                            coverState = coverState,
+                            isPlaying = isPlaying,
+                            progress = progress,
+                            coverRotationEnabled = coverRotationEnabled,
+                            coverSize = if (os4Style) 40.dp else 44.dp,
+                            ringSize = if (os4Style) 46.dp else 50.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    } else {
+                        MiniPlayerSquareCover(
+                            coverState = coverState,
+                            size = 44.dp,
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                    }
                 }
 
         MiniPlayerAnimatedText(
@@ -447,6 +450,8 @@ fun MiniPlayer(
             isPlaying = isPlaying,
             primaryFontSize = if (isCarProfile) 17 else 14,
             secondaryFontSize = if (isCarProfile) 14 else 12,
+            // 车机形态：播放信息与封面一起排在浮条右端，信息在左、封面在最右。
+            alignEnd = isCarProfile,
             modifier = Modifier.weight(1f)
         )
 
@@ -476,6 +481,28 @@ fun MiniPlayer(
                     contentDescription = stringResource(R.string.player_queue_title),
                     color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.size(if (isCarProfile) 30.dp else 26.dp)
+                )
+            }
+        }
+
+        if (isCarProfile) {
+            // 车机形态：封面与播放信息一起挪到右侧 —— 先排媒体播放信息，
+            // 再排播放封面，封面落在整条浮条的最右端。
+            Spacer(modifier = Modifier.width(12.dp))
+            if (isFloating) {
+                MiniPlayerCoverProgress(
+                    coverState = coverState,
+                    isPlaying = isPlaying,
+                    progress = progress,
+                    coverRotationEnabled = coverRotationEnabled,
+                    coverSize = 56.dp,
+                    ringSize = 62.dp
+                )
+            } else {
+                MiniPlayerSquareCover(
+                    coverState = coverState,
+                    size = 56.dp,
+                    shape = RoundedCornerShape(6.dp)
                 )
             }
         }
@@ -857,10 +884,10 @@ private fun MiniPlayerTransportControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val buttonSize = if (isCarProfile) 60.dp else 36.dp
-    val playIconSize = if (isCarProfile) 32.dp else 22.dp
-    val stepIconSize = if (isCarProfile) 28.dp else 20.dp
-    val gap = if (isCarProfile) 12.dp else 0.dp
+    val buttonSize = if (isCarProfile) 68.dp else 36.dp
+    val playIconSize = if (isCarProfile) 40.dp else 22.dp
+    val stepIconSize = if (isCarProfile) 34.dp else 20.dp
+    val gap = if (isCarProfile) 16.dp else 0.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
             Icon(

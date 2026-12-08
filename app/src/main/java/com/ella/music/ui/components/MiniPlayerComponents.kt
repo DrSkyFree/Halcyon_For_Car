@@ -81,7 +81,9 @@ internal fun MiniPlayerAnimatedText(
     modifier: Modifier = Modifier,
     primaryFontSize: Int = 14,
     primaryFontWeight: FontWeight = FontWeight.Medium,
-    secondaryFontSize: Int = 12
+    secondaryFontSize: Int = 12,
+    // 车机形态：播放信息整体靠右（与封面一起排在浮条右端）。
+    alignEnd: Boolean = false
 ) {
     // PlayerViewModel deliberately samples the controller at a modest cadence.  Keep the
     // high-frequency interpolation local to this tiny canvas instead of invalidating the
@@ -110,7 +112,7 @@ internal fun MiniPlayerAnimatedText(
                 smoothedPositionMs = smoothedPositionMs,
                 lyricTiming = lyricTiming,
                 wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
-                alignEnd = state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent)
+                alignEnd = alignEnd || (state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent))
             )
         }
         if (textState.scrollSecondary) {
@@ -134,7 +136,7 @@ internal fun MiniPlayerAnimatedText(
                     lyricTiming = lyricTiming,
                     wordTiming = if (state.showingLyric && !lyricTiming?.backgroundText.isNullOrBlank())
                         lyricTiming.backgroundWords else emptyList(),
-                    alignEnd = state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent)
+                    alignEnd = alignEnd || (state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent))
                 )
             }
         } else {
