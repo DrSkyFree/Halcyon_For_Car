@@ -96,36 +96,6 @@ class KaraokeGlowRenderingTest {
         withTimeout(5_000L) { block() }
     }
 
-    @Test fun appBackgroundReadsOnlineArtworkAndChangesColorWithTheCover() {
-        val context = RuntimeEnvironment.getApplication()
-        val redCover = File.createTempFile("online-cover-red", ".png", context.cacheDir)
-        val greenCover = File.createTempFile("online-cover-green", ".png", context.cacheDir)
-        try {
-            for ((file, color) in listOf(redCover to android.graphics.Color.RED, greenCover to android.graphics.Color.GREEN)) {
-                val bitmap = android.graphics.Bitmap.createBitmap(24, 24, android.graphics.Bitmap.Config.ARGB_8888)
-                bitmap.eraseColor(color)
-                file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            }
-            val song = com.ella.music.data.model.Song(123, "Online track", "Artist", "Album", 0, 180000,
-                "halcyon-netease://song/123", "Online track.mp3", onlineSource = "netease", onlineId = "123",
-                coverUrl = redCover.toURI().toString())
-            val red = loadAppNowPlayingCoverBitmap(context, song) { null }
-            assertNotNull(red)
-            val redPalette = PlayerPalette.from(red)
-            assertTrue(redPalette.accent.red > redPalette.accent.blue + 0.3f)
-            val green = loadAppNowPlayingCoverBitmap(context, song.copy(coverUrl = greenCover.toURI().toString())) { null }
-            assertNotNull(green)
-            val greenPalette = PlayerPalette.from(green)
-            assertTrue(greenPalette.accent.green > greenPalette.accent.red + 0.3f)
-            assertNotEquals(redPalette, greenPalette)
-            assertSame(red, loadAppNowPlayingCoverBitmap(context, song) { red })
-        } finally {
-            clearPlayerPaletteMemoryCache()
-            redCover.delete()
-            greenCover.delete()
-        }
-    }
-
     @Test fun lyricViewportTransitionSoftensOnlyTheConfiguredTopBoundary() {
         val feather = mutableStateOf(false)
         compose.setContent {

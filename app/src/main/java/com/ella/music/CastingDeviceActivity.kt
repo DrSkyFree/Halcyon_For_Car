@@ -48,7 +48,6 @@ import com.ella.music.player.PlaybackService
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.player.openPlatformOutputSwitcher
 import com.ella.music.ui.theme.EllaTheme
-import com.ella.music.ui.theme.MONET_COVER
 import com.ella.music.ui.theme.THEME_FOLLOW_SYSTEM
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.launch
@@ -85,7 +84,6 @@ class CastingDeviceActivity : FragmentActivity() {
         setContent {
             val settings = remember { SettingsManager.getInstance(this) }
             val themeMode by settings.themeMode.collectAsState(initial = THEME_FOLLOW_SYSTEM)
-            val monetMode by settings.monetColorMode.collectAsState(initial = 0)
             val legacyFont by settings.lyricFontPath.collectAsState(initial = "")
             val westernFont by settings.globalWesternFontPath.collectAsState(initial = "")
             val cjkFont by settings.globalCjkFontPath.collectAsState(initial = "")
@@ -101,7 +99,6 @@ class CastingDeviceActivity : FragmentActivity() {
                 themeMode = themeMode,
                 appFontPath = appFontPath,
                 appFontWeight = appFontWeight,
-                monetMode = if (monetMode == MONET_COVER) 0 else monetMode,
                 systemDarkOverride = systemDark
             ) {
                 CastingDeviceScreen(controller = controller, onBack = ::finish)

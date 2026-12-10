@@ -24,14 +24,13 @@ class MainRoutesTest {
         assertEquals(artists, restored.selectedRoute)
         assertFalse(restored.exitSearch())
     }
-    @Test fun folderTreeDockRouteIsSelectableAndKeepsBrowsingBackgrounds() {
+    @Test fun folderTreeDockRouteIsSelectable() {
         assertEquals(Screen.Folder.createRoute(true), Screen.Folder.createRoute(true).toCurrentTabRoute())
         assertTrue(Screen.Folder.createRoute(true).isBottomDockRoute())
         for (route in listOf(Screen.Album.createRoute(true), Screen.Artist.createRoute(true),
             Screen.Folder.createRoute(true), Screen.MetadataCategory.createRoute("genre", true))) {
-            assertTrue(com.ella.music.ui.components.supportsNowPlayingFlowBackground(route))
+            assertTrue(route.isBottomDockRoute())
         }
-        assertFalse(com.ella.music.ui.components.supportsNowPlayingFlowBackground(Screen.MetadataCategoryDetail.createRoute("genre", "Jazz")))
     }
     @Test
     fun dockSettingsPatternResolvesToFirstLevelTab() {

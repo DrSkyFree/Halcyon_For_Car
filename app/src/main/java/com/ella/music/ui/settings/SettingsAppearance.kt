@@ -245,10 +245,6 @@ internal fun SettingsAppearanceSection(
         "appWallpaperContentOverlay",
         24
     )
-    val appNowPlayingFlowBackground by settingsManager.appNowPlayingFlowBackground.collectCachedAsState(
-        "appNowPlayingFlowBackground",
-        true
-    )
     val bgEffectVersion by settingsManager.bgEffectVersion.collectCachedAsState("bgEffectVersion", settingsManager.defaultBgEffectVersion)
     val playerBackgroundEnabled by settingsManager.playerBackgroundEnabled.collectCachedAsState("playerBackgroundEnabled", false)
     val playerBackgroundUri by settingsManager.playerBackgroundUri.collectCachedAsState("playerBackgroundUri", "")
@@ -607,15 +603,6 @@ internal fun SettingsAppearanceSection(
         listQualityDisplayLabels.map { DropdownItem(title = it) }
     }
 
-    val monetMode by settingsManager.monetColorMode.collectCachedAsState("monetMode", 0)
-    val monetLabels = listOf(
-        stringResource(R.string.settings_monet_off),
-        stringResource(R.string.settings_monet_wallpaper),
-        stringResource(R.string.settings_monet_cover)
-    )
-    val selectedMonetMode = monetMode.coerceIn(monetLabels.indices)
-    val monetEntries = remember(monetLabels) { monetLabels.map { DropdownItem(title = it) } }
-
     // 车机版只随包发布简体中文：语言选项收敛为唯一一项，其余语种资源已移除。
     val languageOptions = listOf(
         SettingsManager.APP_LANGUAGE_ZH_CN to stringResource(R.string.settings_language_simplified_chinese)
@@ -848,21 +835,6 @@ internal fun SettingsAppearanceSection(
                     selectedIndex = selectedThemeMode,
                     onSelectedIndexChange = { index ->
                         scope.launch { settingsManager.setThemeMode(index) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "monet_color") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_monet_color) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_monet_color),
-                    summary = stringResource(R.string.settings_monet_color_summary),
-                    items = monetEntries,
-                    selectedIndex = selectedMonetMode,
-                    onSelectedIndexChange = { index ->
-                        scope.launch { settingsManager.setMonetColorMode(index) }
                     }
                 )
                 } // search-anchor:end
@@ -1107,20 +1079,6 @@ internal fun SettingsAppearanceSection(
                     checked = appWallpaperEnabled,
                     onCheckedChange = {
                         scope.launch { settingsManager.setAppWallpaperEnabled(it) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "app_now_playing_flow_background") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_app_now_playing_flow_background) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_app_now_playing_flow_background),
-                    summary = stringResource(R.string.settings_app_now_playing_flow_background_summary),
-                    checked = appNowPlayingFlowBackground,
-                    onCheckedChange = {
-                        scope.launch { settingsManager.setAppNowPlayingFlowBackground(it) }
                     }
                 )
                 } // search-anchor:end

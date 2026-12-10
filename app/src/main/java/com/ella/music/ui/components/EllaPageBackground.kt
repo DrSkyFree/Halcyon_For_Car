@@ -17,25 +17,6 @@ import com.ella.music.isSettingsGraphRoute
 
 internal val LocalSharedAppBackgroundVisible = compositionLocalOf { false }
 
-internal fun supportsNowPlayingFlowBackground(route: String?): Boolean {
-    if (route == null) return false
-    if (route.startsWith(Screen.LibrarySearch.baseRoute) || route == Screen.LibrarySearch.route) {
-        return true
-    }
-    val path = route.substringBefore('?')
-    val categoryBase = Screen.MetadataCategory.baseRoute
-    val isCategoryRoot = path.startsWith("$categoryBase/") && '/' !in path.removePrefix("$categoryBase/")
-    return setOf(
-        Screen.Home.route,
-        Screen.Library.route,
-        Screen.Album.baseRoute,
-        Screen.Artist.baseRoute,
-        Screen.Folder.baseRoute,
-        Screen.Playlists.baseRoute,
-        Screen.MetadataCategory.route.substringBefore('/')
-    ).any { path == it.substringBefore('?') } || isCategoryRoot || route.isSettingsGraphRoute()
-}
-
 @Composable
 fun isAppWallpaperVisible(): Boolean {
     if (LocalSharedAppBackgroundVisible.current) return true

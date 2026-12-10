@@ -82,7 +82,10 @@ internal fun preferredArtistImageMatch(query: String, names: List<String>): Int 
 internal fun artistBiographyScriptCandidates(name: String): List<String> {
     val clean = name.trim()
     if (clean.none { it in '\u3400'..'\u9fff' }) return listOf(clean)
-    return listOf(clean, com.github.houbb.opencc4j.util.ZhConverterUtil.toSimple(clean)).distinct()
+    // 车机版裁剪：不再内置 6 MB 的繁简转换词典（opencc4j + nlp-common），
+    // 改成内置的繁→简对照表（几十 KB），功能不变。
+    val simplified = SimplifiedChineseConverter.toSimplified(clean)
+    return listOf(clean, simplified).distinct()
 }
 
 internal fun artistBiographyNameMatches(query: String, candidate: String): Boolean {

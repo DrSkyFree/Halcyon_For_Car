@@ -31,7 +31,6 @@ opencc4j = "1.14.0"
 
 [libraries]
 bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bcprov" }
-opencc4j = { module = "com.github.houbb:opencc4j", version.ref = "opencc4j" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
@@ -62,7 +61,7 @@ miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", 
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlin-annotations-jvm = { module = "org.jetbrains.kotlin:kotlin-annotations-jvm", version.ref = "kotlin" }
 oboe = { module = "com.google.oboe:oboe", version.ref = "oboe" }
-ffmpeg-kit-full = { module = "com.arthenica:ffmpeg-kit-full", version.ref = "ffmpeg-kit" }
+ffmpeg-kit-audio = { module = "com.arthenica:ffmpeg-kit-audio", version.ref = "ffmpeg-kit" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 json-test = { module = "org.json:json", version.ref = "json-test" }

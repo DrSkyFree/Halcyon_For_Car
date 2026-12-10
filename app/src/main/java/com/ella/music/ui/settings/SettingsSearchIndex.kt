@@ -60,7 +60,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_language, null, "语言 language app language system 系统 英文 中文", SettingsSearchTarget.Appearance("language")),
     SettingsSearchDefinition(R.string.settings_app_icon, R.string.settings_app_icon_summary, "图标 启动器 传统 音符 海浪 icon anime loli traditional", SettingsSearchTarget.Appearance("app_icon")),
     SettingsSearchDefinition(R.string.settings_app_wallpaper, R.string.settings_app_wallpaper_summary, "壁纸 图片 背景 模糊 毛玻璃 wallpaper", SettingsSearchTarget.Appearance("wallpaper")),
-    SettingsSearchDefinition(R.string.settings_app_now_playing_flow_background, R.string.settings_app_now_playing_flow_background_summary, "首页 音乐库 艺术家 专辑 当前歌曲 流光 动态背景", SettingsSearchTarget.Appearance("app_now_playing_flow_background")),
     SettingsSearchDefinition(R.string.settings_system_bars_mode, null, "沉浸模式 全屏 状态栏 导航栏 隐藏 显示", SettingsSearchTarget.Appearance("system_bars")),
     SettingsSearchDefinition(R.string.settings_player_immersive_cover, R.string.settings_player_immersive_cover_summary, "沉浸 播放页 封面 全屏", SettingsSearchTarget.Appearance("player_immersive")),
     SettingsSearchDefinition(R.string.settings_player_page_style, R.string.settings_player_page_style_summary, "播放页 Apple Music 封面 歌词 样式", SettingsSearchTarget.Appearance("player_page")),

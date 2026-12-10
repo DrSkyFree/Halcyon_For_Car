@@ -15,7 +15,6 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.LyricTimingEditorLauncher
 import com.ella.music.ui.theme.EllaTheme
-import com.ella.music.ui.theme.MONET_COVER
 import com.ella.music.ui.theme.THEME_DARK
 import com.ella.music.ui.theme.THEME_FOLLOW_SYSTEM
 import com.ella.music.viewmodel.MainViewModel
@@ -38,7 +37,6 @@ class LyricTimingEditorActivity : ComponentActivity() {
         setContent {
             val settings = remember { SettingsManager.getInstance(this) }
             val themeMode by settings.themeMode.collectAsState(initial = THEME_FOLLOW_SYSTEM)
-            val monetMode by settings.monetColorMode.collectAsState(initial = 0)
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val isDark = if (themeMode == THEME_DARK) true else if (themeMode == THEME_FOLLOW_SYSTEM) systemDark else false
             LaunchedEffect(isDark) {
@@ -47,7 +45,6 @@ class LyricTimingEditorActivity : ComponentActivity() {
             }
             EllaTheme(
                 themeMode = themeMode,
-                monetMode = if (monetMode == MONET_COVER) 0 else monetMode,
                 systemDarkOverride = systemDark
             ) {
                 val lyricsReadSong by produceState<Song?>(

@@ -252,11 +252,6 @@
     <string name="settings_app_font_scale_summary">调整应用内文字大小，适合车机和远距离观看</string>
     <string name="settings_app_display_scale">界面缩放</string>
     <string name="settings_app_display_scale_summary">整体放大或缩小按钮、间距和内容</string>
-    <string name="settings_monet_color">动态取色</string>
-    <string name="settings_monet_color_summary">用 Monet 取色生成全局强调色</string>
-    <string name="settings_monet_off">关闭</string>
-    <string name="settings_monet_wallpaper">系统壁纸</string>
-    <string name="settings_monet_cover">歌曲封面</string>
     <string name="settings_category_grid_columns">分类网格列数</string>
     <string name="settings_library_song_grid_columns_phone">手机歌曲网格列数</string>
     <string name="settings_library_song_grid_columns_tablet">平板歌曲网格列数</string>
@@ -1111,8 +1106,6 @@
     <string name="settings_startup_poster_image">选择开屏海报图片</string>
     <string name="settings_app_wallpaper">全局自定义壁纸</string>
     <string name="settings_app_wallpaper_summary">在音乐库、专辑、歌单、文件夹等页面背后显示自定义壁纸</string>
-    <string name="settings_app_now_playing_flow_background">浏览页跟随当前歌曲流光</string>
-    <string name="settings_app_now_playing_flow_background_summary">在首页、音乐库及各列表页复用播放页的流光样式与速度；默认关闭，自定义壁纸优先</string>
     <string name="settings_app_wallpaper_image">选择壁纸图片</string>
     <string name="settings_wallpaper_opacity">全局壁纸透明度</string>
     <string name="settings_wallpaper_opacity_summary">调节全局自定义壁纸本身的显示强度</string>

@@ -61,7 +61,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ella.music.ui.player.PlayerPalette
 import com.ella.music.ui.player.coverContentColor
-import com.ella.music.ui.player.loadPaletteCoverBitmap
 import com.ella.music.ui.player.ensureBundledInterPath
 import com.ella.music.ui.theme.EllaTheme
 import com.ella.music.ui.components.ScriptFontPaths
@@ -70,7 +69,6 @@ import com.ella.music.ui.display.CarSystemUi
 import com.ella.music.ui.display.DisplaySettingsStore
 import com.ella.music.ui.display.ProvideDisplaySettings
 import com.ella.music.ui.components.currentAppSystemBarsMode
-import com.ella.music.ui.theme.MONET_COVER
 import com.ella.music.ui.theme.THEME_DARK
 import com.ella.music.ui.theme.THEME_FOLLOW_SYSTEM
 import com.ella.music.viewmodel.MainViewModel
@@ -181,7 +179,6 @@ class MainActivity : ComponentActivity() {
                 globalWesternFontPath = settingsManager.globalWesternFontPath.first(),
                 globalCjkFontPath = settingsManager.globalCjkFontPath.first(),
                 appFontWeight = settingsManager.lyricFontWeight.first(),
-                monetMode = settingsManager.monetColorMode.first(),
                 systemBarsMode = settingsManager.systemBarsMode.first()
             )
         }
@@ -209,7 +206,6 @@ class MainActivity : ComponentActivity() {
                 val cjk = globalCjkFontPath.ifBlank { com.ella.music.ui.settings.SYSTEM_FONT_PATH }
                 ScriptFontPaths(western, cjk).encode()
             }
-            val monetMode by settingsManager.monetColorMode.collectAsState(initial = startupAppearance.monetMode)
             val systemBarsMode by settingsManager.systemBarsMode.collectAsState(
                 initial = startupAppearance.systemBarsMode
             )
@@ -220,10 +216,6 @@ class MainActivity : ComponentActivity() {
             val displaySettings by displaySettingsStore.settings.collectAsState(
                 initial = com.ella.music.ui.display.DisplaySettings()
             )
-            val monetSong by produceState<Song?>(null, playerVm) {
-                playerVm.currentSong.collect { value = it }
-            }
-            val playerCoverContentColor by settingsManager.playerCoverContentColor.collectAsState(initial = false)
             val systemDark = when (currentSystemNightMode) {
                 Configuration.UI_MODE_NIGHT_YES -> true
                 Configuration.UI_MODE_NIGHT_NO -> false
@@ -234,33 +226,6 @@ class MainActivity : ComponentActivity() {
                 THEME_FOLLOW_SYSTEM -> systemDark
                 else -> false
             }
-            // Seed color for cover-based Monet: extract a representative color from the current cover.
-            val coverSeed by produceState<ComposeColor?>(
-                null,
-                monetMode,
-                monetSong?.id,
-                playerCoverContentColor,
-                isDark
-            ) {
-                val song = monetSong
-                value = if (monetMode == MONET_COVER && song != null) {
-                    withContext(Dispatchers.IO) {
-                        // Global cover-based Monet must use the same song-specific artwork as the
-                        // player. MediaStore's album URI can point at a sibling track when one
-                        // album contains several different embedded covers.
-                        val bitmap = playerVm.getCoverArtBitmap(song)
-                            ?: loadPaletteCoverBitmap(this@MainActivity, song)
-                        if (playerCoverContentColor) {
-                            PlayerPalette.from(bitmap, light = !isDark).coverContentColor()
-                        } else {
-                            PlayerPalette.seedColor(bitmap)
-                        }
-                    }
-                } else {
-                    null
-                }
-            }
-
             LaunchedEffect(appLanguage) {
                 if (applyAppLanguage(appLanguage)) {
                     delay(260L)
@@ -345,8 +310,6 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeMode,
                 appFontPath = appFontPath,
                 appFontWeight = appFontWeight,
-                monetMode = monetMode,
-                keyColor = coverSeed,
                 systemDarkOverride = systemDark
             ) {
                 val televisionDevice = remember { isTelevisionDevice() }
@@ -647,7 +610,6 @@ class MainActivity : ComponentActivity() {
         val globalWesternFontPath: String,
         val globalCjkFontPath: String,
         val appFontWeight: Int,
-        val monetMode: Int,
         val systemBarsMode: Int
     )
 }

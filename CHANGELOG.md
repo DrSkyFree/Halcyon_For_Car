@@ -1,3 +1,85 @@
+# 0.2.8
+
+车机主界面不再按封面取色：右侧主界面与左侧导航栏统一成同一套日夜间主题，
+同时把动态取色相关功能与设置入口整体裁剪；并顺手压掉 APK 体积与构建内存峰值。
+
+中文更新日志
+
+### 变更
+
+- **主界面不再按当前歌曲封面取色**：车机横屏的浏览页原先会把当前歌曲的封面渲染成
+  流光背景，右侧主界面与左侧导航栏因此不是一个颜色体系。现在主界面只保留
+  「全局自定义壁纸」或纯色两种背景，默认与左侧栏完全一致，日夜间模式照常跟随主题。
+- **裁剪动态背景组件与入口**：删除 AppNowPlayingFlowBackground 组件、
+  supportsNowPlayingFlowBackground 路由判断与对应设置项
+  （设置 → 外观 → 浏览页跟随当前歌曲流光）、设置向导里的同名开关，
+  以及设置内搜索索引中相关的条目。
+- **移除动态取色（Monet）主题**：主题不再跟随系统壁纸或歌曲封面改变强调色，
+  只保留日夜间模式；删除「设置 → 外观 → 动态取色」下拉、
+  MainActivity 里每首歌解码封面的取色流程、三个独立 Activity 的取色分支，
+  以及随主题走的自定义强调色残留字段。
+- **播放页自身的封面配色保持不变**：播放页是全屏艺术面，
+  它的「Apple Music / Beautiful Lyrics」配色与动态效果属于播放页自身的呈现，
+  不在本次裁剪范围内。
+
+### 性能
+
+- **主界面少跑一层全屏动画**：封面流光背景是逐帧重绘的全屏画布，
+  去掉后浏览页不再持续占用 GPU；换歌时也不再为取色额外解码一次封面。
+- **构建内存峰值下降**：Gradle 守护进程堆从 4G 提到 6G，
+  Kotlin 编译改为在守护进程内跑，避免两个 JVM 抢内存导致 R8 OOM
+  （之前 :app:assembleRelease 会在混淆阶段报 GC overhead limit exceeded）。
+
+### 构建体积
+
+- **APK 体积从 29.6 MB 降到 24.0 MB**（arm64-v8a 分包，v7a 同比例）：
+  - ffmpeg-kit-full 换成 ffmpeg-kit-audio：应用只用音频转码、CUE 切片与
+    频谱图（showspectrumpic 出 PNG），视频解码器、视频编码器与 libass 字幕栈
+    全部用不上，四个原生库合计省下约 5 MB。
+  - 移除 opencc4j：它为了一个繁简转换调用就带上 5.2 MB 的 NLP 词频词典。
+    改为内置 3972 字的繁→简对照表与 216 条词组对照，APK 里只多几十 KB，
+    繁简匹配的既有功能不变。
+
+English changelog
+
+### Changes
+
+- **The main area no longer takes its colour from the current cover**: the browsing pages
+  used to render the playing song's artwork as a flowing background, which left the right
+  main area and the left navigation rail on two different colour systems. The main area is
+  now either the global custom wallpaper or a plain surface, identical to the rail by
+  default, and day/night still follows the theme.
+- **The dynamic background component and its entries were removed**: the
+  AppNowPlayingFlowBackground component, the supportsNowPlayingFlowBackground route check,
+  the "browsing pages follow the current song" switch (Settings > Appearance), the same
+  switch in the setup wizard and the related settings-search entries are gone.
+- **The Monet (dynamic colour) theme was removed**: the theme no longer shifts its accent
+  colour with the system wallpaper or the song cover, only day/night remains. The
+  "dynamic colour" dropdown, the per-song cover decode in MainActivity, the colour branch
+  in the three standalone activities and the leftover custom-accent field are all gone.
+- **The player page keeps its own cover palette**: the player is a full-screen art surface,
+  so its "Apple Music / Beautiful Lyrics" palette and motion are out of scope here.
+
+### Performance
+
+- **One less full-screen animation in the browsing pages**: the cover flow background was a
+  redrawn-every-frame canvas; without it the pages stop occupying the GPU continuously,
+  and switching tracks no longer decodes the cover just to pick a colour.
+- **Lower build memory peak**: the Gradle daemon heap went from 4G to 6G and Kotlin now
+  compiles in-process, which stops the two JVMs from fighting for memory (R8 previously
+  failed with "GC overhead limit exceeded").
+
+### Build size
+
+- **The APK shrank from 29.6 MB to 24.0 MB** (arm64-v8a split; v7a by the same ratio):
+  - ffmpeg-kit-full became ffmpeg-kit-audio: the app only does audio conversion, CUE
+    splitting and the spectrum image (showspectrumpic to PNG), so the video decoders, video
+    encoders and the libass subtitle stack were dead weight — about 5 MB across four
+    native libraries.
+  - opencc4j was dropped: a single Traditional-to-Simplified call dragged in a 5.2 MB
+    NLP word-frequency dictionary. It is replaced by a built-in 3972-entry character table
+    plus 216 phrase entries, which costs tens of KB and keeps the matching behaviour.
+
 # 0.2.7
 
 按交互可达性审计清单补齐车机版最后 8 项改造：索引条与滚动指示器加宽并改贴左缘，

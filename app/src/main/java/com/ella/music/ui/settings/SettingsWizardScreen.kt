@@ -96,10 +96,6 @@ fun SettingsWizardScreen(
         SettingsManager.DEFAULT_COLD_START_AUTO_SCAN
     )
     val bottomBarStyle by settingsManager.bottomBarStyle.collectCachedAsState("wizardBottomBarStyle", com.ella.music.data.BottomBarStyle.Floating)
-    val appNowPlayingFlowBackground by settingsManager.appNowPlayingFlowBackground.collectCachedAsState(
-        "wizardAppNowPlayingFlow",
-        false
-    )
     // 车机版裁剪（D-02/D-03）：远程曲库与在线账号下线，只保留本地曲库。
     val librarySourceOptions = listOf(
         SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local)
@@ -291,12 +287,6 @@ fun SettingsWizardScreen(
                                         scope.launch { settingsManager.setBottomBarStyle(style) }
                                     }
                                 }
-                            )
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_app_now_playing_flow_background),
-                                summary = stringResource(R.string.settings_wizard_flow_background_summary),
-                                checked = appNowPlayingFlowBackground,
-                                onCheckedChange = { scope.launch { settingsManager.setAppNowPlayingFlowBackground(it) } }
                             )
                         }
                     }

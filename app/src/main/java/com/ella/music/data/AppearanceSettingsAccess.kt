@@ -34,7 +34,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_DIM
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_OPACITY
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_NOW_PLAYING_FLOW_BACKGROUND
 import com.ella.music.data.SettingsManager.Companion.KEY_ALBUM_CASE_EFFECT
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_CAROUSEL
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_FOLDER_URI
@@ -50,7 +49,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_BAR_LIQUID_CHROM
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_STARTUP_ITEM
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_MERGE_SEARCH
-import com.ella.music.data.SettingsManager.Companion.KEY_CUSTOM_ACCENT_COLOR
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TOP_BAR_ACTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_TOP_BAR_ACTIONS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
@@ -65,7 +63,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_RECENT_SECTION_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TILE_PIN_BUTTONS_VISIBLE
-import com.ella.music.data.SettingsManager.Companion.KEY_MONET_COLOR_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_SHORTCUT_FOLDER_LABEL
 import com.ella.music.data.SettingsManager.Companion.KEY_SHORTCUT_LIBRARY_LABEL
 import com.ella.music.data.SettingsManager.Companion.KEY_SETTINGS_SEARCH_HISTORY
@@ -89,7 +86,6 @@ import kotlinx.coroutines.flow.map
  */
 interface AppearanceSettingsAccess {
     val themeMode: Flow<Int>
-    val monetColorMode: Flow<Int>
     val appLanguage: Flow<String>
     val appFontScalePercent: Flow<Int>
     val appDisplayScalePercent: Flow<Int>
@@ -132,7 +128,6 @@ interface AppearanceSettingsAccess {
     val appWallpaperOpacity: Flow<Int>
     val appWallpaperDim: Flow<Int>
     val appWallpaperContentOverlay: Flow<Int>
-    val appNowPlayingFlowBackground: Flow<Boolean>
     val hiResLogoEnabled: Flow<Boolean>
     val hiResLogoUri: Flow<String>
     val shortcutLibraryLabel: Flow<String>
@@ -160,14 +155,11 @@ interface AppearanceSettingsAccess {
     val homeLibraryTileOrder: Flow<String>
     val homeHiddenLibraryTiles: Flow<String>
     val homeTilePinButtonsVisible: Flow<Boolean>
-    val customAccentColor: Flow<String>
-    suspend fun setCustomAccentColor(color: String)
     val homeTopBarActionOrder: Flow<String>
     val homeHiddenTopBarActions: Flow<String>
     suspend fun setHomeTopBarActionOrder(order: String)
     suspend fun setHomeHiddenTopBarActions(actions: String)
     suspend fun setThemeMode(mode: Int)
-    suspend fun setMonetColorMode(mode: Int)
     suspend fun setAppLanguage(languageTag: String)
     suspend fun setAppFontScalePercent(percent: Int)
     suspend fun setAppDisplayScalePercent(percent: Int)
@@ -195,7 +187,6 @@ interface AppearanceSettingsAccess {
     suspend fun setAppWallpaperOpacity(opacity: Int)
     suspend fun setAppWallpaperDim(dim: Int)
     suspend fun setAppWallpaperContentOverlay(strength: Int)
-    suspend fun setAppNowPlayingFlowBackground(enabled: Boolean)
     suspend fun setHiResLogoEnabled(enabled: Boolean)
     suspend fun setHiResLogoUri(uri: String)
     suspend fun setShortcutLibraryLabel(label: String)
@@ -219,7 +210,6 @@ interface AppearanceSettingsAccess {
 internal class AppearanceSettingsAccessImpl(private val context: Context) : AppearanceSettingsAccess {
 
     override val themeMode: Flow<Int> = context.dataStore.data.map { it[KEY_THEME_MODE] ?: 0 }
-    override val monetColorMode: Flow<Int> = context.dataStore.data.map { it[KEY_MONET_COLOR_MODE] ?: 0 }
 
     // 车机版只保留简体中文：历史遗留的其它语种偏好一律归一化为简体中文。
     override val appLanguage: Flow<String> =
@@ -402,8 +392,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.data.map { it[KEY_APP_WALLPAPER_DIM]?.coerceIn(0, 80) ?: 30 }
     override val appWallpaperContentOverlay: Flow<Int> =
         context.dataStore.data.map { it[KEY_APP_WALLPAPER_CONTENT_OVERLAY]?.coerceIn(0, 80) ?: 24 }
-    override val appNowPlayingFlowBackground: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_APP_NOW_PLAYING_FLOW_BACKGROUND] ?: true }
 
     override val homeFeatureStyle: Flow<Int> = context.dataStore.data.map {
         it[SettingsManager.KEY_HOME_FEATURE_STYLE]?.coerceIn(0, 2) ?: 0
@@ -483,16 +471,11 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.data.map { it[KEY_HOME_HIDDEN_LIBRARY_TILES] ?: "" }
     override val homeTilePinButtonsVisible: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] ?: false }
-    override val customAccentColor: Flow<String> =
-        context.dataStore.data.map { it[KEY_CUSTOM_ACCENT_COLOR] ?: "" }
     override val homeTopBarActionOrder: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_TOP_BAR_ACTION_ORDER] ?: DEFAULT_HOME_TOP_BAR_ACTION_ORDER }
     override val homeHiddenTopBarActions: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_HIDDEN_TOP_BAR_ACTIONS] ?: "" }
 
-    override suspend fun setCustomAccentColor(color: String) {
-        context.dataStore.edit { it[KEY_CUSTOM_ACCENT_COLOR] = color }
-    }
 
     override suspend fun setHomeTopBarActionOrder(order: String) {
         context.dataStore.edit { it[KEY_HOME_TOP_BAR_ACTION_ORDER] = order }
@@ -506,9 +489,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_THEME_MODE] = mode }
     }
 
-    override suspend fun setMonetColorMode(mode: Int) {
-        context.dataStore.edit { it[KEY_MONET_COLOR_MODE] = mode }
-    }
 
     override suspend fun setAppLanguage(languageTag: String) {
         // 车机版只保留简体中文：任何选择都写回简体中文。
@@ -744,9 +724,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_APP_WALLPAPER_CONTENT_OVERLAY] = strength.coerceIn(0, 80) }
     }
 
-    override suspend fun setAppNowPlayingFlowBackground(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_APP_NOW_PLAYING_FLOW_BACKGROUND] = enabled }
-    }
 
 
 

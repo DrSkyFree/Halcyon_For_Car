@@ -63,7 +63,6 @@ import com.ella.music.ui.components.EllaCenteredLoadingIndicator
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.theme.EllaTheme
-import com.ella.music.ui.theme.MONET_COVER
 import com.ella.music.ui.theme.THEME_FOLLOW_SYSTEM
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -98,10 +97,8 @@ class ArtistImageSearchActivity : FragmentActivity() {
         setContent {
             val settings = remember { SettingsManager.getInstance(this) }
             val themeMode by settings.themeMode.collectAsState(initial = THEME_FOLLOW_SYSTEM)
-            val monetMode by settings.monetColorMode.collectAsState(initial = 0)
             EllaTheme(
                 themeMode = themeMode,
-                monetMode = if (monetMode == MONET_COVER) 0 else monetMode,
                 systemDarkOverride = androidx.compose.foundation.isSystemInDarkTheme()
             ) {
                 ArtistImageSearchScreen(initialArtist = artist.trim(), initialSource = requestedSource, onBack = ::finish)

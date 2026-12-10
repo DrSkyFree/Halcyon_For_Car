@@ -345,7 +345,6 @@ androidComponents {
 
 dependencies {
     implementation(libs.bcprov)
-    implementation(libs.opencc4j)
     implementation(libs.androidx.appcompat)
     // Installs the bundled baseline profile (src/main/baseline-prof.txt) so ART AOT-compiles
     // the startup/library paths at install time instead of JIT-compiling them on first launch.
@@ -365,8 +364,10 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
-    // Full LGPL build supplies muxers and encoders for the local conversion tool.
-    implementation(libs.ffmpeg.kit.full)
+    // 车机版裁剪：只用到音频转码、CUE 切片与频谱图（showspectrumpic 出 PNG），
+    // 换 audio 包：去掉视频解码器 / 视频编码器 / libass 字幕栈，
+    // 体积从约 12.5 MB 压缩后降到约 4 MB，APK 明显变小。
+    implementation(libs.ffmpeg.kit.audio)
     implementation(libs.reorderable)
     implementation(libs.compose.material.icons.extended)
     implementation(project(":lyrico-audiotag"))

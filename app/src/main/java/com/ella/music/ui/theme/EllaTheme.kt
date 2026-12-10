@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -26,19 +25,11 @@ const val THEME_FOLLOW_SYSTEM = 0
 const val THEME_LIGHT = 1
 const val THEME_DARK = 2
 
-// Monet dynamic-color source.
-const val MONET_OFF = 0
-const val MONET_SYSTEM = 1   // system wallpaper colors (Android 12+)
-const val MONET_COVER = 2    // seed from the current song cover
-const val MONET_CUSTOM = 3   // user-selected Miuix accent color
-
 @Composable
 fun EllaTheme(
     themeMode: Int = THEME_FOLLOW_SYSTEM,
     appFontPath: String? = null,
     appFontWeight: Int? = null,
-    monetMode: Int = MONET_OFF,
-    keyColor: Color? = null,
     systemDarkOverride: Boolean? = null,
     content: @Composable () -> Unit
 ) {
@@ -48,31 +39,10 @@ fun EllaTheme(
         THEME_DARK -> ColorSchemeMode.Dark
         else -> if (systemDark) ColorSchemeMode.Dark else ColorSchemeMode.Light
     }
-    // Monet variant of the current light/dark choice.
-    val monetSchemeMode = when (themeMode) {
-        THEME_LIGHT -> ColorSchemeMode.MonetLight
-        THEME_DARK -> ColorSchemeMode.MonetDark
-        else -> if (systemDark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight
-    }
-
-    val controller = remember(colorSchemeMode, monetSchemeMode, monetMode, keyColor) {
-        when (monetMode) {
-            // System wallpaper colors: keyColor = null -> platformDynamicColors.
-            MONET_SYSTEM -> ThemeController(colorSchemeMode = monetSchemeMode, keyColor = null)
-            // Cover-seeded scheme; until a cover seed is available, fall back to the default scheme
-            // so we don't briefly flash system/wallpaper colors.
-            MONET_COVER -> if (keyColor != null) {
-                ThemeController(colorSchemeMode = monetSchemeMode, keyColor = keyColor)
-            } else {
-                ThemeController(colorSchemeMode = colorSchemeMode)
-            }
-            MONET_CUSTOM -> if (keyColor != null) {
-                ThemeController(colorSchemeMode = monetSchemeMode, keyColor = keyColor)
-            } else {
-                ThemeController(colorSchemeMode = colorSchemeMode)
-            }
-            else -> ThemeController(colorSchemeMode = colorSchemeMode)
-        }
+    // 车机版裁剪：不再做动态取色（系统壁纸 / 歌曲封面取色），
+    // 主题只跟随日夜间模式，主界面与左侧导航栏因此始终一致。
+    val controller = remember(colorSchemeMode) {
+        ThemeController(colorSchemeMode = colorSchemeMode)
     }
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }

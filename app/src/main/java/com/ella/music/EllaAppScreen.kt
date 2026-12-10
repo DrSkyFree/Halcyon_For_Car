@@ -103,7 +103,6 @@ import com.ella.music.ui.components.LocalTopBarBlurStyle
 import com.ella.music.ui.components.SafeCoverImage
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import com.ella.music.ui.components.TagEditorEditTracker
-import com.ella.music.ui.components.supportsNowPlayingFlowBackground
 import com.ella.music.ui.components.updateEllaDynamicShortcuts
 import com.ella.music.ui.navigation.AppNavigation
 import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ROUTE
@@ -116,8 +115,6 @@ import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ACTION
 import com.ella.music.ui.navigation.SHORTCUT_ACTION_PLAY
 import com.ella.music.ui.navigation.SHORTCUT_ACTION_SHUFFLE_ALL
 import com.ella.music.ui.player.PlayerScreen
-import com.ella.music.ui.player.AppNowPlayingFlowBackground
-import com.ella.music.ui.player.rememberAppNowPlayingArtwork
 import com.ella.music.ui.settings.BackupType
 import com.ella.music.ui.settings.WebDavCloudRestoreCoordinator
 import com.ella.music.ui.settings.availableBackupTypes
@@ -182,7 +179,6 @@ fun EllaApp(
                 appWallpaperOpacity = settingsManager.appWallpaperOpacity.first(),
                 appWallpaperDim = settingsManager.appWallpaperDim.first(),
                 appWallpaperContentOverlay = settingsManager.appWallpaperContentOverlay.first(),
-                appNowPlayingFlowBackground = settingsManager.appNowPlayingFlowBackground.first(),
                 startupPosterEnabled = settingsManager.startupPosterEnabled.first(),
                 startupPosterUri = settingsManager.startupPosterUri.first(),
                 startupPosterDurationMs = settingsManager.startupPosterDurationMs.first(),
@@ -732,9 +728,6 @@ fun EllaApp(
     val appWallpaperContentOverlay by settingsManager.appWallpaperContentOverlay.collectAsState(
         initial = initialUiSettings.appWallpaperContentOverlay
     )
-    val appNowPlayingFlowBackground by settingsManager.appNowPlayingFlowBackground.collectAsState(
-        initial = initialUiSettings.appNowPlayingFlowBackground
-    )
     val startupPosterEnabled by settingsManager.startupPosterEnabled.collectAsState(initial = initialUiSettings.startupPosterEnabled)
     val startupPosterUri by settingsManager.startupPosterUri.collectAsState(initial = initialUiSettings.startupPosterUri)
     val startupPosterDurationMs by settingsManager.startupPosterDurationMs.collectAsState(
@@ -865,24 +858,13 @@ fun EllaApp(
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
     val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)
     val wallpaperVisible = appWallpaperEnabled && appWallpaperUri.isNotBlank()
-    val nowPlayingFlowVisible = !wallpaperVisible &&
-        appNowPlayingFlowBackground &&
-        currentSong != null &&
-        supportsNowPlayingFlowBackground(currentRoute)
-    val appNowPlayingArtwork = currentSong
-        ?.takeIf { nowPlayingFlowVisible }
-        ?.let { song ->
-            rememberAppNowPlayingArtwork(
-                song = song,
-                mainViewModel = mainViewModel,
-                light = !isDarkTheme
-            )
-    }
+    // 车机版裁剪：主界面不再按当前歌曲封面取色绘制动态背景。
+    // 主界面与左侧导航栏共用同一套日夜间主题色板，背景只可能是壁纸或纯色。
     val startupRoute = if (initialIslandHome) Screen.Home.route else bottomDockSpecs[initialUiSettings.bottomDockStartupItem]
         ?.takeIf { initialUiSettings.bottomDockStartupItem in initialUiSettings.bottomDockItems }
         ?.route
         ?: Screen.Home.route
-    val sharedAppBackgroundVisible = wallpaperVisible || nowPlayingFlowVisible
+    val sharedAppBackgroundVisible = wallpaperVisible
     val startupPosterVisible = startupPosterEnabled && startupPosterUri.isNotBlank() && showStartupPoster
     val televisionFocusManager = LocalFocusManager.current
 
@@ -949,7 +931,7 @@ fun EllaApp(
         } else {
             val librarySearchDockState = rememberLibrarySearchDockState()
             val sharedBackgroundBackdrop = rememberMiuixLayerBackdrop()
-            val hasSharedBackground = wallpaperVisible || nowPlayingFlowVisible
+            val hasSharedBackground = wallpaperVisible
             val navigationPageBackground = rememberNavigationPageBackground()
             // The dock still samples both page content and the now full-window background.
             val contentWithBackgroundBackdrop = com.ella.music.ui.components.liquid.rememberCombinedBackdrop(
@@ -1014,34 +996,6 @@ fun EllaApp(
                                         )
                                     )
                             )
-                        }
-                        val contentOverlayAlpha = appWallpaperContentOverlay.coerceIn(0, 80) / 100f
-                        val contentOverlayColor = if (isDarkTheme) {
-                            ComposeColor.Black.copy(alpha = (contentOverlayAlpha * 0.82f).coerceAtMost(0.70f))
-                        } else {
-                            ComposeColor.White.copy(alpha = (contentOverlayAlpha * 0.95f).coerceAtMost(0.78f))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(contentOverlayColor)
-                        )
-                    } else if (nowPlayingFlowVisible) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                        ) {
-                            currentSong?.let { song ->
-                                AppNowPlayingFlowBackground(
-                                    song = song,
-                                    mainViewModel = mainViewModel,
-                                    currentPositionMs = currentPosition,
-                                    isPlaying = isPlaying,
-                                    light = !isDarkTheme,
-                                    modifier = Modifier.fillMaxSize(),
-                                    artwork = appNowPlayingArtwork
-                                )
-                            }
                         }
                         val contentOverlayAlpha = appWallpaperContentOverlay.coerceIn(0, 80) / 100f
                         val contentOverlayColor = if (isDarkTheme) {
@@ -1436,7 +1390,6 @@ private data class EllaInitialUiSettings(
     val appWallpaperOpacity: Int,
     val appWallpaperDim: Int,
     val appWallpaperContentOverlay: Int,
-    val appNowPlayingFlowBackground: Boolean,
     val startupPosterEnabled: Boolean,
     val startupPosterUri: String,
     val startupPosterDurationMs: Int,
