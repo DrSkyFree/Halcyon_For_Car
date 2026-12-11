@@ -1011,14 +1011,4 @@ internal fun analyticsWallpaperCardColors(alpha: Float = 0.42f) =
     CardDefaults.defaultColors(color = analyticsWallpaperCardColor(alpha))
 
 @Composable
-private fun analyticsWallpaperCardColor(alpha: Float): Color {
-    val context = LocalContext.current
-    val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val wallpaperEnabled by settingsManager.appWallpaperEnabled.collectAsState(initial = false)
-    val wallpaperUri by settingsManager.appWallpaperUri.collectAsState(initial = "")
-    return if (wallpaperEnabled && wallpaperUri.isNotBlank()) {
-        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = alpha)
-    } else {
-        MiuixTheme.colorScheme.surfaceContainer
-    }
-}
+private fun analyticsWallpaperCardColor(alpha: Float): Color = MiuixTheme.colorScheme.surfaceContainer

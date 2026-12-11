@@ -49,7 +49,6 @@ import com.ella.music.ui.components.SortSummaryHeader
 import com.ella.music.ui.components.ShuffleAllSummaryButton
 import com.ella.music.ui.components.SongSelectionActionRow
 import com.ella.music.ui.components.EllaSearchBar
-import com.ella.music.ui.components.isAppWallpaperVisible
 import com.ella.music.ui.components.ContinuePlaybackRow
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.data.CategoryResumeKeys
@@ -465,11 +464,7 @@ fun RecentPlaybackScreen(
             }
         }
         if (searchActive) {
-            val searchBarColor = if (isAppWallpaperVisible()) {
-                MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f)
-            } else {
-                MiuixTheme.colorScheme.surfaceContainerHigh
-            }
+            val searchBarColor = MiuixTheme.colorScheme.surfaceContainerHigh
             EllaSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },

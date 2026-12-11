@@ -120,7 +120,6 @@ import com.ella.music.ui.components.TagEditorOptionKind
 import com.ella.music.ui.components.buildTagEditorOptions
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.ellaPageBackground
-import com.ella.music.ui.components.isAppWallpaperVisible
 import com.ella.music.ui.components.launchTagEditorOption
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.rememberSearchListState
@@ -249,14 +248,9 @@ internal fun LibraryScreen(
     val librarySongGrid = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_GRID
     val librarySongMultiRow = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_MULTI_ROW
     val pageBackground = ellaPageBackground()
-    val wallpaperVisible = isAppWallpaperVisible()
     val libraryPageBackground = pageBackground
     val libraryBackdrop = rememberLayerBackdrop()
-    val searchBarColor = if (wallpaperVisible) {
-        MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f)
-    } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
-    }
+    val searchBarColor = MiuixTheme.colorScheme.surfaceContainerHigh
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }

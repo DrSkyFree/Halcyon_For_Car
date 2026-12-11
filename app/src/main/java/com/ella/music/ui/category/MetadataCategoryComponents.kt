@@ -39,7 +39,6 @@ import com.ella.music.ui.components.ArtworkUsage
 import com.ella.music.ui.components.FolderOutlineIcon
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.ui.components.TextWithEndPin
-import com.ella.music.ui.components.isAppWallpaperVisible
 import com.ella.music.ui.components.rememberSongArtworkState
 import com.ella.music.ui.artist.rememberArtistCoverModel
 import com.ella.music.viewmodel.MainViewModel
@@ -137,9 +136,8 @@ internal fun MetadataCategoryCard(
         }
     }
 
-    val wallpaperVisible = isAppWallpaperVisible()
-    val cardColor = remember(item.name, wallpaperVisible) {
-        item.name.categoryCardColor().copy(alpha = if (wallpaperVisible) 0.62f else 1f)
+    val cardColor = remember(item.name) {
+        item.name.categoryCardColor()
     }
     val hasCover = coverModel != null
     val isGenreCard = type == "genre"

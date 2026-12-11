@@ -19,8 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.ella.music.R
 import com.ella.music.ui.components.ellaPageBackground
-import com.ella.music.ui.components.isAppWallpaperVisible
-import com.ella.music.ui.components.wallpaperAwareCardColor
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,9 +44,6 @@ fun diagnosticsPageBackground(): Color = ellaPageBackground()
  */
 @Composable
 fun diagnosticsCardColor(): Color {
-    if (isAppWallpaperVisible()) {
-        return wallpaperAwareCardColor(defaultAlpha = 0.42f)
-    }
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     return if (isDark) {
         MiuixTheme.colorScheme.surfaceContainer

@@ -29,7 +29,7 @@ import com.ella.music.ui.components.EllaSpinnerPreference
 internal const val APPEARANCE_PAGE_HUB = "hub"
 internal const val APPEARANCE_PAGE_THEME = "theme"
 internal const val APPEARANCE_PAGE_SYSTEM_BARS = "system_bars"
-internal const val APPEARANCE_PAGE_WALLPAPER = "wallpaper"
+internal const val APPEARANCE_PAGE_BACKGROUND = "background"
 internal const val APPEARANCE_PAGE_PLAYER = "player"
 internal const val APPEARANCE_PAGE_LIST = "list"
 internal const val APPEARANCE_PAGE_PLAYER_ACTION_MENU = "player_action_menu"
@@ -54,12 +54,12 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
         "system_bars", "system_bars_reserve_space", "startup_poster", "player_system_bars",
         "player_landscape_hide_system_bars" -> APPEARANCE_PAGE_SYSTEM_BARS
 
-        "wallpaper", "app_now_playing_flow_background", "bg_effect_version",
+        "bg_effect_version",
         "beautiful_lyrics", "player_dynamic_flow", "apple_flow_speed",
         "beautiful_lyrics_speed", "beautiful_lyrics_blur", "beautiful_lyrics_brightness",
         "player_background", "player_background_image", "player_background_opacity",
         "player_background_dim" ->
-            APPEARANCE_PAGE_WALLPAPER
+            APPEARANCE_PAGE_BACKGROUND
 
         "auto_show_search_keyboard", "search_reopen_behavior", "search_click_playback_mode",
         "playlist_show_rating_filter", "library_show_rating_filter", "list_quality_display",
@@ -236,14 +236,6 @@ internal fun SettingsAppearanceSection(
     val startupPosterDurationMs by settingsManager.startupPosterDurationMs.collectCachedAsState(
         "startupPosterDurationMs",
         SettingsManager.DEFAULT_STARTUP_POSTER_DURATION_MS
-    )
-    val appWallpaperEnabled by settingsManager.appWallpaperEnabled.collectCachedAsState("appWallpaperEnabled", false)
-    val appWallpaperUri by settingsManager.appWallpaperUri.collectCachedAsState("appWallpaperUri", "")
-    val appWallpaperOpacity by settingsManager.appWallpaperOpacity.collectCachedAsState("appWallpaperOpacity", 100)
-    val appWallpaperDim by settingsManager.appWallpaperDim.collectCachedAsState("appWallpaperDim", 30)
-    val appWallpaperContentOverlay by settingsManager.appWallpaperContentOverlay.collectCachedAsState(
-        "appWallpaperContentOverlay",
-        24
     )
     val bgEffectVersion by settingsManager.bgEffectVersion.collectCachedAsState("bgEffectVersion", settingsManager.defaultBgEffectVersion)
     val playerBackgroundEnabled by settingsManager.playerBackgroundEnabled.collectCachedAsState("playerBackgroundEnabled", false)
@@ -700,14 +692,6 @@ internal fun SettingsAppearanceSection(
         defaultRatio = 9f / 16f,
         onImagePersisted = settingsManager::setStartupPosterUri
     )
-    val appWallpaperPicker = rememberAppearanceImagePicker(
-        currentUri = appWallpaperUri,
-        imageName = "app_wallpaper",
-        cropTitle = stringResource(R.string.settings_app_wallpaper_image),
-        enableCrop = true,
-        defaultRatio = null,
-        onImagePersisted = settingsManager::setAppWallpaperUri
-    )
     val playerBackgroundPicker = rememberAppearanceImagePicker(
         currentUri = playerBackgroundUri,
         imageName = "player_background",
@@ -764,11 +748,11 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
                 // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_appearance_wallpaper_page) {
+                SettingsSearchAnchor(R.string.settings_appearance_background_page) {
                 ArrowPreference(
-                    title = stringResource(R.string.settings_appearance_wallpaper_page),
-                    summary = stringResource(R.string.settings_appearance_wallpaper_page_summary),
-                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_WALLPAPER) }
+                    title = stringResource(R.string.settings_appearance_background_page),
+                    summary = stringResource(R.string.settings_appearance_background_page_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_BACKGROUND) }
                 )
                 } // search-anchor:end
 
@@ -819,7 +803,7 @@ internal fun SettingsAppearanceSection(
 
     if (page == APPEARANCE_PAGE_THEME) SmallTitle(text = stringResource(R.string.settings_appearance_theme_page))
     if (page == APPEARANCE_PAGE_SYSTEM_BARS) SmallTitle(text = stringResource(R.string.settings_appearance_system_bars_page))
-    if (page == APPEARANCE_PAGE_WALLPAPER) SmallTitle(text = stringResource(R.string.settings_appearance_wallpaper_page))
+    if (page == APPEARANCE_PAGE_BACKGROUND) SmallTitle(text = stringResource(R.string.settings_appearance_background_page))
     if (page == APPEARANCE_PAGE_PLAYER) SmallTitle(text = stringResource(R.string.settings_appearance_player_page))
     if (page == APPEARANCE_PAGE_LIST) SmallTitle(text = stringResource(R.string.settings_appearance_list_page))
 
@@ -1068,22 +1052,8 @@ internal fun SettingsAppearanceSection(
         }
     }
 
-    if (page == APPEARANCE_PAGE_WALLPAPER) SettingsCardGroup {
+    if (page == APPEARANCE_PAGE_BACKGROUND) SettingsCardGroup {
         Column {
-            SettingsFocusAnchor(active = highlightKey == "wallpaper") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_app_wallpaper) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_app_wallpaper),
-                    summary = stringResource(R.string.settings_app_wallpaper_summary),
-                    checked = appWallpaperEnabled,
-                    onCheckedChange = {
-                        scope.launch { settingsManager.setAppWallpaperEnabled(it) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
             SettingsFocusAnchor(active = highlightKey == "bg_effect_version") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_bg_effect_version) {
@@ -1099,75 +1069,6 @@ internal fun SettingsAppearanceSection(
                 )
                 } // search-anchor:end
 
-            }
-            if (appWallpaperEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_app_wallpaper_image, R.string.settings_custom_image_remove_wallpaper, R.string.settings_wallpaper_opacity, R.string.settings_wallpaper_dim, R.string.settings_wallpaper_content_overlay)) {
-                Column {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_app_wallpaper_image) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_app_wallpaper_image),
-                        summary = if (appWallpaperUri.isBlank()) {
-                            stringResource(R.string.settings_custom_image_not_selected)
-                        } else {
-                            stringResource(R.string.settings_custom_image_selected)
-                        },
-                        onClick = { appWallpaperPicker.launch(arrayOf("image/*")) }
-                    )
-                    } // search-anchor:end
-
-                    if (appWallpaperUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_wallpaper)) {
-                        // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_custom_image_remove_wallpaper) {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_custom_image_remove_wallpaper),
-                            summary = stringResource(R.string.settings_custom_image_remove_summary),
-                            onClick = {
-                                scope.launch {
-                                    context.deletePersistedCustomImage(appWallpaperUri)
-                                    settingsManager.setAppWallpaperUri("")
-                                }
-                            }
-                        )
-                        } // search-anchor:end
-
-                    }
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_wallpaper_opacity) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_wallpaper_opacity),
-                        summary = stringResource(R.string.settings_wallpaper_opacity_summary),
-                        value = appWallpaperOpacity,
-                        valueRange = 20..100,
-                        valueText = "$appWallpaperOpacity%",
-                        onValueChange = { scope.launch { settingsManager.setAppWallpaperOpacity(it) } }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_wallpaper_dim) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_wallpaper_dim),
-                        summary = stringResource(R.string.settings_wallpaper_dim_summary),
-                        value = appWallpaperDim,
-                        valueRange = 0..80,
-                        valueText = "$appWallpaperDim%",
-                        onValueChange = { scope.launch { settingsManager.setAppWallpaperDim(it) } }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_wallpaper_content_overlay) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_wallpaper_content_overlay),
-                        summary = stringResource(R.string.settings_wallpaper_content_overlay_summary),
-                        value = appWallpaperContentOverlay,
-                        valueRange = 0..80,
-                        valueText = "$appWallpaperContentOverlay%",
-                        onValueChange = { scope.launch { settingsManager.setAppWallpaperContentOverlay(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
             }
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_background) {

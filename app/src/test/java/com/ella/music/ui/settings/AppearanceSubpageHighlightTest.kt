@@ -5,19 +5,18 @@ import org.junit.Test
 
 class AppearanceSubpageHighlightTest {
     @Test
-    fun mapsWallpaperTertiaryKeys() {
+    fun mapsBackgroundTertiaryKeys() {
         listOf(
-            "wallpaper",
+            "bg_effect_version",
             "beautiful_lyrics",
             "beautiful_lyrics_speed",
             "beautiful_lyrics_blur",
             "beautiful_lyrics_brightness",
             "apple_flow_speed",
             "player_dynamic_flow",
-            "app_now_playing_flow_background",
             "player_background_opacity"
         ).forEach { key ->
-            assertEquals(key, APPEARANCE_PAGE_WALLPAPER, appearanceSubpageForHighlight(key))
+            assertEquals(key, APPEARANCE_PAGE_BACKGROUND, appearanceSubpageForHighlight(key))
         }
     }
 

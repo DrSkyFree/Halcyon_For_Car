@@ -29,11 +29,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_BG_EFFECT_VERSION
 import com.ella.music.data.SettingsManager.Companion.KEY_TOP_BAR_BLUR_STYLE
 import com.ella.music.data.SettingsManager.Companion.TOP_BAR_BLUR_OFF
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_CONTENT_OVERLAY
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_DIM
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_OPACITY
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_ALBUM_CASE_EFFECT
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_CAROUSEL
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_FOLDER_URI
@@ -123,11 +118,6 @@ interface AppearanceSettingsAccess {
     suspend fun setProgressiveTopBarBlur(enabled: Boolean)
     suspend fun setTopBarLiquidGlass(enabled: Boolean)
     suspend fun setTopBarBlurStyle(style: Int)
-    val appWallpaperEnabled: Flow<Boolean>
-    val appWallpaperUri: Flow<String>
-    val appWallpaperOpacity: Flow<Int>
-    val appWallpaperDim: Flow<Int>
-    val appWallpaperContentOverlay: Flow<Int>
     val hiResLogoEnabled: Flow<Boolean>
     val hiResLogoUri: Flow<String>
     val shortcutLibraryLabel: Flow<String>
@@ -182,11 +172,6 @@ interface AppearanceSettingsAccess {
     suspend fun setStartupPosterUri(uri: String)
     suspend fun setStartupPosterDurationMs(durationMs: Int)
     suspend fun setBgEffectVersion(version: Int)
-    suspend fun setAppWallpaperEnabled(enabled: Boolean)
-    suspend fun setAppWallpaperUri(uri: String)
-    suspend fun setAppWallpaperOpacity(opacity: Int)
-    suspend fun setAppWallpaperDim(dim: Int)
-    suspend fun setAppWallpaperContentOverlay(strength: Int)
     suspend fun setHiResLogoEnabled(enabled: Boolean)
     suspend fun setHiResLogoUri(uri: String)
     suspend fun setShortcutLibraryLabel(label: String)
@@ -382,16 +367,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override suspend fun setTopBarLiquidGlass(enabled: Boolean) {
         context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("top_bar_liquid_glass")] = enabled }
     }
-    override val appWallpaperEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_APP_WALLPAPER_ENABLED] ?: false }
-    override val appWallpaperUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_APP_WALLPAPER_URI] ?: "" }
-    override val appWallpaperOpacity: Flow<Int> =
-        context.dataStore.data.map { it[KEY_APP_WALLPAPER_OPACITY]?.coerceIn(20, 100) ?: 100 }
-    override val appWallpaperDim: Flow<Int> =
-        context.dataStore.data.map { it[KEY_APP_WALLPAPER_DIM]?.coerceIn(0, 80) ?: 30 }
-    override val appWallpaperContentOverlay: Flow<Int> =
-        context.dataStore.data.map { it[KEY_APP_WALLPAPER_CONTENT_OVERLAY]?.coerceIn(0, 80) ?: 24 }
 
     override val homeFeatureStyle: Flow<Int> = context.dataStore.data.map {
         it[SettingsManager.KEY_HOME_FEATURE_STYLE]?.coerceIn(0, 2) ?: 0
@@ -701,28 +676,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_TOP_BAR_BLUR_STYLE] = style.coerceIn(0, 2) }
     }
 
-    override suspend fun setAppWallpaperEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_APP_WALLPAPER_ENABLED] = enabled }
-    }
-
-    override suspend fun setAppWallpaperUri(uri: String) {
-        context.dataStore.edit {
-            val safeUri = uri.trim()
-            if (safeUri.isBlank()) it.remove(KEY_APP_WALLPAPER_URI) else it[KEY_APP_WALLPAPER_URI] = safeUri
-        }
-    }
-
-    override suspend fun setAppWallpaperOpacity(opacity: Int) {
-        context.dataStore.edit { it[KEY_APP_WALLPAPER_OPACITY] = opacity.coerceIn(20, 100) }
-    }
-
-    override suspend fun setAppWallpaperDim(dim: Int) {
-        context.dataStore.edit { it[KEY_APP_WALLPAPER_DIM] = dim.coerceIn(0, 80) }
-    }
-
-    override suspend fun setAppWallpaperContentOverlay(strength: Int) {
-        context.dataStore.edit { it[KEY_APP_WALLPAPER_CONTENT_OVERLAY] = strength.coerceIn(0, 80) }
-    }
 
 
 

@@ -55,7 +55,6 @@ fun frostedCardColor(
     return when {
         frosting != null && frosting.blurEnable -> Color.Transparent
         frosting != null -> tokens.surface
-        isAppWallpaperVisible() -> wallpaperAwareCardColor(defaultAlpha = defaultAlpha)
         isDark -> tokens.surface
         else -> Color.White
     }

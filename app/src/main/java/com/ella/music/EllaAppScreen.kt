@@ -174,11 +174,6 @@ fun EllaApp(
                 bottomBarLiquidChromaticAberration = settingsManager.bottomBarLiquidChromaticAberration.first(),
                 bottomDockItems = settingsManager.bottomDockItems.first(),
                 bottomDockStartupItem = settingsManager.bottomDockStartupItem.first(),
-                appWallpaperEnabled = settingsManager.appWallpaperEnabled.first(),
-                appWallpaperUri = settingsManager.appWallpaperUri.first(),
-                appWallpaperOpacity = settingsManager.appWallpaperOpacity.first(),
-                appWallpaperDim = settingsManager.appWallpaperDim.first(),
-                appWallpaperContentOverlay = settingsManager.appWallpaperContentOverlay.first(),
                 startupPosterEnabled = settingsManager.startupPosterEnabled.first(),
                 startupPosterUri = settingsManager.startupPosterUri.first(),
                 startupPosterDurationMs = settingsManager.startupPosterDurationMs.first(),
@@ -721,13 +716,6 @@ fun EllaApp(
     )
     val bottomDockMergeSearch by settingsManager.bottomDockMergeSearch.collectAsState(initial = true)
     val topBarBlurStyle by settingsManager.topBarBlurStyle.collectAsState(initial = SettingsManager.TOP_BAR_BLUR_OFF)
-    val appWallpaperEnabled by settingsManager.appWallpaperEnabled.collectAsState(initial = initialUiSettings.appWallpaperEnabled)
-    val appWallpaperUri by settingsManager.appWallpaperUri.collectAsState(initial = initialUiSettings.appWallpaperUri)
-    val appWallpaperOpacity by settingsManager.appWallpaperOpacity.collectAsState(initial = initialUiSettings.appWallpaperOpacity)
-    val appWallpaperDim by settingsManager.appWallpaperDim.collectAsState(initial = initialUiSettings.appWallpaperDim)
-    val appWallpaperContentOverlay by settingsManager.appWallpaperContentOverlay.collectAsState(
-        initial = initialUiSettings.appWallpaperContentOverlay
-    )
     val startupPosterEnabled by settingsManager.startupPosterEnabled.collectAsState(initial = initialUiSettings.startupPosterEnabled)
     val startupPosterUri by settingsManager.startupPosterUri.collectAsState(initial = initialUiSettings.startupPosterUri)
     val startupPosterDurationMs by settingsManager.startupPosterDurationMs.collectAsState(
@@ -857,14 +845,14 @@ fun EllaApp(
     val searchLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
     val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)
-    val wallpaperVisible = appWallpaperEnabled && appWallpaperUri.isNotBlank()
     // 车机版裁剪：主界面不再按当前歌曲封面取色绘制动态背景。
     // 主界面与左侧导航栏共用同一套日夜间主题色板，背景只可能是壁纸或纯色。
     val startupRoute = if (initialIslandHome) Screen.Home.route else bottomDockSpecs[initialUiSettings.bottomDockStartupItem]
         ?.takeIf { initialUiSettings.bottomDockStartupItem in initialUiSettings.bottomDockItems }
         ?.route
         ?: Screen.Home.route
-    val sharedAppBackgroundVisible = wallpaperVisible
+    // 车机版裁剪：全局自定义壁纸已下线，主界面背景固定为主题画布色。
+    val sharedAppBackgroundVisible = false
     val startupPosterVisible = startupPosterEnabled && startupPosterUri.isNotBlank() && showStartupPoster
     val televisionFocusManager = LocalFocusManager.current
 
@@ -931,7 +919,7 @@ fun EllaApp(
         } else {
             val librarySearchDockState = rememberLibrarySearchDockState()
             val sharedBackgroundBackdrop = rememberMiuixLayerBackdrop()
-            val hasSharedBackground = wallpaperVisible
+            val hasSharedBackground = false
             val navigationPageBackground = rememberNavigationPageBackground()
             // The dock still samples both page content and the now full-window background.
             val contentWithBackgroundBackdrop = com.ella.music.ui.components.liquid.rememberCombinedBackdrop(
@@ -966,50 +954,7 @@ fun EllaApp(
                     if (hasSharedBackground) Modifier.layerMiuixBackdrop(sharedBackgroundBackdrop) else Modifier
                 ).then(
                     if (hasSharedBackground) Modifier.recordNavigationPageBackground(navigationPageBackground) else Modifier
-                )) {
-                    if (wallpaperVisible) {
-                        val wallpaperDimAlpha = appWallpaperDim.coerceIn(0, 80) / 100f
-                        val wallpaperWash = if (isDarkTheme) ComposeColor.Black else ComposeColor.White
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = appWallpaperOpacity.coerceIn(20, 100) / 100f }
-                        ) {
-                            SafeCoverImage(
-                                model = Uri.parse(appWallpaperUri),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                sizePx = 1600,
-                                showDefaultPlaceholder = false
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(
-                                                wallpaperWash.copy(alpha = wallpaperDimAlpha * 0.95f),
-                                                wallpaperWash.copy(alpha = wallpaperDimAlpha * 0.55f),
-                                                wallpaperWash.copy(alpha = (wallpaperDimAlpha * 1.15f).coerceAtMost(0.9f))
-                                            )
-                                        )
-                                    )
-                            )
-                        }
-                        val contentOverlayAlpha = appWallpaperContentOverlay.coerceIn(0, 80) / 100f
-                        val contentOverlayColor = if (isDarkTheme) {
-                            ComposeColor.Black.copy(alpha = (contentOverlayAlpha * 0.82f).coerceAtMost(0.70f))
-                        } else {
-                            ComposeColor.White.copy(alpha = (contentOverlayAlpha * 0.95f).coerceAtMost(0.78f))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(contentOverlayColor)
-                        )
-                    }
-                }
+                ))
             // Keep one navigation/content composition across window changes; only the rail's
             // measured width changes, so page state and the mini-player survive rotation.
             Row(Modifier.fillMaxSize()) {
@@ -1385,11 +1330,6 @@ private data class EllaInitialUiSettings(
     val bottomBarLiquidChromaticAberration: Int,
     val bottomDockItems: List<String>,
     val bottomDockStartupItem: String,
-    val appWallpaperEnabled: Boolean,
-    val appWallpaperUri: String,
-    val appWallpaperOpacity: Int,
-    val appWallpaperDim: Int,
-    val appWallpaperContentOverlay: Int,
     val startupPosterEnabled: Boolean,
     val startupPosterUri: String,
     val startupPosterDurationMs: Int,

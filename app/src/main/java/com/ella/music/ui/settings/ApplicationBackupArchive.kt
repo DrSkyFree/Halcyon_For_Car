@@ -3,7 +3,6 @@ package com.ella.music.ui.settings
 import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_WALLPAPER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_HI_RES_LOGO_URI
@@ -53,7 +52,6 @@ private const val MAX_PORTABLE_ASSET_TOTAL_BYTES = 256L * 1024L * 1024L
 
 private val portableImageSettingKeys = setOf(
     KEY_STARTUP_POSTER_URI.name,
-    KEY_APP_WALLPAPER_URI.name,
     KEY_PLAYER_BACKGROUND_URI.name,
     KEY_HOME_FEATURE_WALLPAPER_URI.name,
     KEY_HI_RES_LOGO_URI.name

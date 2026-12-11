@@ -127,8 +127,8 @@
     <string name="settings_appearance_theme_page_summary">主题、语言、字号、图标和液态玻璃</string>
     <string name="settings_appearance_system_bars_page">系统栏与启动画面</string>
     <string name="settings_appearance_system_bars_page_summary">状态栏、导航栏和启动海报</string>
-    <string name="settings_appearance_wallpaper_page">壁纸与背景</string>
-    <string name="settings_appearance_wallpaper_page_summary">全局壁纸、播放页背景和流光样式</string>
+    <string name="settings_appearance_background_page">背景效果</string>
+    <string name="settings_appearance_background_page_summary">流光效果、播放页背景与动态效果</string>
     <string name="settings_appearance_player_page">播放页</string>
     <string name="settings_appearance_player_page_summary">沉浸封面、播放页样式和进度条显示</string>
     <string name="settings_appearance_list_page">列表与搜索</string>
@@ -1104,15 +1104,6 @@
     <string name="settings_duration_input_range">输入 %1$.2f 到 %2$.2f</string>
     <string name="settings_number_input_range">输入 %1$s 到 %2$s</string>
     <string name="settings_startup_poster_image">选择开屏海报图片</string>
-    <string name="settings_app_wallpaper">全局自定义壁纸</string>
-    <string name="settings_app_wallpaper_summary">在音乐库、专辑、歌单、文件夹等页面背后显示自定义壁纸</string>
-    <string name="settings_app_wallpaper_image">选择壁纸图片</string>
-    <string name="settings_wallpaper_opacity">全局壁纸透明度</string>
-    <string name="settings_wallpaper_opacity_summary">调节全局自定义壁纸本身的显示强度</string>
-    <string name="settings_wallpaper_dim">全局壁纸压暗</string>
-    <string name="settings_wallpaper_dim_summary">在壁纸上叠加暗色或亮色遮罩，保证文字可读</string>
-    <string name="settings_wallpaper_content_overlay">界面遮罩强度</string>
-    <string name="settings_wallpaper_content_overlay_summary">开启自定义壁纸后，调节列表和详情页内容背后的雾面遮罩</string>
     <string name="settings_player_background">播放页自定义背景</string>
     <string name="settings_player_background_summary">仅在平板横屏播放页和手机非沉浸播放页显示</string>
     <string name="settings_player_background_image">选择播放页背景图片</string>
@@ -1142,7 +1133,6 @@
     <string name="settings_custom_image_not_selected">未选择图片</string>
     <string name="settings_media_notification_section">媒体通知</string>
     <string name="settings_custom_image_remove">移除自定义图片</string>
-    <string name="settings_custom_image_remove_wallpaper">移除自定义壁纸</string>
     <string name="settings_custom_image_remove_player">移除自定义播放页背景</string>
     <string name="settings_custom_image_remove_hires">移除自定义 Hi-Res 角标</string>
     <string name="settings_custom_image_remove_summary">恢复为未选择状态，并删除 Halcyon 内保存的图片副本</string>
@@ -2171,10 +2161,6 @@
     <string name="car_device_portrait">车机（竖屏）</string>
     <string name="car_device_landscape">车机（横屏）</string>
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>
-    <string name="car_display_scale">界面缩放</string>
-    <string name="car_display_scale_summary">整体放大或缩小界面元素</string>
-    <string name="car_display_text_scale">字号缩放</string>
-    <string name="car_display_text_scale_summary">在系统字号基础上额外缩放文字</string>
     <string name="car_display_cover_scale">封面尺寸</string>
     <string name="car_display_cover_scale_summary">调整封面大小，数值越大每行列数越少</string>
     <string name="car_display_margin_group">屏幕边距</string>
@@ -2190,4 +2176,8 @@
     <string name="car_display_fullscreen">强制全屏</string>
     <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
+    <string name="car_display_scale">界面缩放</string>
+    <string name="car_display_scale_summary">整体放大或缩小界面元素</string>
+    <string name="car_display_text_scale">字号缩放</string>
+    <string name="car_display_text_scale_summary">在系统字号基础上额外缩放文字</string>
 </resources>

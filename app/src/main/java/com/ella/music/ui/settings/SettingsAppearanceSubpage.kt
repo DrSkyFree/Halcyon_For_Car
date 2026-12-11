@@ -49,7 +49,7 @@ fun AppearanceSubpageScreen(
     val settingsBackdrop = rememberLayerBackdrop()
     val title = when (page) {
         APPEARANCE_PAGE_SYSTEM_BARS -> stringResource(R.string.settings_appearance_system_bars_page)
-        APPEARANCE_PAGE_WALLPAPER -> stringResource(R.string.settings_appearance_wallpaper_page)
+        APPEARANCE_PAGE_BACKGROUND -> stringResource(R.string.settings_appearance_background_page)
         APPEARANCE_PAGE_PLAYER -> stringResource(R.string.settings_appearance_player_page)
         APPEARANCE_PAGE_LIST -> stringResource(R.string.settings_appearance_list_page)
         APPEARANCE_PAGE_PLAYER_ACTION_MENU -> stringResource(R.string.settings_player_action_menu)
