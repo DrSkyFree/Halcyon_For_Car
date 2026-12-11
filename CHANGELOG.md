@@ -1,3 +1,45 @@
+# 0.2.9
+
+裁剪全局自定义壁纸，并把界面缩放收敛到唯一一处实现。
+
+中文更新日志
+
+### 变更
+
+- **全局自定义壁纸整体下线**：设置里的「全局自定义壁纸」开关、壁纸图片选择、透明度、
+  压暗与内容遮罩五个选项全部删除，主界面与各页面背景固定为主题画布色；
+  壁纸相关的持久化键、备份恢复项以及备份归档里打包的壁纸图片一并移除。
+- **外观二级页改名「背景效果」**：原来的「壁纸与背景」页裁掉壁纸后只剩流光效果与
+  播放页背景，页面名与设置内搜索索引同步改名，避免入口名与内容对不上。
+- **界面缩放只剩一处实现**：原先「设置 → 外观 → 主题与显示 → 界面缩放 / 字体大小」
+  与「设置 → 外观 → 屏幕缩放与边距调整 → 整体缩放 / 字号缩放」两处都会改密度，
+  而且是相乘叠加的：改一处，另一处跟着放大，缩放结果无法预期。
+  现在缩放统一由外观页的「界面缩放 / 字体大小」施加一次，
+  车机缩放页只保留封面尺寸、四边边距与强制全屏。
+- **车机形态的字号预设同步迁移**：切到车机（横屏）形态时，真机验证过的 130% 字号
+  改为写入外观页的「字体大小」，界面缩放回到 100%，车机观感与之前一致。
+
+English changelog
+
+### Changes
+
+- **The global custom wallpaper is gone**: the switch, the image picker, the opacity, the
+  dimming and the content overlay are all removed, and every page background is now the
+  plain theme canvas. The wallpaper preference keys, the backup/restore entries and the
+  wallpaper image inside the backup archive went with them.
+- **The appearance sub-page is now called "Background effects"**: after the wallpaper was
+  cut it only holds the flow effect and the player background, so the page title and the
+  settings search index were renamed to match.
+- **The interface scale now has a single implementation**: both "Appearance > Theme and
+  display > Interface scale / Font size" and "Appearance > Screen scale and margins >
+  Overall scale / Text scale" changed the density, and they multiplied each other, so
+  touching one magnified the other and the result was unpredictable. Scaling is now
+  applied once by the appearance page; the car tuning page keeps only cover size, margins
+  and forced fullscreen.
+- **The car font preset moved with it**: switching to the car landscape profile now writes
+  the verified 130% font size into the appearance page's font size, and the interface
+  scale returns to 100%.
+
 # 0.2.8
 
 车机主界面不再按封面取色：右侧主界面与左侧导航栏统一成同一套日夜间主题，
