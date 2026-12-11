@@ -7,8 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -50,17 +48,12 @@ fun ProvideDisplaySettings(
     screenHeightDp: Dp,
     content: @Composable () -> Unit
 ) {
-    val base = LocalDensity.current
     val metrics = DeviceProfileTable.of(settings.deviceProfile)
 
-    // 界面缩放：density 放大；字号缩放：fontScale 叠加系统值。
-    val scaledDensity = Density(
-        density = base.density * settings.scale,
-        fontScale = base.fontScale * settings.textScale
-    )
-
+    // 车机版把界面缩放与字号缩放收敛到「设置 → 外观 → 主题与显示」，
+    // 由 EllaTheme 统一施加一次；这里不再二次缩放密度，
+    // 否则两处实现会互相叠乘，缩放结果无法预期。
     CompositionLocalProvider(
-        LocalDensity provides scaledDensity,
         LocalDisplaySettings provides settings,
         LocalDeviceProfileMetrics provides metrics
     ) {

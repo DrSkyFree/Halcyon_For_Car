@@ -28,10 +28,12 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
  * 车机「屏幕缩放与边距调整」二级页。
  *
  * 键名与取值范围与 abts_car 保持一致，便于两套实现互相对照：
- * - 界面缩放 0.70 - 1.40
- * - 字号缩放 0.80 - 2.00
  * - 封面尺寸 0.60 - 1.30
  * - 四边边距 0 - 30%
+ *
+ * 界面缩放与字号缩放不在本页：这两项已收敛到
+ * 「设置 → 外观 → 主题与显示 → 界面缩放 / 字体大小」，由 EllaTheme 统一施加一次，
+ * 两处各缩一次会互相叠乘。
  */
 @Composable
 internal fun CarDisplayTuningScreen(
@@ -51,26 +53,6 @@ internal fun CarDisplayTuningScreen(
         SmallTitle(text = stringResource(R.string.car_display_tuning_title))
 
         val scales = scaleItems()
-
-        EllaSpinnerPreference(
-            items = scales.map { DropdownItem(text = it.label) },
-            selectedIndex = nearestIndex(scales.map { it.percent }, (settings.scale * 100).toInt()),
-            title = stringResource(R.string.car_display_scale),
-            summary = stringResource(R.string.car_display_scale_summary),
-            onSelectedIndexChange = { index ->
-                scope.launch { store.setScale(scales[index].value) }
-            }
-        )
-
-        EllaSpinnerPreference(
-            items = scales.map { DropdownItem(text = it.label) },
-            selectedIndex = nearestIndex(scales.map { it.percent }, (settings.textScale * 100).toInt()),
-            title = stringResource(R.string.car_display_text_scale),
-            summary = stringResource(R.string.car_display_text_scale_summary),
-            onSelectedIndexChange = { index ->
-                scope.launch { store.setTextScale(scales[index].value) }
-            }
-        )
 
         EllaSpinnerPreference(
             items = scales.map { DropdownItem(text = it.label) },
@@ -168,11 +150,11 @@ internal fun CarDeviceProfilePreference(
 private data class CarScaleItem(val value: Float, val percent: Int, val label: String)
 
 /**
- * 生成缩放档位选项，覆盖设置项允许的完整区间。
+ * 生成封面缩放档位选项，覆盖设置项允许的完整区间。
  */
 private fun scaleItems(): List<CarScaleItem> = buildList {
-    var percent = (DisplaySettingsStore.MIN_SCALE * 100).toInt()
-    val maxPercent = (DisplaySettingsStore.MAX_SCALE * 100).toInt()
+    var percent = (DisplaySettingsStore.MIN_COVER_SCALE * 100).toInt()
+    val maxPercent = (DisplaySettingsStore.MAX_COVER_SCALE * 100).toInt()
     while (percent <= maxPercent) {
         val value = percent / 100f
         add(CarScaleItem(value, percent, "$percent%"))

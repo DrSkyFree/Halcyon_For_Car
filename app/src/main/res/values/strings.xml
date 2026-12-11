@@ -2176,8 +2176,4 @@
     <string name="car_display_fullscreen">强制全屏</string>
     <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
-    <string name="car_display_scale">界面缩放</string>
-    <string name="car_display_scale_summary">整体放大或缩小界面元素</string>
-    <string name="car_display_text_scale">字号缩放</string>
-    <string name="car_display_text_scale_summary">在系统字号基础上额外缩放文字</string>
 </resources>

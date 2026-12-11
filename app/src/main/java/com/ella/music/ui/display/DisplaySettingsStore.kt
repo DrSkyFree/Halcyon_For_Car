@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ella.music.data.SettingsManager
 import com.ella.music.data.dataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,10 +23,6 @@ import kotlinx.coroutines.flow.map
  */
 data class DisplaySettings(
     val deviceProfile: DeviceProfile = DeviceProfile.PHONE,
-    /** 整体界面缩放系数，影响所有 dp 尺寸。 */
-    val scale: Float = 1.00f,
-    /** 字号额外缩放系数，在系统 fontScale 之上再乘一次。 */
-    val textScale: Float = 1.00f,
     /** 封面尺寸系数，大于 1 时封面更大、每行列数更少。 */
     val coverScale: Float = 1.00f,
     /** 上边距，按屏高百分比，0-30。 */
@@ -53,8 +50,6 @@ class DisplaySettingsStore(private val context: Context) {
 
     private object Keys {
         val DEVICE = stringPreferencesKey("display_device")
-        val SCALE = floatPreferencesKey("display_scale")
-        val TEXT_SCALE = floatPreferencesKey("display_text_scale")
         val COVER_SCALE = floatPreferencesKey("display_cover_scale")
         val MARGIN_TOP = floatPreferencesKey("display_margin_top")
         val MARGIN_BOTTOM = floatPreferencesKey("display_margin_bottom")
@@ -67,8 +62,6 @@ class DisplaySettingsStore(private val context: Context) {
     val settings: Flow<DisplaySettings> = context.dataStore.data.map { prefs ->
         DisplaySettings(
             deviceProfile = DeviceProfile.fromKey(prefs[Keys.DEVICE]),
-            scale = (prefs[Keys.SCALE] ?: 1.00f).coerceIn(MIN_SCALE, MAX_SCALE),
-            textScale = (prefs[Keys.TEXT_SCALE] ?: 1.00f).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE),
             coverScale = (prefs[Keys.COVER_SCALE] ?: 1.00f).coerceIn(MIN_COVER_SCALE, MAX_COVER_SCALE),
             marginTopPercent = (prefs[Keys.MARGIN_TOP] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             marginBottomPercent = (prefs[Keys.MARGIN_BOTTOM] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
@@ -83,30 +76,27 @@ class DisplaySettingsStore(private val context: Context) {
         context.dataStore.edit(block)
     }
 
-    /** 切换设备形态，并套用该形态的预设值。 */
+    /**
+     * 切换设备形态，并套用该形态的预设值。
+     *
+     * 整体界面缩放与字号缩放不在这里：车机版把这两项收敛到
+     * 「设置 → 外观 → 主题与显示 → 界面缩放 / 字体大小」，由 [EllaTheme] 统一套用，
+     * 两边各缩一次会互相叠乘，缩放结果无法预期。这里只负责把形态预设里的
+     * 字号倍率写进那一项设置，保证形态切换后车机仍然保持既有观感。
+     */
     suspend fun setDeviceProfile(profile: DeviceProfile) {
         val preset = presetFor(profile)
         update { prefs ->
             prefs[Keys.DEVICE] = profile.key
-            prefs[Keys.SCALE] = preset.scale
-            prefs[Keys.TEXT_SCALE] = preset.textScale
             prefs[Keys.COVER_SCALE] = preset.coverScale
             prefs[Keys.MARGIN_TOP] = preset.marginTopPercent.toFloat()
             prefs[Keys.MARGIN_BOTTOM] = preset.marginBottomPercent.toFloat()
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
+            prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
+            prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }
-    }
-
-    /** 设置整体界面缩放。 */
-    suspend fun setScale(value: Float) {
-        update { it[Keys.SCALE] = value.coerceIn(MIN_SCALE, MAX_SCALE) }
-    }
-
-    /** 设置字号额外缩放。 */
-    suspend fun setTextScale(value: Float) {
-        update { it[Keys.TEXT_SCALE] = value.coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE) }
     }
 
     /** 设置封面尺寸系数。 */
@@ -143,30 +133,18 @@ class DisplaySettingsStore(private val context: Context) {
     suspend fun restoreDefaults(profile: DeviceProfile) {
         val preset = presetFor(profile)
         update { prefs ->
-            prefs[Keys.SCALE] = preset.scale
-            prefs[Keys.TEXT_SCALE] = preset.textScale
             prefs[Keys.COVER_SCALE] = preset.coverScale
             prefs[Keys.MARGIN_TOP] = preset.marginTopPercent.toFloat()
             prefs[Keys.MARGIN_BOTTOM] = preset.marginBottomPercent.toFloat()
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
+            prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
+            prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }
     }
 
     companion object {
-        /** 整体界面缩放下限。 */
-        const val MIN_SCALE = 0.70f
-
-        /** 整体界面缩放上限。 */
-        const val MAX_SCALE = 1.40f
-
-        /** 字号缩放下限。 */
-        const val MIN_TEXT_SCALE = 0.80f
-
-        /** 字号缩放上限。 */
-        const val MAX_TEXT_SCALE = 2.00f
-
         /** 封面系数下限。 */
         const val MIN_COVER_SCALE = 0.60f
 
@@ -187,8 +165,6 @@ class DisplaySettingsStore(private val context: Context) {
             DeviceProfile.CAR_PORTRAIT -> DisplaySettings(deviceProfile = profile)
             DeviceProfile.CAR_LANDSCAPE -> DisplaySettings(
                 deviceProfile = profile,
-                scale = 1.00f,
-                textScale = 1.30f,
                 coverScale = 0.85f,
                 marginTopPercent = 7,
                 marginBottomPercent = 0,
@@ -197,5 +173,18 @@ class DisplaySettingsStore(private val context: Context) {
                 fullscreen = false
             )
         }
+
+        /**
+         * 形态预设对应的界面缩放 / 字号缩放百分比。
+         *
+         * 车机横屏沿用真机验证过的 130% 字号；界面缩放统一回到 100%，
+         * 缩放本身交给「设置 → 外观 → 主题与显示」那一项，避免两处实现互相叠乘。
+         */
+        fun fontScalePercentFor(profile: DeviceProfile): Int = when (profile) {
+            DeviceProfile.CAR_LANDSCAPE -> 130
+            else -> 100
+        }
+
+        fun displayScalePercentFor(profile: DeviceProfile): Int = 100
     }
 }
