@@ -374,6 +374,8 @@ dependencies {
     implementation(project(":ffmpeg-decoder"))
     // 分辨率智能适配：运行时按物理分辨率重算 Density，并下发屏幕画像与安全区。
     implementation(project(":core-density-adapter"))
+    // 音乐模式音频焦点：接管焦点申请与导航/语音助手播报的压低音量处理。
+    implementation(project(":core-audio-focus"))
     implementation(libs.oboe)
 
     implementation(libs.miuix.ui)

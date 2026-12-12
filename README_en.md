@@ -215,6 +215,10 @@ Cars commonly store music on a USB flash drive, so this release adds dual-channe
 - **Status-bar fallback**: when the status bar cannot be hidden, the top content is shifted down by
   the measured inset height.
 - **Screen always on**: the display stays awake during playback and can be turned off at any time.
+- **Car audio focus**: the system audio focus is requested only while music is playing and is never
+  held permanently; navigation guidance and voice-assistant announcements duck the music to 30%
+  instead of interrupting it, while an incoming call pauses temporarily and resumes after the call
+  ends. It can be turned off under Settings → Audio → System.
 
 ---
 

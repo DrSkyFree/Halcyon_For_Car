@@ -697,7 +697,7 @@
     <string name="settings_previous_button">上一曲按钮</string>
     <string name="settings_previous_button_summary">选择上一曲按钮是切到上一首还是重放当前歌曲</string>
     <string name="settings_disable_audio_focus">关闭音频焦点</string>
-    <string name="settings_disable_audio_focus_summary">开启后播放时不再抢占其他应用音频焦点</string>
+    <string name="settings_disable_audio_focus_summary">开启后不抢占其他应用的音频焦点，导航播报与语音助手播报也不再压低音量</string>
     <string name="settings_decoder">解码器</string>
     <string name="settings_decoder_summary">选择系统解码、FFmpeg 或自动回落</string>
     <string name="settings_startup_play_off">关闭</string>

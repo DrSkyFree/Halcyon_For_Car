@@ -30,7 +30,6 @@ internal class PlayerPlaybackSettingsBridge(
     private val playerManager: ExoPlayerManager,
     private val repository: MusicRepository
 ) {
-    private var appliedAudioFocusDisabled: Boolean? = null
     private var appliedPlaybackOutputSettings: PlaybackOutputSettings? = null
 
     fun initShuffleMode() {
@@ -70,20 +69,12 @@ internal class PlayerPlaybackSettingsBridge(
         }
     }
 
-    fun initAudioFocusMode() {
-        scope.launch {
-            settingsManager.audioFocusDisabled.distinctUntilChanged().collect { disabled ->
-                if (appliedAudioFocusDisabled == null) {
-                    appliedAudioFocusDisabled = disabled
-                    return@collect
-                }
-                if (appliedAudioFocusDisabled == disabled) return@collect
-                appliedAudioFocusDisabled = disabled
-                playerManager.recreatePlaybackService()
-                AppLogStore.info(application, "PlayerDecoder", "Audio focus disabled changed to $disabled")
-            }
-        }
-    }
+    /**
+     * 音频焦点开关不再重启播放服务。
+     *
+     * 焦点处理已由 core-audio-focus 模块在 PlaybackService 内部接管，
+     * 开关直接门控模块的申请与事件消费，重启服务反而会打断当前播放。
+     */
 
     fun initPlaybackOutputSettings() {
         scope.launch {

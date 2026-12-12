@@ -136,6 +136,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var notificationProvider: NoArtworkMediaNotificationProvider
     private lateinit var settingsManager: SettingsManager
     private lateinit var musicRepository: MusicRepository
+    private var audioFocusController: AudioFocusController? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var bluetoothReceiver: BluetoothAutoPlayReceiver? = null
@@ -278,9 +279,10 @@ class PlaybackService : MediaLibraryService() {
         val decoderMode = runBlocking(Dispatchers.IO) {
             decoderModeOverride.value ?: settingsManager.decoderMode.first()
         }
-        val handleAudioFocus = runBlocking(Dispatchers.IO) {
-            !settingsManager.audioFocusDisabled.first()
-        }
+        // 车机版音频焦点：由 core-audio-focus 模块统一接管。
+        // Media3 自带的焦点处理必须关闭，否则两个焦点客户端互相抢占，
+        // 车机上表现为播放被导航播报/来电随机打断。
+        val handleAudioFocus = false
         val playbackOutputSettings = runBlocking(Dispatchers.IO) {
             settingsManager.playbackOutputSettings.first()
         }
@@ -341,6 +343,21 @@ class PlaybackService : MediaLibraryService() {
         // Pre-buffer the next queue item so skipToNext is decode-ready instead of a cold open.
         player.setPreloadConfiguration(ExoPlayer.PreloadConfiguration(/* targetPreloadDurationUs= */ 5_000_000L))
         val localPlayer = SwitchableLocalPlayer(player)
+        // 音频焦点：模块负责焦点申请与事件消费，Media3 内置焦点已在上面关闭。
+        // 「关闭音频焦点」开关在这里实时门控模块行为，不需要重启播放服务。
+        audioFocusController = AudioFocusController(
+            context = this,
+            scope = serviceScope,
+            playerProvider = { localPlayer.activePlayer },
+            volumeSink = { volume -> localPlayer.activePlayer.volume = volume },
+        ).also { controller ->
+            controller.start()
+            serviceScope.launch {
+                settingsManager.audioFocusDisabled.distinctUntilChanged().collect { disabled ->
+                    controller.setEnabled(!disabled)
+                }
+            }
+        }
         // 车机版删除 GMS Cast（依赖 GMS 的 media3-cast），会话播放器直接使用本地播放器。
         val sessionPlayer: Player = localPlayer
         serviceScope.launch {
@@ -380,6 +397,8 @@ class PlaybackService : MediaLibraryService() {
             onPrimaryPromoted = { promotedPlayer ->
                 val promotedMediaId = promotedPlayer.currentMediaItem?.mediaId
                 localPlayer.promote(promotedPlayer)
+                // 新的解码器接管了输出，duck 状态要重新下发一次，否则会失效。
+                audioFocusController?.onActivePlayerChanged()
                 PlaybackAudioSession.update(promotedPlayer.audioSessionId)
                 audioEffectController.bind(promotedPlayer.audioSessionId)
                 crossfadePresentationSettlementJob?.cancel()
@@ -549,6 +568,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                syncAudioFocusState(sessionPlayer)
                 val isLocalPlayback = sessionPlayer.deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
                 if (isPlaying && isLocalPlayback) {
                     // Retry attaching effects now that the audio track is live: some ROMs
@@ -565,6 +585,10 @@ class PlaybackService : MediaLibraryService() {
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
                 PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                syncAudioFocusState(sessionPlayer)
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -619,6 +643,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                syncAudioFocusState(sessionPlayer)
                 when (playbackState) {
                     Player.STATE_BUFFERING -> Log.d(TIMING_TAG, "player state BUFFERING mediaId=${sessionPlayer.currentMediaItem?.mediaId}")
                     Player.STATE_READY -> {
@@ -711,6 +736,18 @@ class PlaybackService : MediaLibraryService() {
 
         Log.i(TAG, "PlaybackService created")
         AppLogStore.info(this, TAG, "PlaybackService created")
+    }
+
+    /**
+     * 播放状态变化时同步音频焦点。
+     *
+     * 只有真正在播放（用户希望播放且队列没有播完）时才申请焦点，
+     * 停止播放立即释放，避免常驻占用焦点影响导航、电话等车机系统应用。
+     */
+    private fun syncAudioFocusState(sessionPlayer: Player) {
+        val active = sessionPlayer.playWhenReady &&
+            sessionPlayer.playbackState != Player.STATE_ENDED
+        audioFocusController?.onPlaybackActive(active)
     }
 
 
@@ -827,6 +864,8 @@ class PlaybackService : MediaLibraryService() {
         crossfadePresentationSettlementJob = null
         crossfadePlaybackCoordinator?.release()
         crossfadePlaybackCoordinator = null
+        audioFocusController?.release()
+        audioFocusController = null
         mediaSession?.run {
             closeAudioEffectSession()
             player.release()
