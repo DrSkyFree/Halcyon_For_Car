@@ -71,14 +71,12 @@ object ActionMenuIds {
     const val LYRIC_OFFSET = "lyric_offset"
     const val KEEP_SCREEN_ON = "keep_screen_on"
     const val DOWNLOAD = "download"
-    const val POSTER_WALL = "poster_wall"
     const val LYRIC_THEATER = "lyric_theater"
 
     /** New id -> existing id it is inserted after when migrating an older saved layout. */
     internal val insertAfterAnchors = linkedMapOf(
-        LYRIC_THEATER to POSTER_WALL,
+        LYRIC_THEATER to LANDSCAPE,
         CASTING to AUDIO_OUTPUT,
-        POSTER_WALL to LANDSCAPE,
         MINI_LYRICS_STYLE to LYRICS_DISPLAY,
         SONG_INFO_PRODUCER to SONG_INFO_LYRICIST,
         SONG_INFO_COPYRIGHT to SONG_INFO_PRODUCER,
@@ -104,8 +102,7 @@ object ActionMenuIds {
         ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING,
         AB_REPEAT, LANDSCAPE, LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING,
         DYNAMIC_COVER, VISUALIZER, EDIT_TAGS, LYRIC_TIMING,
-        LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, POSTER_WALL,
-        LYRIC_THEATER
+        LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
 
     val listDefaults = listOf(
@@ -117,8 +114,7 @@ object ActionMenuIds {
     val playerDefaults = listOf(
         ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
         LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING, DYNAMIC_COVER, VISUALIZER, EDIT_TAGS,
-        LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE,
-        POSTER_WALL, LYRIC_THEATER
+        LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
 
     /** The settings editor and the rendered menu must normalize against the same actions. */

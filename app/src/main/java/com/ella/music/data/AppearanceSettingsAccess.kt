@@ -24,6 +24,8 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APP_ICON_STYLE
 import com.ella.music.data.SettingsManager.Companion.KEY_WIDGET_SAFE_LAYOUT
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_FONT_SCALE_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_DISPLAY_SCALE_PERCENT
+import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_ENABLED
+import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_PRESET
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_LANGUAGE
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_BG_EFFECT_VERSION
@@ -84,6 +86,10 @@ interface AppearanceSettingsAccess {
     val appLanguage: Flow<String>
     val appFontScalePercent: Flow<Int>
     val appDisplayScalePercent: Flow<Int>
+    /** 分辨率智能适配开关。 */
+    val resolutionAdaptEnabled: Flow<Boolean>
+    /** 分辨率智能适配预设（ordinal）。 */
+    val resolutionAdaptPreset: Flow<Int>
     val appIconStyle: Flow<String>
     val recentsIconFollowsSystemTheme: Flow<Boolean>
     val widgetSafeLayout: Flow<Boolean>
@@ -136,10 +142,8 @@ interface AppearanceSettingsAccess {
     val homeHiddenSections: Flow<String>
     val homeShortcutItems: Flow<String>
     val homeFeatureItems: Flow<String>
-    val posterWallInfiniteScroll: Flow<Boolean>
-    suspend fun setPosterWallInfiniteScroll(enabled: Boolean)
-    val posterWallLyricStyle: Flow<Int>
-    suspend fun setPosterWallLyricStyle(style: Int)
+    val posterLyricTheaterStyle: Flow<Int>
+    suspend fun setPosterLyricTheaterStyle(style: Int)
     suspend fun setHomeShortcutItems(value: String)
     suspend fun setHomeFeatureItems(value: String)
     val homeLibraryTileOrder: Flow<String>
@@ -153,6 +157,8 @@ interface AppearanceSettingsAccess {
     suspend fun setAppLanguage(languageTag: String)
     suspend fun setAppFontScalePercent(percent: Int)
     suspend fun setAppDisplayScalePercent(percent: Int)
+    suspend fun setResolutionAdaptEnabled(enabled: Boolean)
+    suspend fun setResolutionAdaptPreset(preset: Int)
     suspend fun setAppIconStyle(style: String)
     suspend fun setRecentsIconFollowsSystemTheme(enabled: Boolean)
     suspend fun setWidgetSafeLayout(enabled: Boolean)
@@ -215,6 +221,13 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT
             )
         }
+    override val resolutionAdaptEnabled: Flow<Boolean> = context.dataStore.data.map {
+        it[KEY_RESOLUTION_ADAPT_ENABLED] ?: SettingsManager.DEFAULT_RESOLUTION_ADAPT_ENABLED
+    }
+    override val resolutionAdaptPreset: Flow<Int> = context.dataStore.data.map {
+        (it[KEY_RESOLUTION_ADAPT_PRESET] ?: SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET)
+            .coerceIn(0, SettingsManager.RESOLUTION_ADAPT_PRESET_COUNT - 1)
+    }
     override val appIconStyle: Flow<String> =
         context.dataStore.data.map { AppIconManager.normalize(it[KEY_APP_ICON_STYLE]) }
     override val recentsIconFollowsSystemTheme: Flow<Boolean> = context.dataStore.data.map {
@@ -277,20 +290,17 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 SettingsManager.BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MAX_PERCENT,
             )
     }
-    override val posterWallInfiniteScroll: Flow<Boolean> = context.dataStore.data.map {
-        it[SettingsManager.KEY_POSTER_WALL_INFINITE_SCROLL] ?: false
+    override val posterLyricTheaterStyle: Flow<Int> = context.dataStore.data.map {
+        // 兼容海报墙时代的旧键，避免升级后歌词样式被重置。
+        (it[SettingsManager.KEY_POSTER_LYRIC_THEATER_STYLE]
+            ?: it[SettingsManager.KEY_POSTER_LYRIC_THEATER_STYLE_LEGACY]
+            ?: 0)
+            .coerceIn(0, SettingsManager.POSTER_LYRIC_THEATER_STYLE_MAX)
     }
-    override suspend fun setPosterWallInfiniteScroll(enabled: Boolean) {
-        context.dataStore.edit { it[SettingsManager.KEY_POSTER_WALL_INFINITE_SCROLL] = enabled }
-    }
-    override val posterWallLyricStyle: Flow<Int> = context.dataStore.data.map {
-        (it[SettingsManager.KEY_POSTER_WALL_LYRIC_STYLE] ?: 0)
-            .coerceIn(0, SettingsManager.POSTER_WALL_LYRIC_STYLE_MAX)
-    }
-    override suspend fun setPosterWallLyricStyle(style: Int) {
+    override suspend fun setPosterLyricTheaterStyle(style: Int) {
         context.dataStore.edit {
-            it[SettingsManager.KEY_POSTER_WALL_LYRIC_STYLE] =
-                style.coerceIn(0, SettingsManager.POSTER_WALL_LYRIC_STYLE_MAX)
+            it[SettingsManager.KEY_POSTER_LYRIC_THEATER_STYLE] =
+                style.coerceIn(0, SettingsManager.POSTER_LYRIC_THEATER_STYLE_MAX)
         }
     }
 
@@ -424,20 +434,16 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         val shortcuts = preferences[SettingsManager.KEY_HOME_SHORTCUT_ITEMS] ?: migratedHomeItems(order, hidden, true,
             defaultHomeShortcutCount(context.resources.configuration.smallestScreenWidthDp))
         val features = preferences[SettingsManager.KEY_HOME_FEATURE_ITEMS] ?: migratedHomeItems(order, hidden, false)
-        resolvePosterWallHomeFeatureItems(features, shortcuts,
-            preferences[SettingsManager.KEY_HOME_POSTER_WALL_CONFIGURED] == true, hidden)
-            .split(',').filter { it.isNotBlank() && it !in shortcuts.split(',') }.distinct().joinToString(",")
+        features.split(',').filter { it.isNotBlank() && it !in shortcuts.split(',') }.distinct().joinToString(",")
     }
     override suspend fun setHomeShortcutItems(value: String) {
         context.dataStore.edit {
             it[SettingsManager.KEY_HOME_SHORTCUT_ITEMS] = value
-            if ("poster_wall" in value.split(',')) it[SettingsManager.KEY_HOME_POSTER_WALL_CONFIGURED] = true
         }
     }
     override suspend fun setHomeFeatureItems(value: String) {
         context.dataStore.edit {
             it[SettingsManager.KEY_HOME_FEATURE_ITEMS] = value
-            it[SettingsManager.KEY_HOME_POSTER_WALL_CONFIGURED] = true
         }
     }
     override val homeLibraryTileOrder: Flow<String> =
@@ -485,6 +491,16 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 SettingsManager.APP_DISPLAY_SCALE_MIN_PERCENT,
                 SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT
             )
+        }
+    }
+
+    override suspend fun setResolutionAdaptEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_RESOLUTION_ADAPT_ENABLED] = enabled }
+    }
+
+    override suspend fun setResolutionAdaptPreset(preset: Int) {
+        context.dataStore.edit {
+            it[KEY_RESOLUTION_ADAPT_PRESET] = preset.coerceIn(0, SettingsManager.RESOLUTION_ADAPT_PRESET_COUNT - 1)
         }
     }
 

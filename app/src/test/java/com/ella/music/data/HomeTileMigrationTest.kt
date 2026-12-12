@@ -9,13 +9,24 @@ class HomeTileMigrationTest {
     @Test fun migrationKeepsVisibleOrderAndSeparatesGroups() {
         // 「文件夹」磁贴已下线，迁移时不在有效磁贴集合里的 id 会被丢弃。
         val order = "folder,album,artist,recent_playback,playlist,poster_wall"
-        val shortcuts = migratedHomeItems(order, "album", true).split(',')
-        val features = migratedHomeItems(order, "album", false).split(',')
-        assertEquals(listOf("artist", "recent_playback", "playlist", "poster_wall"), shortcuts)
+        val shortcuts = migratedHomeItems(order, "", true).split(',')
+        val features = migratedHomeItems(order, "", false).split(',')
+        assertEquals(listOf("album", "artist", "recent_playback", "playlist"), shortcuts)
         assertEquals(listOf("folder_tree"), features)
         assertTrue(shortcuts.intersect(features.toSet()).isEmpty())
-        assertFalse("album" in features)
         assertFalse("folder" in shortcuts)
+        // 海报墙已下线，旧存档里的 poster_wall 不会再回到磁贴集合。
+        assertFalse("poster_wall" in shortcuts)
+        assertFalse("poster_wall" in features)
+    }
+
+    @Test fun hiddenTilesAreDroppedDuringMigration() {
+        val order = "folder,album,artist,recent_playback,playlist,poster_wall"
+        val shortcuts = migratedHomeItems(order, "album", true).split(',')
+        val features = migratedHomeItems(order, "album", false).split(',')
+        assertEquals(listOf("artist", "recent_playback", "playlist", "folder_tree"), shortcuts)
+        assertFalse("album" in shortcuts)
+        assertFalse("album" in features)
     }
 
     @Test fun tabletsDefaultToEightShortcutsWhilePhonesKeepFour() {

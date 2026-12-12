@@ -30,9 +30,7 @@ import com.ella.music.data.repository.MusicRepository
 import com.ella.music.data.ai.AiProviderClient
 import com.ella.music.data.ai.OpenAiSongInterpretationConfig
 import com.ella.music.data.ai.resolveAiApiProtocol
-import com.ella.music.ui.components.TagEditorOptionIds
 import com.ella.music.ui.components.ellaOverlayCardColor
-import com.ella.music.ui.components.SpectrumViewerLauncher
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixDialog
 import com.ella.music.ui.components.sheetContentMaxHeight
@@ -172,101 +170,6 @@ internal fun SettingsLibrarySourceSection(
         }
     }
 }
-
-@Composable
-internal fun SettingsTagScrapingSection(
-    highlightKey: String? = null
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-    val metadataEditorId by settingsManager.metadataEditorId.collectAsStateSeeded(initial = TagEditorOptionIds.ASK_EACH_TIME)
-    val lyricTimingEditorId by settingsManager.lyricTimingEditorId.collectAsStateSeeded(initial = TagEditorOptionIds.ASK_EACH_TIME)
-    val spectrumViewerId by settingsManager.spectrumViewerId.collectAsStateSeeded(initial = SpectrumViewerLauncher.BUILTIN)
-
-    val metadataEditorOptions = com.ella.music.ui.player.metadataEditorOptions()
-    val lyricTimingEditorOptions = com.ella.music.ui.player.lyricTimingEditorOptions()
-    val spectrumViewerOptions = com.ella.music.ui.player.spectrumViewerOptions()
-    val metadataEditorIndex = metadataEditorOptions
-        .indexOfFirst { it.first == metadataEditorId }
-        .takeIf { it >= 0 }
-        ?: 0
-    val lyricTimingEditorIndex = lyricTimingEditorOptions
-        .indexOfFirst { it.first == lyricTimingEditorId }
-        .takeIf { it >= 0 }
-        ?: 0
-    val spectrumViewerIndex = spectrumViewerOptions.indexOfFirst { it.first == spectrumViewerId }.takeIf { it >= 0 } ?: 0
-    val metadataEditorEntries = remember(metadataEditorOptions) {
-        metadataEditorOptions.map { DropdownItem(title = it.second) }
-    }
-    val lyricTimingEditorEntries = remember(lyricTimingEditorOptions) {
-        lyricTimingEditorOptions.map { DropdownItem(title = it.second) }
-    }
-    val spectrumViewerEntries = remember(spectrumViewerOptions) {
-        spectrumViewerOptions.map { DropdownItem(title = it.second) }
-    }
-
-    SmallTitle(text = stringResource(R.string.settings_tag_scraping))
-
-    SettingsCardGroup(highlight = highlightKey == "tag_scraping") {
-        Column {
-
-
-            SettingsFocusAnchor(active = highlightKey == "tag_scraping") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_metadata_editor) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_metadata_editor),
-                    summary = stringResource(R.string.settings_metadata_editor_summary),
-                    items = metadataEditorEntries,
-                    selectedIndex = metadataEditorIndex,
-                    onSelectedIndexChange = { index ->
-                        scope.launch {
-                            settingsManager.setMetadataEditorId(
-                                metadataEditorOptions.getOrNull(index)?.first.orEmpty()
-                            )
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_lyric_timing_editor) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_lyric_timing_editor),
-                summary = stringResource(R.string.settings_lyric_timing_editor_summary),
-                items = lyricTimingEditorEntries,
-                selectedIndex = lyricTimingEditorIndex,
-                onSelectedIndexChange = { index ->
-                    scope.launch {
-                        settingsManager.setLyricTimingEditorId(
-                            lyricTimingEditorOptions.getOrNull(index)?.first.orEmpty()
-                        )
-                    }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_spectrum_viewer) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_spectrum_viewer),
-                summary = stringResource(R.string.settings_spectrum_viewer_summary),
-                items = spectrumViewerEntries,
-                selectedIndex = spectrumViewerIndex,
-                onSelectedIndexChange = { index ->
-                    scope.launch {
-                        settingsManager.setSpectrumViewerId(spectrumViewerOptions.getOrNull(index)?.first.orEmpty())
-                    }
-                }
-            )
-            } // search-anchor:end
-
-        }
-    }
-}
-
 
 private enum class ScanAdvancedSheet {
     SplitRules,

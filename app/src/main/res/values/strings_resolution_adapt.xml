@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_resolution_adapt_page">分辨率适配</string>
+    <string name="settings_resolution_adapt_page_summary">按车机屏幕分辨率自动重算界面密度</string>
+    <string name="settings_resolution_adapt_enabled">分辨率智能适配</string>
+    <string name="settings_resolution_adapt_enabled_summary">按屏幕物理分辨率重算界面密度，元素大小随车机屏幕自动匹配</string>
+    <string name="settings_resolution_adapt_preset">适配预设</string>
+    <string name="settings_resolution_adapt_preset_summary">不同预设使用不同的设计基准画布与缩放区间</string>
+    <string name="settings_resolution_adapt_profile">当前屏幕</string>
+    <string name="settings_resolution_adapt_preset_default">默认</string>
+    <string name="settings_resolution_adapt_preset_car_landscape">车机横屏</string>
+    <string name="settings_resolution_adapt_preset_car_portrait">车机竖屏</string>
+    <string name="settings_resolution_adapt_preset_car_high_density">高密度屏</string>
+</resources>

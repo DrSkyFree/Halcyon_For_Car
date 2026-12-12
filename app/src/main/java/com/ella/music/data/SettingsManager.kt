@@ -214,7 +214,6 @@ class SettingsManager(private val context: Context) :
         val KEY_AUTO_SCAN_LOCAL_PLAYLISTS = booleanPreferencesKey("auto_scan_local_playlists")
         val KEY_GAPLESS = booleanPreferencesKey("gapless_playback")
         val KEY_KARAOKE_ACCOMPANIMENT = booleanPreferencesKey("karaoke_accompaniment")
-        val KEY_SETUP_WIZARD_COMPLETED = booleanPreferencesKey("setup_wizard_completed")
         val KEY_CROSSFADE_ENABLED = booleanPreferencesKey("crossfade_enabled")
         val KEY_CROSSFADE_DURATION_MS = intPreferencesKey("crossfade_duration_ms")
         val KEY_CROSSFADE_CURVE = intPreferencesKey("crossfade_curve")
@@ -224,6 +223,10 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_BACKGROUND_THEME = intPreferencesKey("player_background_theme")
         val KEY_APP_FONT_SCALE_PERCENT = intPreferencesKey("app_font_scale_percent")
         val KEY_APP_DISPLAY_SCALE_PERCENT = intPreferencesKey("app_display_scale_percent")
+        /** 分辨率智能适配开关（车机版新增，默认关闭，避免升级即改变既有观感）。 */
+        val KEY_RESOLUTION_ADAPT_ENABLED = booleanPreferencesKey("resolution_adapt_enabled")
+        /** 分辨率智能适配预设，取值为 ResolutionAdaptPreset 的 ordinal。 */
+        val KEY_RESOLUTION_ADAPT_PRESET = intPreferencesKey("resolution_adapt_preset")
         val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
         val KEY_APP_ICON_STYLE = stringPreferencesKey("app_icon_style")
         val KEY_RECENTS_ICON_FOLLOWS_SYSTEM_THEME = booleanPreferencesKey("recents_icon_follows_system_theme")
@@ -248,9 +251,6 @@ class SettingsManager(private val context: Context) :
         val KEY_STATUS_BAR_ALLOW_PHONETIC = booleanPreferencesKey("status_bar_allow_phonetic")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
         val KEY_SONG_DOWNLOAD_LOCATION = stringPreferencesKey("song_download_location")
-        val KEY_POSTER_WALL_SOURCE = stringPreferencesKey("poster_wall_source")
-        val KEY_POSTER_WALL_STACK_LAYOUTS = stringPreferencesKey("poster_wall_stack_layouts")
-        val KEY_POSTER_WALL_STACKED = booleanPreferencesKey("poster_wall_stacked")
         val KEY_MIN_DURATION = intPreferencesKey("min_duration_sec")
         val KEY_FILTER_VIDEO_FILES = booleanPreferencesKey("filter_video_files")
         /** When album tags are blank, use the parent folder name as the album (#655). */
@@ -643,12 +643,16 @@ class SettingsManager(private val context: Context) :
         val KEY_HOME_SHORTCUT_ITEMS = stringPreferencesKey("home_shortcut_items")
         val KEY_CUSTOM_METADATA_CATEGORIES = stringPreferencesKey("custom_metadata_categories")
         val KEY_HOME_FEATURE_ITEMS = stringPreferencesKey("home_feature_items")
-        val KEY_HOME_POSTER_WALL_CONFIGURED = booleanPreferencesKey("home_poster_wall_configured")
-        val KEY_POSTER_WALL_INFINITE_SCROLL = booleanPreferencesKey("poster_wall_infinite_scroll")
-        val KEY_POSTER_WALL_LYRIC_STYLE = intPreferencesKey("poster_wall_lyric_style")
+        val KEY_POSTER_LYRIC_THEATER_STYLE = intPreferencesKey("poster_lyric_theater_style")
+
+        /**
+         * 海报墙时代遗留的旧键名，只用于把老用户已选的歌词样式迁移过来，
+         * 新写入一律走 [KEY_POSTER_LYRIC_THEATER_STYLE]。
+         */
+        val KEY_POSTER_LYRIC_THEATER_STYLE_LEGACY = intPreferencesKey("poster_wall_lyric_style")
         // Highest PosterLyricStyle ordinal (Orbit..Flow = 0..5). Bumping the enum without
         // raising this bound silently clamps newly added styles back to Sonnet (#781).
-        const val POSTER_WALL_LYRIC_STYLE_MAX = 5
+        const val POSTER_LYRIC_THEATER_STYLE_MAX = 5
         val KEY_HOME_LIBRARY_TILE_ORDER = stringPreferencesKey("home_library_tile_order")
         val KEY_HOME_HIDDEN_LIBRARY_TILES = stringPreferencesKey("home_hidden_library_tiles")
         val KEY_FOLDER_PLAYLISTS = stringPreferencesKey("folder_playlists")
@@ -891,6 +895,12 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_APP_DISPLAY_SCALE_PERCENT = 100
         const val APP_DISPLAY_SCALE_MIN_PERCENT = 80
         const val APP_DISPLAY_SCALE_MAX_PERCENT = 160
+        /** 分辨率智能适配默认关闭：升级用户观感保持不变，需要时手动开启。 */
+        const val DEFAULT_RESOLUTION_ADAPT_ENABLED = false
+        /** 默认预设（ResolutionAdaptPreset.DEFAULT 的 ordinal）。 */
+        const val DEFAULT_RESOLUTION_ADAPT_PRESET = 0
+        /** 预设数量，与 ResolutionAdaptPreset.entries.size 一致（有单测守护）。 */
+        const val RESOLUTION_ADAPT_PRESET_COUNT = 4
 
         fun resolveSystemBarsMode(storedMode: Int?, legacyHideSystemBars: Boolean): Int =
             (storedMode ?: if (legacyHideSystemBars) {
@@ -1219,7 +1229,7 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_RANDOM_SORT_SEED = 0
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
-        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,poster_wall,folder_tree,playlist"
+        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,folder_tree,playlist"
         const val LEGACY_DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,"
         const val DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,\n、"
         const val DEFAULT_GENRE_SEPARATORS = ";"
@@ -1358,25 +1368,9 @@ class SettingsManager(private val context: Context) :
         context.dataStore.edit { it[KEY_METADATA_EDITOR_KEEP_MODIFIED_TIME] = value }
     }
     val artistImageSaveLocation: Flow<String> = context.dataStore.data.map { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] ?: "default" }
-    val posterWallSource: Flow<String> = context.dataStore.data.map { it[KEY_POSTER_WALL_SOURCE].orEmpty() }
-    suspend fun setPosterWallSource(source: String) {
-        require(source == "queue" || source == "library")
-        context.dataStore.edit { it[KEY_POSTER_WALL_SOURCE] = source }
-    }
-    val posterWallStackLayouts: Flow<String> = context.dataStore.data.map { it[KEY_POSTER_WALL_STACK_LAYOUTS] ?: "{}" }
-    suspend fun setPosterWallStackLayout(scope: String, groups: String) {
-        context.dataStore.edit { prefs ->
-            val layouts = runCatching { org.json.JSONObject(prefs[KEY_POSTER_WALL_STACK_LAYOUTS] ?: "{}") }
-                .getOrElse { org.json.JSONObject() }
-            layouts.put(scope, org.json.JSONArray(groups))
-            prefs[KEY_POSTER_WALL_STACK_LAYOUTS] = layouts.toString()
-        }
-    }
-    val posterWallStacked: Flow<Boolean> = context.dataStore.data.map { it[KEY_POSTER_WALL_STACKED] ?: false }
     suspend fun setArtistImageSaveLocation(value: String) { context.dataStore.edit { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] = value.trim() } }
     val songDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_SONG_DOWNLOAD_LOCATION] ?: "default" }
     suspend fun setSongDownloadLocation(value: String) { context.dataStore.edit { it[KEY_SONG_DOWNLOAD_LOCATION] = value.trim() } }
-    suspend fun setPosterWallStacked(enabled: Boolean) { context.dataStore.edit { it[KEY_POSTER_WALL_STACKED] = enabled } }
     /**
      * Exports settings for the legacy JSON format by default. Device-local artwork is only
      * included when the caller is building an archive that also carries the actual file.
@@ -1498,6 +1492,15 @@ class SettingsManager(private val context: Context) :
                 if (SettingsBackupValueType.STRING.accepts(payload.opt(key.name))) restoreFontPath(prefs, key, payload, restoreDeviceLocalAssets)
             }
 
+            // 海报墙时代的老备份里写的是 poster_wall_lyric_style，
+            // 这里把它迁移到新键，恢复老备份不会把已选的歌词样式丢掉。
+            // 旧键只作为迁移来源，不进 restorableSettingsSchema（它不再可写）。
+            if (SettingsBackupValueType.INT.accepts(payload.opt(KEY_POSTER_LYRIC_THEATER_STYLE_LEGACY.name))) {
+                prefs[KEY_POSTER_LYRIC_THEATER_STYLE] =
+                    payload.optInt(KEY_POSTER_LYRIC_THEATER_STYLE_LEGACY.name)
+                        .coerceIn(0, POSTER_LYRIC_THEATER_STYLE_MAX)
+            }
+
             setBoolean(KEY_AUTO_SCAN)
             setBoolean(KEY_COLD_START_AUTO_SCAN)
             setBoolean(KEY_AUTO_SCAN_LOCAL_PLAYLISTS)
@@ -1506,7 +1509,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_FILE_NAME_PARSE_MODE)
             setBoolean(KEY_GAPLESS)
             setBoolean(KEY_KARAOKE_ACCOMPANIMENT)
-            setBoolean(KEY_SETUP_WIZARD_COMPLETED)
             setBoolean(KEY_CROSSFADE_ENABLED)
             setInt(KEY_CROSSFADE_DURATION_MS)
             setInt(KEY_CROSSFADE_CURVE)
@@ -1516,9 +1518,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_STATUS_BAR_ALLOW_PHONETIC)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
             setString(KEY_SONG_DOWNLOAD_LOCATION)
-            setBoolean(KEY_POSTER_WALL_STACKED)
-            setString(KEY_POSTER_WALL_STACK_LAYOUTS)
-            setString(KEY_POSTER_WALL_SOURCE)
             setBoolean(KEY_IGNORE_LYRIC_HEADER_TAGS)
             setBoolean(KEY_HIDE_LYRIC_EXTRA_INFO)
             setBoolean(KEY_REPLAYGAIN_ENABLED)
@@ -1684,6 +1683,8 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_BG_EFFECT_VERSION)
             setInt(KEY_APP_FONT_SCALE_PERCENT)
             setInt(KEY_APP_DISPLAY_SCALE_PERCENT)
+            setBoolean(KEY_RESOLUTION_ADAPT_ENABLED)
+            setInt(KEY_RESOLUTION_ADAPT_PRESET)
             setInt(KEY_PLAYER_BACKGROUND_THEME)
             setInt(KEY_EQ_PRESET)
             setInt(KEY_MASTER_GAIN_TENTHS_DB)
@@ -1890,9 +1891,7 @@ class SettingsManager(private val context: Context) :
             setString(KEY_HOME_SHORTCUT_ITEMS)
             setString(KEY_CUSTOM_METADATA_CATEGORIES)
             setString(KEY_HOME_FEATURE_ITEMS)
-            setBoolean(KEY_HOME_POSTER_WALL_CONFIGURED)
-            setBoolean(KEY_POSTER_WALL_INFINITE_SCROLL)
-            setInt(KEY_POSTER_WALL_LYRIC_STYLE)
+            setInt(KEY_POSTER_LYRIC_THEATER_STYLE)
             setString(KEY_HOME_HIDDEN_LIBRARY_TILES)
             setString(KEY_APP_LANGUAGE)
             setString(KEY_SETTINGS_SEARCH_HISTORY)

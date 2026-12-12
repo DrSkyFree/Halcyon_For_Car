@@ -50,7 +50,7 @@ internal fun PosterLyricTheaterScreen(playerViewModel: PlayerViewModel, onBack: 
     val context = LocalContext.current
     val settings = remember(context) { com.ella.music.data.SettingsManager.getInstance(context) }
     val fonts = rememberPlayerLyricFontState(context, settings)
-    val selectedStyle by settings.posterWallLyricStyle.collectAsState(initial = 0)
+    val selectedStyle by settings.posterLyricTheaterStyle.collectAsState(initial = 0)
     val wordLift by settings.appleMusicLyricsWordLift.collectAsState(initial = true)
     val song by playerViewModel.currentSong.collectAsState()
     val lyrics by playerViewModel.lyrics.collectAsState()
@@ -118,14 +118,14 @@ internal fun PosterLyricTheaterScreen(playerViewModel: PlayerViewModel, onBack: 
             }
         }
     }
-    EllaMiuixBottomSheet(show = stylePicker, title = stringResource(R.string.poster_wall_lyrics_style),
+    EllaMiuixBottomSheet(show = stylePicker, title = stringResource(R.string.poster_lyric_theater_style),
         onDismissRequest = { stylePicker = false }) {
         Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.65f).dp)
             .verticalScroll(rememberScrollState())) {
         EllaCheckOptionGroup(
             options = PosterLyricStyle.entries.map { it.ordinal.toString() to stringResource(it.titleRes) },
             selected = selectedStyle.toString(), onSelect = { value ->
-                scope.launch { settings.setPosterWallLyricStyle(value.toInt()); stylePicker = false; controlsVisible = true }
+                scope.launch { settings.setPosterLyricTheaterStyle(value.toInt()); stylePicker = false; controlsVisible = true }
             }
         )
         }

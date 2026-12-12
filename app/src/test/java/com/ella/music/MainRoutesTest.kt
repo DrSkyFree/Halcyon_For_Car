@@ -72,7 +72,6 @@ class MainRoutesTest {
         assertTrue(Screen.LyricSettings.createRoute().isSettingsGraphRoute())
         assertTrue(Screen.AppearanceSubpage.createRoute("player").isSettingsGraphRoute())
         assertTrue(Screen.ScanSettings.createRoute(fromDock = true).isSettingsGraphRoute())
-        assertTrue(Screen.SettingsWizard.route.isSettingsGraphRoute())
         assertTrue(Screen.SettingsMaintenance.route.isSettingsGraphRoute())
         assertTrue(Screen.BackupSettings.createRoute().isSettingsGraphRoute())
         assertTrue(Screen.PlayerShortcutSettings.createRoute().isSettingsGraphRoute())

@@ -92,7 +92,6 @@ fun SettingsScreen(
     onNavigateToHighlightedEqualizer: (String) -> Unit = { onNavigateToEqualizer() },
     onNavigateToCoverMediaSettings: () -> Unit = onNavigateToAppearanceSettings,
     onNavigateToHighlightedCoverMediaSettings: (String) -> Unit = { onNavigateToCoverMediaSettings() },
-    onNavigateToSetupWizard: () -> Unit = {},
     onNavigateToMaintenance: () -> Unit = {},
     onNavigateToExperimental: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -158,7 +157,6 @@ fun SettingsScreen(
         when (target) {
             is SettingsSearchTarget.Page -> onNavigateToSearchPage(target.route)
             is SettingsSearchTarget.AppearancePage -> onNavigateToSearchAppearancePage(target.page)
-            SettingsSearchTarget.SetupWizard -> onNavigateToSetupWizard()
             SettingsSearchTarget.AppearanceHub -> onNavigateToHighlightedAppearanceSettings("appearance")
             SettingsSearchTarget.BottomNavigation -> onNavigateToBottomNavigationSettings()
             is SettingsSearchTarget.PlayerShortcuts -> onNavigateToPlayerShortcutSettings(target.mode)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="poster_lyric_theater_fullscreen">全屏歌词播放</string>
+    <string name="poster_lyric_theater_style">歌词样式</string>
+    <string name="poster_lyric_orbit">回环</string>
+    <string name="poster_lyric_clock">时计</string>
+    <string name="poster_lyric_color">凝彩</string>
+    <string name="poster_lyric_glow">绘光</string>
+    <string name="poster_lyric_flow">流岚</string>
+</resources>

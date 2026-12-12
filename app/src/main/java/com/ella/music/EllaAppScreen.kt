@@ -413,7 +413,6 @@ fun EllaApp(
     }
 
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val setupWizardCompleted by settingsManager.setupWizardCompleted.collectAsState(initial = true)
     val fullTagSearchPromptHandled by settingsManager.fullTagSearchPromptHandled.collectAsState(initial = true)
     val localPlaylistScanPromptHandled by settingsManager.localPlaylistScanPromptHandled.collectAsState(initial = true)
     val allFilesAccessPromptHandled by settingsManager.allFilesAccessPromptHandled.collectAsState(initial = true)
@@ -601,24 +600,10 @@ fun EllaApp(
     val canCompactBottomDock = showBottomBar && !showNavigationRail
     var bottomDockMode by rememberSaveable { mutableStateOf(BottomDockMode.Expanded) }
     var bottomDockHeightPx by remember { mutableIntStateOf(0) }
-    var posterWallFullscreen by rememberSaveable { mutableStateOf(false) }
 
     val currentSong by playerViewModel.currentSong.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
     val librarySongs by mainViewModel.songs.collectAsState()
-
-    LaunchedEffect(
-        libraryCacheLoaded,
-        setupWizardCompleted
-    ) {
-        if (!libraryCacheLoaded || setupWizardCompleted) return@LaunchedEffect
-        val wizardAlreadyOpen = runCatching {
-            navController.getBackStackEntry(Screen.SettingsWizard.route)
-        }.isSuccess
-        if (!wizardAlreadyOpen) {
-            navController.navigate(Screen.SettingsWizard.route)
-        }
-    }
 
     val allFilesAccessLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -634,10 +619,9 @@ fun EllaApp(
     LaunchedEffect(
         libraryCacheLoaded,
         allFilesAccessPromptHandled,
-        setupWizardCompleted,
         showLocalPlaylistScanPrompt
     ) {
-        if (!libraryCacheLoaded || !setupWizardCompleted) return@LaunchedEffect
+        if (!libraryCacheLoaded) return@LaunchedEffect
         if (allFilesAccessPromptHandled || AllFilesAccess.isGranted(context)) return@LaunchedEffect
         if (showLocalPlaylistScanPrompt) return@LaunchedEffect
         showAllFilesAccessPrompt = true
@@ -645,12 +629,11 @@ fun EllaApp(
 
     LaunchedEffect(
         libraryCacheLoaded,
-        setupWizardCompleted,
         localPlaylistScanPromptHandled,
         autoScanLocalPlaylists,
         librarySongs
     ) {
-        if (!libraryCacheLoaded || !setupWizardCompleted || librarySongs.isEmpty()) return@LaunchedEffect
+        if (!libraryCacheLoaded || librarySongs.isEmpty()) return@LaunchedEffect
         if (!localPlaylistScanPromptHandled) {
             showLocalPlaylistScanPrompt = true
             return@LaunchedEffect
@@ -772,12 +755,10 @@ fun EllaApp(
         // 搜索界面调出时直接隐藏 mini 播放器：搜索框与结果列表占据屏幕下部，
         // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
         !currentRoute.isSearchRoute() &&
-        currentRoute != Screen.PosterWall.route &&
         currentRoute != Screen.Player.route &&
         currentRoute != Screen.AiChat.route &&
         currentRoute != Screen.Update.route &&
-        currentRoute != Screen.About.route &&
-        currentRoute != Screen.SettingsWizard.route
+        currentRoute != Screen.About.route
     LaunchedEffect(showMiniPlayer, canCompactBottomDock) {
         if (!showMiniPlayer || !canCompactBottomDock) bottomDockMode = BottomDockMode.Expanded
     }
@@ -1005,8 +986,6 @@ fun EllaApp(
                     },
                     mainPageSwipeEnabled = showBottomBar && !showNavigationRail && !showPlayerOverlay,
                     modifier = appNavigationModifier,
-                    posterWallBottomPadding = if (showMiniPlayer) bottomDockHeight else 0.dp,
-                    onPosterWallFullscreenChanged = { posterWallFullscreen = it },
                     onNavigateToPlayer = {
                         playerDismissProgress = 0f
                         playerOverlayOpenToken++

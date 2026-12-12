@@ -31,8 +31,7 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.AB_REPEAT -> R.string.player_repeat_mode
     ActionMenuIds.REMOTE_QUALITY -> R.string.settings_action_menu_remote_quality
     ActionMenuIds.LANDSCAPE -> R.string.player_landscape_lyrics
-    ActionMenuIds.POSTER_WALL -> R.string.poster_wall_title
-    ActionMenuIds.LYRIC_THEATER -> R.string.poster_wall_fullscreen_player
+    ActionMenuIds.LYRIC_THEATER -> R.string.poster_lyric_theater_fullscreen
     ActionMenuIds.LYRICS_DISPLAY -> R.string.player_lyrics_display
     ActionMenuIds.MINI_LYRICS_STYLE -> R.string.player_mini_lyrics_style
     ActionMenuIds.DYNAMIC_COVER -> R.string.player_match_dynamic_cover

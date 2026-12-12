@@ -40,7 +40,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_FILE_NAME_PARSE_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_PROTECTED_NAMES
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_SEPARATORS
 import com.ella.music.data.SettingsManager.Companion.KEY_INITIAL_SCAN_PROMPT_HANDLED
-import com.ella.music.data.SettingsManager.Companion.KEY_SETUP_WIZARD_COMPLETED
 import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TIMING_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_METADATA_EDITOR_ID
@@ -141,7 +140,6 @@ interface LibrarySettingsAccess {
     val searchAllSongMatchTypes: Flow<Set<String>>
     val songRatingDisplayMode: Flow<Int>
     val initialScanPromptHandled: Flow<Boolean>
-    val setupWizardCompleted: Flow<Boolean>
     val localPlaylistScanPromptHandled: Flow<Boolean>
     val notificationPermissionPromptHandled: Flow<Boolean>
     val localNetworkPermissionPromptHandled: Flow<Boolean>
@@ -214,7 +212,6 @@ interface LibrarySettingsAccess {
     suspend fun setSearchAllSongMatchTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSongRatingDisplayMode(mode: Int)
     suspend fun setInitialScanPromptHandled(handled: Boolean)
-    suspend fun setSetupWizardCompleted(completed: Boolean)
     suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean)
     suspend fun setNotificationPermissionPromptHandled(handled: Boolean)
     suspend fun setLocalNetworkPermissionPromptHandled(handled: Boolean)
@@ -384,8 +381,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     }
     override val initialScanPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_INITIAL_SCAN_PROMPT_HANDLED] ?: false }
-    override val setupWizardCompleted: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_SETUP_WIZARD_COMPLETED] ?: false }
     override val localPlaylistScanPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
     override val notificationPermissionPromptHandled: Flow<Boolean> =
@@ -724,10 +719,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setInitialScanPromptHandled(handled: Boolean) {
         context.dataStore.edit { it[KEY_INITIAL_SCAN_PROMPT_HANDLED] = handled }
-    }
-
-    override suspend fun setSetupWizardCompleted(completed: Boolean) {
-        context.dataStore.edit { it[KEY_SETUP_WIZARD_COMPLETED] = completed }
     }
 
     override suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean) {

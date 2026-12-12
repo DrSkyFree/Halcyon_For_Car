@@ -121,8 +121,6 @@ internal fun PlayerActionMenu(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val navigate = com.ella.music.ui.navigation.LocalAppNavigator.current
-    val openPosterWall = { onClose(); navigate(com.ella.music.ui.navigation.Screen.PosterWall.route) }
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val savedLayout by settingsManager.playerActionMenuLayout.collectAsState(initial = "")
     val rawShortcuts by settingsManager.playerShortcutItems.collectAsState(initial = SettingsManager.DEFAULT_PLAYER_SHORTCUT_ITEMS)
@@ -219,7 +217,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.AB_REPEAT -> onAbRepeat()
                                     ActionMenuIds.LANDSCAPE -> onLandscape()
                                     ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
-                                    ActionMenuIds.POSTER_WALL -> openPosterWall()
                                     ActionMenuIds.LYRICS_DISPLAY -> if (showLyricsDisplayEntry) setPage(PlayerActionSheetPage.LyricDisplay)
                                     ActionMenuIds.MINI_LYRICS_STYLE -> setPage(PlayerActionSheetPage.MiniLyricStyle)
                                     ActionMenuIds.SPECTRUM -> onSpectrum()
@@ -242,9 +239,6 @@ internal fun PlayerActionMenu(
                     visibleActions.forEach { actionId ->
                         val icon = actionMenuIcon(actionId)
                         when (actionId) {
-                            ActionMenuIds.POSTER_WALL -> PlayerActionMenuItem(
-                                stringResource(R.string.poster_wall_title), openPosterWall, icon = icon
-                            )
                             // Fallback rows for horizontal shortcuts that are turned off.
                             // Without these branches the ids stay in visibleActions but render nothing.
                             ActionMenuIds.SPEED -> PlayerActionMenuItem(
@@ -308,7 +302,7 @@ internal fun PlayerActionMenu(
                                 icon = icon
                             )
                             ActionMenuIds.LYRIC_THEATER -> PlayerActionMenuItem(
-                                stringResource(R.string.poster_wall_fullscreen_player),
+                                stringResource(R.string.poster_lyric_theater_fullscreen),
                                 onLyricTheater,
                                 icon = icon
                             )

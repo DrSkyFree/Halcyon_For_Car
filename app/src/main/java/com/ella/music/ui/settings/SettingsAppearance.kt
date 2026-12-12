@@ -18,12 +18,14 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.ui.player.WaveformProgressTuning
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.ella.music.ui.components.EllaSpinnerEntriesPreference
+import com.ella.music.ui.display.currentResolutionSpec
 import com.ella.music.ui.components.EllaSpinnerPreference
 
 internal const val APPEARANCE_PAGE_HUB = "hub"
@@ -36,6 +38,9 @@ internal const val APPEARANCE_PAGE_PLAYER_ACTION_MENU = "player_action_menu"
 internal const val APPEARANCE_PAGE_LIST_ACTION_MENU = "list_action_menu"
 internal const val APPEARANCE_PAGE_SONG_INFO_LAYOUT = "song_info_layout"
 internal const val APPEARANCE_PAGE_QUEUE_TOOLBAR = "queue_toolbar"
+
+/** 分辨率智能适配：按车机屏幕物理分辨率重算界面密度。 */
+internal const val APPEARANCE_PAGE_RESOLUTION = "resolution"
 
 /** 车机显示设置：使用设备 + 屏幕缩放与边距调整。 */
 internal const val APPEARANCE_PAGE_CAR_DISPLAY = "car_display"
@@ -50,6 +55,8 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
         "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "app_icon", "language",
         "font_scale", "display_scale", "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
+
+        "resolution_adapt", "resolution_adapt_preset" -> APPEARANCE_PAGE_RESOLUTION
 
         "system_bars", "system_bars_reserve_space", "startup_poster", "player_system_bars",
         "player_landscape_hide_system_bars" -> APPEARANCE_PAGE_SYSTEM_BARS
@@ -101,6 +108,24 @@ internal fun SettingsAppearanceSection(
     var showSongInfoLayoutSheet by remember { mutableStateOf(false) }
     var showQueueToolbarSheet by remember { mutableStateOf(false) }
     var showPlayerActionMenuSheet by remember { mutableStateOf(false) }
+
+    // 分辨率智能适配（车机版新增）：开关 + 预设 + 当前屏幕画像。
+    val resolutionAdaptEnabled by settingsManager.resolutionAdaptEnabled.collectAsState(
+        initial = SettingsManager.DEFAULT_RESOLUTION_ADAPT_ENABLED
+    )
+    val resolutionAdaptPreset by settingsManager.resolutionAdaptPreset.collectAsState(
+        initial = SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET
+    )
+    val resolutionSpec = currentResolutionSpec()
+    val resolutionAdaptPresetLabels = listOf(
+        stringResource(R.string.settings_resolution_adapt_preset_default),
+        stringResource(R.string.settings_resolution_adapt_preset_car_landscape),
+        stringResource(R.string.settings_resolution_adapt_preset_car_portrait),
+        stringResource(R.string.settings_resolution_adapt_preset_car_high_density)
+    )
+    val resolutionAdaptPresetEntries = remember(resolutionAdaptPresetLabels) {
+        resolutionAdaptPresetLabels.map { DropdownItem(title = it) }
+    }
 
     if (page == APPEARANCE_PAGE_PLAYER_ACTION_MENU) {
         SettingsCardGroup {
@@ -739,6 +764,15 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
                 // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_resolution_adapt_page) {
+                ArrowPreference(
+                    title = stringResource(R.string.settings_resolution_adapt_page),
+                    summary = stringResource(R.string.settings_resolution_adapt_page_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_RESOLUTION) }
+                )
+                } // search-anchor:end
+
+                // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_appearance_system_bars_page) {
                 ArrowPreference(
                     title = stringResource(R.string.settings_appearance_system_bars_page),
@@ -799,6 +833,48 @@ internal fun SettingsAppearanceSection(
             onOpenHomeDisplay = onNavigateToHomeDisplay
         )
         return
+    }
+
+    if (page == APPEARANCE_PAGE_RESOLUTION) {
+        SmallTitle(text = stringResource(R.string.settings_resolution_adapt_page))
+        SettingsCardGroup {
+            Column {
+                SettingsFocusAnchor(active = highlightKey == "resolution_adapt") {
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_resolution_adapt_enabled) {
+                    SwitchPreference(
+                        title = stringResource(R.string.settings_resolution_adapt_enabled),
+                        summary = stringResource(R.string.settings_resolution_adapt_enabled_summary),
+                        checked = resolutionAdaptEnabled,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsManager.setResolutionAdaptEnabled(enabled) }
+                        }
+                    )
+                    } // search-anchor:end
+                }
+                SettingsFocusAnchor(active = highlightKey == "resolution_adapt_preset") {
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_resolution_adapt_preset) {
+                    EllaSpinnerPreference(
+                        title = stringResource(R.string.settings_resolution_adapt_preset),
+                        summary = stringResource(R.string.settings_resolution_adapt_preset_summary),
+                        items = resolutionAdaptPresetEntries,
+                        selectedIndex = resolutionAdaptPreset.coerceIn(resolutionAdaptPresetEntries.indices),
+                        onSelectedIndexChange = { index ->
+                            scope.launch { settingsManager.setResolutionAdaptPreset(index) }
+                        }
+                    )
+                    } // search-anchor:end
+                }
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_resolution_adapt_profile) {
+                BasicComponent(
+                    title = stringResource(R.string.settings_resolution_adapt_profile),
+                    summary = resolutionSpec.summaryWithTier()
+                )
+                } // search-anchor:end
+            }
+        }
     }
 
     if (page == APPEARANCE_PAGE_THEME) SmallTitle(text = stringResource(R.string.settings_appearance_theme_page))

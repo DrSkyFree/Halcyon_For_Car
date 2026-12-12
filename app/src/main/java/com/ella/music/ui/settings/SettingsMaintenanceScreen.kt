@@ -44,7 +44,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun SettingsMaintenanceScreen(
     onBack: () -> Unit,
-    onNavigateToSetupWizard: () -> Unit,
     onNavigateToPerformanceDiagnostics: () -> Unit,
     mainViewModel: MainViewModel,
     playerViewModel: PlayerViewModel
@@ -88,16 +87,6 @@ internal fun SettingsMaintenanceScreen(
             Spacer(modifier = Modifier.height(8.dp))
             SettingsCardGroup {
                 Column {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_setup_wizard) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_setup_wizard),
-                        summary = stringResource(R.string.settings_setup_wizard_summary),
-                        onClick = onNavigateToSetupWizard
-                    )
-                    } // search-anchor:end
-
-
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_performance_diagnostics) {
                     ArrowPreference(

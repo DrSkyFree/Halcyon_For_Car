@@ -418,7 +418,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.isAvailableFor(id, song)
         }
     }
-    val posterNavigator = com.ella.music.ui.navigation.LocalAppNavigator.current
     var localActionMenuPage by remember { mutableStateOf<PlayerActionSheetPage?>(null) }
     val executePlayerAction: (String) -> Unit = { actionId ->
         when (actionId) {
@@ -436,7 +435,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.AB_REPEAT -> onAbRepeat()
             ActionMenuIds.LANDSCAPE -> onLandscape()
             ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
-            ActionMenuIds.POSTER_WALL -> posterNavigator(com.ella.music.ui.navigation.Screen.PosterWall.route)
             ActionMenuIds.LYRICS_DISPLAY -> localActionMenuPage = PlayerActionSheetPage.LyricDisplay
             ActionMenuIds.MINI_LYRICS_STYLE -> localActionMenuPage = PlayerActionSheetPage.MiniLyricStyle
             ActionMenuIds.SPECTRUM -> onSpectrum()

@@ -10,8 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import com.ella.music.data.SettingsManager
+import com.ella.music.ui.display.LocalResolutionSpec
+import com.ella.music.ui.display.ResolutionAdaptPreset
+import com.ella.music.ui.display.collectSafeInsets
+import com.ella.music.ui.display.computeResolutionAdapt
 import com.ella.music.ui.settings.SYSTEM_FONT_PATH
 import com.ella.music.ui.components.loadAndroidTypeface
 import com.ella.music.ui.components.ScriptFontPaths
@@ -52,16 +57,58 @@ fun EllaTheme(
     val appDisplayScalePercent by settingsManager.appDisplayScalePercent.collectAsState(
         initial = SettingsManager.DEFAULT_APP_DISPLAY_SCALE_PERCENT
     )
+    val resolutionAdaptEnabled by settingsManager.resolutionAdaptEnabled.collectAsState(
+        initial = SettingsManager.DEFAULT_RESOLUTION_ADAPT_ENABLED
+    )
+    val resolutionAdaptPresetOrdinal by settingsManager.resolutionAdaptPreset.collectAsState(
+        initial = SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET
+    )
     val baseDensity = LocalDensity.current
-    val adjustedDensity = remember(
+    val hostView = LocalView.current
+    val displayMetrics = context.resources.displayMetrics
+    // 分辨率智能适配：按窗口物理像素重算基准密度。
+    // 用户自己的界面缩放仍只在最后乘一次，两处各缩一次会互相叠乘。
+    val adaptResult = remember(
         baseDensity.density,
         baseDensity.fontScale,
+        appDisplayScalePercent,
+        resolutionAdaptEnabled,
+        resolutionAdaptPresetOrdinal,
+        displayMetrics.widthPixels,
+        displayMetrics.heightPixels,
+        hostView
+    ) {
+        computeResolutionAdapt(
+            physicalWidthPx = displayMetrics.widthPixels,
+            physicalHeightPx = displayMetrics.heightPixels,
+            systemDensity = baseDensity.density,
+            systemFontScale = baseDensity.fontScale,
+            uiScaleFactor = appDisplayScalePercent / 100f,
+            adaptEnabled = resolutionAdaptEnabled,
+            safeInsets = collectSafeInsets(hostView),
+            preset = ResolutionAdaptPreset.fromOrdinal(resolutionAdaptPresetOrdinal)
+        )
+    }
+    val displayZoom = appDisplayScalePercent / 100f
+    val adjustedDensity = remember(
+        adaptResult,
+        baseDensity.fontScale,
         appFontScalePercent,
-        appDisplayScalePercent
+        appDisplayScalePercent,
+        resolutionAdaptEnabled
     ) {
         Density(
-            density = baseDensity.density * appDisplayScalePercent / 100f,
-            fontScale = baseDensity.fontScale * appFontScalePercent / 100f
+            density = adaptResult.newDensity * displayZoom,
+            // 系统字号钳制只在开启智能适配时生效：关闭时保持与旧版完全一致的字号行为。
+            fontScale = (if (resolutionAdaptEnabled) adaptResult.clampedFontScale else baseDensity.fontScale) *
+                appFontScalePercent / 100f
+        )
+    }
+    // 对外下发的画像按最终密度换算：模块给出的画布尺寸尚未计入用户自己的界面缩放。
+    val resolutionSpec = remember(adaptResult, displayZoom) {
+        adaptResult.spec.copy(
+            windowWidthDp = adaptResult.spec.windowWidthDp / displayZoom,
+            windowHeightDp = adaptResult.spec.windowHeightDp / displayZoom
         )
     }
     val appIconStyle by settingsManager.appIconStyle.collectAsState(initial = SettingsManager.APP_ICON_STYLE_DEFAULT)
@@ -115,7 +162,10 @@ fun EllaTheme(
         controller = controller,
         textStyles = textStyles
     ) {
-        CompositionLocalProvider(LocalDensity provides adjustedDensity) {
+        CompositionLocalProvider(
+            LocalDensity provides adjustedDensity,
+            LocalResolutionSpec provides resolutionSpec
+        ) {
             content()
         }
     }

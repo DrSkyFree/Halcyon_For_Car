@@ -18,6 +18,8 @@ local.properties
 /ffmpeg-decoder/build
 /lyrico-audiotag/build
 /lyrico-audiotag/.cxx
+/core-density-adapter/build
+/core-density-adapter/.cxx
 /ffmpeg-decoder/src/main/jni/ffmpeg/
 *.jks
 *.keystore

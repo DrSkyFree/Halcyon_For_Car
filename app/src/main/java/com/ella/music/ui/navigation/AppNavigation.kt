@@ -15,7 +15,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -55,7 +54,6 @@ import com.ella.music.ui.settings.PlayerShortcutSettingsScreen
 import com.ella.music.ui.settings.AppearanceSubpageScreen
 import com.ella.music.ui.settings.CoverMediaSettingsScreen
 import com.ella.music.ui.settings.LyricFontScreen
-import com.ella.music.ui.settings.SettingsWizardScreen
 import com.ella.music.ui.settings.SettingsMaintenanceScreen
 import com.ella.music.ui.settings.PerformanceDiagnosticsScreen
 import com.ella.music.ui.settings.appearanceSubpageForHighlight
@@ -76,7 +74,6 @@ private const val AlbumListRestoreAnchorOffsetKey = "album_list_restore_anchor_o
 sealed class Screen(val route: String) {
     data object Home : Screen("home")
     data object Library : Screen("library")
-    data object PosterWall : Screen("poster_wall")
     data object LibrarySearch : Screen("library_search?type={type}&keyword={keyword}&focus={focus}&localOnly={localOnly}") {
         const val baseRoute = "library_search"
         fun createRoute(type: String? = null, keyword: String? = null, focus: Boolean = false, localOnly: Boolean = false): String {
@@ -179,7 +176,6 @@ sealed class Screen(val route: String) {
     data object CoverMediaSettings : Screen("cover_media_settings?highlight={highlight}") {
         fun createRoute(highlight: String = "") = "cover_media_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
-    data object SettingsWizard : Screen("settings_wizard")
     data object SettingsMaintenance : Screen("settings_maintenance")
     data object ExperimentalSettings : Screen("experimental_settings")
     data object PerformanceDiagnostics : Screen("performance_diagnostics")
@@ -222,8 +218,6 @@ internal fun AppNavigation(
     mainPageSwipeEnabled: Boolean = true,
     modifier: Modifier = Modifier,
     onNavigateToPlayer: () -> Unit = {},
-    posterWallBottomPadding: Dp = 0.dp,
-    onPosterWallFullscreenChanged: (Boolean) -> Unit = {}
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
     val backSourceEntry = currentEntry
@@ -320,7 +314,6 @@ internal fun AppNavigation(
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
-                    onNavigateToPosterWall = { navController.navigate(Screen.PosterWall.route) },
                     onNavigateToAiChat = { navController.navigate(Screen.AiChat.route) },
                     onNavigateToMetadataCategory = { type -> navigateRestorableTopLevel(Screen.MetadataCategory.createRoute(type)) },
                     onNavigateToPlayer = onNavigateToPlayer,
@@ -545,7 +538,6 @@ internal fun AppNavigation(
                     onNavigateToHighlightedCoverMediaSettings = { highlight ->
                         navController.navigate(Screen.CoverMediaSettings.createRoute(highlight))
                     },
-                    onNavigateToSetupWizard = { navController.navigate(Screen.SettingsWizard.route) },
                     onNavigateToMaintenance = { navController.navigate(Screen.SettingsMaintenance.route) },
                     onNavigateToExperimental = { navController.navigate(Screen.ExperimentalSettings.route) },
                     onBack = onMainPageBack,
@@ -658,17 +650,6 @@ internal fun AppNavigation(
 
         navigationPage(Screen.Home.route) { backStackEntry ->
             mainDestination(Screen.Home.route, backStackEntry)
-        }
-
-        navigationPage(Screen.PosterWall.route) {
-            com.ella.music.ui.poster.PosterWallScreen(
-                mainViewModel, playerViewModel,
-                onBack = { navController.popBackStack() }, onOpenPlayer = onNavigateToPlayer,
-                onAlbum = { navController.navigate(Screen.AlbumDetail.createRoute(it)) },
-                onArtist = { navController.navigate(Screen.ArtistDetail.createRoute(it)) },
-                bottomContentPadding = posterWallBottomPadding,
-                onFullscreenChanged = onPosterWallFullscreenChanged
-            )
         }
 
         navigationPage(Screen.Library.route) { backStackEntry ->
@@ -937,20 +918,9 @@ internal fun AppNavigation(
             }
         }
 
-        navigationPage(Screen.SettingsWizard.route) {
-            SettingsWizardScreen(
-                onBack = { navController.popBackStack() },
-                onOpenScanFolders = { navController.navigate(Screen.ScanSettings.createRoute()) },
-                onOpenCoverMedia = { navController.navigate(Screen.CoverMediaSettings.createRoute()) },
-                onFinish = { navController.popBackStack() },
-                mainViewModel = mainViewModel
-            )
-        }
-
         navigationPage(Screen.SettingsMaintenance.route) {
             SettingsMaintenanceScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToSetupWizard = { navController.navigate(Screen.SettingsWizard.route) },
                 onNavigateToPerformanceDiagnostics = { navController.navigate(Screen.PerformanceDiagnostics.route) },
                 mainViewModel = mainViewModel,
                 playerViewModel = playerViewModel

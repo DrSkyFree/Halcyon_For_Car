@@ -402,8 +402,7 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.AB_REPEAT -> MiuixIcons.Regular.Reset
     ActionMenuIds.REMOTE_QUALITY -> MiuixIcons.Regular.CloudFill
     ActionMenuIds.LANDSCAPE -> MiuixIcons.Regular.HorizontalSplit
-    ActionMenuIds.POSTER_WALL -> com.ella.music.ui.poster.PosterWallIcon
-    ActionMenuIds.LYRIC_THEATER -> com.ella.music.ui.poster.PosterWallIcon
+    ActionMenuIds.LYRIC_THEATER -> com.ella.music.ui.poster.PosterLyricTheaterIcon
     ActionMenuIds.LYRICS_DISPLAY -> MiuixIcons.Regular.Notes
     ActionMenuIds.MINI_LYRICS_STYLE -> MiuixIcons.Regular.Notes
     ActionMenuIds.DYNAMIC_COVER -> MiuixIcons.Regular.Image

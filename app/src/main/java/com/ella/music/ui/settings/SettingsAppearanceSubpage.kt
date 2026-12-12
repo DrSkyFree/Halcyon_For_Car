@@ -57,6 +57,7 @@ fun AppearanceSubpageScreen(
         APPEARANCE_PAGE_SONG_INFO_LAYOUT -> stringResource(R.string.settings_song_info_layout)
         APPEARANCE_PAGE_QUEUE_TOOLBAR -> stringResource(R.string.settings_queue_toolbar_layout)
         APPEARANCE_PAGE_CAR_DISPLAY -> stringResource(R.string.car_display_tuning_title)
+        APPEARANCE_PAGE_RESOLUTION -> stringResource(R.string.settings_resolution_adapt_page)
         else -> stringResource(R.string.settings_appearance_theme_page)
     }
     val context = LocalContext.current

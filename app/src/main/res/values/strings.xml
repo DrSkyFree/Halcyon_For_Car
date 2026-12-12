@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="poster_wall_refresh">重新生成海报墙</string>
     <string name="settings_player_clock_color">时钟页面取色</string>
     <string name="settings_player_clock_color_cover">封面取色</string>
     <string name="settings_player_clock_color_white">白色</string>
@@ -111,16 +110,6 @@
     <string name="settings_app_icon_anime">少女</string>
     <string name="settings_app_icon_loli">萝莉</string>
     <string name="settings_customize">个性化</string>
-    <string name="settings_setup_wizard">设置向导</string>
-    <string name="settings_setup_wizard_summary">按步骤配置扫描、播放页、封面和歌词</string>
-    <string name="settings_setup_wizard_step">第 %1$d / %2$d 步</string>
-    <string name="settings_setup_wizard_next">下一步</string>
-    <string name="settings_setup_wizard_finish">完成</string>
-    <string name="settings_setup_wizard_skip">跳过</string>
-    <string name="settings_setup_wizard_welcome_title">欢迎使用 Halcyon</string>
-    <string name="settings_setup_wizard_welcome_summary">功能很多，向导会按扫描、播放页、封面的顺序带你配完常用项。随时可以跳过，之后仍可在设置里打开。</string>
-    <string name="settings_setup_wizard_done_title">已经就绪</string>
-    <string name="settings_setup_wizard_done_summary">更细的开关仍在对应设置页里。设置搜索可以跳到整块选项并闪两下提示位置。</string>
     <string name="settings_cover_media">封面</string>
     <string name="settings_cover_media_summary">艺术家封面与动态封面</string>
     <string name="settings_appearance_theme_page">主题与显示</string>
@@ -139,7 +128,7 @@
     <string name="settings_music_playback">音乐与播放</string>
     <string name="settings_services">服务与数据</string>
     <string name="settings_maintenance">维护</string>
-    <string name="settings_maintenance_summary">设置向导、缓存清理与恢复默认配置</string>
+    <string name="settings_maintenance_summary">缓存清理与恢复默认配置</string>
     <string name="settings_clear_artist_image_cache">清除艺术家图片缓存</string>
     <string name="settings_clear_artist_image_cache_summary">清除由网络艺术家图片来源获取的图片缓存</string>
     <string name="settings_clear_artist_image_cache_done">已清除艺术家图片缓存</string>
@@ -150,7 +139,7 @@
     <string name="settings_appearance_home">外观与主页</string>
     <string name="settings_appearance_home_summary">主题、语言、液态玻璃、自定义图片和首页布局</string>
     <string name="settings_library_scan">音乐库与扫描</string>
-    <string name="settings_library_scan_summary">扫描来源、文件夹、分隔符和标签刮削</string>
+    <string name="settings_library_scan_summary">扫描来源、文件夹与文件名分隔符</string>
     <string name="settings_library_source_summary">歌曲、歌手、专辑、流派、年份等库内容均来自本地存储</string>
     <string name="settings_library_source_local">本地</string>
     <string name="settings_library_source">本地音乐库</string>
@@ -1222,7 +1211,6 @@
     <string name="settings_lyric_font_apply_to_page_summary">开启后播放页与歌词页的歌曲名称、艺术家名称、注释跟随自定义字体；关闭则使用全局字体</string>
     <string name="settings_lyric_font_apply_to_desktop">字体应用到桌面歌词</string>
     <string name="settings_lyric_font_apply_to_desktop_summary">开启后桌面歌词跟随自定义字体；关闭则使用系统默认字体</string>
-    <string name="settings_tag_scraping">音乐标签刮削</string>
     <string name="settings_metadata_editor">元数据编辑软件</string>
     <string name="settings_metadata_editor_summary">选择用于编辑歌曲标签的应用</string>
     <string name="settings_lyric_timing_editor">歌词打轴软件</string>
@@ -1709,7 +1697,7 @@
     <string name="remote_source_navidrome">远程音乐库</string>
     <string name="remote_server_manage_title">%1$s 配置</string>
     <string name="settings_bg_effect_version">流光效果</string>
-    <string name="settings_bg_effect_version_summary">选择流光渲染效果，应用于关于页与设置向导</string>
+    <string name="settings_bg_effect_version_summary">选择流光渲染效果，应用于关于页</string>
 
     <!-- i18n: AI data-layer errors -->
     <string name="error_library_empty">曲库为空，请先扫描本地歌曲</string>
@@ -2070,17 +2058,12 @@
     <string name="settings_artist_image_save_location">艺术家图片保存路径</string>
     <string name="settings_artist_image_save_location_summary">默认：Pictures/Halcyon/artist_images；仅遇到重名时添加序号</string>
     <string name="settings_media_export_default">默认目录</string>
-    <string name="poster_wall_stacked">堆叠布局</string>
     <string name="song_more_select_composer">选择作曲家</string>
     <string name="song_more_select_arranger">选择编曲家</string>
     <string name="song_more_select_lyricist">选择作词家</string>
     <string name="song_more_select_producer">选择制作人</string>
     <string name="song_more_select_genre">选择流派</string>
 
-    <string name="poster_wall_stack_full">每组最多堆叠 10 张封面</string>
-    <string name="poster_wall_stack_gesture_hint">长按松手置顶 · 拖动插层或换组 · 双指缩放</string>
-    <string name="poster_wall_insert_above">插到这张封面上面</string>
-    <string name="poster_wall_insert_below">插到这张封面下面</string>
     <string name="poster_lyric_sonnet">商籁</string>
     <string name="custom_categories_title">自定义分类</string>
     <string name="custom_categories_summary">按歌曲标签添加首页分类，可在首页功能里显示、隐藏和排序</string>

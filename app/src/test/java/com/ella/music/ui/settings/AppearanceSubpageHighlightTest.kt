@@ -54,4 +54,13 @@ class AppearanceSubpageHighlightTest {
         assertEquals(APPEARANCE_PAGE_THEME, appearanceSubpageForHighlight("app_icon"))
         assertEquals(APPEARANCE_PAGE_THEME, appearanceSubpageForHighlight("appearance"))
     }
+
+    @Test
+    fun mapsResolutionAdaptKeys() {
+        assertEquals(APPEARANCE_PAGE_RESOLUTION, appearanceSubpageForHighlight("resolution_adapt"))
+        assertEquals(
+            APPEARANCE_PAGE_RESOLUTION,
+            appearanceSubpageForHighlight("resolution_adapt_preset")
+        )
+    }
 }

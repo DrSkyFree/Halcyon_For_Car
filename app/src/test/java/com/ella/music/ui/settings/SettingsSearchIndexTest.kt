@@ -30,6 +30,14 @@ class SettingsSearchIndexTest {
             it.titleRes == R.string.settings_backup_webdav_password_label &&
                 it.target == SettingsSearchTarget.Backup("")
         })
+        assertTrue(settingsSearchCatalog.any {
+            it.titleRes == R.string.settings_resolution_adapt_enabled &&
+                it.target == SettingsSearchTarget.AppearancePage("resolution")
+        })
+        assertTrue(settingsSearchCatalog.any {
+            it.titleRes == R.string.settings_resolution_adapt_preset &&
+                it.target == SettingsSearchTarget.AppearancePage("resolution")
+        })
     }
 
     @Test

@@ -96,7 +96,6 @@ fun HomeScreen(
     onNavigateToPlaylists: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
     onNavigateToRecentPlayback: () -> Unit = {},
-    onNavigateToPosterWall: () -> Unit = {},
     onNavigateToAiChat: () -> Unit = {},
     onNavigateToMetadataCategory: (String) -> Unit,
     onNavigateToPlayer: () -> Unit,
@@ -371,9 +370,8 @@ fun HomeScreen(
                     }.takeIf { it >= 0 } ?: configured.size
                     configured.toMutableList().apply { add(insertAt, "recent_playback") }
                 }
-                if ("poster_wall" in withRecent) withRecent else withRecent.toMutableList().apply {
-                    add((indexOf("recent_playback") + 1).coerceIn(0, size), "poster_wall")
-                }
+                // 海报墙已下线，历史存档里的 poster_wall 磁贴会被下方 mapNotNull 直接跳过。
+                withRecent
             }
             val libraryTiles = remember(
                 context,
@@ -387,12 +385,6 @@ fun HomeScreen(
                 customCategoryCounts
             ) {
                 val all = mapOf(
-                    "poster_wall" to HomeTileSpec(
-                        "poster_wall", context.getString(R.string.poster_wall_title),
-                        context.getString(R.string.poster_wall_summary),
-                        Screen.PosterWall.route, onNavigateToPosterWall,
-                        icon = com.ella.music.ui.poster.PosterWallIcon
-                    ),
                     "artist" to HomeTileSpec(
                         "artist", context.getString(R.string.category_artist),
                         context.getString(R.string.home_count_artists, artistCount),

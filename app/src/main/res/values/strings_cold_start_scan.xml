@@ -2,5 +2,4 @@
 <resources>
     <string name="settings_cold_start_auto_scan">冷启动自动扫描新增歌曲</string>
     <string name="settings_cold_start_auto_scan_summary">每次冷启动时自动扫描本地曲库的新增歌曲</string>
-    <string name="settings_wizard_interface">界面</string>
 </resources>

@@ -348,7 +348,7 @@ private fun HomeTileEditors(items: List<HomePreferenceItem>, highlightKey: Strin
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember(context) { SettingsManager.getInstance(context) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val shortcuts by settings.homeShortcutItems.collectAsStateSeeded(initial = "artist,album,recent_playback,poster_wall")
+    val shortcuts by settings.homeShortcutItems.collectAsStateSeeded(initial = "artist,album,recent_playback")
     val features by settings.homeFeatureItems.collectAsStateSeeded(initial = "folder_tree,playlist")
     listOf(true, false).forEach { shortcut ->
         val selected = if (shortcut) shortcuts else features

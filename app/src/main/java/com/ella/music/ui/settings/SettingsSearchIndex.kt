@@ -6,7 +6,6 @@ import com.ella.music.R
 internal sealed interface SettingsSearchTarget {
     data class AppearancePage(val page: String) : SettingsSearchTarget
     data class Page(val route: String) : SettingsSearchTarget
-    data object SetupWizard : SettingsSearchTarget
     data object AppearanceHub : SettingsSearchTarget
     data object BottomNavigation : SettingsSearchTarget
     data class PlayerShortcuts(val mode: String) : SettingsSearchTarget
@@ -39,7 +38,6 @@ internal data class SettingsSearchDefinition(
  */
 private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_experimental, R.string.settings_experimental_summary, "实验 测试 淡入淡出 experimental crossfade", SettingsSearchTarget.Page("experimental_settings")),
-    SettingsSearchDefinition(R.string.settings_setup_wizard, R.string.settings_setup_wizard_summary, "向导 引导 初始设置 新手 setup", SettingsSearchTarget.SetupWizard),
     SettingsSearchDefinition(R.string.settings_appearance_home, R.string.settings_appearance_home_summary, "主题 深色 浅色 跟随系统 语言 图标 壁纸 启动画面 底栏 沉浸 播放页 背景 theme language appearance", SettingsSearchTarget.AppearanceHub),
     SettingsSearchDefinition(R.string.settings_bottom_dock_items, R.string.settings_bottom_dock_items_summary, "底栏 底部导航 导航栏 入口 顺序 预览 搜索 dock navigation", SettingsSearchTarget.BottomNavigation),
     SettingsSearchDefinition(R.string.settings_bottom_dock_merge_search, R.string.settings_bottom_dock_merge_search_summary, "底栏 搜索 合并 收缩 迷你播放条 歌词", SettingsSearchTarget.BottomNavigation),
@@ -96,8 +94,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_search_all_categories, R.string.settings_search_all_categories_summary, "搜索 所有 分类 艺术家 歌手 文件夹 作曲 流派 年份", SettingsSearchTarget.Library("search_all_categories")),
     SettingsSearchDefinition(R.string.settings_search_all_song_match_types, R.string.settings_search_all_song_match_types_summary, "搜索 所有 歌曲 专辑 元数据 歌词", SettingsSearchTarget.Library("search_all_song_match_types")),
     SettingsSearchDefinition(R.string.settings_song_rating_display_stars, R.string.settings_song_rating_display_stars_summary, "评分 星级 五星 列表", SettingsSearchTarget.Appearance("song_rating_display_stars")),
-    SettingsSearchDefinition(R.string.settings_metadata_editor, null, "元数据 标签 编辑 ID3 FLAC MusicTag LunaBeat", SettingsSearchTarget.Library("tag_scraping")),
-    SettingsSearchDefinition(R.string.settings_lyric_timing_editor, R.string.settings_editor_builtin_lyric_timing, "歌词 打轴 时间轴 LRC ELRC TTML 编辑器", SettingsSearchTarget.Library("tag_scraping")),
 
     SettingsSearchDefinition(R.string.settings_lyrics, R.string.settings_lyrics_summary, "歌词 逐字 翻译 音译 字体 对齐 大小 黑名单 歌词源", SettingsSearchTarget.Lyrics("lyric_basic")),
     SettingsSearchDefinition(R.string.settings_font_screen_title, R.string.settings_lyric_font, "字体 歌词字体 原文 翻译 CJK 西文 导入", SettingsSearchTarget.LyricFont),

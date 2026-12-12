@@ -153,7 +153,6 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "equalizer" ||
         path == "backup_settings" ||
         path == "cover_media_settings" ||
-        path == "settings_wizard" ||
         path == "settings_maintenance" ||
         path == "experimental_settings" ||
         path == "performance_diagnostics" ||
