@@ -25,10 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ella.music.R
 import com.ella.music.data.SettingsManager
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.StarRate
+import androidx.compose.ui.res.painterResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -155,7 +154,7 @@ internal fun RatingStarIcon(
     modifier: Modifier = Modifier
 ) {
     Icon(
-        imageVector = if (filled) Icons.Rounded.StarRate else Icons.Rounded.StarBorder,
+        painter = painterResource(if (filled) R.drawable.ic_star_filled else R.drawable.ic_star_outline),
         contentDescription = null,
         tint = tint,
         modifier = modifier

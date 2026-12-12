@@ -31,7 +31,7 @@ internal suspend fun scanPcmWaveform(
 ): FloatArray = withContext(Dispatchers.IO) {
     if (count <= 0) return@withContext FloatArray(0)
     var source = song.playbackUri()
-    // Media3 also extracts ALAC on devices whose platform extractor does not understand it.
+    // Media3 也抽取 ALAC，在平台解封装器认不出 ALAC 的设备上仍然可用。
     val extractor = MediaExtractorCompat(context)
     try {
         // 车机版裁剪（D-02/D-03/D-04）：在线账号与插件流媒体均已下线，波形只解析本地文件

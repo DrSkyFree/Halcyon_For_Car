@@ -15,10 +15,15 @@ val configuredAbis = providers.gradleProperty("ellaAbi")
     ?.filter { it.isNotEmpty() }
     ?.ifEmpty { null }
     ?: defaultAbis
+// 这两个架构的 TagLib 产物随仓库分发（src/main/jniLibs），构建时直接使用，
+// 不再现场编译 C++ 源码：双 ABI 的源码编译 + LTO 链接在本机要 74 秒，
+// CI 的 runner 更慢，是发行流水线里最大的一块固定开销。
+val prebuiltAbis = setOf("arm64-v8a", "armeabi-v7a")
 val buildNative = providers.gradleProperty("ellaBuildNative")
     .map { it.toBoolean() }
-    // Only arm64 has a checked-in prebuilt. Multi-ABI and non-arm64 builds must compile TagLib.
-    .getOrElse(configuredAbis.any { it != "arm64-v8a" })
+    // 请求的架构里只要有没入库预编译产物的（例如模拟器用的 x86_64），才现场编译。
+    // 想验证预编译产物与源码是否一致，可以显式传 -PellaBuildNative=true 强制重编。
+    .getOrElse(configuredAbis.any { it !in prebuiltAbis })
 
 android {
     namespace = "com.lonx.audiotag"

@@ -52,8 +52,8 @@ import com.ella.music.ui.components.SelectionCheck
 import com.ella.music.ui.components.LocalSettingsCardFrosting
 import com.ella.music.ui.components.frostedCardColor
 import com.ella.music.ui.components.frostedCardModifier
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.StarRate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -168,10 +168,10 @@ internal fun PlaylistRow(
                     }
                     if (coverModel == null) {
                         Icon(
-                            imageVector = when {
-                                playlist.isFavorites -> MiuixIcons.Regular.FavoritesFill
-                                playlist.isFiveStarRating -> Icons.Rounded.StarRate
-                                else -> MiuixIcons.Regular.Playlist
+                            painter = when {
+                                playlist.isFavorites -> rememberVectorPainter(MiuixIcons.Regular.FavoritesFill)
+                                playlist.isFiveStarRating -> painterResource(R.drawable.ic_star_filled)
+                                else -> rememberVectorPainter(MiuixIcons.Regular.Playlist)
                             },
                             contentDescription = null,
                             tint = if (accent) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
@@ -188,7 +188,11 @@ internal fun PlaylistRow(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (playlist.isFavorites) MiuixIcons.Regular.FavoritesFill else Icons.Rounded.StarRate,
+                                painter = if (playlist.isFavorites) {
+                                    rememberVectorPainter(MiuixIcons.Regular.FavoritesFill)
+                                } else {
+                                    painterResource(R.drawable.ic_star_filled)
+                                },
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(12.dp)

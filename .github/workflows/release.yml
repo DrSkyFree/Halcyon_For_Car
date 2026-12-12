@@ -117,6 +117,17 @@ jobs:
           fi
           "$SDKMANAGER" --channel=3 "build-tools;37.0.0" || "$SDKMANAGER" "build-tools;36.0.0"
 
+      # NDK 约 1.2 GB、CMake 约 100 MB，是发行流水线里最重的两次下载，
+      # 而版本是固定的：按版本号缓存后，sdkmanager 会认为组件已安装而直接跳过下载。
+      - name: Restore cached NDK and CMake
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk
+            ${{ env.ANDROID_HOME }}/cmake
+          key: android-toolchain-${{ runner.os }}-ndk28.2.13676358-cmake3.22.1
+
       - name: Install NDK and CMake
         if: ${{ github.event_name != 'pull_request' }}
         run: |
@@ -196,7 +207,9 @@ jobs:
           if [ "${{ inputs.include_emulator }}" = "true" ]; then
             abis="arm64-v8a,armeabi-v7a,x86_64"
           fi
-          ./gradlew :app:assembleRelease -PellaAbi="$abis" -PellaUniversal=false --stacktrace
+          # -PellaRenameApk=false：重命名产物只服务本地分发，
+          # CI 用 scripts/ci/stage-apk.sh 另行归档，不需要这份额外拷贝。
+          ./gradlew :app:assembleRelease -PellaAbi="$abis" -PellaUniversal=false -PellaRenameApk=false --stacktrace
 
       # 归档：Gradle 的 splits.abi 会把每个 ABI 的包写到同一个 variant 输出目录，
       # 必须在构建完成后立刻归档，并按 APK 内部 lib/<abi>/ 目录二次确认，

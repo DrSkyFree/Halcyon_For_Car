@@ -35,6 +35,10 @@ val configuredAbis = providers.gradleProperty("ellaAbi")
 val includeUniversalApk = providers.gradleProperty("ellaUniversal")
     .map { it.toBoolean() }
     .getOrElse(true)
+// 重命名 APK 只是本地分发用的额外产物，CI 里由 scripts/ci/stage-apk.sh 负责归档。
+val renameApkEnabled = providers.gradleProperty("ellaRenameApk")
+    .map { it.toBoolean() }
+    .getOrElse(true)
 
 fun variantChannelMarker(variantName: String): String =
     when (variantName.lowercase(Locale.US)) {
@@ -332,7 +336,12 @@ androidComponents {
 
         tasks.matching { it.name == "assemble$variantNameCapitalized" }
             .configureEach {
-                finalizedBy(renameTask)
+                // 重命名产物只服务本地分发（文件名里带 git 短哈希）。
+                // CI 用 scripts/ci/stage-apk.sh 另行归档，不需要这份额外拷贝，
+                // -PellaRenameApk=false 可以整段跳过。
+                if (renameApkEnabled) {
+                    finalizedBy(renameTask)
+                }
                 // 只对 release 变体做签名闸门，debug 不受影响。
                 if (variantName.equals("release", ignoreCase = true) ||
                     variantName.equals("fastRelease", ignoreCase = true)
@@ -344,7 +353,6 @@ androidComponents {
 }
 
 dependencies {
-    implementation(libs.bcprov)
     implementation(libs.androidx.appcompat)
     // Installs the bundled baseline profile (src/main/baseline-prof.txt) so ART AOT-compiles
     // the startup/library paths at install time instead of JIT-compiling them on first launch.
@@ -354,6 +362,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.media3.exoplayer)
+    // media3 的 MediaExtractorCompat 走的是 media3 自有解封装器（不是平台 MediaExtractor），
+    // 在平台认不出 ALAC 的设备上仍能取到轨道与 csd；R8 后整个 media3 只有约 80 KB，
+    // 保留它换来的是格式覆盖而不是体积。
     implementation("androidx.media3:media3-inspector:${libs.versions.media3.get()}")
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.session)
@@ -369,7 +380,6 @@ dependencies {
     // 体积从约 12.5 MB 压缩后降到约 4 MB，APK 明显变小。
     implementation(libs.ffmpeg.kit.audio)
     implementation(libs.reorderable)
-    implementation(libs.compose.material.icons.extended)
     implementation(project(":lyrico-audiotag"))
     implementation(project(":ffmpeg-decoder"))
     // 分辨率智能适配：运行时按物理分辨率重算 Density，并下发屏幕画像与安全区。
