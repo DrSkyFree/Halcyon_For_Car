@@ -1,3 +1,64 @@
+# 0.2.13
+
+车机版做了一轮安装包体积与发行流水线优化：arm64 安装包再减 654 KB，
+发行构建不再现场编译 TagLib。
+
+中文更新日志
+
+### 变更
+
+- **内置歌词字体子集化**：内置的 Inter Bold 原本带完整的拉丁 / 希腊 / 西里尔字形（410 KB），
+  实际只用来渲染歌词里的拉丁字母与数字。现在只保留真正用得到的字符集，
+  字体文件缩到 59 KB，OFL 许可证文件保留。
+- **启动图标与 Hi-Res 徽标改用 WebP**：这三张图原本是明显超采样的 PNG / JPG
+  （loli 启动图标 1254²、Hi-Res 徽标 1153²），改成按实际显示尺寸降采样并转 WebP，
+  合计从 618 KB 降到 103 KB。资源名不变，设置页与启动器上的引用完全不受影响。
+- **应用与启动器图标矢量精简**：关于页插图与默认启动器前景是同一份 562 条路径，
+  坐标按整数取整后重排（视口 1536，取整误差在 432 px 图标下不足 0.3 px，
+  与原路径逐像素一致），路径数据从 234 KB 降到 122 KB。
+- **移除 BouncyCastle 残留依赖**：车机版早已下线 SMB / FTP / SFTP 远程曲库
+  与 opencc4j 繁简转换，但 `bcprov` 依赖、以及当初给 jsch / smbj / opencc4j 写的
+  混淆保留规则还留着，属于纯残留，一并清掉。
+- **发行构建不再现场编译 TagLib**：两个车机架构的 TagLib 产物改为随仓库分发，
+  构建时直接使用。实测本地双架构源码编译要 74 秒，CI 的 runner 更慢。
+- **流水线缓存 NDK 与 CMake**：NDK 约 1.2 GB、CMake 约 100 MB，版本固定，
+  按版本号缓存后命中即跳过下载。
+- **新增体积与构建分析文档**：`docs/车机版体积与构建优化.md` 记录每个数字的来源
+  与测量方法，并给出 FFmpegKit 替换方案的量化评估（预计还能再减 5~6 MB，
+  但需要重编 FFmpeg 并自研 JNI 桥接层，属独立工程）。
+
+English changelog
+
+### Changes
+
+- **The bundled lyric font is subsetted**: Inter Bold shipped the full Latin/Greek/Cyrillic
+  glyph set (410 KB) although it is only used to render Latin letters and digits inside
+  lyrics. Only the characters that can actually appear are kept now, bringing the file
+  down to 59 KB; the OFL licence file is kept.
+- **Launcher icons and the Hi-Res badge switch to WebP**: three of them were clearly
+  oversized PNG/JPG files (the loli launcher icon was 1254², the Hi-Res badge 1153²).
+  They are now downsampled to their real display size and encoded as WebP, from 618 KB
+  down to 103 KB in total. Resource names are unchanged, so nothing in the settings or
+  on the launcher needs to be touched.
+- **Vector artwork is slimmed down**: the About hero and the default launcher foreground
+  are the same 562-path drawing. Its coordinates are now rounded to integers and the path
+  data re-laid out (viewport 1536, so the rounding error stays below 0.3 px on a 432 px
+  icon and the result is pixel-identical to the original), halving the path data from
+  234 KB to 122 KB.
+- **The leftover BouncyCastle dependency is gone**: the car build already dropped the
+  SMB/FTP/SFTP remote libraries and the opencc4j Chinese conversion, but the bcprov
+  dependency and the keep rules written for jsch/smbj/opencc4j were still around.
+  They were pure leftovers and are removed as well.
+- **The release build no longer compiles TagLib from source**: the TagLib binaries for
+  both car architectures are now distributed with the repository and used as-is.
+  Compiling them locally took 74 seconds for both ABIs, and CI runners are slower.
+- **The pipeline caches the NDK and CMake**: the NDK is about 1.2 GB and CMake about
+  100 MB. Both are version-pinned, so caching them by version skips the download.
+- **New size and build analysis document**: docs/车机版体积与构建优化.md records where
+  every number comes from, how to measure it, and gives a quantified evaluation of
+  replacing FFmpegKit (another 5-6 MB, but it needs a rebuilt FFmpeg and a hand-written
+  JNI bridge, so it stays a separate project).
+
 # 0.2.12
 
 车机版接入 Car-Music 的音乐模式音频焦点方案：导航播报与语音助手播报不再打断音乐，
