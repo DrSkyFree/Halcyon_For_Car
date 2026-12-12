@@ -12,6 +12,8 @@
   未命中时 job 结束前要为约 1.5 GB 的缓存上传付出 320 秒，而 runner 直接用 sdkmanager
   安装只要 19~25 秒；命中时也仍要完整下载一遍。缓存既没省掉下载，还额外多付了一次
   上传（或一次等量的下载），因此这一版改回直接安装。
+- **实测**：移除该步骤后，整条流水线从 805 秒降到 507 秒（-37%），
+  剩下的耗时几乎全在 Kotlin 编译与 R8 上。
 - **记录构建耗时方差的实测结论**：上一版 `:app:assembleRelease` 从 317 秒涨到 413 秒，
   按任务粒度拆开是 Kotlin 编译 73 → 107 秒、R8 混淆 92 → 174 秒。两次运行用的是同一套
   runner 镜像与同一档规格，而那一版的改动只会让 R8 的输入变小（移除了 bcprov 与
@@ -31,6 +33,8 @@ English changelog
   seconds, while installing them straight from sdkmanager takes 19 to 25 seconds; on a
   hit they still have to be downloaded in full. The cache saved no download and added
   an upload (or an equally sized download), so this release installs them directly.
+- **Measured**: with the step gone the whole pipeline went from 805 seconds down to
+  507 seconds (-37%); what is left is almost entirely Kotlin compilation and R8.
 - **The build-time variance is now documented**: the previous release's
   `:app:assembleRelease` went from 317 to 413 seconds. Broken down per task, the
   Kotlin compilation took 73 -> 107 seconds and the R8 shrinking 92 -> 174 seconds.
