@@ -117,17 +117,11 @@ jobs:
           fi
           "$SDKMANAGER" --channel=3 "build-tools;37.0.0" || "$SDKMANAGER" "build-tools;36.0.0"
 
-      # NDK 约 1.2 GB、CMake 约 100 MB，是发行流水线里最重的两次下载，
-      # 而版本是固定的：按版本号缓存后，sdkmanager 会认为组件已安装而直接跳过下载。
-      - name: Restore cached NDK and CMake
-        if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ env.ANDROID_HOME }}/ndk
-            ${{ env.ANDROID_HOME }}/cmake
-          key: android-toolchain-${{ runner.os }}-ndk28.2.13676358-cmake3.22.1
-
+      # NDK 约 1.2 GB、CMake 约 100 MB，体积上是发行流水线最重的两次下载，
+      # 但 runner 到 sdkmanager 镜像的带宽足够高：实测整轮安装只要 19~25 秒。
+      # 曾试过用 actions/cache 按版本缓存这两个目录，结果首次运行要为 1.5 GB 的
+      # 缓存上传付出 320 秒，比直接下载更慢；命中时还要再完整下载一遍，纯属净负收益。
+      # 这里改回直接安装，详见 docs/车机版体积与构建优化.md 第五节。
       - name: Install NDK and CMake
         if: ${{ github.event_name != 'pull_request' }}
         run: |
