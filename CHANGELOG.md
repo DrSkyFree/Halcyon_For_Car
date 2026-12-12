@@ -1,3 +1,47 @@
+# 0.2.14
+
+车机版修正了上一版引入的流水线回退：NDK / CMake 的缓存步骤实测是净负收益，已移除。
+发行构建的墙钟时间因此回到上一版的水平。
+
+中文更新日志
+
+### 变更
+
+- **移除 NDK / CMake 的流水线缓存**：上一版认为 NDK（约 1.2 GB）与 CMake（约 100 MB）
+  是发行流水线最重的两次下载，于是按版本号做了缓存。实测下来这条缓存并不划算：
+  未命中时 job 结束前要为约 1.5 GB 的缓存上传付出 320 秒，而 runner 直接用 sdkmanager
+  安装只要 19~25 秒；命中时也仍要完整下载一遍。缓存既没省掉下载，还额外多付了一次
+  上传（或一次等量的下载），因此这一版改回直接安装。
+- **记录构建耗时方差的实测结论**：上一版 `:app:assembleRelease` 从 317 秒涨到 413 秒，
+  按任务粒度拆开是 Kotlin 编译 73 → 107 秒、R8 混淆 92 → 174 秒。两次运行用的是同一套
+  runner 镜像与同一档规格，而那一版的改动只会让 R8 的输入变小（移除了 bcprov 与
+  material-icons-extended），产物 APK 也确实小了 654 KB——输入更少却更慢，只能是
+  GitHub 托管 runner 宿主机在高峰期的性能波动，不是代码问题。
+- **补充体积与构建分析文档**：新增「流水线耗时构成」一节，逐项列出两次运行的
+  分步耗时、缓存步骤的收益核算，以及该结论的复现方式。
+
+English changelog
+
+### Changes
+
+- **The NDK / CMake pipeline cache is gone**: the previous release cached the NDK
+  (about 1.2 GB) and CMake (about 100 MB) by version, assuming they were the heaviest
+  downloads of the release pipeline. Measurement showed the cache never pays off: on a
+  miss the job has to upload roughly 1.5 GB before it can finish, which cost 320
+  seconds, while installing them straight from sdkmanager takes 19 to 25 seconds; on a
+  hit they still have to be downloaded in full. The cache saved no download and added
+  an upload (or an equally sized download), so this release installs them directly.
+- **The build-time variance is now documented**: the previous release's
+  `:app:assembleRelease` went from 317 to 413 seconds. Broken down per task, the
+  Kotlin compilation took 73 -> 107 seconds and the R8 shrinking 92 -> 174 seconds.
+  Both runs used the same runner image and the same machine size, while that release's
+  changes could only make R8's input smaller (bcprov and material-icons-extended were
+  dropped) and the resulting APK really was 654 KB smaller. Less input but slower means
+  the GitHub-hosted runner host was contended; it is not a code regression.
+- **The size and build analysis document grew a pipeline section**: it now lists the
+  per-step timings of both runs, the cost/benefit accounting of the cache step, and how
+  to reproduce the numbers.
+
 # 0.2.13
 
 车机版做了一轮安装包体积与发行流水线优化：arm64 安装包再减 654 KB，

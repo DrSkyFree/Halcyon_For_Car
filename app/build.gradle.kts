@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersionName = "0.2.13"
+val appVersionName = "0.2.14"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 // 默认只构建车机真正需要的两种 ARM ABI：x86_64 / x86 只用于模拟器测试，
@@ -152,7 +152,7 @@ android {
         // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
         minSdk = 28
         targetSdk = 37
-        versionCode = 56
+        versionCode = 57
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
         externalNativeBuild {
             cmake {
