@@ -101,7 +101,7 @@ It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, 
 
 - Built-in 10-band software parametric equalizer independent of the system equalizer, with bass-boost and virtualization toggles based on device capabilities.
 - The equalizer includes an overall post-effects gain control with a clipping risk indicator for positive peaks.
-- Supports native Oboe audio output and USB DAC exclusive mode; crossfade supports constant-loudness, linear, smooth, and retain-original-volume curves.
+- Supports native Oboe audio output (AAudio / OpenSL ES); crossfade supports constant-loudness, linear, smooth, and retain-original-volume curves.
 - Real-time audio output details on the player show source parameters, actual playback pipeline, resampling status, and output device; crossfade hands over UI metadata early while preserving pause semantics.
 - Local audio tag reading uses the lyrico-audiotag main pipeline, supporting cover artwork, basic metadata, embedded lyrics, and multi-value tags across common formats.
 - Built-in card-based tag editor for basic metadata, track details, creative credits, lyrics, artwork, and interactive star ratings.

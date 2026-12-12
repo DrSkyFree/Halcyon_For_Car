@@ -8,9 +8,6 @@ import java.nio.ByteBuffer
  *
  * PCM [encoding] ids: 0 = 16-bit, 1 = 24-bit packed, 2 = 32-bit, 3 = float32.
  * [audioApi] ids: 0 = unspecified, 1 = AAudio, 2 = OpenSL ES.
- *
- * When [exclusive] is true, native open **fails** unless the HAL actually grants
- * [oboe::SharingMode::Exclusive] (no silent Shared fallback).
  */
 class OboeAudioOutput {
 
@@ -20,20 +17,14 @@ class OboeAudioOutput {
         audioApi: Int,
         sampleRate: Int,
         channelCount: Int,
-        encoding: Int,
-        exclusive: Boolean,
-        deviceId: Int
+        encoding: Int
     ): Boolean {
         if (!ensureLoaded()) return false
-        handle = nativeOpen(audioApi, sampleRate, channelCount, encoding, exclusive, deviceId)
+        handle = nativeOpen(audioApi, sampleRate, channelCount, encoding)
         return handle != 0L
     }
 
     val isOpen: Boolean get() = handle != 0L
-
-    /** True only when the live stream is actually Exclusive (not Shared). */
-    val isExclusive: Boolean
-        get() = handle != 0L && nativeIsExclusive(handle)
 
     /** Blocking write of a direct [buffer] region; returns bytes consumed, -1 on error, -2 on disconnect. */
     fun write(buffer: ByteBuffer, offset: Int, length: Int, timeoutNanos: Long): Int =
@@ -55,9 +46,8 @@ class OboeAudioOutput {
     }
 
     private external fun nativeOpen(
-        audioApi: Int, sampleRate: Int, channelCount: Int, encoding: Int, exclusive: Boolean, deviceId: Int
+        audioApi: Int, sampleRate: Int, channelCount: Int, encoding: Int
     ): Long
-    private external fun nativeIsExclusive(handle: Long): Boolean
     private external fun nativeWrite(handle: Long, buffer: ByteBuffer, offset: Int, length: Int, timeoutNanos: Long): Int
     private external fun nativeGetFramesRead(handle: Long): Long
     private external fun nativeGetSampleRate(handle: Long): Int

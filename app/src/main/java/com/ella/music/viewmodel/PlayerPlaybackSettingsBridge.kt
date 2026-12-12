@@ -98,7 +98,7 @@ internal class PlayerPlaybackSettingsBridge(
                 AppLogStore.info(
                     application,
                     "PlayerDecoder",
-                    "Playback output changed: backend=${settings.backend}, bitDepth=${settings.bitDepth}, sampleRate=${settings.sampleRate}, usbExclusive=${settings.usbExclusive}"
+                    "Playback output changed: backend=${settings.backend}, bitDepth=${settings.bitDepth}, sampleRate=${settings.sampleRate}"
                 )
             }
         }

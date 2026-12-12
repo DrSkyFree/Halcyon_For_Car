@@ -31,8 +31,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_BLUETOOTH_AUTO_PLAY
 import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_DURATION_MS
 import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_CURVE
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_COUNT_THRESHOLD_DURATION_MS
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_COUNT_THRESHOLD_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_DECODER_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_GAPLESS
 import com.ella.music.data.SettingsManager.Companion.KEY_KARAOKE_ACCOMPANIMENT
@@ -54,7 +52,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SLEEP_TIMER_STOP_AFTER_
 import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_AUTO_PLAY
 import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_OPEN_PLAYER
 import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_PLAY_MODE
-import com.ella.music.data.SettingsManager.Companion.KEY_USB_DAC_MODE
 import com.ella.music.player.PlaybackOutputSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -62,7 +59,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Playback behaviour and audio-output routing: gapless/crossfade, ReplayGain, shuffle,
- * decoder/output backend (bit depth, sample rate, USB DAC), startup/Bluetooth auto-play and sleep timer.
+ * decoder/output backend (bit depth, sample rate), startup/Bluetooth auto-play and sleep timer.
  *
  * Extracted verbatim from [SettingsManager], which implements this interface via class
  * delegation so every call site keeps using settingsManager.<member> unchanged. All flow
@@ -76,8 +73,6 @@ interface PlaybackSettingsAccess {
     val crossfadeDurationMs: Flow<Int>
     val crossfadeEnabled: Flow<Boolean>
     val crossfadeCurve: Flow<Int>
-    val playCountThresholdPercent: Flow<Int>
-    val playCountThresholdDurationMs: Flow<Int>
     val replayGainEnabled: Flow<Boolean>
     val replayGainMode: Flow<Int>
     val replayGainPreampDb: Flow<Float>
@@ -93,7 +88,6 @@ interface PlaybackSettingsAccess {
     val playbackModeStopAfterCurrent: Flow<Boolean>
     val previousButtonAction: Flow<Int>
     val pausedSwitchMode: Flow<Int>
-    val usbDacMode: Flow<Boolean>
     val sleepTimerCustomMinutes: Flow<Int>
     val sleepTimerStopAfterCurrent: Flow<Boolean>
     val openPlayerOnPlay: Flow<Boolean>
@@ -108,8 +102,6 @@ interface PlaybackSettingsAccess {
     suspend fun setCrossfadeDurationMs(durationMs: Int)
     suspend fun setCrossfadeEnabled(enabled: Boolean)
     suspend fun setCrossfadeCurve(curve: Int)
-    suspend fun setPlayCountThresholdPercent(percent: Int)
-    suspend fun setPlayCountThresholdDurationMs(durationMs: Int)
     suspend fun setReplayGainEnabled(enabled: Boolean)
     suspend fun setReplayGainMode(mode: Int)
     suspend fun setReplayGainPreampDb(value: Float)
@@ -121,7 +113,6 @@ interface PlaybackSettingsAccess {
     suspend fun setPlaybackModeStopAfterCurrent(enabled: Boolean)
     suspend fun setPreviousButtonAction(action: Int)
     suspend fun setPausedSwitchMode(mode: Int)
-    suspend fun setUsbDacMode(enabled: Boolean)
     suspend fun setSleepTimerCustomMinutes(minutes: Int)
     suspend fun setSleepTimerStopAfterCurrent(enabled: Boolean)
     suspend fun setOpenPlayerOnPlay(enabled: Boolean)
@@ -155,20 +146,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
             SettingsManager.CROSSFADE_CURVE_FLAT
         )
     }
-    override val playCountThresholdPercent: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_PLAY_COUNT_THRESHOLD_PERCENT] ?: SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_PERCENT)
-            .coerceIn(
-                SettingsManager.MIN_PLAY_COUNT_THRESHOLD_PERCENT,
-                SettingsManager.MAX_PLAY_COUNT_THRESHOLD_PERCENT
-            )
-    }
-    override val playCountThresholdDurationMs: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_PLAY_COUNT_THRESHOLD_DURATION_MS] ?: SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_DURATION_MS)
-            .coerceIn(
-                SettingsManager.MIN_PLAY_COUNT_THRESHOLD_DURATION_MS,
-                SettingsManager.MAX_PLAY_COUNT_THRESHOLD_DURATION_MS
-            )
-    }
 
     override val replayGainPreampDb: Flow<Float> = context.dataStore.data.map {
         (it[SettingsManager.KEY_REPLAYGAIN_PREAMP_HUNDREDTHS_DB] ?: 0).coerceIn(-3000, 3000) / 100f
@@ -196,14 +173,12 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
     override val playbackOutputSettings: Flow<PlaybackOutputSettings> = combine(
         audioOutputBackend,
         audioOutputBitDepth,
-        audioOutputSampleRate,
-        context.dataStore.data.map { it[KEY_USB_DAC_MODE] ?: false }
-    ) { backend, bitDepth, sampleRate, usbExclusive ->
+        audioOutputSampleRate
+    ) { backend, bitDepth, sampleRate ->
         PlaybackOutputSettings(
             backend = backend,
             bitDepth = bitDepth,
-            sampleRate = sampleRate,
-            usbExclusive = usbExclusive
+            sampleRate = sampleRate
         )
     }
     override val shuffleMode: Flow<Int> =
@@ -218,9 +193,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
         context.dataStore.data.map { it[KEY_PREVIOUS_BUTTON_ACTION] ?: PREVIOUS_BUTTON_PREVIOUS }
     override val pausedSwitchMode: Flow<Int> =
         context.dataStore.data.map { it[KEY_PAUSED_SWITCH_MODE] ?: PAUSED_SWITCH_MODE_KEEP_PAUSED }
-
-    override val usbDacMode: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_USB_DAC_MODE] ?: false }
 
     override val sleepTimerCustomMinutes: Flow<Int> =
         context.dataStore.data.map {
@@ -269,24 +241,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
             it[KEY_CROSSFADE_CURVE] = curve.coerceIn(
                 SettingsManager.CROSSFADE_CURVE_EQUAL_POWER,
                 SettingsManager.CROSSFADE_CURVE_FLAT
-            )
-        }
-    }
-
-    override suspend fun setPlayCountThresholdPercent(percent: Int) {
-        context.dataStore.edit {
-            it[KEY_PLAY_COUNT_THRESHOLD_PERCENT] = percent.coerceIn(
-                SettingsManager.MIN_PLAY_COUNT_THRESHOLD_PERCENT,
-                SettingsManager.MAX_PLAY_COUNT_THRESHOLD_PERCENT
-            )
-        }
-    }
-
-    override suspend fun setPlayCountThresholdDurationMs(durationMs: Int) {
-        context.dataStore.edit {
-            it[KEY_PLAY_COUNT_THRESHOLD_DURATION_MS] = durationMs.coerceIn(
-                SettingsManager.MIN_PLAY_COUNT_THRESHOLD_DURATION_MS,
-                SettingsManager.MAX_PLAY_COUNT_THRESHOLD_DURATION_MS
             )
         }
     }
@@ -340,10 +294,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
         context.dataStore.edit {
             it[KEY_PAUSED_SWITCH_MODE] = mode.coerceIn(PAUSED_SWITCH_MODE_KEEP_PAUSED, PAUSED_SWITCH_MODE_PLAY)
         }
-    }
-
-    override suspend fun setUsbDacMode(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_USB_DAC_MODE] = enabled }
     }
 
     override suspend fun setSleepTimerCustomMinutes(minutes: Int) {

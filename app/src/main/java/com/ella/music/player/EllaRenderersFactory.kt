@@ -1,8 +1,6 @@
 package com.ella.music.player
 
 import android.content.Context
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -109,32 +107,23 @@ class EllaRenderersFactory(context: Context) : DefaultRenderersFactory(context) 
             add(OutputProbeAudioProcessor(PlaybackAudioOutputState::updatePcmOutput))
         }
 
-        // Native AAudio / OpenSL ES output via Oboe. USB exclusive mode also routes here (AAudio
-        // exclusive sharing mode pinned to the USB DAC). Falls back to the AudioTrack path if the
+        // Native AAudio / OpenSL ES output via Oboe. Falls back to the AudioTrack path if the
         // native library fails to load, so playback is never left without a sink.
         val backend = playbackOutputSettings.backend
-        val usbExclusive = playbackOutputSettings.usbExclusive
-        val useOboe = usbExclusive ||
-            backend == SettingsManager.AUDIO_OUTPUT_BACKEND_AAUDIO ||
+        val useOboe = backend == SettingsManager.AUDIO_OUTPUT_BACKEND_AAUDIO ||
             backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES
         val oboeAvailable = useOboe && OboeAudioOutput.ensureLoaded()
         val resolvedBackend = when {
-            oboeAvailable && !playbackOutputSettings.usbExclusive &&
-                backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES -> "OpenSL ES"
+            oboeAvailable && backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES -> "OpenSL ES"
             oboeAvailable -> "AAudio"
             else -> "AudioTrack"
         }
         PlaybackAudioOutputState.updateBackend(resolvedBackend)
         if (oboeAvailable) {
-            // USB exclusive needs AAudio (exclusive sharing mode); otherwise honour the selection.
-            val audioApi = if (!usbExclusive && backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES) 2 else 1
-            val deviceId = if (usbExclusive) resolveUsbOutputDeviceId(context) else 0
+            val audioApi = if (backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES) 2 else 1
             return OboeAudioSink(
                 audioApi = audioApi,
-                exclusive = usbExclusive,
-                processors = processors,
-                deviceId = deviceId,
-                appContext = context.applicationContext
+                processors = processors
             )
         }
 
@@ -164,17 +153,5 @@ class EllaRenderersFactory(context: Context) : DefaultRenderersFactory(context) 
                 enableAudioTrackPlaybackParams
             )
         }
-    }
-
-    private fun resolveUsbOutputDeviceId(context: Context): Int {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return 0
-        return audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            .firstOrNull {
-                it.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
-                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
-                    it.type == AudioDeviceInfo.TYPE_USB_ACCESSORY
-            }
-            ?.id
-            ?: 0
     }
 }

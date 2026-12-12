@@ -146,7 +146,6 @@ class PlaybackService : MediaLibraryService() {
     private val audioEffectController = AudioEffectController()
     private lateinit var equalizerAudioProcessor: EqualizerAudioProcessor
     private lateinit var karaokeAccompanimentProcessor: CenterChannelSuppressorAudioProcessor
-    private lateinit var usbAudioController: UsbAudioController
     private lateinit var oplusLyricHandler: OPlusLyricHandler
     @Volatile
     private var colorOsLockScreenLyricEnabled = false
@@ -180,7 +179,6 @@ class PlaybackService : MediaLibraryService() {
             settingsManager.mediaNotificationButtonIds.first()
         }
 
-        usbAudioController = UsbAudioController.getInstance(this)
         oplusLyricHandler = OPlusLyricHandler(
             settingsManager,
             musicRepository,
@@ -270,17 +268,6 @@ class PlaybackService : MediaLibraryService() {
                     oplusLyricHandler.refreshCurrentOplusLyricInfo()
                 }
                 updateMediaButtonPreferences()
-            }
-        }
-
-        serviceScope.launch {
-            settingsManager.usbDacMode.collect { _ ->
-                usbAudioController.applyUsbRoutingIfEnabled()
-            }
-        }
-        serviceScope.launch {
-            usbAudioController.preferredUsbDevice.collect { _ ->
-                usbAudioController.applyUsbRoutingIfEnabled()
             }
         }
 
@@ -847,7 +834,6 @@ class PlaybackService : MediaLibraryService() {
         }
         mediaSession = null
         sessionPresentationPlayer = null
-        usbAudioController.clearUsbRouting()
         PlaybackAudioSession.clear()
         PlaybackAudioOutputState.clear()
         serviceScope.cancel()

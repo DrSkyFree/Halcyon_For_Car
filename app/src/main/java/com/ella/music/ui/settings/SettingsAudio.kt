@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.player.BluetoothAutoPlayReceiver
-import com.ella.music.player.UsbExclusiveSession
-import com.ella.music.player.UsbExclusiveState
 import com.ella.music.ui.components.EllaSmallTopAppBar
 import com.ella.music.viewmodel.PlayerViewModel
 import kotlinx.coroutines.launch
@@ -79,12 +77,6 @@ fun AudioSettingsScreen(
 
     val gaplessPlayback by settingsManager.gaplessPlayback.collectAsStateSeeded(initial = true)
     val karaokeAccompanimentEnabled by settingsManager.karaokeAccompanimentEnabled.collectAsStateSeeded(initial = false)
-    val playCountThresholdPercent by settingsManager.playCountThresholdPercent.collectAsState(
-        initial = SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_PERCENT
-    )
-    val playCountThresholdDurationMs by settingsManager.playCountThresholdDurationMs.collectAsState(
-        initial = SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_DURATION_MS
-    )
     val replayGainMode by settingsManager.replayGainMode.collectAsStateSeeded(initial = SettingsManager.REPLAY_GAIN_OFF)
     val replayGainPreamp by settingsManager.replayGainPreampDb.collectAsStateSeeded(initial = 0f)
     val resumePlaybackPosition by settingsManager.resumePlaybackPosition.collectAsStateSeeded(initial = false)
@@ -100,10 +92,6 @@ fun AudioSettingsScreen(
     val audioOutputBackend by settingsManager.audioOutputBackend.collectAsStateSeeded(initial = SettingsManager.AUDIO_OUTPUT_BACKEND_AUTO)
     val audioOutputBitDepth by settingsManager.audioOutputBitDepth.collectAsStateSeeded(initial = SettingsManager.AUDIO_OUTPUT_BIT_DEPTH_AUTO)
     val audioOutputSampleRate by settingsManager.audioOutputSampleRate.collectAsStateSeeded(initial = SettingsManager.AUDIO_OUTPUT_SAMPLE_RATE_AUTO)
-    val usbDacMode by settingsManager.usbDacMode.collectAsStateSeeded(initial = false)
-    val usbAudioController = remember(context) { com.ella.music.player.UsbAudioController.getInstance(context) }
-    val connectedUsbDevice by usbAudioController.preferredUsbDevice.collectAsStateSeeded(initial = null)
-    val usbExclusiveStatus by UsbExclusiveSession.status.collectAsState()
     val startupPlayMode by settingsManager.startupPlayMode.collectAsStateSeeded(initial = SettingsManager.STARTUP_PLAY_OFF)
     val bluetoothAutoPlay by settingsManager.bluetoothAutoPlay.collectAsStateSeeded(initial = false)
     val decoderLabels = listOf(
@@ -182,12 +170,6 @@ fun AudioSettingsScreen(
         stringResource(R.string.settings_replay_gain_auto)
     )
     val selectedReplayGainMode = replayGainMode.coerceIn(replayGainLabels.indices)
-    val playCountDurationSeconds = playCountThresholdDurationMs / 1_000
-    val playCountDurationLabel = "%d:%02d".format(
-        java.util.Locale.ROOT,
-        playCountDurationSeconds / 60,
-        playCountDurationSeconds % 60
-    )
     val startupPlayLabels = listOf(
         stringResource(R.string.settings_startup_play_off),
         stringResource(R.string.settings_startup_play_random),
@@ -403,38 +385,6 @@ fun AudioSettingsScreen(
                     )
                     } // search-anchor:end
 
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_usb_dac_mode) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_usb_dac_mode),
-                        summary = when {
-                            !usbDacMode -> stringResource(R.string.settings_usb_dac_mode_summary)
-                            connectedUsbDevice == null -> stringResource(R.string.settings_usb_dac_no_device)
-                            usbExclusiveStatus.state == UsbExclusiveState.ExclusiveActive -> stringResource(
-                                R.string.settings_usb_dac_exclusive_active,
-                                usbExclusiveStatus.deviceName.ifBlank {
-                                    connectedUsbDevice?.productName?.toString() ?: "USB DAC"
-                                },
-                                usbExclusiveStatus.sampleRate,
-                                usbExclusiveStatus.channelCount
-                            )
-                            usbExclusiveStatus.state == UsbExclusiveState.ExclusiveFailed -> stringResource(
-                                R.string.settings_usb_dac_exclusive_failed,
-                                connectedUsbDevice?.productName?.toString() ?: "USB DAC"
-                            )
-                            else -> stringResource(
-                                R.string.settings_usb_dac_routing_only,
-                                connectedUsbDevice?.productName?.toString() ?: "USB DAC"
-                            )
-                        },
-                        checked = usbDacMode,
-                        onCheckedChange = { enabled ->
-                            scope.launch { settingsManager.setUsbDacMode(enabled) }
-                            if (enabled) usbAudioController.requestUsbAudioPermission()
-                        }
-                    )
-                    } // search-anchor:end
-
                 }
             }
 
@@ -464,43 +414,6 @@ fun AudioSettingsScreen(
                         checked = karaokeAccompanimentEnabled,
                         onCheckedChange = {
                             scope.launch { settingsManager.setKaraokeAccompanimentEnabled(it) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_play_count_percent) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_play_count_percent),
-                        summary = stringResource(
-                            R.string.settings_play_count_percent_summary,
-                            playCountThresholdPercent
-                        ),
-                        value = playCountThresholdPercent,
-                        valueRange = SettingsManager.MIN_PLAY_COUNT_THRESHOLD_PERCENT..
-                            SettingsManager.MAX_PLAY_COUNT_THRESHOLD_PERCENT,
-                        valueText = "$playCountThresholdPercent%",
-                        onValueChange = { percent ->
-                            scope.launch { settingsManager.setPlayCountThresholdPercent(percent) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_play_count_duration) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_play_count_duration),
-                        summary = stringResource(
-                            R.string.settings_play_count_duration_summary,
-                            playCountDurationLabel
-                        ),
-                        value = playCountDurationSeconds,
-                        valueRange = 0..360,
-                        valueText = playCountDurationLabel,
-                        onValueChange = { seconds ->
-                            scope.launch {
-                                settingsManager.setPlayCountThresholdDurationMs(seconds * 1_000)
-                            }
                         }
                     )
                     } // search-anchor:end

@@ -217,8 +217,6 @@ class SettingsManager(private val context: Context) :
         val KEY_CROSSFADE_ENABLED = booleanPreferencesKey("crossfade_enabled")
         val KEY_CROSSFADE_DURATION_MS = intPreferencesKey("crossfade_duration_ms")
         val KEY_CROSSFADE_CURVE = intPreferencesKey("crossfade_curve")
-        val KEY_PLAY_COUNT_THRESHOLD_PERCENT = intPreferencesKey("play_count_threshold_percent")
-        val KEY_PLAY_COUNT_THRESHOLD_DURATION_MS = intPreferencesKey("play_count_threshold_duration_ms")
         val KEY_THEME_MODE = intPreferencesKey("theme_mode")
         val KEY_PLAYER_BACKGROUND_THEME = intPreferencesKey("player_background_theme")
         val KEY_APP_FONT_SCALE_PERCENT = intPreferencesKey("app_font_scale_percent")
@@ -447,7 +445,6 @@ class SettingsManager(private val context: Context) :
         val KEY_MOOG_LADDER_MIX = intPreferencesKey("audio_moog_ladder_mix")
         val KEY_PEAK_LIMITER_ENABLED = booleanPreferencesKey("audio_peak_limiter_enabled")
         val KEY_PLATFORM_SPATIAL_AUDIO_ENABLED = booleanPreferencesKey("audio_platform_spatial_audio_enabled")
-        val KEY_USB_DAC_MODE = booleanPreferencesKey("usb_dac_mode")
         val KEY_DYNAMIC_COVER_ENABLED = booleanPreferencesKey("dynamic_cover_enabled")
         val KEY_DYNAMIC_COVER_CUSTOM_FOLDERS = stringPreferencesKey("dynamic_cover_custom_folders")
         val KEY_ARTIST_COVER_FOLDER_URI = stringPreferencesKey("artist_cover_folder_uri")
@@ -935,12 +932,14 @@ class SettingsManager(private val context: Context) :
         const val CROSSFADE_CURVE_SMOOTH = 2
         const val CROSSFADE_CURVE_FLAT = 3
         const val DEFAULT_CROSSFADE_DURATION_MS = 3_000
-        const val DEFAULT_PLAY_COUNT_THRESHOLD_PERCENT = 50
-        const val MIN_PLAY_COUNT_THRESHOLD_PERCENT = 0
-        const val MAX_PLAY_COUNT_THRESHOLD_PERCENT = 100
-        const val DEFAULT_PLAY_COUNT_THRESHOLD_DURATION_MS = 180_000
-        const val MIN_PLAY_COUNT_THRESHOLD_DURATION_MS = 0
-        const val MAX_PLAY_COUNT_THRESHOLD_DURATION_MS = 360_000
+        /**
+         * 听歌统计的计入阈值（固定值）。
+         *
+         * 车机版裁剪：这两个阈值原先可在「音频」页调整，设置项已下线，
+         * 计数判定逻辑保持不变，仍按"达到比例或达到时长，满足其一即计入一次"。
+         */
+        const val PLAY_COUNT_THRESHOLD_PERCENT = 50
+        const val PLAY_COUNT_THRESHOLD_DURATION_MS = 180_000
         const val PREVIOUS_REPLAY_THRESHOLD_MS = 20_000L
 
         const val PLAY_NEXT_MODE_REVERSE_STACK = 0
@@ -1512,8 +1511,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_CROSSFADE_ENABLED)
             setInt(KEY_CROSSFADE_DURATION_MS)
             setInt(KEY_CROSSFADE_CURVE)
-            setInt(KEY_PLAY_COUNT_THRESHOLD_PERCENT)
-            setInt(KEY_PLAY_COUNT_THRESHOLD_DURATION_MS)
             setBoolean(KEY_SAMSUNG_FLOATING_LYRIC_TRANSLATION)
             setBoolean(KEY_STATUS_BAR_ALLOW_PHONETIC)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
@@ -1677,7 +1674,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_BASS_BOOST_ENABLED)
             setBoolean(KEY_VIRTUALIZER_ENABLED)
             setBoolean(KEY_WEBDAV_AUTO_BACKUP_ENABLED)
-            setBoolean(KEY_USB_DAC_MODE)
 
             setInt(KEY_THEME_MODE)
             setInt(KEY_BG_EFFECT_VERSION)

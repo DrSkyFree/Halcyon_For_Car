@@ -72,16 +72,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = MusicRepository.getInstance(application)
     val playerManager = ExoPlayerManager(application)
     val settingsManager = SettingsManager.getInstance(application)
-    private val playCountThresholdPercent = settingsManager.playCountThresholdPercent.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_PERCENT
-    )
-    private val playCountThresholdDurationMs = settingsManager.playCountThresholdDurationMs.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        SettingsManager.DEFAULT_PLAY_COUNT_THRESHOLD_DURATION_MS
-    )
     private val playlistStore = PlaylistStore.getInstance(application)
     private val playbackStatsStore = PlaybackStatsStore.getInstance(application)
     // 车机版裁剪（D-02/D-03）：Subsonic 打卡与 Last.fm 打卡全部下线
@@ -853,8 +843,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             nowMs = SystemClock.elapsedRealtime(),
             song = currentSong.value,
             isPlaying = isPlaying.value,
-            countThresholdPercent = playCountThresholdPercent.value,
-            countThresholdDurationMs = playCountThresholdDurationMs.value.toLong()
+            countThresholdPercent = SettingsManager.PLAY_COUNT_THRESHOLD_PERCENT,
+            countThresholdDurationMs = SettingsManager.PLAY_COUNT_THRESHOLD_DURATION_MS.toLong()
         )
     }
 

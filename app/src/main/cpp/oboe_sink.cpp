@@ -8,9 +8,8 @@
 //   0 = PCM 16-bit, 1 = PCM 24-bit (packed), 2 = PCM 32-bit, 3 = float32
 // AudioApi ids: 0 = unspecified (let Oboe choose), 1 = AAudio, 2 = OpenSL ES
 //
-// USB exclusive: when [exclusive] is true we request SharingMode::Exclusive, pin deviceId,
-// disable sample-rate conversion, and FAIL the open if the HAL still returns Shared — so the
-// Kotlin layer can retry at a different rate or surface "routing only / exclusive failed".
+// 车机版裁剪：USB DAC 独占模式（SharingMode::Exclusive + 设备绑定）已下线，
+// 原生层只保留共享模式的常规开流。
 
 #include <jni.h>
 #include <oboe/Oboe.h>
@@ -28,7 +27,6 @@ struct OboeSink {
     std::mutex mutex;
     int channelCount = 2;
     int bytesPerFrame = 4;
-    bool exclusiveGranted = false;
 };
 
 oboe::AudioFormat toOboeFormat(int encoding) {
@@ -56,36 +54,22 @@ bool openStreamOnce(
         jint audioApi,
         jint sampleRate,
         jint channelCount,
-        jint encoding,
-        jboolean exclusive,
-        jint deviceId,
-        oboe::PerformanceMode performanceMode) {
+        jint encoding) {
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output)
-            ->setSharingMode(exclusive ? oboe::SharingMode::Exclusive : oboe::SharingMode::Shared)
-            ->setPerformanceMode(performanceMode)
+            ->setSharingMode(oboe::SharingMode::Shared)
+            ->setPerformanceMode(oboe::PerformanceMode::None)
             ->setFormat(toOboeFormat(encoding))
             ->setChannelCount(channelCount)
             ->setSampleRate(sampleRate)
             ->setUsage(oboe::Usage::Media)
-            ->setContentType(oboe::ContentType::Music);
-
-    if (exclusive) {
-        // Bit-perfect USB path: never let Oboe resample under us.
-        builder.setSampleRateConversionQuality(oboe::SampleRateConversionQuality::None);
-        builder.setChannelConversionAllowed(false);
-        builder.setFormatConversionAllowed(false);
-    } else {
-        builder.setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium);
-    }
+            ->setContentType(oboe::ContentType::Music)
+            ->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium);
 
     if (audioApi == 1) {
         builder.setAudioApi(oboe::AudioApi::AAudio);
     } else if (audioApi == 2) {
         builder.setAudioApi(oboe::AudioApi::OpenSLES);
-    }
-    if (deviceId > 0) {
-        builder.setDeviceId(deviceId);
     }
 
     oboe::Result result = builder.openStream(sink->stream);
@@ -95,24 +79,12 @@ bool openStreamOnce(
         return false;
     }
 
-    const auto mode = sink->stream->getSharingMode();
-    sink->exclusiveGranted = (mode == oboe::SharingMode::Exclusive);
     ALOGI(
-            "opened api=%d rate=%d ch=%d enc=%d reqExclusive=%d gotExclusive=%d deviceId=%d",
+            "opened api=%d rate=%d ch=%d enc=%d",
             (int) sink->stream->getAudioApi(),
             sink->stream->getSampleRate(),
             sink->stream->getChannelCount(),
-            encoding,
-            (int) exclusive,
-            (int) sink->exclusiveGranted,
-            deviceId);
-
-    if (exclusive && !sink->exclusiveGranted) {
-        ALOGW("Exclusive requested but HAL returned Shared — rejecting open");
-        sink->stream->close();
-        sink->stream.reset();
-        return false;
-    }
+            encoding);
 
     sink->channelCount = sink->stream->getChannelCount();
     sink->bytesPerFrame = sink->channelCount * bytesPerSample(sink->stream->getFormat());
@@ -126,36 +98,13 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL
 Java_com_ella_music_player_OboeAudioOutput_nativeOpen(
-        JNIEnv*, jobject, jint audioApi, jint sampleRate, jint channelCount,
-        jint encoding, jboolean exclusive, jint deviceId) {
+        JNIEnv*, jobject, jint audioApi, jint sampleRate, jint channelCount, jint encoding) {
     auto* sink = new OboeSink();
-
-    // Prefer None for bit-perfect; fall back to LowLatency which some USB HALs require for Exclusive.
-    const oboe::PerformanceMode modes[] = {
-            oboe::PerformanceMode::None,
-            oboe::PerformanceMode::LowLatency
-    };
-    bool opened = false;
-    for (auto mode : modes) {
-        if (openStreamOnce(sink, audioApi, sampleRate, channelCount, encoding, exclusive, deviceId, mode)) {
-            opened = true;
-            break;
-        }
-        if (!exclusive) break; // shared path: one attempt is enough
-    }
-
-    if (!opened) {
+    if (!openStreamOnce(sink, audioApi, sampleRate, channelCount, encoding)) {
         delete sink;
         return 0;
     }
     return reinterpret_cast<jlong>(sink);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_ella_music_player_OboeAudioOutput_nativeIsExclusive(JNIEnv*, jobject, jlong handle) {
-    auto* sink = reinterpret_cast<OboeSink*>(handle);
-    if (sink == nullptr || !sink->stream) return JNI_FALSE;
-    return sink->exclusiveGranted ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL

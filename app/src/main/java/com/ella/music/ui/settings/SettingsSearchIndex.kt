@@ -106,7 +106,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, "迷你播放条 右侧 下一首 队列", SettingsSearchTarget.Lyrics("mini_player_right_button")),
 
     SettingsSearchDefinition(R.string.settings_audio, R.string.settings_audio_summary, "播放 无缝 gapless ReplayGain 随机 解码 焦点 蓝牙 伴奏", SettingsSearchTarget.Audio("audio_playback")),
-    SettingsSearchDefinition(R.string.settings_usb_dac_mode, R.string.settings_usb_dac_mode_summary, "USB DAC 独占 高解析 输出 位深 采样率", SettingsSearchTarget.Audio("audio_output")),
     SettingsSearchDefinition(R.string.settings_decoder, R.string.settings_audio_decoder_auto_summary, "解码 FFmpeg 系统 音频焦点", SettingsSearchTarget.Audio("audio_system")),
     SettingsSearchDefinition(R.string.equalizer_screen_title, R.string.settings_audio_equalizer_summary, "均衡器 EQ 低音 高音 音效", SettingsSearchTarget.Equalizer("equalizer")),
     SettingsSearchDefinition(R.string.equalizer_surround_360_enable, R.string.equalizer_surround_360_summary, "360 环绕音 空间音频 spatial 音场", SettingsSearchTarget.Equalizer("equalizer")),

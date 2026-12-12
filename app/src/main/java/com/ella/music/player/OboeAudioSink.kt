@@ -1,7 +1,5 @@
 package com.ella.music.player
 
-import android.content.Context
-
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
@@ -25,16 +23,13 @@ import java.nio.ByteOrder
  * This is a first, functional implementation; playback-speed changes and per-sink volume are not
  * applied to the Oboe stream yet (system volume still works), and it needs on-device tuning.
  *
- * [audioApi]: 1 = AAudio, 2 = OpenSL ES. [exclusive]: request exclusive sharing mode (USB / bit-perfect).
+ * [audioApi]: 1 = AAudio, 2 = OpenSL ES.
  */
 @UnstableApi
 @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
 class OboeAudioSink(
     private val audioApi: Int,
-    private val exclusive: Boolean,
-    processors: List<AudioProcessor>,
-    private val deviceId: Int = 0,
-    private val appContext: Context? = null
+    processors: List<AudioProcessor>
 ) : AudioSink {
 
     private val pipeline = AudioProcessingPipeline(ImmutableList.copyOf(processors))
@@ -101,7 +96,7 @@ class OboeAudioSink(
         oboe?.close()
         val output = openOboeOutput(outputSampleRate, outputChannelCount, oboeEncodingId)
             ?: throw AudioSink.ConfigurationException(
-                if (exclusive) "USB exclusive / shared open failed" else "Unable to open Oboe output stream",
+                "Unable to open Oboe output stream",
                 inputFormat
             )
         oboe = output
@@ -227,92 +222,14 @@ class OboeAudioSink(
 
 
     /**
-     * Opens Oboe. For USB exclusive: request Exclusive at the **content** sample rate (bit-perfect),
-     * verify SharingMode, and only then mark ExclusiveActive. If the HAL refuses Exclusive, fall
-     * back to Shared still pinned to the DAC so playback continues, and mark ExclusiveFailed.
-    */
+     * Opens the Oboe output stream in shared mode.
+     *
+     * 车机版裁剪：USB DAC 独占模式（AAudio Exclusive + 设备绑定）已下线，
+     * 这里只保留共享模式的常规开流。
+     */
     private fun openOboeOutput(sampleRate: Int, channelCount: Int, encodingId: Int): OboeAudioOutput? {
-        if (!exclusive) {
-            val output = OboeAudioOutput()
-            return if (output.open(audioApi, sampleRate, channelCount, encodingId, exclusive = false, deviceId)) {
-                output
-            } else {
-                null
-            }
-        }
-
-        if (appContext == null || deviceId <= 0) {
-            appContext?.let { context ->
-                UsbExclusiveSession.markExclusiveFailed(deviceId, "USB DAC", "device-not-found")
-                UsbExclusiveSession.log(context, "Exclusive unavailable: no USB output device — falling back to shared output")
-            }
-            val shared = OboeAudioOutput()
-            return if (shared.open(
-                    audioApi = audioApi,
-                    sampleRate = sampleRate,
-                    channelCount = channelCount,
-                    encoding = encodingId,
-                    exclusive = false,
-                    deviceId = deviceId.takeIf { it > 0 } ?: 0
-                )
-            ) {
-                shared
-            } else {
-                null
-            }
-        }
-
-        val device = UsbExclusiveSession.resolveUsbDevice(appContext)
-        val deviceName = device?.productName?.toString().orEmpty().ifBlank { "USB DAC" }
-        UsbExclusiveSession.requestExclusiveFocus(appContext)
-        val candidates = UsbExclusiveSession.exclusiveOpenCandidates(
-            device = device,
-            preferredRate = sampleRate,
-            preferredChannels = channelCount,
-            encodingId = encodingId
-        )
-        for ((rate, ch, enc) in candidates) {
-            val output = OboeAudioOutput()
-            val opened = output.open(
-                audioApi = audioApi,
-                sampleRate = rate,
-                channelCount = ch,
-                encoding = enc,
-                exclusive = true,
-                deviceId = deviceId
-            )
-            if (opened && output.isExclusive) {
-                // Content rate must match — candidates only use preferredRate for exclusive.
-                outputSampleRate = output.outputSampleRate().takeIf { it > 0 } ?: rate
-                outputChannelCount = ch
-                oboeEncodingId = enc
-                val pcmEnc = when (enc) {
-                    0 -> C.ENCODING_PCM_16BIT
-                    1 -> C.ENCODING_PCM_24BIT
-                    2 -> C.ENCODING_PCM_32BIT
-                    3 -> C.ENCODING_PCM_FLOAT
-                    else -> C.ENCODING_PCM_16BIT
-                }
-                outputEncoding = pcmEnc
-                outputFrameSize = outputChannelCount * bytesPerSample(pcmEnc)
-                UsbExclusiveSession.markExclusiveActive(deviceId, deviceName, outputSampleRate, outputChannelCount)
-                UsbExclusiveSession.log(
-                    appContext,
-                    "Exclusive OK device=$deviceId rate=$outputSampleRate ch=$outputChannelCount enc=$enc"
-                )
-                return output
-            }
-            output.close()
-        }
-
-        UsbExclusiveSession.markExclusiveFailed(deviceId, deviceName, "hal-shared-or-unsupported")
-        UsbExclusiveSession.log(appContext, "Exclusive FAILED device=$deviceId — falling back to Shared on DAC")
-        val shared = OboeAudioOutput()
-        return if (shared.open(audioApi, sampleRate, channelCount, encodingId, exclusive = false, deviceId = deviceId)) {
-            shared
-        } else {
-            null
-        }
+        val output = OboeAudioOutput()
+        return if (output.open(audioApi, sampleRate, channelCount, encodingId)) output else null
     }
 
     private fun resetPlaybackState() {

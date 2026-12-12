@@ -13,8 +13,7 @@ import java.nio.ByteOrder
 data class PlaybackOutputSettings(
     val backend: Int = SettingsManager.AUDIO_OUTPUT_BACKEND_AUTO,
     val bitDepth: Int = SettingsManager.AUDIO_OUTPUT_BIT_DEPTH_AUTO,
-    val sampleRate: Int = SettingsManager.AUDIO_OUTPUT_SAMPLE_RATE_AUTO,
-    val usbExclusive: Boolean = false
+    val sampleRate: Int = SettingsManager.AUDIO_OUTPUT_SAMPLE_RATE_AUTO
 ) {
     val forceFloatOutput: Boolean
         get() = backend == SettingsManager.AUDIO_OUTPUT_BACKEND_HI_RES ||
