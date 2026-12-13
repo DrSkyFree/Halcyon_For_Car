@@ -30,7 +30,7 @@
           }
         }
       },
-      "sourceSha256": "5e8f8dd9ba55aa4c01a44bfd0ee249babecd679f45fa3f5965f53fa74a1593ef"
+      "sourceSha256": "33259b291a393e744e2adf1a0593a2fc2a430596371b8cbb6e3c2d11fe8c10d5"
     },
     "ffmpeg-decoder": {
       "note": "自建 LGPL FFmpeg 的 JNI 桥；静态库与头文件随仓库入库，JNI 桥的产物一并入库。",
@@ -58,7 +58,7 @@
           }
         }
       },
-      "sourceSha256": "a3e7b62dae6ffd73ba5bea04577d245c5aadb190ea705736e11aff6a0d9bf849"
+      "sourceSha256": "a892217643c9e7f3b6fc376ac29610457621348ee2cb2d8cb3cf998aa6b4cdf1"
     },
     "lyrico-audiotag": {
       "note": "TagLib 音频标签读取；源码树在 src/main/cpp/taglib，双 ABI 源码编译要 74 秒。",
@@ -83,7 +83,7 @@
           }
         }
       },
-      "sourceSha256": "ec659850a288f649f4256ef5d5ec6c1555602d8fc56ea928b48d67cba5b9a25f"
+      "sourceSha256": "45b8cc70cfde4068f3827e7d58c495fc359bd4f77f9378cd4710249ccac72d63"
     }
   }
 }

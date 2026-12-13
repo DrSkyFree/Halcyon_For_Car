@@ -4,11 +4,20 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST_PATH = os.path.join(REPO_ROOT, 'gradle', 'native-prebuilt.json')
 
 
-def sha256_file(path):
+def sha256_file(path, normalize_text=False):
+    """算文件哈希。normalize_text=True 时先把 CRLF 归一成 LF。
+
+    仓库在 Windows 上以 core.autocrlf=true 检出，工作区是 CRLF；
+    CI 的 Linux 检出是 LF。同一份源码在两边算出的字节哈希不同，
+    直接比哈希会误报「源码已变化」。因此对文本输入统一做换行归一化，
+    二进制文件（.a / .so，含 NUL 字节）按原样计算。
+    """
     digest = hashlib.sha256()
     with open(path, 'rb') as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b''):
-            digest.update(chunk)
+        data = handle.read()
+    if normalize_text and b'\x00' not in data:
+        data = data.replace(b'\r\n', b'\n')
+    digest.update(data)
     return digest.hexdigest()
 
 
@@ -54,7 +63,7 @@ def read_version_keys(repo_root, entries):
 def compute_source_hash(module_dir, repo_root, module):
     entries = []
     for relative, absolute in collect_files(module_dir, module.get('sourceRoots', [])):
-        entries.append('%s:%s\n' % (relative, sha256_file(absolute)))
+        entries.append('%s:%s\n' % (relative, sha256_file(absolute, normalize_text=True)))
     for key, value in sorted(read_version_keys(repo_root, module.get('versionKeys', [])).items()):
         entries.append('version:%s=%s\n' % (key, value))
     entries.sort()
