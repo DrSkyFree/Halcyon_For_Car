@@ -1,0 +1,89 @@
+{
+  "modules": {
+    "app": {
+      "note": "应用自身的 Oboe 播放通道，以及 prefab 形式交付的 Oboe 原生库。两者都随仓库分发，发行流水线因此不需要 NDK 与 CMake。",
+      "sourceRoots": [
+        "src/main/cpp"
+      ],
+      "versionKeys": [
+        "oboe"
+      ],
+      "prebuilt": {
+        "arm64-v8a": {
+          "libs": [
+            "libella_oboe.so",
+            "liboboe.so"
+          ],
+          "sha256": {
+            "libella_oboe.so": "6b83291327601d52021698645bf9c91936c8f37a3083c883c80cccb2cfc9b5b0",
+            "liboboe.so": "3f026ef84e9ca978723af18bd2b3bba2518579c1a8783358a0cb0c6d8373ad02"
+          }
+        },
+        "armeabi-v7a": {
+          "libs": [
+            "libella_oboe.so",
+            "liboboe.so"
+          ],
+          "sha256": {
+            "libella_oboe.so": "ed036d7c20edca4ae1bb5eee9dc4932efa03e50850e0f63c4b8874b41992b8a8",
+            "liboboe.so": "87f30f27fbe6a25fa58f33c0194b61a793922f2aaaa7dec654553b91cc1eedcd"
+          }
+        }
+      },
+      "sourceSha256": "5e8f8dd9ba55aa4c01a44bfd0ee249babecd679f45fa3f5965f53fa74a1593ef"
+    },
+    "ffmpeg-decoder": {
+      "note": "自建 LGPL FFmpeg 的 JNI 桥；静态库与头文件随仓库入库，JNI 桥的产物一并入库。",
+      "sourceRoots": [
+        "src/main/jni/ffmpeg_jni.cc",
+        "src/main/jni/CMakeLists.txt",
+        "src/main/jni/ffmpeg/android-libs",
+        "src/main/jni/ffmpeg/include"
+      ],
+      "prebuilt": {
+        "arm64-v8a": {
+          "libs": [
+            "libffmpegJNI.so"
+          ],
+          "sha256": {
+            "libffmpegJNI.so": "79862cdd2ce12fd4443ae14bf37a5cffc2e33b5310e50881dcaf3d8735f4962c"
+          }
+        },
+        "armeabi-v7a": {
+          "libs": [
+            "libffmpegJNI.so"
+          ],
+          "sha256": {
+            "libffmpegJNI.so": "05500f6e06a077496cd846151dd31087577d3c5214056555f2903f30c96fc416"
+          }
+        }
+      },
+      "sourceSha256": "a3e7b62dae6ffd73ba5bea04577d245c5aadb190ea705736e11aff6a0d9bf849"
+    },
+    "lyrico-audiotag": {
+      "note": "TagLib 音频标签读取；源码树在 src/main/cpp/taglib，双 ABI 源码编译要 74 秒。",
+      "sourceRoots": [
+        "src/main/cpp"
+      ],
+      "prebuilt": {
+        "arm64-v8a": {
+          "libs": [
+            "liblyrico_taglib.so"
+          ],
+          "sha256": {
+            "liblyrico_taglib.so": "0c27322dc0739d241bca0dc88078e292cd76725a11207c35f09391903c6e67e5"
+          }
+        },
+        "armeabi-v7a": {
+          "libs": [
+            "liblyrico_taglib.so"
+          ],
+          "sha256": {
+            "liblyrico_taglib.so": "905fccaf207b11e524147b3e696241ad2837f9b8ba4bcc1b0b7daa21c927808f"
+          }
+        }
+      },
+      "sourceSha256": "ec659850a288f649f4256ef5d5ec6c1555602d8fc56ea928b48d67cba5b9a25f"
+    }
+  }
+}

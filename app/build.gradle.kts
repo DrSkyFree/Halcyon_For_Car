@@ -30,6 +30,17 @@ val configuredAbis = providers.gradleProperty("ellaAbi")
     ?.filter { it.isNotEmpty() }
     ?.ifEmpty { null }
     ?: defaultAbis
+// 预编译原生产物：应用自身的 Oboe 通道（libella_oboe.so）随仓库分发，
+// 发行流水线因此不再需要 NDK 与 CMake。清单是三个模块共用的唯一事实源。
+val nativePrebuiltModules = rootProject.extra["nativePrebuiltModules"] as Map<*, *>
+val appNativePrebuiltAbis =
+    ((nativePrebuiltModules["app"] as Map<*, *>)["prebuilt"] as Map<*, *>)
+        .keys.map { it.toString() }.toSet()
+// 请求的架构里只要有没入库预编译产物的（例如模拟器用的 x86_64），才现场编译。
+// 想验证预编译产物是否仍然对得上源码，可以显式传 -PellaBuildNative=true 强制重编。
+val appBuildNative = providers.gradleProperty("ellaBuildNative")
+    .map { it.toBoolean() }
+    .getOrElse(configuredAbis.any { it !in appNativePrebuiltAbis })
 // universal 包（一个 APK 塞进全部 ABI）只在明确需要时才生成：
 // 它要把四个 ABI 的原生库全部打进同一个包，打包与签名耗时是单 ABI 包的数倍。
 val includeUniversalApk = providers.gradleProperty("ellaUniversal")
@@ -154,11 +165,14 @@ android {
         targetSdk = 37
         versionCode = 57
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++17"
-                // Oboe (prefab) ships against the shared STL.
-                arguments += "-DANDROID_STL=c++_shared"
+        // 只有需要现场编译时才配置原生构建：预编译产物覆盖的架构不碰 NDK。
+        if (appBuildNative) {
+            externalNativeBuild {
+                cmake {
+                    cppFlags += "-std=c++17"
+                    // Oboe (prefab) ships against the shared STL.
+                    arguments += "-DANDROID_STL=c++_shared"
+                }
             }
         }
     }
@@ -242,10 +256,12 @@ android {
         checkReleaseBuilds = false
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+    if (appBuildNative) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
     }
 
@@ -309,6 +325,12 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
 }
 
 androidComponents {
+    // 现场编译时清掉预编译目录，避免同一个 .so 被打进 APK 两次。
+    finalizeDsl { extension ->
+        if (appBuildNative) {
+            extension.sourceSets.getByName("main").jniLibs.setSrcDirs(emptyList<String>())
+        }
+    }
     onVariants(selector().all()) { variant ->
         val variantName = variant.name
         val variantNameCapitalized = variantName.replaceFirstChar {
@@ -350,6 +372,12 @@ androidComponents {
                 }
             }
         }
+}
+
+// 预编译产物必须与当前原生源码一致，否则构建直接失败。
+// 校验逻辑在 tools/verify_native_prebuilts.py，清单在 gradle/native-prebuilt.json。
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(rootProject.tasks.named("verifyNativePrebuilts"))
 }
 
 dependencies {

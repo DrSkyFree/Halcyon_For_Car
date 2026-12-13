@@ -14,11 +14,17 @@ val configuredAbis = providers.gradleProperty("ellaAbi")
     ?.filter { it.isNotEmpty() }
     ?.ifEmpty { null }
     ?: defaultAbis
+// 预编译原生产物：JNI 桥的编译结果随仓库分发，发行流水线因此不再需要 NDK 与 CMake。
+// 清单是三个模块共用的唯一事实源。
+val nativePrebuiltModules = rootProject.extra["nativePrebuiltModules"] as Map<*, *>
+val prebuiltAbis =
+    ((nativePrebuiltModules["ffmpeg-decoder"] as Map<*, *>)["prebuilt"] as Map<*, *>)
+        .keys.map { it.toString() }.toSet()
 val buildNative = providers.gradleProperty("ellaBuildNative")
     .map { it.toBoolean() }
-    // Only arm64 has a checked-in JNI prebuilt; the four static FFmpeg archives are available
-    // for multi-ABI builds, so link their JNI bridge automatically when another ABI is requested.
-    .getOrElse(configuredAbis.any { it != "arm64-v8a" })
+    // 请求的架构里只要有没入库预编译产物的（例如模拟器用的 x86_64），才现场编译。
+    // 想验证预编译产物与源码是否一致，可以显式传 -PellaBuildNative=true 强制重编。
+    .getOrElse(configuredAbis.any { it !in prebuiltAbis })
 
 android {
     namespace = "androidx.media3.decoder.ffmpeg"
