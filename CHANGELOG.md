@@ -1,3 +1,48 @@
+# 0.2.15
+
+车机版把发行流水线彻底从原生工具链里解放出来：三个模块的原生库全部改为预编译随仓库分发，
+发行构建不再下载 1.3 GB 的 NDK/CMake，也不再现场编译；顺带安装包又小了几十 KB。
+
+中文更新日志
+
+### 变更
+
+- **发行流水线不再需要 NDK 与 CMake**：TagLib、FFmpeg JNI 桥、应用自身的 Oboe 通道
+  之前还会现场编译，发行流水线因此要额外下载约 1.3 GB 的 NDK 与 CMake
+  （实测 18~26 秒，网络一抖就是好几分钟）。现在这四个原生库都随仓库分发，
+  构建时不再触发任何 CMake 任务。
+- **预编译产物增加来源校验**：预编译的代价是「源码改了、产物没改」会静默通过，
+  旧二进制一路带到用户设备上。新增 `gradle/native-prebuilt.json` 与
+  `tools/verify_native_prebuilts.py`，每次构建前比对原生源码与预编译产物的哈希，
+  对不上直接中止并提示如何重编；发行流水线里也会在构建前先查一遍，失败得更快。
+- **Oboe 原生库一并入库**：Oboe 是 prefab-only 包，它的原生库只由「应用有原生构建」
+  这条路径打进 APK。应用不再现场编译后若不同步入库，运行时的音频通道会直接加载失败。
+- **安装包再小一点**：APK 里的 `libc++_shared.so` 换成 FFmpegKit AAR 自带的裁剪版，
+  并逐个核对了应用与 Oboe 需要的 55 个 STL 符号全部命中；
+  arm64 安装包减少 95.6 KB，armeabi-v7a 减少 114.6 KB。
+
+English changelog
+
+### Changes
+
+- **The release pipeline no longer needs the NDK or CMake**: TagLib, the FFmpeg JNI bridge
+  and the app's own Oboe channel were still compiled from source, so the release pipeline
+  had to download about 1.3 GB of NDK and CMake on top of the build (18-26 seconds on a
+  good network, several minutes when the network stalls). All four native libraries are
+  now distributed with the repository and no CMake task runs during a release build.
+- **Prebuilt libraries are now checked against their sources**: the price of prebuilt
+  binaries is that "the source changed but the binary did not" passes silently and the
+  stale binary ships to the device. `gradle/native-prebuilt.json` and
+  `tools/verify_native_prebuilts.py` compare the hashes of the native sources and the
+  prebuilt artifacts before every build and abort with instructions when they diverge;
+  the release pipeline runs the same check up front so failures show up faster.
+- **Oboe's native library is shipped as well**: Oboe is a prefab-only package whose
+  native library only reaches the APK through a native build in the app. Without adding
+  it to the repository, the audio path would fail to load at runtime.
+- **A slightly smaller package**: `libc++_shared.so` in the APK is now the stripped copy
+  shipped by the FFmpegKit AAR, and all 55 STL symbols needed by the app and by Oboe
+  were checked to be present. The arm64 package shrinks by 95.6 KB and armeabi-v7a by
+  114.6 KB.
 # 0.2.14
 
 车机版修正了上一版引入的流水线回退：NDK / CMake 的缓存步骤实测是净负收益，已移除。
