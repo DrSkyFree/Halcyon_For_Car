@@ -980,7 +980,8 @@ internal fun AppNavigation(
                     },
                     onNavigateToAppearancePage = { nestedPage ->
                         navController.navigate(Screen.AppearanceSubpage.createRoute(nestedPage))
-                    }
+                    },
+                    onNavigateToLyricFont = { navController.navigate(Screen.LyricFont.route) }
                 )
             }
         }

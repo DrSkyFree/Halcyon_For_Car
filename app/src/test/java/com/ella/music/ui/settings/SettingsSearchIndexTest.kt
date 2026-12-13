@@ -21,7 +21,11 @@ class SettingsSearchIndexTest {
     fun deepControlsKeepTheirOwningPageAndSheet() {
         assertTrue(settingsSearchCatalog.any {
             it.titleRes == R.string.settings_app_display_scale &&
-                it.target == SettingsSearchTarget.AppearancePage("theme")
+                it.target == SettingsSearchTarget.AppearancePage("car_display")
+        })
+        assertTrue(settingsSearchCatalog.any {
+            it.titleRes == R.string.settings_app_font_scale &&
+                it.target == SettingsSearchTarget.AppearancePage("display_font")
         })
         assertEquals(setOf("sizing", "mini"), settingsSearchCatalog.filter {
             it.titleRes == R.string.player_lyric_font_scale

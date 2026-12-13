@@ -64,13 +64,13 @@ internal fun computeResolutionAdapt(
     physicalHeightPx: Int,
     systemDensity: Float,
     systemFontScale: Float,
-    uiScaleFactor: Float,
+    zoomFactor: Float,
     adaptEnabled: Boolean,
     safeInsets: SafeInsets,
     preset: ResolutionAdaptPreset,
 ): AdapterResult {
     return DensityAdapter(
-        uiScaleFactor = uiScaleFactor,
+        zoomFactor = zoomFactor,
         adaptEnabled = adaptEnabled,
         baseDensity = systemDensity,
         systemFontScale = systemFontScale,

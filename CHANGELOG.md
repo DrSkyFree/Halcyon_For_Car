@@ -1,3 +1,57 @@
+# 0.2.16
+
+车机版把「外观与主页」下的设置重新分层，并把「使用设备 / 屏幕缩放与边距调整 / 分辨率适配」
+三项调整的叠乘收敛为有界总量：三项同时开启时，界面既不会异常偏大，也不会异常偏小。
+
+中文更新日志
+
+### 变更
+
+- **设置结构重组：新增「屏幕显示与字体」**：字体大小、字体设置、使用设备、屏幕缩放与边距调整、
+  分辨率适配统一收进这一页；「外观与主页」只保留页面级入口，字号与显示相关的项不再散落。
+- **「主题与显示」更名为「主题与界面」**：并把「系统栏与动画」「底栏入口」移入该页，
+  主题、界面与系统栏三类内容归到一处。
+- **「界面缩放」移入「屏幕缩放与边距调整」**：界面缩放与封面尺寸、四边边距同属屏幕缩放，
+  在同一页调整更直观；页面内新增「当前生效缩放」，回显被收敛后的真实倍率。
+- **功能跳转与设置内搜索同步**：新增「屏幕显示与字体」页面路由，搜索命中「字体大小」「使用设备」
+  「界面缩放」「分辨率适配」时直达对应页面并高亮该条目；每个条目只保留一处入口。
+- **三项显示调整相互兼容（核心修复）**：
+  - 总密度倍率有界：界面缩放与分辨率适配的叠乘总量收敛在设备允许的密度区间内，
+    超出部分自动回落，不再出现「放大后内容溢出屏幕」或「缩小后字小到看不清」；
+  - 边距参与基准推导：分辨率适配按扣掉四边边距后的可用画布推导密度，
+    加大边距不会把内容挤成一团；
+  - 排版按最终画布推导：缩放后画布变窄时列宽与栏位重新计算，不再沿用旧画布的布局；
+  - 形态决定基准预设：未手动选择适配预设时，设备形态自动决定基准（车机横屏 / 车机竖屏）；
+  - 字号不与界面缩放叠乘过头：总文本倍率上限 175%，超出部分按比例回落到字号项上。
+
+English changelog
+
+### Changes
+
+- **Settings regrouped: a new "Screen display and fonts" page**: font size, font settings, the
+  device profile, screen scaling and margins, and the resolution adapter now live on one page;
+  "Appearance and home" only keeps page-level entries instead of scattering font and display
+  items across the tree.
+- **"Theme and display" is now "Theme and interface"**, and it takes over "System bars and
+  animations" and "Bottom dock entries" so theme, interface and system-bar settings sit together.
+- **"Interface zoom" moved into "Screen scaling and margins"**: interface zoom belongs with the
+  cover size and the screen margins, and the page now shows the effective zoom that is really
+  applied after the compatibility bounds are applied.
+- **Navigation and in-app search follow the new structure**: the new page has its own route, and
+  searching for "font size", "device profile", "interface zoom" or "resolution" now opens the
+  owning page and highlights that row; every entry keeps exactly one place to live.
+- **The three display adjustments now cooperate (core fix)**:
+  - the total density multiplier is bounded by the device band, so zooming in can no longer
+    overflow the screen and zooming out can no longer shrink the text into unreadability;
+  - the screen margins take part in the density baseline, so larger margins no longer squeeze
+    the content;
+  - the layout is derived from the final canvas, so a narrower canvas after zooming recomputes
+    column widths and panes instead of reusing the old ones;
+  - the device profile picks the matching adaptation baseline unless a preset was chosen
+    manually;
+  - font size and interface zoom no longer stack without a limit: the total text multiplier is
+    capped at 175% and the overflow falls back onto the font size setting.
+
 # 0.2.15
 
 车机版把发行流水线彻底从原生工具链里解放出来：三个模块的原生库全部改为预编译随仓库分发，

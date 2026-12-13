@@ -7,6 +7,8 @@
     <string name="settings_resolution_adapt_preset">适配预设</string>
     <string name="settings_resolution_adapt_preset_summary">不同预设使用不同的设计基准画布与缩放区间</string>
     <string name="settings_resolution_adapt_profile">当前屏幕</string>
+    <string name="settings_resolution_adapt_effective_preset">当前生效预设</string>
+    <string name="settings_resolution_adapt_effective_preset_summary">实际按「%1$s」推导界面密度（未手动选择预设时跟随设备形态）</string>
     <string name="settings_resolution_adapt_preset_default">默认</string>
     <string name="settings_resolution_adapt_preset_car_landscape">车机横屏</string>
     <string name="settings_resolution_adapt_preset_car_portrait">车机竖屏</string>

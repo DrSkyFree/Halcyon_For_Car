@@ -26,6 +26,10 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.ella.music.ui.components.EllaSpinnerEntriesPreference
 import com.ella.music.ui.display.currentResolutionSpec
+import com.ella.music.ui.display.DisplayCompatibility
+import com.ella.music.ui.display.DisplaySettings
+import com.ella.music.ui.display.DisplaySettingsStore
+import com.ella.music.ui.display.ResolutionAdaptPreset
 import com.ella.music.ui.components.EllaSpinnerPreference
 
 internal const val APPEARANCE_PAGE_HUB = "hub"
@@ -45,6 +49,9 @@ internal const val APPEARANCE_PAGE_RESOLUTION = "resolution"
 /** 车机显示设置：使用设备 + 屏幕缩放与边距调整。 */
 internal const val APPEARANCE_PAGE_CAR_DISPLAY = "car_display"
 
+/** 屏幕显示与字体：字体大小、字体设置、使用设备、屏幕缩放与边距调整、分辨率适配。 */
+internal const val APPEARANCE_PAGE_DISPLAY_FONT = "display_font"
+
 /**
  * Maps a settings-search highlight key onto an appearance tertiary page.
  * Xiaomi Settings uses `:settings:fragment_args_key` the same way: the key
@@ -54,7 +61,12 @@ internal const val APPEARANCE_PAGE_CAR_DISPLAY = "car_display"
 internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
         "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "app_icon", "language",
-        "font_scale", "display_scale", "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
+        "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
+
+        "font_scale", "font_settings", "car_device" -> APPEARANCE_PAGE_DISPLAY_FONT
+
+        "display_scale", "cover_scale", "margin_top", "margin_bottom", "margin_left",
+        "margin_right" -> APPEARANCE_PAGE_CAR_DISPLAY
 
         "resolution_adapt", "resolution_adapt_preset" -> APPEARANCE_PAGE_RESOLUTION
 
@@ -117,6 +129,15 @@ internal fun SettingsAppearanceSection(
         initial = SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET
     )
     val resolutionSpec = currentResolutionSpec()
+    // 设备形态决定分辨率适配的基准预设：用户未显式选择预设时跟随形态。
+    val displaySettingsStore = remember(context) { DisplaySettingsStore(context) }
+    val displaySettings by displaySettingsStore.settings.collectAsState(initial = DisplaySettings())
+    val effectiveResolutionPreset = remember(resolutionAdaptPreset, displaySettings.deviceProfile) {
+        DisplayCompatibility.resolvePreset(
+            userPreset = ResolutionAdaptPreset.fromOrdinal(resolutionAdaptPreset),
+            profile = displaySettings.deviceProfile
+        )
+    }
     val resolutionAdaptPresetLabels = listOf(
         stringResource(R.string.settings_resolution_adapt_preset_default),
         stringResource(R.string.settings_resolution_adapt_preset_car_landscape),
@@ -751,33 +772,12 @@ internal fun SettingsAppearanceSection(
                 )
                 } // search-anchor:end
 
-                // 车机形态与显示缩放设置（车机版新增）。
-                CarDeviceProfilePreference()
-
                 // search-anchor:start
-                SettingsSearchAnchor(R.string.car_display_tuning_title) {
+                SettingsSearchAnchor(R.string.settings_display_font_page) {
                 ArrowPreference(
-                    title = stringResource(R.string.car_display_tuning_title),
-                    summary = stringResource(R.string.car_device_summary),
-                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_CAR_DISPLAY) }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_resolution_adapt_page) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_resolution_adapt_page),
-                    summary = stringResource(R.string.settings_resolution_adapt_page_summary),
-                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_RESOLUTION) }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_appearance_system_bars_page) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_appearance_system_bars_page),
-                    summary = stringResource(R.string.settings_appearance_system_bars_page_summary),
-                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_SYSTEM_BARS) }
+                    title = stringResource(R.string.settings_display_font_page),
+                    summary = stringResource(R.string.settings_display_font_page_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_DISPLAY_FONT) }
                 )
                 } // search-anchor:end
 
@@ -805,24 +805,6 @@ internal fun SettingsAppearanceSection(
                     title = stringResource(R.string.settings_appearance_list_page),
                     summary = stringResource(R.string.settings_appearance_list_page_summary),
                     onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_LIST) }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_dock_items) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_bottom_dock_items),
-                    summary = stringResource(R.string.settings_bottom_dock_items_summary),
-                    onClick = onNavigateToBottomNavigationSettings
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_font_settings) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_font_settings),
-                    summary = stringResource(R.string.settings_lyric_font),
-                    onClick = onNavigateToLyricFont
                 )
                 } // search-anchor:end
 
@@ -871,6 +853,77 @@ internal fun SettingsAppearanceSection(
                 BasicComponent(
                     title = stringResource(R.string.settings_resolution_adapt_profile),
                     summary = resolutionSpec.summaryWithTier()
+                )
+                } // search-anchor:end
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_resolution_adapt_effective_preset) {
+                BasicComponent(
+                    title = stringResource(R.string.settings_resolution_adapt_effective_preset),
+                    summary = stringResource(
+                        R.string.settings_resolution_adapt_effective_preset_summary,
+                        resolutionAdaptPresetLabels[effectiveResolutionPreset.ordinal]
+                    )
+                )
+                } // search-anchor:end
+            }
+        }
+    }
+
+    if (page == APPEARANCE_PAGE_DISPLAY_FONT) {
+        SmallTitle(text = stringResource(R.string.settings_display_font_page))
+        SettingsCardGroup {
+            Column {
+                // 字体大小（自「主题与界面」移入，与字体设置同属字体一组）
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_app_font_scale) {
+                SettingsIntSliderPreference(
+                    title = stringResource(R.string.settings_app_font_scale),
+                    summary = stringResource(R.string.settings_app_font_scale_summary),
+                    value = appFontScalePercent,
+                    valueRange = SettingsManager.APP_FONT_SCALE_MIN_PERCENT..
+                        SettingsManager.APP_FONT_SCALE_MAX_PERCENT,
+                    valueText = "$appFontScalePercent%",
+                    steps = SettingsManager.APP_FONT_SCALE_MAX_PERCENT -
+                        SettingsManager.APP_FONT_SCALE_MIN_PERCENT - 1,
+                    showKeyPoints = false,
+                    onValueChange = {
+                        scope.launch { settingsManager.setAppFontScalePercent(it) }
+                    }
+                )
+                } // search-anchor:end
+
+                // 字体设置（自「外观与主页」移入）
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_font_settings) {
+                ArrowPreference(
+                    title = stringResource(R.string.settings_font_settings),
+                    summary = stringResource(R.string.settings_lyric_font),
+                    onClick = onNavigateToLyricFont
+                )
+                } // search-anchor:end
+
+                // 使用设备（自「外观与主页」移入）
+                SettingsFocusAnchor(active = highlightKey == "car_device") {
+                    CarDeviceProfilePreference()
+                }
+
+                // 屏幕缩放与边距调整（自「外观与主页」移入，界面缩放也已并入该页）
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.car_display_tuning_title) {
+                ArrowPreference(
+                    title = stringResource(R.string.car_display_tuning_title),
+                    summary = stringResource(R.string.car_display_tuning_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_CAR_DISPLAY) }
+                )
+                } // search-anchor:end
+
+                // 分辨率适配（自「外观与主页」移入）
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_resolution_adapt_page) {
+                ArrowPreference(
+                    title = stringResource(R.string.settings_resolution_adapt_page),
+                    summary = stringResource(R.string.settings_resolution_adapt_page_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_RESOLUTION) }
                 )
                 } // search-anchor:end
             }
@@ -933,42 +986,6 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_app_font_scale) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.settings_app_font_scale),
-                summary = stringResource(R.string.settings_app_font_scale_summary),
-                value = appFontScalePercent,
-                valueRange = SettingsManager.APP_FONT_SCALE_MIN_PERCENT..
-                    SettingsManager.APP_FONT_SCALE_MAX_PERCENT,
-                valueText = "$appFontScalePercent%",
-                steps = SettingsManager.APP_FONT_SCALE_MAX_PERCENT -
-                    SettingsManager.APP_FONT_SCALE_MIN_PERCENT - 1,
-                showKeyPoints = false,
-                onValueChange = {
-                    scope.launch { settingsManager.setAppFontScalePercent(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_app_display_scale) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.settings_app_display_scale),
-                summary = stringResource(R.string.settings_app_display_scale_summary),
-                value = appDisplayScalePercent,
-                valueRange = SettingsManager.APP_DISPLAY_SCALE_MIN_PERCENT..
-                    SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT,
-                valueText = "$appDisplayScalePercent%",
-                steps = SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT -
-                    SettingsManager.APP_DISPLAY_SCALE_MIN_PERCENT - 1,
-                showKeyPoints = false,
-                onValueChange = {
-                    scope.launch { settingsManager.setAppDisplayScalePercent(it) }
-                }
-            )
-            } // search-anchor:end
-
             SettingsFocusAnchor(active = highlightKey == "app_icon") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_app_icon) {
@@ -1003,6 +1020,26 @@ internal fun SettingsAppearanceSection(
                         scope.launch { settingsManager.setBottomBarStyle(style) }
                     }
                 }
+            )
+            } // search-anchor:end
+
+            // 系统栏与动画（自「外观与主页」移入）
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_appearance_system_bars_page) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_appearance_system_bars_page),
+                summary = stringResource(R.string.settings_appearance_system_bars_page_summary),
+                onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_SYSTEM_BARS) }
+            )
+            } // search-anchor:end
+
+            // 底栏入口（自「外观与主页」移入）
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_bottom_dock_items) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_bottom_dock_items),
+                summary = stringResource(R.string.settings_bottom_dock_items_summary),
+                onClick = onNavigateToBottomNavigationSettings
             )
             } // search-anchor:end
 

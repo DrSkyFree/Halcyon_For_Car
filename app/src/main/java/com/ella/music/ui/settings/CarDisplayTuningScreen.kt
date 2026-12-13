@@ -15,10 +15,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ella.music.R
+import com.ella.music.data.SettingsManager
 import com.ella.music.ui.components.EllaSpinnerPreference
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.DisplaySettingsStore
 import com.ella.music.ui.display.DeviceProfile
+import com.ella.music.ui.display.currentResolutionSpec
+import com.ella.music.ui.settings.SettingsSearchAnchor
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -27,13 +31,16 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 /**
  * 车机「屏幕缩放与边距调整」二级页。
  *
- * 键名与取值范围与 abts_car 保持一致，便于两套实现互相对照：
+ * 键名与取值范围与 abts_car 保持一致，便于两套实现互面对照：
+ * - 界面缩放 80% - 160%
  * - 封面尺寸 0.60 - 1.30
  * - 四边边距 0 - 30%
  *
- * 界面缩放与字号缩放不在本页：这两项已收敛到
- * 「设置 → 外观 → 主题与显示 → 界面缩放 / 字体大小」，由 EllaTheme 统一施加一次，
- * 两处各缩一次会互相叠乘。
+ * 界面缩放自「主题与界面」移入本页：它与封面、边距一样属于「屏幕缩放」，
+ * 和「分辨率适配」「使用设备」叠乘后的总量由 [com.ella.music.ui.display.DisplayCompatibility] 收敛，
+ * 超限时摘要里回显实际生效值。
+ *
+ * 字号缩放不在本页：字体大小与字体设置已收敛到「屏幕显示与字体」。
  */
 @Composable
 internal fun CarDisplayTuningScreen(
@@ -43,6 +50,13 @@ internal fun CarDisplayTuningScreen(
     val scope = rememberCoroutineScope()
     val store = remember(context) { DisplaySettingsStore(context) }
     val settings by store.settings.collectAsState(initial = DisplaySettings())
+    val settingsManager = remember(context) { SettingsManager.getInstance(context) }
+    val appDisplayScalePercent by settingsManager.appDisplayScalePercent.collectAsState(
+        initial = SettingsManager.DEFAULT_APP_DISPLAY_SCALE_PERCENT
+    )
+    // 实际生效的界面缩放：与分辨率适配叠乘后总量会被收敛，这里把真实值回显给用户。
+    val resolutionSpec = currentResolutionSpec()
+    val effectiveZoomPercent = (resolutionSpec.effectiveZoom * 100f).toInt()
 
     Column(
         modifier = Modifier
@@ -52,8 +66,44 @@ internal fun CarDisplayTuningScreen(
     ) {
         SmallTitle(text = stringResource(R.string.car_display_tuning_title))
 
+        SmallTitle(text = stringResource(R.string.car_display_zoom_group))
+
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.settings_app_display_scale) {
+        SettingsIntSliderPreference(
+            title = stringResource(R.string.settings_app_display_scale),
+            summary = stringResource(R.string.settings_app_display_scale_summary),
+            value = appDisplayScalePercent,
+            valueRange = SettingsManager.APP_DISPLAY_SCALE_MIN_PERCENT..
+                SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT,
+            valueText = "$appDisplayScalePercent%",
+            steps = SettingsManager.APP_DISPLAY_SCALE_MAX_PERCENT -
+                SettingsManager.APP_DISPLAY_SCALE_MIN_PERCENT - 1,
+            showKeyPoints = false,
+            onValueChange = {
+                scope.launch { settingsManager.setAppDisplayScalePercent(it) }
+            }
+        )
+        } // search-anchor:end
+
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_zoom_effective_title) {
+        BasicComponent(
+            title = stringResource(R.string.car_display_zoom_effective_title),
+            summary = stringResource(
+                R.string.car_display_zoom_effective_summary,
+                appDisplayScalePercent,
+                effectiveZoomPercent
+            )
+        )
+        } // search-anchor:end
+
+        SmallTitle(text = stringResource(R.string.car_display_cover_group))
+
         val scales = scaleItems()
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_cover_scale) {
         EllaSpinnerPreference(
             items = scales.map { DropdownItem(text = it.label) },
             selectedIndex = nearestIndex(scales.map { it.percent }, (settings.coverScale * 100).toInt()),
@@ -63,11 +113,14 @@ internal fun CarDisplayTuningScreen(
                 scope.launch { store.setCoverScale(scales[index].value) }
             }
         )
+        } // search-anchor:end
 
         SmallTitle(text = stringResource(R.string.car_display_margin_group))
 
         val margins = marginItems()
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_margin_top) {
         EllaSpinnerPreference(
             items = margins,
             selectedIndex = settings.marginTopPercent,
@@ -75,7 +128,10 @@ internal fun CarDisplayTuningScreen(
             summary = stringResource(R.string.car_display_margin_top_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginTop(index) } }
         )
+        } // search-anchor:end
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_margin_bottom) {
         EllaSpinnerPreference(
             items = margins,
             selectedIndex = settings.marginBottomPercent,
@@ -83,7 +139,10 @@ internal fun CarDisplayTuningScreen(
             summary = stringResource(R.string.car_display_margin_bottom_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginBottom(index) } }
         )
+        } // search-anchor:end
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_margin_left) {
         EllaSpinnerPreference(
             items = margins,
             selectedIndex = settings.marginLeftPercent,
@@ -91,7 +150,10 @@ internal fun CarDisplayTuningScreen(
             summary = stringResource(R.string.car_display_margin_left_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginLeft(index) } }
         )
+        } // search-anchor:end
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_margin_right) {
         EllaSpinnerPreference(
             items = margins,
             selectedIndex = settings.marginRightPercent,
@@ -99,15 +161,19 @@ internal fun CarDisplayTuningScreen(
             summary = stringResource(R.string.car_display_margin_right_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginRight(index) } }
         )
+        } // search-anchor:end
 
         SmallTitle(text = stringResource(R.string.car_display_fullscreen_group))
 
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_fullscreen) {
         SwitchPreference(
             title = stringResource(R.string.car_display_fullscreen),
             summary = stringResource(R.string.car_display_fullscreen_summary),
             checked = settings.fullscreen,
             onCheckedChange = { value -> scope.launch { store.setFullscreen(value) } }
         )
+        } // search-anchor:end
     }
 }
 
@@ -129,6 +195,8 @@ internal fun CarDeviceProfilePreference(
         DeviceProfile.CAR_LANDSCAPE to R.string.car_device_landscape
     )
 
+    // search-anchor:start
+    SettingsSearchAnchor(R.string.car_device_title) {
     EllaSpinnerPreference(
         modifier = modifier,
         items = profiles.map { (profile, labelRes) ->
@@ -144,6 +212,7 @@ internal fun CarDeviceProfilePreference(
             scope.launch { store.setDeviceProfile(profiles[index].first) }
         }
     )
+    } // search-anchor:end
 }
 
 /** 缩放档位数据。 */

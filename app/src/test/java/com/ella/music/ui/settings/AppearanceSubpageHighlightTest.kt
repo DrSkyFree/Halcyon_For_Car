@@ -56,6 +56,16 @@ class AppearanceSubpageHighlightTest {
     }
 
     @Test
+    fun mapsDisplayAndFontKeys() {
+        assertEquals(APPEARANCE_PAGE_DISPLAY_FONT, appearanceSubpageForHighlight("font_scale"))
+        assertEquals(APPEARANCE_PAGE_DISPLAY_FONT, appearanceSubpageForHighlight("font_settings"))
+        assertEquals(APPEARANCE_PAGE_DISPLAY_FONT, appearanceSubpageForHighlight("car_device"))
+        assertEquals(APPEARANCE_PAGE_CAR_DISPLAY, appearanceSubpageForHighlight("display_scale"))
+        assertEquals(APPEARANCE_PAGE_CAR_DISPLAY, appearanceSubpageForHighlight("cover_scale"))
+        assertEquals(APPEARANCE_PAGE_CAR_DISPLAY, appearanceSubpageForHighlight("margin_top"))
+    }
+
+    @Test
     fun mapsResolutionAdaptKeys() {
         assertEquals(APPEARANCE_PAGE_RESOLUTION, appearanceSubpageForHighlight("resolution_adapt"))
         assertEquals(

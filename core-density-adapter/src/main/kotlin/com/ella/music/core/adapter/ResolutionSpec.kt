@@ -26,8 +26,18 @@ data class ResolutionSpec(
     // —— 归一化参数 ——
     /** 密度重算系数（0.6 ~ 1.7，随档位与配置变化） */
     val densityScale: Float,
-    /** 用户界面缩放（0.5 ~ 1.5） */
+    /** 总缩放系数 = densityScale × 用户界面缩放，并被收敛在设备允许的密度区间内 */
+    val totalScale: Float = densityScale,
+    /** 用户界面缩放真正生效的比例（叠乘超限时小于请求值） */
+    val effectiveZoom: Float = 1f,
+    /** 用户界面缩放（0.5 ~ 2.0） */
     val uiScaleFactor: Float,
+
+    // —— 排版结果（最终画布下推导）——
+    /** 主内容区宽度（dp） */
+    val stageWidthDp: Float = 0f,
+    /** 主内容区高度（dp） */
+    val bodyHeightDp: Float = 0f,
 
     // —— 分级 ——
     val widthClass: WidthClass,
@@ -66,7 +76,7 @@ data class ResolutionSpec(
 
     /** 设置页摘要（格式：1920×1080px × 等效 960×540dp (100%)） */
     fun summary(): String {
-        val scalePct = (densityScale * 100).toInt()
+        val scalePct = (totalScale * 100).toInt()
         return "${physicalWidthPx}×${physicalHeightPx}px × 等效 ${windowWidthDp.toInt()}×${windowHeightDp.toInt()}dp (${scalePct}%)"
     }
 

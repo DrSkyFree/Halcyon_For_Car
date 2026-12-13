@@ -13,8 +13,8 @@ package com.ella.music.core.adapter
  *   - 关闭适配时 scale = 1.0，但排版推导照常
  */
 class DensityAdapter(
-    /** 用户界面缩放因子（0.5 ~ 1.5） */
-    val uiScaleFactor: Float = 1.0f,
+    /** 用户界面缩放因子（0.5 ~ 2.0），与分辨率适配叠乘后总量仍被收敛在设备密度区间内 */
+    val zoomFactor: Float = 1.0f,
     /** 是否启用密度重算 */
     val adaptEnabled: Boolean = true,
     /** 当前系统 Density（Compose LocalDensity.current.density） */
@@ -36,7 +36,7 @@ class DensityAdapter(
             physicalHeightPx = physicalHeightPx,
             baseDensity = baseDensity,
             currentFontScale = systemFontScale,
-            uiScaleFactor = uiScaleFactor,
+            zoomFactor = zoomFactor,
             adaptEnabled = adaptEnabled,
             safeInsets = safeInsets,
             config = config,
@@ -45,12 +45,12 @@ class DensityAdapter(
     /** 仅 fontScale 钳制 */
     fun clampFontScale(scale: Float): Float = scale.coerceIn(config.fontScaleMin, config.fontScaleMax)
 
-    /** dp × uiScaleFactor */
-    fun scaleDp(dp: Float): Float = dp * uiScaleFactor
+    /** dp × zoomFactor */
+    fun scaleDp(dp: Float): Float = dp * zoomFactor
 
     /** dp clamp——缩放后再钳制进硬区间 */
     fun clampScaled(baseDp: Float, minDp: Float, maxDp: Float): Float {
-        val scaled = baseDp * uiScaleFactor
+        val scaled = baseDp * zoomFactor
         return scaled.coerceIn(minDp, maxDp)
     }
 }

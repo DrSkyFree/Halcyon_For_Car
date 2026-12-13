@@ -43,7 +43,8 @@ fun AppearanceSubpageScreen(
     highlightKey: String? = null,
     onNavigateToBottomNavigationSettings: () -> Unit = {},
     onNavigateToPlayerShortcutSettings: (String) -> Unit = {},
-    onNavigateToAppearancePage: (String) -> Unit = {}
+    onNavigateToAppearancePage: (String) -> Unit = {},
+    onNavigateToLyricFont: () -> Unit = {}
 ) {
     val pageBackground = ellaPageBackground()
     val settingsBackdrop = rememberLayerBackdrop()
@@ -58,6 +59,7 @@ fun AppearanceSubpageScreen(
         APPEARANCE_PAGE_QUEUE_TOOLBAR -> stringResource(R.string.settings_queue_toolbar_layout)
         APPEARANCE_PAGE_CAR_DISPLAY -> stringResource(R.string.car_display_tuning_title)
         APPEARANCE_PAGE_RESOLUTION -> stringResource(R.string.settings_resolution_adapt_page)
+        APPEARANCE_PAGE_DISPLAY_FONT -> stringResource(R.string.settings_display_font_page)
         else -> stringResource(R.string.settings_appearance_theme_page)
     }
     val context = LocalContext.current
@@ -98,7 +100,8 @@ fun AppearanceSubpageScreen(
                 onNavigateToBottomNavigationSettings = onNavigateToBottomNavigationSettings,
                 onNavigateToPlayerShortcutSettings = onNavigateToPlayerShortcutSettings,
                 onNavigateToAppearancePage = onNavigateToAppearancePage,
-                onNavigateBack = onBack
+                onNavigateBack = onBack,
+                onNavigateToLyricFont = onNavigateToLyricFont
             )
             Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }

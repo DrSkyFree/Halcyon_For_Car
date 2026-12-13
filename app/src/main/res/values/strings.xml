@@ -112,8 +112,10 @@
     <string name="settings_customize">个性化</string>
     <string name="settings_cover_media">封面</string>
     <string name="settings_cover_media_summary">艺术家封面与动态封面</string>
-    <string name="settings_appearance_theme_page">主题与显示</string>
-    <string name="settings_appearance_theme_page_summary">主题、语言、字号、图标和液态玻璃</string>
+    <string name="settings_appearance_theme_page">主题与界面</string>
+    <string name="settings_appearance_theme_page_summary">主题、语言、图标、系统栏与底栏入口</string>
+    <string name="settings_display_font_page">屏幕显示与字体</string>
+    <string name="settings_display_font_page_summary">字体大小、字体设置、使用设备、屏幕缩放与分辨率适配</string>
     <string name="settings_appearance_system_bars_page">系统栏与启动画面</string>
     <string name="settings_appearance_system_bars_page_summary">状态栏、导航栏和启动海报</string>
     <string name="settings_appearance_background_page">背景效果</string>
@@ -137,7 +139,7 @@
     <string name="settings_restore_defaults_confirm">确定恢复全部默认配置吗？当前设置将被清除，但音乐与用户数据会保留。</string>
     <string name="settings_restore_defaults_done">已恢复默认配置</string>
     <string name="settings_appearance_home">外观与主页</string>
-    <string name="settings_appearance_home_summary">主题、语言、液态玻璃、自定义图片和首页布局</string>
+    <string name="settings_appearance_home_summary">主题与界面、屏幕显示与字体、液态玻璃和首页布局</string>
     <string name="settings_library_scan">音乐库与扫描</string>
     <string name="settings_library_scan_summary">扫描来源、文件夹与文件名分隔符</string>
     <string name="settings_library_source_summary">歌曲、歌手、专辑、流派、年份等库内容均来自本地存储</string>
@@ -2129,11 +2131,16 @@
 
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
     <string name="car_device_title">使用设备</string>
-    <string name="car_device_summary">选择当前使用的设备形态，切换后自动套用该形态的显示预设</string>
+    <string name="car_device_summary">选择当前使用的设备形态，切换后自动套用该形态的显示预设与分辨率基准</string>
     <string name="car_device_phone">手机 / 平板</string>
     <string name="car_device_portrait">车机（竖屏）</string>
     <string name="car_device_landscape">车机（横屏）</string>
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>
+    <string name="car_display_tuning_summary">界面缩放、封面尺寸与四边边距</string>
+    <string name="car_display_zoom_group">整体缩放</string>
+    <string name="car_display_cover_group">封面</string>
+    <string name="car_display_zoom_effective_title">当前生效缩放</string>
+    <string name="car_display_zoom_effective_summary">请求 %1$d%%，当前设备实际生效 %2$d%%（总量受分辨率适配上限约束）</string>
     <string name="car_display_cover_scale">封面尺寸</string>
     <string name="car_display_cover_scale_summary">调整封面大小，数值越大每行列数越少</string>
     <string name="car_display_margin_group">屏幕边距</string>

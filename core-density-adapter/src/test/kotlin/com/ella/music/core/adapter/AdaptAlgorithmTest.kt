@@ -12,11 +12,11 @@ class AdaptAlgorithmTest {
         h: Int,
         density: Float = 2f,
         fontScale: Float = 1f,
-        uiScale: Float = 1f,
+        zoom: Float = 1f,
         enabled: Boolean = true,
         insets: SafeInsets = SafeInsets.NONE,
         config: AdaptConfig = AdaptConfig.DEFAULT,
-    ) = AdaptAlgorithm.compute(w, h, density, fontScale, uiScale, enabled, insets, config)
+    ) = AdaptAlgorithm.compute(w, h, density, fontScale, zoom, enabled, insets, config)
 
     // ========= 1080p@2x 基准（scale=1.0） =========
 
@@ -167,6 +167,36 @@ class AdaptAlgorithmTest {
         // 2.8K 档上限 1.6，rawW=1280, rawH=800 → min(1.333, 0.741) = 0.741，未触上限
         assertTrue(result.densityScale <= 1.6f)
         assertEquals(DisplayTier.TIER_2_8K, result.spec.displayTier)
+    }
+
+    // ========= 界面缩放与适配叠乘（兼容性收敛） =========
+
+    @Test
+    fun zoom_scalesDensityAndKeepsZoomEffective() {
+        val base = compute(1920, 1080)
+        val zoomed = compute(1920, 1080, zoom = 1.2f)
+        assertEquals(base.newDensity * 1.2f, zoomed.newDensity, 0.01f)
+        assertEquals(1.2f, zoomed.effectiveZoom, 0.01f)
+        assertEquals(1.2f, zoomed.totalScale, 0.01f)
+    }
+
+    @Test
+    fun zoom_totalScaleIsClampedToDeviceBand() {
+        // 适配系数 1.0 × 缩放 2.0 → 超出 1.48 上限，回落到上限，界面不会被推到异常偏大
+        val zoomed = compute(1920, 1080, zoom = 2.0f)
+        assertEquals(1.48f, zoomed.totalScale, 0.01f)
+        assertEquals(1.48f, zoomed.effectiveZoom, 0.01f)
+        assertTrue(zoomed.densityScale <= zoomed.totalScale + 0.001f)
+    }
+
+    @Test
+    fun zoom_layoutFollowsFinalCanvas() {
+        val plain = compute(1920, 1080)
+        val zoomed = compute(1920, 1080, zoom = 1.3f)
+        // 画布与排版都按最终密度收敛，缩放后不会沿用旧画布的列宽
+        assertTrue(zoomed.spec.windowWidthDp < plain.spec.windowWidthDp)
+        assertTrue(zoomed.spec.stageWidthDp < plain.spec.stageWidthDp)
+        assertTrue(zoomed.spec.stageWidthDp > 0f)
     }
 
     // ========= 车机分辨率矩阵 =========

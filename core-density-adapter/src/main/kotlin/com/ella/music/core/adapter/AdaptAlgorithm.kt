@@ -6,11 +6,12 @@ package com.ella.music.core.adapter
  * 设计基准：横屏 960×540dp = 1080p@2x 的逻辑画布；竖屏 540×960dp。
  * 不是断点换布局，而是**运行时重算 Density**：
  *
- *   1. 拿物理像素约束（窗口像素）
+ *   1. 拿物理像素约束（窗口像素，已扣安全区与用户边距）
  *   2. densityScale = clamp(min(宽dp/基准宽, 高dp/基准高), scaleMin, tierScaleMax)
- *   3. newDensity = baseDensity × densityScale
- *   4. fontScale = clamp(原 fontScale, 0.85, 1.1)  ← 独立层，适配开关不影响
- *   5. 用 newDensity 替换整棵组合树的 LocalDensity
+ *   3. totalScale = clamp(densityScale × zoomFactor, scaleMin, tierScaleMax)  ← 总缩放有界
+ *   4. newDensity = baseDensity × totalScale
+ *   5. fontScale = clamp(原 fontScale, 0.85, 1.1)  ← 独立层，适配开关不影响
+ *   6. 用 newDensity 替换整棵组合树的 LocalDensity
  *
  * 关闭适配时 scale = 1.0，但排版参数推导 + fontScale 钳制照常执行——
  * 开关只关掉"密度重算"这一层，不是关掉整条链路。
@@ -43,7 +44,7 @@ object AdaptAlgorithm {
         physicalHeightPx: Int,
         baseDensity: Float,
         currentFontScale: Float,
-        uiScaleFactor: Float,
+        zoomFactor: Float,
         adaptEnabled: Boolean,
         safeInsets: SafeInsets = SafeInsets.NONE,
         config: AdaptConfig = AdaptConfig.DEFAULT,
@@ -75,24 +76,35 @@ object AdaptAlgorithm {
             1.0f
         }
 
-        // ⑤ 新 density + fontScale 钳制
-        val newDensity = safeBaseDensity * densityScale
+        // ⑤ 总缩放有界：界面缩放（zoomFactor）与分辨率适配（densityScale）叠乘后，
+        //    总量必须仍然落在设备允许的密度区间内。
+        //    这是「使用设备 / 屏幕缩放与边距调整 / 分辨率适配」三项同时开启时
+        //    界面不会被推到异常偏大或偏小的根因：
+        //    - 叠乘总量被收敛在 [scaleMin, scaleUpper]，不会突破设备档位上限；
+        //    - effectiveZoom 记录用户缩放真正生效的部分，超限时回落到上限；
+        //    - 排版参数在最终密度下重新推导，缩放后画布变窄也不会沿用旧布局。
+        val safeZoom = zoomFactor.coerceIn(0.5f, 2f)
+        val totalScale = (densityScale * safeZoom).coerceIn(config.scaleMin, scaleUpper)
+        val effectiveZoom = if (densityScale > 0f) totalScale / densityScale else safeZoom
+
+        // ⑥ 新 density + fontScale 钳制
+        val newDensity = safeBaseDensity * totalScale
         val clampedFontScale = currentFontScale.coerceIn(config.fontScaleMin, config.fontScaleMax)
 
-        // ⑥ 有效逻辑画布（应用新 density 后，已扣安全区）
+        // ⑦ 有效逻辑画布（应用最终 density 后，已扣安全区与用户边距）
         val windowW = (usableWidthPx / newDensity).coerceAtLeast(config.minContentWidthDp)
         val windowH = (usableHeightPx / newDensity).coerceAtLeast(config.minContentHeightDp)
 
-        // ⑦ 排版参数
+        // ⑧ 排版参数（按最终画布推导，缩放后画布变窄也不会沿用旧布局）
         val layout = if (usePortrait) {
-            computePortraitLayout(windowW, windowH, uiScaleFactor, config)
+            computePortraitLayout(windowW, windowH, effectiveZoom, config)
         } else {
-            computeLandscapeLayout(windowW, windowH, uiScaleFactor, config)
+            computeLandscapeLayout(windowW, windowH, effectiveZoom, config)
         }
 
-        // ⑧ 宽 / 高分级
-        val widthClass = classifyWidth(layout.stageWidthDp, uiScaleFactor)
-        val heightClass = classifyHeight(layout.bodyHeightDp, uiScaleFactor)
+        // ⑨ 宽 / 高分级
+        val widthClass = classifyWidth(layout.stageWidthDp, effectiveZoom)
+        val heightClass = classifyHeight(layout.bodyHeightDp, effectiveZoom)
 
         val spec = ResolutionSpec(
             physicalWidthPx = physicalWidthPx,
@@ -102,7 +114,11 @@ object AdaptAlgorithm {
             windowWidthDp = windowW,
             windowHeightDp = windowH,
             densityScale = densityScale,
-            uiScaleFactor = uiScaleFactor.coerceIn(0.5f, 1.5f),
+            totalScale = totalScale,
+            effectiveZoom = effectiveZoom,
+            uiScaleFactor = effectiveZoom.coerceIn(0.5f, 2f),
+            stageWidthDp = layout.stageWidthDp,
+            bodyHeightDp = layout.bodyHeightDp,
             widthClass = widthClass,
             heightClass = heightClass,
             displayTier = profile.tier,
@@ -127,7 +143,7 @@ object AdaptAlgorithm {
     private fun computeLandscapeLayout(
         windowW: Float,
         windowH: Float,
-        uiScaleFactor: Float,
+        zoom: Float,
         config: AdaptConfig,
     ): LayoutParams {
         val outerH = when {
@@ -140,7 +156,7 @@ object AdaptAlgorithm {
             windowH < 470f -> 10f
             else -> 12f
         }
-        val f10 = uiScaleFactor - 1f
+        val f10 = zoom - 1f
 
         // 顶栏：下限 38dp 与"14% 有效高"上限在矮画布下会倒挂，取 max 保证有序
         val topBarBase = (0.45f * f10 + 1f) * 48f
@@ -182,12 +198,12 @@ object AdaptAlgorithm {
     private fun computePortraitLayout(
         windowW: Float,
         windowH: Float,
-        uiScaleFactor: Float,
+        zoom: Float,
         config: AdaptConfig,
     ): LayoutParams {
         val outerH = if (windowW < 480f) 12f else 16f
         val outerV = if (windowH < 640f) 10f else 14f
-        val f10 = uiScaleFactor - 1f
+        val f10 = zoom - 1f
 
         val topBarBase = (0.45f * f10 + 1f) * 48f
         val topBarMax = maxOf(38f, minOf(62f, windowH * 0.12f))
@@ -263,4 +279,10 @@ data class AdapterResult(
 ) {
     /** 密度重算系数（= spec.densityScale，便于宿主直接取用） */
     val densityScale: Float get() = spec.densityScale
+
+    /** 总缩放系数（适配 × 界面缩放，已被收敛在设备允许的密度区间内） */
+    val totalScale: Float get() = spec.totalScale
+
+    /** 用户界面缩放真正生效的比例（叠乘超限时小于请求值） */
+    val effectiveZoom: Float get() = spec.effectiveZoom
 }

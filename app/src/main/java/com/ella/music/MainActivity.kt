@@ -310,7 +310,9 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeMode,
                 appFontPath = appFontPath,
                 appFontWeight = appFontWeight,
-                systemDarkOverride = systemDark
+                systemDarkOverride = systemDark,
+                // 设备形态与边距参与分辨率适配的基准推导，保证三项调整叠加后仍是最佳显示。
+                displaySettings = displaySettings
             ) {
                 val televisionDevice = remember { isTelevisionDevice() }
                 val televisionFocusRequester = remember { FocusRequester() }

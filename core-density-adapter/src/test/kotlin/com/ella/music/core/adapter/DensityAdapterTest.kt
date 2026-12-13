@@ -50,7 +50,7 @@ class DensityAdapterTest {
 
     @Test
     fun scaleDp_usesInstanceScale() {
-        assertEquals(62.4f, DensityAdapter(uiScaleFactor = 1.2f).scaleDp(52f), 0.5f)
+        assertEquals(62.4f, DensityAdapter(zoomFactor = 1.2f).scaleDp(52f), 0.5f)
     }
 
     @Test
@@ -71,6 +71,6 @@ class DensityAdapterTest {
     @Test
     fun clampScaled_withScaleFactor() {
         // 52 × 1.5 = 78 → clamp(78, 44, 64) = 64
-        assertEquals(64f, DensityAdapter(uiScaleFactor = 1.5f).clampScaled(52f, 44f, 64f), 0.1f)
+        assertEquals(64f, DensityAdapter(zoomFactor = 1.5f).clampScaled(52f, 44f, 64f), 0.1f)
     }
 }

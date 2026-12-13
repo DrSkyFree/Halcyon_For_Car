@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import com.ella.music.data.SettingsManager
+import com.ella.music.ui.display.DisplayCompatibility
+import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.LocalResolutionSpec
 import com.ella.music.ui.display.ResolutionAdaptPreset
 import com.ella.music.ui.display.collectSafeInsets
@@ -36,6 +38,7 @@ fun EllaTheme(
     appFontPath: String? = null,
     appFontWeight: Int? = null,
     systemDarkOverride: Boolean? = null,
+    displaySettings: DisplaySettings = DisplaySettings(),
     content: @Composable () -> Unit
 ) {
     val systemDark = systemDarkOverride ?: isSystemInDarkTheme()
@@ -66,49 +69,77 @@ fun EllaTheme(
     val baseDensity = LocalDensity.current
     val hostView = LocalView.current
     val displayMetrics = context.resources.displayMetrics
-    // 分辨率智能适配：按窗口物理像素重算基准密度。
-    // 用户自己的界面缩放仍只在最后乘一次，两处各缩一次会互相叠乘。
-    val adaptResult = remember(
-        baseDensity.density,
-        baseDensity.fontScale,
-        appDisplayScalePercent,
-        resolutionAdaptEnabled,
-        resolutionAdaptPresetOrdinal,
+    // 兼容性收敛：界面缩放与分辨率适配叠乘后总量有界，边距参与基准推导，
+    // 形态在用户未显式选择预设时决定基准画布。
+    val contentPixels = remember(
+        displaySettings,
         displayMetrics.widthPixels,
-        displayMetrics.heightPixels,
-        hostView
+        displayMetrics.heightPixels
     ) {
-        computeResolutionAdapt(
-            physicalWidthPx = displayMetrics.widthPixels,
-            physicalHeightPx = displayMetrics.heightPixels,
-            systemDensity = baseDensity.density,
-            systemFontScale = baseDensity.fontScale,
-            uiScaleFactor = appDisplayScalePercent / 100f,
-            adaptEnabled = resolutionAdaptEnabled,
-            safeInsets = collectSafeInsets(hostView),
-            preset = ResolutionAdaptPreset.fromOrdinal(resolutionAdaptPresetOrdinal)
+        DisplayCompatibility.usablePixels(
+            settings = displaySettings,
+            screenWidthPx = displayMetrics.widthPixels,
+            screenHeightPx = displayMetrics.heightPixels
+        )
+    }
+    val effectivePreset = remember(resolutionAdaptPresetOrdinal, displaySettings.deviceProfile) {
+        DisplayCompatibility.resolvePreset(
+            userPreset = ResolutionAdaptPreset.fromOrdinal(resolutionAdaptPresetOrdinal),
+            profile = displaySettings.deviceProfile
         )
     }
     val displayZoom = appDisplayScalePercent / 100f
+    // 分辨率智能适配：按窗口物理像素（已扣用户边距）重算基准密度。
+    // 界面缩放在这里作为 zoomFactor 一次性参与，叠乘总量由模块收敛，不再二次相乘。
+    val adaptResult = remember(
+        baseDensity.density,
+        baseDensity.fontScale,
+        displayZoom,
+        resolutionAdaptEnabled,
+        effectivePreset,
+        contentPixels,
+        hostView
+    ) {
+        computeResolutionAdapt(
+            physicalWidthPx = contentPixels.widthPx,
+            physicalHeightPx = contentPixels.heightPx,
+            systemDensity = baseDensity.density,
+            systemFontScale = baseDensity.fontScale,
+            zoomFactor = displayZoom,
+            adaptEnabled = resolutionAdaptEnabled,
+            safeInsets = collectSafeInsets(hostView),
+            preset = effectivePreset
+        )
+    }
     val adjustedDensity = remember(
         adaptResult,
         baseDensity.fontScale,
         appFontScalePercent,
-        appDisplayScalePercent,
         resolutionAdaptEnabled
     ) {
         Density(
-            density = adaptResult.newDensity * displayZoom,
+            // 最终密度已在模块内完成「适配 × 界面缩放」的有界叠乘，这里不再二次相乘。
+            density = adaptResult.newDensity,
             // 系统字号钳制只在开启智能适配时生效：关闭时保持与旧版完全一致的字号行为。
-            fontScale = (if (resolutionAdaptEnabled) adaptResult.clampedFontScale else baseDensity.fontScale) *
-                appFontScalePercent / 100f
+            // 字号与界面缩放不再无上限叠乘，超出部分按总文本倍率回落。
+            fontScale = DisplayCompatibility.resolveFontScale(
+                systemFontScale = if (resolutionAdaptEnabled) {
+                    adaptResult.clampedFontScale
+                } else {
+                    baseDensity.fontScale
+                },
+                fontPercent = appFontScalePercent,
+                effectiveZoom = adaptResult.effectiveZoom
+            )
         )
     }
-    // 对外下发的画像按最终密度换算：模块给出的画布尺寸尚未计入用户自己的界面缩放。
-    val resolutionSpec = remember(adaptResult, displayZoom) {
+    // 模块给出的画布尺寸已按最终密度换算，这里原样下发；
+    // 物理尺寸回填整屏像素，设置页「当前屏幕」显示的是这块屏的真实分辨率，
+    // 而不是扣掉用户边距后的内容画布。
+    val resolutionSpec = remember(adaptResult, displayMetrics) {
         adaptResult.spec.copy(
-            windowWidthDp = adaptResult.spec.windowWidthDp / displayZoom,
-            windowHeightDp = adaptResult.spec.windowHeightDp / displayZoom
+            physicalWidthPx = displayMetrics.widthPixels,
+            physicalHeightPx = displayMetrics.heightPixels
         )
     }
     val appIconStyle by settingsManager.appIconStyle.collectAsState(initial = SettingsManager.APP_ICON_STYLE_DEFAULT)

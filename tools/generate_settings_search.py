@@ -11,6 +11,7 @@ ROOT = Path('app/src/main/java/com/ella/music/ui/settings')
 # Last.fm 打卡对应的设置页已下线，OWNERS 中不再登记这些源文件。
 OWNERS = {
  'SettingsAppearance': 'AppearancePage("theme")',
+ 'CarDisplayTuningScreen': 'AppearancePage("car_display")',
  'SettingsLyrics': 'Lyrics("")', 'SettingsMiniLyrics': 'Lyrics("")',
  'SettingsLyricDelivery': 'Lyrics("")',
  'SettingsAudio': 'Audio("")', 'SettingsBackup': 'Backup("")',
