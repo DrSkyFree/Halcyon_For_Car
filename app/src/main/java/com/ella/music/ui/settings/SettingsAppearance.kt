@@ -381,10 +381,6 @@ internal fun SettingsAppearanceSection(
     val openPlayerOnPlay by settingsManager.openPlayerOnPlay.collectCachedAsState("openPlayerOnPlay", false)
     val miniPlayerLongPressSource by settingsManager.miniPlayerLongPressSource.collectCachedAsState("miniPlayerLongPressSource", false)
     val categoryGridColumns by settingsManager.categoryGridColumns.collectCachedAsState("categoryGridColumns", 2)
-    val librarySongGridColumnsPhone by settingsManager.librarySongGridColumnsPhone.collectCachedAsState(
-        "librarySongGridColumnsPhone",
-        2
-    )
     val librarySongGridColumnsTablet by settingsManager.librarySongGridColumnsTablet.collectCachedAsState(
         "librarySongGridColumnsTablet",
         3
@@ -648,9 +644,8 @@ internal fun SettingsAppearanceSection(
         BottomBarStyle.FloatingPill -> stringResource(R.string.settings_bottom_bar_style_summary_floating_pill)
     }
 
-    val isTabletDevice = context.resources.configuration.smallestScreenWidthDp >= 600
-    val categoryGridRange = if (isTabletDevice) 5..8 else 1..4
-    val categoryGridEntries = remember(context, isTabletDevice) {
+    val categoryGridRange = 5..8
+    val categoryGridEntries = remember(context) {
         categoryGridRange.map { columns ->
             DropdownItem(
                 title = context.getString(R.string.settings_category_grid_columns_option, columns),
@@ -662,11 +657,7 @@ internal fun SettingsAppearanceSection(
             )
         }
     }
-    val phoneSongGridRange = 1..4
     val tabletSongGridRange = 3..8
-    val phoneSongGridEntries = remember(context) {
-        phoneSongGridRange.map { DropdownItem(title = context.getString(R.string.settings_category_grid_columns_option, it)) }
-    }
     val tabletSongGridEntries = remember(context) {
         tabletSongGridRange.map { DropdownItem(title = context.getString(R.string.settings_category_grid_columns_option, it)) }
     }
@@ -1098,25 +1089,6 @@ internal fun SettingsAppearanceSection(
                 selectedIndex = (categoryGridColumns - categoryGridRange.first).coerceIn(categoryGridEntries.indices),
                 onSelectedIndexChange = { index ->
                     scope.launch { settingsManager.setCategoryGridColumns(categoryGridRange.first + index) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_library_song_grid_columns_phone) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_library_song_grid_columns_phone),
-                summary = stringResource(
-                    R.string.settings_library_song_grid_columns_summary,
-                    librarySongGridColumnsPhone
-                ),
-                items = phoneSongGridEntries,
-                selectedIndex = (librarySongGridColumnsPhone - phoneSongGridRange.first)
-                    .coerceIn(phoneSongGridEntries.indices),
-                onSelectedIndexChange = { index ->
-                    scope.launch {
-                        settingsManager.setLibrarySongGridColumnsPhone(phoneSongGridRange.first + index)
-                    }
                 }
             )
             } // search-anchor:end

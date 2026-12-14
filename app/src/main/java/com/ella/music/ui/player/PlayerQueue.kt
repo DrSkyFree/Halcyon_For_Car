@@ -171,8 +171,6 @@ internal fun PlayerQueueMenu(
     }
     var confirmClearQueue by remember { mutableStateOf(false) }
     val queueContext = LocalContext.current
-    // 车机形态：破坏性操作与手势按车机可达性单独处理，手机形态保持原样。
-    val isCar = LocalDisplaySettings.current.isCar
     val settingsManager = remember { com.ella.music.data.SettingsManager.getInstance(queueContext) }
     val queueToolbarLayout by settingsManager.queueToolbarLayout.collectAsState(initial = "")
     val ratingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
@@ -422,7 +420,7 @@ internal fun PlayerQueueMenu(
                         com.ella.music.data.ActionMenuIds.QUEUE_CLEAR -> if (!queueLocked) {
                             Box(
                                 modifier = Modifier
-                                    .size(touchTargetSize(42.dp, 56.dp))
+                                    .size(56.dp)
                                     .clip(CircleShape)
                                     .playerNoIndicationClick { confirmClearQueue = true },
                                 contentAlignment = Alignment.Center
@@ -431,7 +429,7 @@ internal fun PlayerQueueMenu(
                                     imageVector = MiuixIcons.Regular.Delete,
                                     contentDescription = stringResource(R.string.player_clear_queue),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(touchTargetSize(22.dp, 28.dp))
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                         }
@@ -462,11 +460,7 @@ internal fun PlayerQueueMenu(
                             Modifier.draggableHandle(
                                 // 车机形态：长按再拖的成功率太低，改成「立即拖动」，
                                 // 与歌单重排用的是同一个手势识别器。
-                                dragGestureDetector = if (isCar) {
-                                    ImmediateOrLongPressDragGestureDetector
-                                } else {
-                                    DragGestureDetector.LongPress
-                                },
+                                dragGestureDetector = ImmediateOrLongPressDragGestureDetector,
                                 onDragStopped = {
                                     val move = resolveQueueMoveCommit(
                                         fromIndex = pendingMoveStart,
@@ -536,12 +530,12 @@ internal fun PlayerQueueMenu(
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isCar && !queueLocked) {
-                                // 车机形态：破坏性的移除键放在行首，离主驾更近，
+                            if (!queueLocked) {
+                                // 破坏性的移除键放在行首，离主驾更近，
                                 // 也不再和行尾的拖拽手柄挤在一起被误触。
                                 Box(
                                     modifier = Modifier
-                                        .size(touchTargetSize(42.dp, 56.dp))
+                                        .size(56.dp)
                                         .clip(CircleShape)
                                         .playerNoIndicationClick { onRemoveSong(index) },
                                     contentAlignment = Alignment.Center
@@ -610,7 +604,7 @@ internal fun PlayerQueueMenu(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Box(
                                     modifier = Modifier
-                                        .size(touchTargetSize(32.dp, 44.dp))
+                                        .size(44.dp)
                                         .clip(CircleShape)
                                         .playerNoIndicationClick {
                                             rowSource?.let {
@@ -625,7 +619,7 @@ internal fun PlayerQueueMenu(
                                         painter = painterResource(R.drawable.ic_link_chain),
                                         contentDescription = stringResource(R.string.player_queue_source),
                                         tint = MiuixTheme.colorScheme.primary,
-                                        modifier = Modifier.size(touchTargetSize(20.dp, 24.dp)).graphicsLayer { rotationZ = -45f }
+                                        modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = -45f }
                                     )
                                 }
                             }
@@ -634,8 +628,8 @@ internal fun PlayerQueueMenu(
                                 Box(
                                     modifier = Modifier
                                         .then(dragHandleModifier)
-                                        .size(touchTargetSize(44.dp))
-                                        .clip(RoundedCornerShape(touchTargetSize(22.dp, 24.dp)))
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(24.dp))
                                         .background(
                                             if (isDragging) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
                                             else Color.Transparent
@@ -644,30 +638,13 @@ internal fun PlayerQueueMenu(
                                 ) {
                                     Text(
                                         text = "\u2630",
-                                        fontSize = touchTargetTextSize(15, 18).sp,
+                                        fontSize = 18.sp,
                                         color = if (isDragging) {
                                             MiuixTheme.colorScheme.primary
                                         } else {
                                             MiuixTheme.colorScheme.onSurfaceVariantSummary
                                         }
                                     )
-                                }
-                                if (!isCar) {
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(touchTargetSize(42.dp, 56.dp))
-                                            .clip(CircleShape)
-                                            .playerNoIndicationClick { onRemoveSong(index) },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = MiuixIcons.Regular.Delete,
-                                            contentDescription = stringResource(R.string.player_remove_from_queue),
-                                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                            modifier = Modifier.size(touchTargetSize(18.dp, 28.dp))
-                                        )
-                                    }
                                 }
                             }
                         }

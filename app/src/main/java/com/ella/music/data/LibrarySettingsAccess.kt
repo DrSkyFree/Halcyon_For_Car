@@ -21,7 +21,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_REOPEN_BEHAVIOR
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_SEARCH_REOPEN_BEHAVIOR
 import com.ella.music.data.SettingsManager.Companion.KEY_CATEGORY_GRID_COLUMNS
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID
-import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_TITLE_MARQUEE
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_LAYOUT
@@ -146,7 +145,6 @@ interface LibrarySettingsAccess {
     val playlistCustomOrder: Flow<List<String>>
     val addToPlaylistAppendToEnd: Flow<Boolean>
     val categoryGridColumns: Flow<Int>
-    val librarySongGridColumnsPhone: Flow<Int>
     val librarySongGridColumnsTablet: Flow<Int>
     val librarySongLayout: Flow<Int>
     val libraryAnalysisBySize: Flow<Boolean>
@@ -188,7 +186,6 @@ interface LibrarySettingsAccess {
     suspend fun pinKeysInOrder(namespace: String, keys: List<String>)
     suspend fun setAddToPlaylistAppendToEnd(appendToEnd: Boolean)
     suspend fun setCategoryGridColumns(columns: Int)
-    suspend fun setLibrarySongGridColumnsPhone(columns: Int)
     suspend fun setLibrarySongGridColumnsTablet(columns: Int)
     suspend fun setLibrarySongLayout(layout: Int)
     suspend fun setLibrarySongTitleMarquee(enabled: Boolean)
@@ -393,15 +390,7 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     override val addToPlaylistAppendToEnd: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ADD_TO_PLAYLIST_APPEND_TO_END] ?: false }
     override val categoryGridColumns: Flow<Int> = context.dataStore.data.map {
-        val tablet = context.resources.configuration.smallestScreenWidthDp >= 600
-        if (tablet) {
-            (it[KEY_CATEGORY_GRID_COLUMNS] ?: 5).coerceIn(5, 8)
-        } else {
-            (it[KEY_CATEGORY_GRID_COLUMNS] ?: 2).coerceIn(1, 4)
-        }
-    }
-    override val librarySongGridColumnsPhone: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE] ?: 2).coerceIn(1, 4)
+        (it[KEY_CATEGORY_GRID_COLUMNS] ?: 5).coerceIn(5, 8)
     }
     override val librarySongGridColumnsTablet: Flow<Int> = context.dataStore.data.map {
         (it[KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET] ?: 5).coerceIn(3, 8)
@@ -598,12 +587,7 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     }
 
     override suspend fun setCategoryGridColumns(columns: Int) {
-        val tablet = context.resources.configuration.smallestScreenWidthDp >= 600
-        context.dataStore.edit { it[KEY_CATEGORY_GRID_COLUMNS] = columns.coerceIn(if (tablet) 5 else 1, if (tablet) 8 else 4) }
-    }
-
-    override suspend fun setLibrarySongGridColumnsPhone(columns: Int) {
-        context.dataStore.edit { it[KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE] = columns.coerceIn(1, 4) }
+        context.dataStore.edit { it[KEY_CATEGORY_GRID_COLUMNS] = columns.coerceIn(5, 8) }
     }
 
     override suspend fun setLibrarySongGridColumnsTablet(columns: Int) {

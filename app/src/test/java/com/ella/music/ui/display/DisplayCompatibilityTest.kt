@@ -25,13 +25,6 @@ class DisplayCompatibilityTest {
                 DeviceProfile.CAR_PORTRAIT
             )
         )
-        assertEquals(
-            ResolutionAdaptPreset.DEFAULT,
-            DisplayCompatibility.resolvePreset(
-                ResolutionAdaptPreset.DEFAULT,
-                DeviceProfile.PHONE
-            )
-        )
     }
 
     @Test

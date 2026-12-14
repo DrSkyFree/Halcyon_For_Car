@@ -1,3 +1,63 @@
+# 0.2.19
+
+本版把「手机形态」从代码里整体摘除：车机版从不运行在手机上，手机专属的布局分支、参数表、
+设置项与文案只会在测试和静态分析里制造假分支。设备形态从此只有「车机（竖屏）」与
+「车机（横屏）」两档，竖屏车机的底栏布局原样保留。
+
+中文更新日志
+
+### 变更
+
+- **设备形态摘除「手机」档**：`DeviceProfile` 枚举只剩 `CAR_PORTRAIT` / `CAR_LANDSCAPE`，
+  参数表、预设解析、兼容性回退与显示框架默认值同步收敛；旧安装若持久化过 `display_device=phone`，
+  启动时自动回退到「车机（竖屏）」。设置页「使用设备」选择器从此只有两项，
+  「手机」条目与对应文案一并删除。
+- **全量清理 isCar 分支**：19 个文件里的 `if (isCar)` 双分支按「恒为车机」化简为单一车机值——
+  索引条贴左缘、列表尾部留白 44dp、抓取区 40dp 贴右缘等车机行为成为唯一路径；
+  曲库网格列数固定走 tablet 档（5～8 列），删除手机列数存储键 `KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE`、
+  对应设置 UI 与文案；`EllaAppScreen` 不再判定「平板设备」，导航栏恒走 `useNavigationRail(tablet = true)`。
+- **mini 播放器歌词第二行内容**：浮条中线右侧的两行歌词区第二行改为显示「下一句歌词」，
+  无下一句时该行留空；如需改回翻译显示，只需调整一行取值来源。
+- **顺手清理**：删除唯一未引用字符串 `settings_library_song_grid_columns_phone` 与 4 个
+  无引用的星形评分图标（`ic_kid_star`、`ic_rating_star_fill/half/outline`）和遗留的 `ic_fullscreen`；
+  设置搜索索引重新生成，字符串与资源复扫均为零未引用。
+- **修复 ScrollIndicatorInteractionTest**：设备形态恒为车机后，滚动条抓取区固定 40dp 贴右缘，
+  测试用例的行尾留白同步改用车机值 44dp，拖动滑块到底后尾部按钮可点击的断言恢复通过。
+- **回归验证**：1080 个单元测试中 3 个失败，与 0.2.18 发版前基线完全一致
+  （卡拉 OK 渲染菜单 2 项、频谱选择器 1 项，均为 DataStore 多实例隔离类的既有环境性失败），
+  与本次改动无关。720p 车机 AVD 实测横屏（左侧导航栏 + 曲库 + mini 播放器新布局）与
+  竖屏（底部大按钮导航 + 曲库列表 + 竖屏播放页）均正常。
+
+English changelog
+
+### Changes
+
+- **Removed the "Phone" device profile**: `DeviceProfile` now only contains `CAR_PORTRAIT` and
+  `CAR_LANDSCAPE`; the metrics table, preset resolution, compatibility fallback and display-frame
+  defaults follow. Installations that persisted `display_device=phone` fall back to
+  "Car (portrait)" on startup. The "Using device" picker now offers exactly two entries and the
+  phone entry plus its copy are gone.
+- **Collapsed every isCar branch across 19 files** to the single car value: index bar on the left
+  edge, 44dp list-end padding, 40dp edge-hugging scroll grip and the other car behaviors are now
+  the only path. The library grid columns always use the tablet range (5–8); the phone column key
+  `KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE`, its settings UI and copy are removed. `EllaAppScreen` no
+  longer detects a "tablet device" and always uses `useNavigationRail(tablet = true)`.
+- **Mini player second lyric line**: the area right of the floating bar's midline now shows the
+  next lyric line on its second row; it stays empty when there is no next line. Switching back to
+  the translation is a one-line change of the value source.
+- **Housekeeping**: deleted the only unused string `settings_library_song_grid_columns_phone`,
+  four unreferenced star rating icons (`ic_kid_star`, `ic_rating_star_fill/half/outline`) and the
+  leftover `ic_fullscreen`; the settings search index was regenerated and both the string and the
+  resource scans report zero unused entries.
+- **Fixed ScrollIndicatorInteractionTest**: with the car profile as the only profile the scroll
+  grip is a fixed 40dp strip on the right edge, so the test's row-end padding now uses the car
+  value 44dp and the trailing-button-clickable assertion passes again.
+- **Regression status**: 3 of 1080 unit tests fail, identical to the pre-0.2.18 baseline
+  (2 karaoke rendering menu cases, 1 spectrum picker case — all pre-existing DataStore isolation
+  environment failures, unrelated to this change). On the 720p car AVD, landscape (left navigation
+  rail + library + new mini player layout) and portrait (bottom large-button navigation + library
+  list + portrait player page) all render correctly.
+
 # 0.2.18
 
 车机版继续做「无效入口清理」：把「底栏入口」「底栏样式」两个页面逐项复核了一遍，
@@ -24,11 +84,27 @@
   「音乐库分析」与「最近播放」各有独立入口，属于另外的功能，原样保留。
 - **深度清理，不留残留**：删除 36 个已无引用方的顶层声明、6 个失效测试、84 条字符串资源与
   18 个无引用图标；设置搜索索引已重新生成，字符串资源复扫为零未引用。
+- **全量失效审查，六个维度逐项扫过并清干净**：设置项（存储键 ↔ 访问器 ↔ 备份恢复项）、
+  导航路由（37 条路由逐条验证可达）、设置搜索索引（66 个跳转锚点逐个验证有落点）、
+  清单组件与桌面快捷方式、操作菜单 ID（65 个菜单项逐个验证既有渲染也有处理）、
+  文件级与类成员级零引用代码。审查结论：路由、搜索锚点、操作菜单、快捷方式全部有效，
+  真正失效的只有 7 处界面（分类详情项、通用卡片、网易歌手选择器、歌单搜索区 ×2、
+  备份格式对话框、玻璃下拉偏好）、3 个存储键（下载位置、文件夹歌单、文件夹歌单排序）、
+  2 个设置访问器、2 个公开方法（播放历史删除的两层重复实现）以及 12 条随之失效的文案，一并清空。
+- **评级链路补上关联测试，确认真的通**：新增 SongRatingTagRoundTripTest，5 个用例把
+  「写入标签 → 读回星级 → 库筛选消费」三段联立验证：写 1～5 星分别落成 RATING=20/40/60/80/100，
+  读回仍是 1～5 星，清零写 0 读回即「未评级」，第三方写入的 0-5、0-100、POPM 三种形态
+  也能归一到同一星级区间，读回值正好就是库筛选 matches() 消费的值。为此把读侧的星级换算
+  从内联代码抽成 lyrico-audiotag 的公共 AudioTagRating，写读两侧共用同一份规则，杜绝再次跑偏。
 - **音乐评级筛选复核后确认有效，予以保留**：评级筛选有完整的档位模型与独立菜单组件，
   真实作用于音乐库列表，播放列表详情页复用同一套逻辑，评分数据落在歌曲标签上并有读写通路与单元测试，
   音乐库里还配有独立开关——不存在失效问题，因此不做裁剪。
-- **回归验证**：1053 个单元测试中 3 个失败，均为本次改动前就已存在的失败
-  （卡拉 OK 渲染菜单 2 项、频谱选择器 1 项），已用改动前的基线分支逐一比对确认与本次改动无关。
+- **mini 播放器车机形态重排**：删除浮条最左侧的「打开播放页」全屏按钮（打开播放页仍可上滑手势与
+  点击封面进入），圆形封面移到浮条最左；歌名与歌手两行左对齐、紧贴传输按钮；浮条中线右侧改为
+  两行歌词区，右对齐并随歌词滚动，无歌词时回退显示歌手。随之清理失效的 ic_fullscreen 图标与
+  「打开播放页」文案。
+- **回归验证**：1058 个单元测试中 3 个失败，均为本次改动前就已存在的失败
+  （卡拉 OK 渲染菜单 2 项、频谱选择器 1 项），已用改动前的基线提交逐一比对确认与本次改动无关。
 
 English changelog
 
@@ -57,13 +133,37 @@ English changelog
 - **Deep cleanup with nothing left behind**: 36 top-level declarations without any reader, 6 dead
   tests, 84 string resources and 18 unreferenced icons are removed; the settings search index is
   regenerated and a rescan finds zero unused strings.
+- **Full dead-feature audit across six dimensions, with everything found removed**: preference keys
+  (storage key ↔ accessor ↔ backup restore entry), navigation routes (all 37 routes checked for
+  reachability), the settings search index (all 66 jump anchors checked for a landing spot), manifest
+  components and launcher shortcuts, action-menu ids (all 65 items checked for both rendering and
+  handling) and zero-reference code at file and class-member level. Verdict: routes, search anchors,
+  action menus and shortcuts are all sound. What was genuinely dead: 7 UI pieces (the category detail
+  row, the generic surface card, the NetEase artist picker, two playlist search sections, the backup
+  format dialog and the glass dropdown preference), 3 storage keys (download location, folder
+  playlists, folder playlist order), 2 preference accessors, 2 public methods (two layered copies of
+  the playback-history delete) and the 12 strings that went dead with them.
+- **The rating chain now has an association test that proves it really works**: the new
+  SongRatingTagRoundTripTest links the three stages — write the tag, read the stars back, and feed
+  the result to the library filter. Writing 1-5 stars lands as RATING=20/40/60/80/100 and reads back
+  as 1-5 stars, clearing writes 0 and reads back as unrated, and the 0-5, 0-100 and POPM shapes other
+  taggers use all normalise into the same star range; the value read back is exactly the value the
+  library filter consumes. To make that possible the read-side star conversion was pulled out of its
+  inline code into a shared public AudioTagRating in lyrico-audiotag, so writer and reader now obey one
+  single rule and cannot drift apart again.
 - **The music rating filter was verified to work and is kept**: it has a complete rating-bucket model
   and its own menu component, it really filters the library list, the playlist detail screen reuses the
   same logic, the rating lives in the song tags with a working read/write path and unit tests, and the
   music library even ships a dedicated switch — so it is not dead and is not removed.
-- **Regression check**: 3 of the 1053 unit tests fail, and all three already failed before this batch
+- **Car-profile mini player relayout**: the "open player" fullscreen button at the far left of the
+  capsule is removed (the player page still opens via the swipe-up gesture and by tapping the cover),
+  the round cover moves to the far left; song title and artist sit in two left-aligned lines right
+  next to the transport buttons; the right half beyond the capsule's midline becomes a two-line lyric
+  area, right-aligned and scrolling with the lyrics, falling back to the artist when no lyrics exist.
+  The now-dead ic_fullscreen icon and the "open player" string are removed with it.
+- **Regression check**: 3 of the 1058 unit tests fail, and all three already failed before this batch
   (two karaoke render-menu cases, one spectrum picker case). Each was re-run against the pre-change
-  baseline to confirm they are unrelated to this work.
+  baseline commit to confirm they are unrelated to this work.
 
 # 0.2.17
 

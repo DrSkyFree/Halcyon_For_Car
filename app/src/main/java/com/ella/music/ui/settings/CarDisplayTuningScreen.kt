@@ -190,7 +190,6 @@ internal fun CarDeviceProfilePreference(
     val settings by store.settings.collectAsState(initial = DisplaySettings())
 
     val profiles = listOf(
-        DeviceProfile.PHONE to R.string.car_device_phone,
         DeviceProfile.CAR_PORTRAIT to R.string.car_device_portrait,
         DeviceProfile.CAR_LANDSCAPE to R.string.car_device_landscape
     )

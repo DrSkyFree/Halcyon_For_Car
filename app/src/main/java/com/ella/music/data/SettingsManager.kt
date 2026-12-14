@@ -185,7 +185,6 @@ class SettingsManager(private val context: Context) :
         val KEY_BOTTOM_DOCK_MERGE_SEARCH = booleanPreferencesKey("bottom_dock_merge_search")
         val KEY_MEDIA_NOTIFICATION_BUTTONS = stringPreferencesKey("media_notification_buttons")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
-        val KEY_SONG_DOWNLOAD_LOCATION = stringPreferencesKey("song_download_location")
         val KEY_MIN_DURATION = intPreferencesKey("min_duration_sec")
         val KEY_FILTER_VIDEO_FILES = booleanPreferencesKey("filter_video_files")
         /** When album tags are blank, use the parent folder name as the album (#655). */
@@ -389,7 +388,6 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS = intPreferencesKey("player_beautiful_lyrics_brightness")
         val KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE = booleanPreferencesKey("playlist_special_entries_visible")
         val KEY_PLAYLIST_CUSTOM_ORDER = stringPreferencesKey("playlist_custom_order")
-        val KEY_FOLDER_PLAYLIST_CUSTOM_ORDER = stringPreferencesKey("folder_playlist_custom_order")
         val KEY_SHOW_PLAY_NEXT_IN_LISTS = booleanPreferencesKey("show_play_next_in_lists")
         val KEY_LIST_QUALITY_DISPLAY_MODE = intPreferencesKey("list_quality_display_mode")
         val KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON = booleanPreferencesKey("show_remove_from_playlist_button")
@@ -496,7 +494,6 @@ class SettingsManager(private val context: Context) :
         val KEY_SORT_PLAYLIST_LIST = intPreferencesKey("sort_playlist_list")
         val KEY_SORT_PLAYLIST_DETAIL_SONG = intPreferencesKey("sort_playlist_detail_song")
         val KEY_CATEGORY_GRID_COLUMNS = intPreferencesKey("category_grid_columns")
-        val KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE = intPreferencesKey("library_song_grid_columns_phone")
         val KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET = intPreferencesKey("library_song_grid_columns_tablet")
         val KEY_LIBRARY_SONG_GRID = booleanPreferencesKey("library_song_grid")
         val KEY_LIBRARY_SONG_LAYOUT = intPreferencesKey("library_song_layout")
@@ -533,7 +530,6 @@ class SettingsManager(private val context: Context) :
         // Highest PosterLyricStyle ordinal (Orbit..Flow = 0..5). Bumping the enum without
         // raising this bound silently clamps newly added styles back to Sonnet (#781).
         const val POSTER_LYRIC_THEATER_STYLE_MAX = 5
-        val KEY_FOLDER_PLAYLISTS = stringPreferencesKey("folder_playlists")
         val KEY_HOME_TILE_PIN_BUTTONS_VISIBLE = booleanPreferencesKey("home_tile_pin_buttons_visible")
         val KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("notification_permission_prompt_handled")
         val KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("local_network_permission_prompt_handled")
@@ -1225,8 +1221,6 @@ class SettingsManager(private val context: Context) :
     }
     val artistImageSaveLocation: Flow<String> = context.dataStore.data.map { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] ?: "default" }
     suspend fun setArtistImageSaveLocation(value: String) { context.dataStore.edit { it[KEY_ARTIST_IMAGE_SAVE_LOCATION] = value.trim() } }
-    val songDownloadLocation: Flow<String> = context.dataStore.data.map { it[KEY_SONG_DOWNLOAD_LOCATION] ?: "default" }
-    suspend fun setSongDownloadLocation(value: String) { context.dataStore.edit { it[KEY_SONG_DOWNLOAD_LOCATION] = value.trim() } }
     /**
      * Exports settings for the legacy JSON format by default. Device-local artwork is only
      * included when the caller is building an archive that also carries the actual file.
@@ -1368,7 +1362,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_CROSSFADE_DURATION_MS)
             setInt(KEY_CROSSFADE_CURVE)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
-            setString(KEY_SONG_DOWNLOAD_LOCATION)
             setBoolean(KEY_IGNORE_LYRIC_HEADER_TAGS)
             setBoolean(KEY_HIDE_LYRIC_EXTRA_INFO)
             setBoolean(KEY_REPLAYGAIN_ENABLED)
@@ -1431,7 +1424,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_IMMERSIVE_LYRIC_SWIPE)
             setBoolean(KEY_LIBRARY_SONG_GRID)
             setInt(KEY_LIBRARY_SONG_LAYOUT)
-            setInt(KEY_LIBRARY_SONG_GRID_COLUMNS_PHONE)
             setInt(KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET)
             setBoolean(KEY_LIBRARY_SONG_TITLE_MARQUEE)
             setBoolean(KEY_PLAYER_KEEP_SCREEN_ON)
@@ -1610,7 +1602,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_AUDIO_VISUALIZER_OPACITY)
             setInt(KEY_HOME_RECENT_SECTION_MODE)
             setInt(KEY_RANDOM_SORT_SEED)
-            setString(KEY_FOLDER_PLAYLISTS)
             setString(KEY_LIBRARY_SOURCE)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR)
@@ -1703,7 +1694,6 @@ class SettingsManager(private val context: Context) :
              setString(KEY_BOTTOM_DOCK_STARTUP_ITEM)
              setString(KEY_LYRIC_OFFSET_OVERRIDES)
             setString(KEY_PLAYLIST_CUSTOM_ORDER)
-            setString(KEY_FOLDER_PLAYLIST_CUSTOM_ORDER)
             setString(KEY_EQ_BANDS)
             setString(KEY_DYNAMIC_COVER_CUSTOM_FOLDERS)
             setString(KEY_ARTIST_COVER_FOLDER_URI)

@@ -22,7 +22,7 @@ val LocalDisplaySettings = staticCompositionLocalOf { DisplaySettings() }
  *
  * 页面直接读取它取用顶栏高度、控件尺寸等，避免各页面重复写死数值。
  */
-val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.PHONE }
+val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CAR_PORTRAIT }
 
 /**
  * 把显示配置套用到整棵组件树。

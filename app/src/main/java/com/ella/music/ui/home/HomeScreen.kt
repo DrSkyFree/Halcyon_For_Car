@@ -181,8 +181,6 @@ internal fun LibraryScreen(
     // 车机横屏：曲库页通栏排布（横排 3 列），右侧不再保留正在播放面板。
     val carLandscapeLayout =
         LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
-    // 车机形态（含竖屏）：顶栏动作改成带文字的按钮，命中区按车机标准放大。
-    val isCarProfile = LocalDisplaySettings.current.isCar
     val isPlaying by playerViewModel.isPlaying.collectAsState()
     val lyrics by playerViewModel.lyrics.collectAsState()
     val currentLyricIndex by playerViewModel.currentLyricIndex.collectAsState()
@@ -228,20 +226,12 @@ internal fun LibraryScreen(
     } else {
         librarySongLayoutPreference
     }
-    val librarySongGridColumnsPhone by settingsManager.librarySongGridColumnsPhone.collectAsState(initial = 2)
-    val librarySongGridColumnsTablet by settingsManager.librarySongGridColumnsTablet.collectAsState(initial = 5)
+    val librarySongGridColumns by settingsManager.librarySongGridColumnsTablet.collectAsState(initial = 5)
     val librarySongRatingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
         initial = SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
     )
     val librarySongTitleMarqueeEnabled by settingsManager.librarySongTitleMarquee.collectAsState(initial = true)
     val libraryShowRatingFilter by settingsManager.libraryShowRatingFilter.collectAsState(initial = true)
-    val libraryConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
-    val libraryIsTablet = libraryConfiguration.smallestScreenWidthDp >= 600
-    val librarySongGridColumns = if (libraryIsTablet) {
-        librarySongGridColumnsTablet
-    } else {
-        librarySongGridColumnsPhone
-    }
     val librarySongGrid = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_GRID
     val librarySongMultiRow = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_MULTI_ROW
     val pageBackground = ellaPageBackground()
@@ -470,6 +460,7 @@ internal fun LibraryScreen(
             var settledListStateUsesA by rememberSaveable { mutableStateOf(true) }
             val listState = if (settledListStateUsesA) listStateA else listStateB
             val pinchTargetListState = if (settledListStateUsesA) listStateB else listStateA
+            val libraryConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
             val libraryLandscape = libraryConfiguration.orientation ==
                 android.content.res.Configuration.ORIENTATION_LANDSCAPE
             var pendingLayoutAnchor by remember { mutableStateOf<LibraryLayoutAnchor?>(null) }
@@ -1275,29 +1266,14 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                    } else {
-                        if (isCarProfile) {
-                            // 车机形态：顶栏给出带文字的「多选」入口，命中区不小于 48dp；
-                            // 长按曲目进入多选的手势同时保留。
-                            com.ella.music.ui.components.MultiSelectTextButton(
-                                onClick = {
-                                    selection.selectionMode = true
-                                    selection.selectedIds = emptySet()
-                                }
-                            )
-                        } else {
-                            IconButton(onClick = {
+                        // 顶栏给出带文字的「多选」入口，命中区不小于 48dp；
+                        // 长按曲目进入多选的手势同时保留。
+                        com.ella.music.ui.components.MultiSelectTextButton(
+                            onClick = {
                                 selection.selectionMode = true
                                 selection.selectedIds = emptySet()
-                            }) {
-                                Icon(
-                                    imageVector = MiuixIcons.Regular.SelectAll,
-                                    contentDescription = stringResource(R.string.common_select_all),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp)
-                                )
                             }
-                        }
+                        )
                         IconButton(onClick = {
                             searchExpanded = !searchExpanded
                             if (!searchExpanded) searchQuery = ""

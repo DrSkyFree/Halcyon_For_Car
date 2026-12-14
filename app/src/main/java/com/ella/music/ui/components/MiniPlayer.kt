@@ -1,9 +1,7 @@
 package com.ella.music.ui.components
 
 import com.ella.music.ui.player.miniPlayerOpeningGesture
-import com.ella.music.ui.display.CarTouchTargets
 import com.ella.music.ui.display.LocalDisplaySettings
-import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.player.miniMorphAnchor
 
 import android.graphics.Bitmap
@@ -81,6 +79,7 @@ fun MiniPlayer(
     progress: Float = 0f,
     lyricText: String? = null,
     lyricTranslation: String? = null,
+    lyricNextText: String? = null,
     lyricProgress: Float = 0f,
     lyricPositionMs: Long = 0L,
     lyricTiming: MiniPlayerLyricTiming? = null,
@@ -112,6 +111,8 @@ fun MiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
+    val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
+    val lyricTextState = rememberMiniPlayerLyricTextState(song, lyricText, lyricNextText)
     val resolvedCornerRadiusDp = (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current)
         .coerceIn(0f, 32f)
     val liquidConfig = liquidGlassConfig ?: LocalBottomBarLiquidGlassConfig.current
@@ -125,7 +126,6 @@ fun MiniPlayer(
     val isLight = MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     // 车机形态：mini 播放器需要与页面背景明显区分，单独用一档浮层色。
-    val isCarProfile = LocalDisplaySettings.current.isCar
     val carSurfaceColor = carMiniPlayerSurfaceColor(isLight)
 
     val textState = rememberMiniPlayerTextState(song, lyricText, lyricTranslation)
@@ -190,39 +190,29 @@ fun MiniPlayer(
     val maxTravelPx = with(LocalDensity.current) { 108.dp.toPx() }
 
     ExpandedMiniPlayerSurface(
-        glass = useGlassLayout || glassBackdrop != null || isCarProfile,
+        glass = useGlassLayout || glassBackdrop != null || true,
         backdrop = glassBackdrop,
         cornerRadius = when {
             useGlassLayout -> resolvedCornerRadiusDp
-            isCarProfile -> 20f
-            else -> 0f
+            else -> 20f
         },
         glassEffect = glassEffect,
         disableRefraction = disableRefraction,
         liquidConfig = liquidConfig,
-        surfaceColor = surfaceColor ?: if (isCarProfile) carSurfaceColor else surfaceContainer,
-        containerColor = if (isCarProfile) carSurfaceColor else null,
+        surfaceColor = surfaceColor ?: carSurfaceColor,
+        containerColor = carSurfaceColor,
         // 车机形态：浮条必须明显浮在页面之上，阴影与描边都比手机形态更实，
         // 否则浅色页面上浮条几乎没有投影，看起来接近透明。
-        shadowRadius = if (isCarProfile) 22.dp else 10.dp,
-        shadowAlphaLight = if (isCarProfile) carMiniPlayerShadowAlpha(isLight) else 0.1f,
-        shadowAlphaDark = if (isCarProfile) carMiniPlayerShadowAlpha(isLight) else 0.2f,
-        edgeAlphaLight = if (isCarProfile) carMiniPlayerEdgeAlpha(isLight) else null,
-        edgeAlphaDark = if (isCarProfile) carMiniPlayerEdgeAlpha(isLight) else null,
+        shadowRadius = 22.dp,
+        shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
+        shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
+        edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
+        edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = when {
-                    useGlassLayout -> glassHorizontalPadding
-                    // 车机形态留出左右间距，让 mini 播放器真正浮在页面上。
-                    isCarProfile -> 16.dp
-                    else -> 0.dp
-                },
-                vertical = when {
-                    useGlassLayout -> 2.dp
-                    isCarProfile -> 10.dp
-                    else -> 0.dp
-                }
+                horizontal = if (useGlassLayout) glassHorizontalPadding else 16.dp,
+                vertical = if (useGlassLayout) 2.dp else 10.dp
             )
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {
@@ -397,30 +387,37 @@ fun MiniPlayer(
                     .fillMaxWidth()
                     .padding(
                     horizontal = 8.dp,
-                    vertical = if (isCarProfile) 12.dp else if (os4Style) 4.dp else 6.dp
+                    vertical = 12.dp
                 ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isCarProfile) {
-                    // 车机形态：播放按钮移到最左侧（驾驶员侧），并拉开间距、放大按钮，
-                    // 触屏与旋钮操作都更从容。
-                    // 上滑打开播放页是看不见的手势，车机上必须再给一个显式按钮，
-                    // 否则驾驶员根本不知道播放页可以打开。
-                    IconButton(
-                        onClick = onClick,
-                        modifier = Modifier.size(CarTouchTargets.Primary)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_fullscreen),
-                            contentDescription = stringResource(R.string.player_open_full_page),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(touchTargetSize(20.dp, 28.dp))
-                        )
+                // 车机形态：封面移到最左侧。
+                // 上滑打开播放页仍是手势入口，点击封面同样可以打开播放页。
+                run {
+                    val carCover: @Composable () -> Unit = {
+                        if (isFloating) {
+                            MiniPlayerCoverProgress(
+                                coverState = coverState,
+                                isPlaying = isPlaying,
+                                progress = progress,
+                                coverRotationEnabled = coverRotationEnabled,
+                                coverSize = 56.dp,
+                                ringSize = 62.dp
+                            )
+                        } else {
+                            MiniPlayerSquareCover(
+                                coverState = coverState,
+                                size = 56.dp,
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.miniPlayerOpeningGesture(song.id, swipeUpToOpenPlayer, onClick)) {
+                        carCover()
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     MiniPlayerTransportControls(
                         isPlaying = isPlaying,
-                        isCarProfile = true,
                         showPrevious = !showQueueButton,
                         onPlayPause = onPlayPause,
                         onPrevious = {
@@ -433,96 +430,32 @@ fun MiniPlayer(
                         }
                     )
                     Spacer(modifier = Modifier.width(16.dp))
-                }
+                    // 车机形态：左半区歌名/歌手两行左对齐，中线右侧歌词两行右对齐滚动。
+                    MiniPlayerCarDualText(
+                    songInfoState = songInfoTextState,
+                    lyricState = lyricTextState,
+                    transitionDirection = transitionDirection,
+                    lyricProgress = lyricProgress,
+                    lyricPositionMs = lyricPositionMs,
+                    lyricTiming = lyricTiming,
+                    isPlaying = isPlaying,
+                    modifier = Modifier.weight(1f)
+                )
 
-                if (!isCarProfile) {
-                    // 手机形态：封面在左、播放信息在右。
-                    if (isFloating) {
-                        MiniPlayerCoverProgress(
-                            coverState = coverState,
-                            isPlaying = isPlaying,
-                            progress = progress,
-                            coverRotationEnabled = coverRotationEnabled,
-                            coverSize = if (os4Style) 40.dp else 44.dp,
-                            ringSize = if (os4Style) 46.dp else 50.dp
+                if (showQueueButton) {
+                    IconButton(
+                        onClick = onShowQueue,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        PlayerQueueListIcon(
+                            contentDescription = stringResource(R.string.player_queue_title),
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(30.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                    } else {
-                        MiniPlayerSquareCover(
-                            coverState = coverState,
-                            size = 44.dp,
-                            shape = RoundedCornerShape(6.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
+                    }
                     }
                 }
-
-        MiniPlayerAnimatedText(
-            textState = textState,
-            transitionDirection = transitionDirection,
-            lyricProgress = lyricProgress,
-            lyricPositionMs = lyricPositionMs,
-            lyricTiming = lyricTiming,
-            isPlaying = isPlaying,
-            primaryFontSize = if (isCarProfile) 17 else 14,
-            secondaryFontSize = if (isCarProfile) 14 else 12,
-            // 车机形态：播放信息与封面一起排在浮条右端，信息在左、封面在最右。
-            alignEnd = isCarProfile,
-            modifier = Modifier.weight(1f)
-        )
-
-        if (!isCarProfile) {
-            MiniPlayerTransportControls(
-                isPlaying = isPlaying,
-                isCarProfile = false,
-                showPrevious = !showQueueButton,
-                onPlayPause = onPlayPause,
-                onPrevious = {
-                    transitionDirection = -1
-                    onSkipPrevious()
-                },
-                onNext = {
-                    transitionDirection = 1
-                    onSkipNext()
-                }
-            )
-        }
-
-        if (showQueueButton) {
-            IconButton(
-                onClick = onShowQueue,
-                modifier = Modifier.size(if (isCarProfile) 48.dp else 40.dp)
-            ) {
-                PlayerQueueListIcon(
-                    contentDescription = stringResource(R.string.player_queue_title),
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(if (isCarProfile) 30.dp else 26.dp)
-                )
             }
-        }
-
-        if (isCarProfile) {
-            // 车机形态：封面与播放信息一起挪到右侧 —— 先排媒体播放信息，
-            // 再排播放封面，封面落在整条浮条的最右端。
-            Spacer(modifier = Modifier.width(12.dp))
-            if (isFloating) {
-                MiniPlayerCoverProgress(
-                    coverState = coverState,
-                    isPlaying = isPlaying,
-                    progress = progress,
-                    coverRotationEnabled = coverRotationEnabled,
-                    coverSize = 56.dp,
-                    ringSize = 62.dp
-                )
-            } else {
-                MiniPlayerSquareCover(
-                    coverState = coverState,
-                    size = 56.dp,
-                    shape = RoundedCornerShape(6.dp)
-                )
-            }
-        }
-        }
 
         if (dockedAtBottom) {
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -558,6 +491,7 @@ fun CompactMiniPlayer(
     progress: Float = 0f,
     lyricText: String? = null,
     lyricTranslation: String? = null,
+    lyricNextText: String? = null,
     lyricProgress: Float = 0f,
     lyricPositionMs: Long = 0L,
     lyricTiming: MiniPlayerLyricTiming? = null,
@@ -644,10 +578,9 @@ fun CompactMiniPlayer(
     val compact = compactProgress.coerceIn(0f, 1f)
     // HyperOS-4 capsule bottom bar is 54.dp tall; match it so the collapsed player stays
     // flush with the capsule row.
-    val isCarProfile = LocalDisplaySettings.current.isCar
-    val compactHeight = if (isCarProfile) 68.dp else if (os4Style) 54.dp else androidx.compose.ui.unit.lerp(64.dp, 60.dp, compact)
-    val coverSize = if (isCarProfile) 48.dp else 38.dp
-    val ringSize = if (isCarProfile) 54.dp else 44.dp
+    val compactHeight = 68.dp
+    val coverSize = 48.dp
+    val ringSize = 54.dp
     val startPadding = 12.dp
 
     GlassPill(
@@ -862,7 +795,7 @@ fun CompactMiniPlayer(
                     painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
                     contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
                     tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(if (isCarProfile) 26.dp else 22.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
             if (showSkipButton) {
@@ -877,7 +810,7 @@ fun CompactMiniPlayer(
                         painter = painterResource(id = R.drawable.ic_skip_next),
                         contentDescription = stringResource(R.string.common_next),
                         tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(if (isCarProfile) 24.dp else 20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -889,21 +822,20 @@ fun CompactMiniPlayer(
  * 迷你播放器的三个播放操作按钮。
  *
  * 车机形态：按钮整体放到最左侧（驾驶员一侧），按钮之间拉开间距，
- * 按钮与图标都比手机形态更大，触屏与旋钮操作都更从容。
+ * 按钮与图标都放大，触屏与旋钮操作都更从容。
  */
 @Composable
 private fun MiniPlayerTransportControls(
     isPlaying: Boolean,
-    isCarProfile: Boolean,
     showPrevious: Boolean,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val buttonSize = if (isCarProfile) 68.dp else 36.dp
-    val playIconSize = if (isCarProfile) 40.dp else 22.dp
-    val stepIconSize = if (isCarProfile) 34.dp else 20.dp
-    val gap = if (isCarProfile) 16.dp else 0.dp
+    val buttonSize = 68.dp
+    val playIconSize = 40.dp
+    val stepIconSize = 34.dp
+    val gap = 16.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
             Icon(
@@ -913,7 +845,7 @@ private fun MiniPlayerTransportControls(
                 modifier = Modifier.size(stepIconSize)
             )
         }
-        if (isCarProfile) Spacer(modifier = Modifier.width(gap))
+        Spacer(modifier = Modifier.width(gap))
     }
     IconButton(onClick = onPlayPause, modifier = Modifier.size(buttonSize)) {
         Icon(
@@ -923,7 +855,7 @@ private fun MiniPlayerTransportControls(
             modifier = Modifier.size(playIconSize)
         )
     }
-    if (isCarProfile) Spacer(modifier = Modifier.width(gap))
+    Spacer(modifier = Modifier.width(gap))
     IconButton(onClick = onNext, modifier = Modifier.size(buttonSize)) {
         Icon(
             painter = painterResource(id = R.drawable.ic_skip_next),

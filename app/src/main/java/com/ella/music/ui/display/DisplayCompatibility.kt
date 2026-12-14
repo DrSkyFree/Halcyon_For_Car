@@ -41,7 +41,6 @@ object DisplayCompatibility {
         when (profile) {
             DeviceProfile.CAR_LANDSCAPE -> ResolutionAdaptPreset.CAR_LANDSCAPE
             DeviceProfile.CAR_PORTRAIT -> ResolutionAdaptPreset.CAR_PORTRAIT
-            DeviceProfile.PHONE -> ResolutionAdaptPreset.DEFAULT
         }
     }
 

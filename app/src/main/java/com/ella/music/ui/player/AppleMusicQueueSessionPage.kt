@@ -86,9 +86,7 @@ internal fun AppleMusicQueueSessionPage(
 
     // 清空队列要二次确认：车机上误触一次就丢掉整条队列，且无法撤销。
     var confirmClearQueue by remember { mutableStateOf(false) }
-    val isCar = LocalDisplaySettings.current.isCar
-
-    var manualPlaylist by remember(queueSnapshotKey(playlist)) {
+        var manualPlaylist by remember(queueSnapshotKey(playlist)) {
         mutableStateOf(buildQueueEntries(playlist))
     }
     var pendingMoveStart by remember { mutableStateOf<Int?>(null) }
@@ -190,7 +188,7 @@ internal fun AppleMusicQueueSessionPage(
             Spacer(modifier = Modifier.width(8.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(touchTargetSize(8.dp, 12.dp)),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Clear Queue Button
@@ -253,11 +251,7 @@ internal fun AppleMusicQueueSessionPage(
                     val isCurrentSong = index == currentIndex
                     val dragHandleModifier = Modifier.draggableHandle(
                         // 车机形态：长按再拖的成功率太低，改成「立即拖动」。
-                        dragGestureDetector = if (isCar) {
-                            ImmediateOrLongPressDragGestureDetector
-                        } else {
-                            DragGestureDetector.LongPress
-                        },
+                        dragGestureDetector = ImmediateOrLongPressDragGestureDetector,
                         onDragStopped = {
                             val move = resolveQueueMoveCommit(
                                 fromIndex = pendingMoveStart,
@@ -323,7 +317,7 @@ private fun AppleMusicCircleIconButton(
 
     Box(
         modifier = modifier
-            .size(touchTargetSize(34.dp))
+            .size(44.dp)
             .clip(CircleShape)
             .background(containerColor)
             .clickable(onClick = onClick),
@@ -333,14 +327,14 @@ private fun AppleMusicCircleIconButton(
             Icon(
                 imageVector = imageVector,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(touchTargetSize(18.dp, 24.dp)),
+                modifier = Modifier.size(24.dp),
                 tint = contentColor
             )
         } else if (iconRes != null) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                modifier = Modifier.size(touchTargetSize(18.dp, 24.dp)),
+                modifier = Modifier.size(24.dp),
                 tint = contentColor
             )
         }
@@ -409,14 +403,14 @@ private fun AppleMusicQueueRowItem(
 
         Box(
             modifier = dragHandleModifier
-                .size(touchTargetSize(36.dp))
+                .size(44.dp)
                 .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_nowplaying_drag_handle),
                 contentDescription = null,
-                modifier = Modifier.size(touchTargetSize(20.dp, 24.dp)),
+                modifier = Modifier.size(24.dp),
                 tint = pagePalette.onBackground.copy(alpha = 0.40f)
             )
         }

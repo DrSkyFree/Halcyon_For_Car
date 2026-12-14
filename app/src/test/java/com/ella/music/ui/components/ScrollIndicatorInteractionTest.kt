@@ -83,7 +83,7 @@ class ScrollIndicatorInteractionTest {
                 Box(Modifier.size(360.dp, 480.dp)) {
                     LazyColumn(Modifier.fillMaxSize().testTag("songs"), state = state) {
                         items(100) { index ->
-                            Box(Modifier.fillMaxWidth().height(64.dp).padding(end = ScrollIndicatorListEndPadding + 16.dp)) {
+                            Box(Modifier.fillMaxWidth().height(64.dp).padding(end = CarEdgeIndicatorListEndPadding + 16.dp)) {
                                 Box(Modifier.align(Alignment.CenterEnd).size(32.dp)
                                     .testTag("more-$index").clickable { moreClicks++ })
                             }

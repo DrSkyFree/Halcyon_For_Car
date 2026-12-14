@@ -244,7 +244,6 @@
     <string name="settings_app_display_scale">界面缩放</string>
     <string name="settings_app_display_scale_summary">整体放大或缩小按钮、间距和内容</string>
     <string name="settings_category_grid_columns">分类网格列数</string>
-    <string name="settings_library_song_grid_columns_phone">手机歌曲网格列数</string>
     <string name="settings_library_song_grid_columns_tablet">平板歌曲网格列数</string>
     <string name="settings_library_song_grid_columns_summary">音乐库封面网格显示为 %1$d 列</string>
     <string name="settings_category_grid_columns_summary">专辑、流派、年份等页面显示为 %1$d 列</string>
@@ -791,17 +790,6 @@
     <string name="settings_backup_export_settings_summary">以 ZIP 导出设置、歌单、听歌历史、统计和自定义资源</string>
     <string name="settings_backup_restore_settings_title">恢复应用数据</string>
     <string name="settings_backup_restore_settings_summary">从 ZIP 或旧版 JSON 恢复设置、歌单、听歌历史、统计和自定义资源</string>
-    <string name="settings_backup_export_format_title">选择导出格式</string>
-    <string name="settings_backup_playback_export_halcyon">Halcyon 格式</string>
-    <string name="settings_backup_playback_export_halcyon_summary">导出完整听歌历史和统计，适合在 Halcyon 中恢复</string>
-    <string name="settings_backup_playback_export_prism">棱镜音乐格式</string>
-    <string name="settings_backup_playback_export_prism_summary">导出棱镜音乐 sessions JSON</string>
-    <string name="settings_backup_playback_export_cone">光锥音乐格式</string>
-    <string name="settings_backup_playback_export_cone_summary">导出光锥音乐加密 ZIP 备份</string>
-    <string name="settings_backup_playback_export_lunabeat">LunaBeat 格式</string>
-    <string name="settings_backup_playback_export_lunabeat_summary">导出 LunaBeat 播放统计数据库 ZIP</string>
-    <string name="settings_backup_playback_export_raws">Raws Music 格式</string>
-    <string name="settings_backup_playback_export_raws_summary">导出 Raws Music 兼容 JSON 备份</string>
     <string name="settings_backup_open_failed">无法打开备份文件</string>
     <string name="settings_backup_read_failed">无法读取备份文件</string>
     <string name="settings_backup_export_success">备份已导出</string>
@@ -1203,7 +1191,6 @@
     <string name="player_quick_timer">定时</string>
     <string name="player_quick_edit">编辑</string>
     <string name="player_quick_more">更多</string>
-    <string name="player_open_full_page">打开播放页</string>
     <string name="player_queue_title">当前播放列表</string>
     <string name="player_show_pronunciation">显示注音</string>
     <string name="player_pronunciation_below">注音显示在下方</string>
@@ -1269,7 +1256,6 @@
     <string name="player_no_info">无可用信息</string>
     <string name="player_added_to_playlists">已添加到 %1$d 个歌单</string>
     <string name="player_added_to_playlist_named">已添加到 %1$s</string>
-    <string name="player_choose_netease_artist">选择网易云歌手</string>
     <string name="common_this_song">这首歌</string>
     <string name="playlist_title">歌单</string>
     <string name="playlist_create_title">新建歌单</string>
@@ -1955,7 +1941,6 @@
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
     <string name="car_device_title">使用设备</string>
     <string name="car_device_summary">选择当前使用的设备形态，切换后自动套用该形态的显示预设与分辨率基准</string>
-    <string name="car_device_phone">手机 / 平板</string>
     <string name="car_device_portrait">车机（竖屏）</string>
     <string name="car_device_landscape">车机（横屏）</string>
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>

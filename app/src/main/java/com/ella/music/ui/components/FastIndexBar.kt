@@ -70,15 +70,15 @@ val ScrollIndicatorListEndPadding: Dp = 16.dp
  */
 val CarEdgeIndicatorListEndPadding: Dp = 44.dp
 
-/** 车机形态下列表尾部的留白（索引条）。 */
+/** 列表尾部的留白（索引条）。 */
 @Composable
 fun sideIndexListEndPadding(): Dp =
-    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else SideIndexListEndPadding
+    CarEdgeIndicatorListEndPadding
 
-/** 车机形态下列表尾部的留白（滚动指示器）。 */
+/** 列表尾部的留白（滚动指示器）。 */
 @Composable
 fun scrollIndicatorListEndPadding(): Dp =
-    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else ScrollIndicatorListEndPadding
+    CarEdgeIndicatorListEndPadding
 
 /** 索引条贴住列表右缘（上游默认）。 */
 private val FastIndexBarEndEdge = BiasAlignment(1f, 0f)
@@ -87,23 +87,20 @@ private val FastIndexBarEndEdge = BiasAlignment(1f, 0f)
 private val FastIndexBarStartEdge = BiasAlignment(-1f, 0f)
 
 /**
- * 索引条贴靠的边缘。
- *
- * 车机横屏把索引条贴到列表左缘，和左侧导航栏同侧：驾驶员的手不必伸到屏幕
- * 另一侧去找字母。手机沿用上游的右缘。
+ * 索引条贴靠的边缘：贴到列表左缘，和左侧导航栏同侧，
+ * 驾驶员的手不必伸到屏幕另一侧去找字母。
  */
 @Composable
 fun fastIndexEdgeAlignment(): BiasAlignment =
-    if (LocalDisplaySettings.current.isCar) FastIndexBarStartEdge else FastIndexBarEndEdge
+    FastIndexBarStartEdge
 
 /**
- * 车机形态下列表左缘的留白。
- *
- * 索引条贴到左缘后，行首内容必须让出抓取区宽度，否则第一列的封面会被压住。
+ * 列表左缘的留白：索引条贴到左缘后，行首内容必须让出抓取区宽度，
+ * 否则第一列的封面会被压住。
  */
 @Composable
 fun fastIndexListStartPadding(): Dp =
-    if (LocalDisplaySettings.current.isCar) CarEdgeIndicatorListEndPadding else 0.dp
+    CarEdgeIndicatorListEndPadding
 
 @Composable
 fun FastIndexBar(
@@ -445,13 +442,11 @@ private fun ScrollIndicator(
         }
     }
 
-    // 车机形态：抓取区加宽到 40dp，驾驶中更容易按住并拖动。
-    // 手机形态保持 28dp，避免挤占行尾按钮的位置。
-    val trackWidth = touchTargetSize(28.dp, 40.dp)
-    // 车机形态：40dp 的抓取区整体贴住屏幕右缘，可见的滑块也跟着贴边，
+    // 抓取区加宽到 40dp，驾驶中更容易按住并拖动。
+    val trackWidth = 40.dp
+    // 40dp 的抓取区整体贴住屏幕右缘，可见的滑块也跟着贴边，
     // 手指落点范围变大，但视觉位置仍在屏幕边上。
-    val isCarProfile = LocalDisplaySettings.current.isCar
-    val stripAlignment = if (isCarProfile) Alignment.TopEnd else Alignment.TopCenter
+    val stripAlignment = Alignment.TopEnd
     Box(
         modifier = modifier
             .width(trackWidth)
@@ -459,7 +454,7 @@ private fun ScrollIndicator(
             .zIndex(1f)
             // 车机形态：抓取区本身就是 40dp 的命中范围，不再额外留出 2dp 的右内边距，
             // 否则滑块的可视宽度会被挤到命中区之外。
-            .padding(end = touchTargetSize(2.dp, 0.dp), top = 28.dp, bottom = 28.dp)
+            .padding(end = 0.dp, top = 28.dp, bottom = 28.dp)
             .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
     ) {
         if (thumbAlpha > 0f) {
@@ -534,11 +529,11 @@ private fun ScrollIndicator(
                 .align(stripAlignment)
                 .offset { IntOffset(0, thumbOffsetPx.roundToInt()) }
                 .height(thumbHeight)
-                .width(touchTargetSize(22.dp, 40.dp))
+                .width(40.dp)
                 .then(if (visible && onDragToIndex != null) Modifier.systemGestureExclusion() else Modifier)
                 .then(if (visible) Modifier.testTag("scroll-indicator-thumb") else Modifier)
                 .then(thumbGesture),
-            contentAlignment = if (isCarProfile) Alignment.CenterEnd else Alignment.Center
+            contentAlignment = Alignment.CenterEnd
         ) {
           Box(
             Modifier.fillMaxHeight()

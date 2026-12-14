@@ -539,15 +539,9 @@ fun EllaApp(
         val window = (view.context as ComponentActivity).window
         // 车机形态下顶部有一条系统状态栏留白区，这里显式铺应用背景色：
         // 否则会露出窗口默认的浅色底，夜间模式下顶部依然是白的。
-        window.statusBarColor = if (displaySettings.isCar) {
-            appBackgroundColor.toArgb()
-        } else {
-            Color.TRANSPARENT
-        }
-        if (displaySettings.isCar) {
-            // 车机四周边距区没有内容绘制，把窗口底色同步成应用背景，边距不再发白。
-            window.setBackgroundDrawable(ColorDrawable(appBackgroundColor.toArgb()))
-        }
+        window.statusBarColor = appBackgroundColor.toArgb()
+        // 车机四周边距区没有内容绘制，把窗口底色同步成应用背景，边距不再发白。
+        window.setBackgroundDrawable(ColorDrawable(appBackgroundColor.toArgb()))
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -559,7 +553,6 @@ fun EllaApp(
     }
 
     val bottomBarStyle by settingsManager.bottomBarStyle.collectAsState(initial = initialUiSettings.bottomBarStyle)
-    val isTabletDevice = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val showBottomBar = currentRoute.isBottomDockRoute()
     val windowSize = LocalWindowInfo.current.containerSize
     val showNavigationRail = currentRoute.keepsNavigationRailRoute() && with(LocalDensity.current) {
@@ -567,7 +560,7 @@ fun EllaApp(
             style = bottomBarStyle,
             windowWidthDp = windowSize.width.toDp().value,
             windowHeightDp = windowSize.height.toDp().value,
-            tablet = isTabletDevice
+            tablet = true
         )
     }
     val effectiveBottomBarStyle = bottomBarStyle
@@ -673,7 +666,7 @@ fun EllaApp(
     )
     val bottomDockMergeSearch by settingsManager.bottomDockMergeSearch.collectAsState(initial = true)
     val currentLyricLine = lyrics.getOrNull(currentLyricIndex)
-    val allowTabletExpandedMiniLyrics = isTabletDevice && bottomDockMode == BottomDockMode.Expanded
+    val allowTabletExpandedMiniLyrics = bottomDockMode == BottomDockMode.Expanded
     val miniPlayerLyricsVisible = miniPlayerLyricsEnabled || allowTabletExpandedMiniLyrics
     val miniPlayerLyricText = if (isPlaying && miniPlayerLyricsVisible) {
         currentLyricLine?.text?.takeIf { it.isNotBlank() && !it.isMusicSymbolOnly() }
@@ -936,6 +929,7 @@ fun EllaApp(
                     duration = duration,
                     lyricText = miniPlayerLyricText,
                     lyricTranslation = miniPlayerLyricSecondaryText,
+                    lyricNextText = nextLyricLine?.text?.takeIf { it.isNotBlank() },
                     lyricProgress = miniPlayerLyricProgress,
                     lyricPositionMs = currentPosition,
                     lyricTiming = miniPlayerLyricTiming,

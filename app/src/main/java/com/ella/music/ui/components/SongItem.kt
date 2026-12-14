@@ -138,10 +138,7 @@ fun SongItem(
     val itemShape = remember { RoundedCornerShape(14.dp) }
     // 车机形态：封面、行高与字号整体放大（曲库行高基线 84dp），
     // 驾驶中一眼能看清曲目名，不必凑近屏幕。
-    val isCar = LocalDisplaySettings.current.isCar
-    // 行高以形态基线为准：DeviceProfileTable.listRowHeight（车机 84dp）此前没有任何
-    // 消费方，行高全靠封面尺寸加内边距凑出来，不同布局的行高对不上。
-    // 这里把基线接上：车机形态下列表行不低于该基线，手机形态保持上游现状不变。
+    // 行高以形态基线为准：DeviceProfileTable.listRowHeight（车机 84dp）。
     val carListRowHeight = DeviceProfileTable
         .of(LocalDisplaySettings.current.deviceProfile)
         .listRowHeight
@@ -183,11 +180,11 @@ fun SongItem(
                 }
             )
             .then(
-                if (isCar) Modifier.heightIn(min = carListRowHeight) else Modifier
+                Modifier.heightIn(min = carListRowHeight)
             )
             .padding(
-                horizontal = if (isCar) 20.dp else if (compactMultiRow) 10.dp else 16.dp,
-                vertical = if (isCar) 12.dp else if (compactMultiRow) 8.dp else 10.dp
+                horizontal = if (compactMultiRow) 10.dp else 20.dp,
+                vertical = if (compactMultiRow) 8.dp else 12.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -214,8 +211,8 @@ fun SongItem(
         // 驾驶中一眼能看清曲目名，不必凑近屏幕。
         val coverSize = when {
             detailed -> 120.dp
-            compactMultiRow -> if (isCar) 96.dp else 64.dp
-            else -> if (isCar) 56.dp else 48.dp
+            compactMultiRow -> 96.dp
+            else -> 56.dp
         }
         Box(
             modifier = Modifier
@@ -263,7 +260,7 @@ fun SongItem(
             ) {
                 ExplicitSongTitle(
                     title = titleOverride?.takeIf { it.isNotBlank() } ?: song.title,
-                    fontSize = if (isCar) 19.sp else 15.sp,
+                    fontSize = 19.sp,
                     fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                     color = if (isCurrent) MiuixTheme.colorScheme.primary
                     else MiuixTheme.colorScheme.onBackground,
@@ -315,7 +312,7 @@ fun SongItem(
                     } else {
                         song.artist.ifBlank { unknownArtist }
                     },
-                    fontSize = if (isCar) 15.sp else 13.sp,
+                    fontSize = 15.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = if (compactTitleMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,
@@ -448,10 +445,9 @@ fun PlayNextQuickButton(
     modifier: Modifier = Modifier
 ) {
     val playNextDescription = stringResource(R.string.song_more_play_next)
-    val isCar = LocalDisplaySettings.current.isCar
     Text(
         text = "+",
-        fontSize = if (isCar) 24.sp else 18.sp,
+        fontSize = 24.sp,
         color = MiuixTheme.colorScheme.primary,
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -460,10 +456,10 @@ fun PlayNextQuickButton(
                 role = Role.Button
             }
             .clickable(onClick = onClick)
-            // 车机形态下把命中区域撑到 48dp 以上，驾驶中不必精确点按这个小加号。
+            // 命中区域撑到 48dp 以上，驾驶中不必精确点按这个小加号。
             .padding(
-                horizontal = if (isCar) 20.dp else 10.dp,
-                vertical = if (isCar) 12.dp else 4.dp
+                horizontal = 20.dp,
+                vertical = 12.dp
             )
     )
 }

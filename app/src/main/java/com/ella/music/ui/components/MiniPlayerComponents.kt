@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -81,9 +84,7 @@ internal fun MiniPlayerAnimatedText(
     modifier: Modifier = Modifier,
     primaryFontSize: Int = 14,
     primaryFontWeight: FontWeight = FontWeight.Medium,
-    secondaryFontSize: Int = 12,
-    // 车机形态：播放信息整体靠右（与封面一起排在浮条右端）。
-    alignEnd: Boolean = false
+    secondaryFontSize: Int = 12
 ) {
     // PlayerViewModel deliberately samples the controller at a modest cadence.  Keep the
     // high-frequency interpolation local to this tiny canvas instead of invalidating the
@@ -112,7 +113,7 @@ internal fun MiniPlayerAnimatedText(
                 smoothedPositionMs = smoothedPositionMs,
                 lyricTiming = lyricTiming,
                 wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
-                alignEnd = alignEnd || (state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent))
+                alignEnd = state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent)
             )
         }
         if (textState.scrollSecondary) {
@@ -136,7 +137,7 @@ internal fun MiniPlayerAnimatedText(
                     lyricTiming = lyricTiming,
                     wordTiming = if (state.showingLyric && !lyricTiming?.backgroundText.isNullOrBlank())
                         lyricTiming.backgroundWords else emptyList(),
-                    alignEnd = alignEnd || (state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent))
+                    alignEnd = state.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent)
                 )
             }
         } else {
@@ -153,7 +154,8 @@ internal fun MiniPlayerAnimatedText(
                 fallbackProgress = lyricProgress,
                 smoothedPositionMs = smoothedPositionMs,
                 lyricTiming = lyricTiming,
-                wordTiming = emptyList<LyricWord>()
+                wordTiming = emptyList<LyricWord>(),
+                alignEnd = textState.showingLyric && miniPlayerAlignEnd(lyricTiming?.agent)
             )
         }
     }
@@ -180,7 +182,7 @@ private fun AnimatedContentTransitionScope<*>.miniPlayerTextTransition(direction
 }
 
 @Composable
-private fun MiniPlayerTextRow(
+internal fun MiniPlayerTextRow(
     text: String,
     explicit: Boolean,
     fontSize: Int,
@@ -763,6 +765,174 @@ internal data class MiniPlayerTextState(
     val secondaryIsExplicit: Boolean
 )
 
+/**
+ * 车机形态歌名块的固定文本：歌名 + 歌手，不随歌词切换变化。
+ */
+@Composable
+internal fun rememberMiniPlayerSongInfoTextState(song: Song): MiniPlayerTextState {
+    val songTitle = song.title.toSongTitlePresentation()
+    return remember(song.id, songTitle.text, song.artist) {
+        MiniPlayerTextState(
+            songId = song.id,
+            primary = songTitle.text,
+            secondary = song.artist,
+            showingLyric = false,
+            scrollSecondary = false,
+            highlightSecondaryWithProgress = false,
+            primaryIsExplicit = songTitle.isExplicit,
+            secondaryIsExplicit = false
+        )
+    }
+}
+
+/**
+ * 车机形态歌词块的文本：当前歌词行（带进度高亮）+ 下一句歌词（次要行）。
+ * 无歌词时回退为歌手信息，与歌名块保持一致的观感。
+ */
+@Composable
+internal fun rememberMiniPlayerLyricTextState(
+    song: Song,
+    lyricText: String?,
+    lyricNextText: String?
+): MiniPlayerTextState {
+    val songTitle = song.title.toSongTitlePresentation()
+    val hasLyric = !lyricText.isNullOrBlank()
+    return remember(song.id, songTitle.text, song.artist, lyricText, lyricNextText) {
+        MiniPlayerTextState(
+            songId = song.id,
+            primary = if (hasLyric) lyricText.orEmpty() else "${songTitle.text} - ${song.artist}",
+            secondary = if (hasLyric) lyricNextText.orEmpty() else song.artist,
+            showingLyric = hasLyric,
+            scrollSecondary = hasLyric,
+            highlightSecondaryWithProgress = false,
+            primaryIsExplicit = false,
+            secondaryIsExplicit = false
+        )
+    }
+}
+
+/**
+ * 车机形态的 mini 播放器文本双区布局：左半区固定显示歌名/歌手（左对齐），
+ * 以内容区宽度 1/2 的中线为界，中线右侧显示歌词两行（右对齐 + 滚动）。
+ * 使用自定义 Layout 精确取内容区宽的一半作为分界，避免 weight 近似偏差。
+ * 歌词未加载或无歌词时，右侧回退为「歌名 - 歌手 / 歌手」占位。
+ */
+@Composable
+internal fun MiniPlayerCarDualText(
+    songInfoState: MiniPlayerTextState,
+    lyricState: MiniPlayerTextState,
+    transitionDirection: Int,
+    lyricProgress: Float,
+    lyricPositionMs: Long,
+    lyricTiming: MiniPlayerLyricTiming?,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val smoothedPositionMs = rememberSmoothedMiniPlayerLyricPosition(
+        sampledPositionMs = lyricPositionMs,
+        isPlaying = isPlaying,
+        timing = lyricTiming
+    )
+    Layout(
+        content = {
+            // 左半区：歌名/歌手两行，左对齐，不随歌词切换。
+            Column {
+                MiniPlayerTextRow(
+                    text = songInfoState.primary,
+                    explicit = songInfoState.primaryIsExplicit,
+                    fontSize = 17,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    enabled = false,
+                    highlightWithProgress = false,
+                    fallbackProgress = 0f,
+                    smoothedPositionMs = rememberSmoothedMiniPlayerLyricPosition(
+                        sampledPositionMs = 0L,
+                        isPlaying = false,
+                        timing = null
+                    ),
+                    lyricTiming = null,
+                    wordTiming = emptyList<LyricWord>()
+                )
+                MiniPlayerTextRow(
+                    text = songInfoState.secondary,
+                    explicit = false,
+                    fontSize = 14,
+                    fontWeight = FontWeight.Normal,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    enabled = false,
+                    highlightWithProgress = false,
+                    fallbackProgress = 0f,
+                    smoothedPositionMs = rememberSmoothedMiniPlayerLyricPosition(
+                        sampledPositionMs = 0L,
+                        isPlaying = false,
+                        timing = null
+                    ),
+                    lyricTiming = null,
+                    wordTiming = emptyList<LyricWord>()
+                )
+            }
+            // 右半区：歌词两行，右对齐，随歌曲切换滑动。
+            AnimatedContent(
+                targetState = lyricState,
+                transitionSpec = { miniPlayerTextTransition(transitionDirection) },
+                label = "MiniPlayerCarLyric"
+            ) { state ->
+                Column {
+                    MiniPlayerTextRow(
+                        text = state.primary,
+                        explicit = false,
+                        fontSize = 15,
+                        fontWeight = FontWeight.Medium,
+                        color = if (state.showingLyric) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+                        enabled = state.showingLyric,
+                        highlightWithProgress = state.showingLyric,
+                        fallbackProgress = lyricProgress,
+                        smoothedPositionMs = smoothedPositionMs,
+                        lyricTiming = lyricTiming,
+                        wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
+                        alignEnd = true
+                    )
+                    MiniPlayerTextRow(
+                        text = state.secondary,
+                        explicit = false,
+                        fontSize = 13,
+                        fontWeight = FontWeight.Normal,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        enabled = state.showingLyric,
+                        highlightWithProgress = false,
+                        fallbackProgress = lyricProgress,
+                        smoothedPositionMs = smoothedPositionMs,
+                        lyricTiming = lyricTiming,
+                        wordTiming = emptyList<LyricWord>(),
+                        alignEnd = true
+                    )
+                }
+            }
+        },
+        modifier = modifier
+    ) { measurables, constraints ->
+        val midX = constraints.maxWidth / 2
+        // 左块：从中线左侧起，占满左半区。
+        val leftPlaceable = measurables[0].measure(
+            Constraints(maxWidth = midX, minHeight = 0, maxHeight = constraints.maxHeight)
+        )
+        // 右块：从中线起，占满右半区。
+        val rightPlaceable = measurables[1].measure(
+            Constraints(
+                maxWidth = constraints.maxWidth - midX,
+                minHeight = 0,
+                maxHeight = constraints.maxHeight
+            )
+        )
+        val height = maxOf(leftPlaceable.height, rightPlaceable.height)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(constraints.maxWidth, height) {
+            leftPlaceable.placeRelative(0, (height - leftPlaceable.height) / 2)
+            rightPlaceable.placeRelative(midX, (height - rightPlaceable.height) / 2)
+        }
+    }
+}
 @Composable
 internal fun PlayerQueueListIcon(
     color: Color,

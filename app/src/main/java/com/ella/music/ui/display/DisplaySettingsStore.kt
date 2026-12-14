@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.map
  * 保证旧版本升级后设置页不会崩溃。
  */
 data class DisplaySettings(
-    val deviceProfile: DeviceProfile = DeviceProfile.PHONE,
+    val deviceProfile: DeviceProfile = DeviceProfile.CAR_PORTRAIT,
     /** 封面尺寸系数，大于 1 时封面更大、每行列数更少。 */
     val coverScale: Float = 1.00f,
     /** 上边距，按屏高百分比，0-30。 */
@@ -161,7 +161,6 @@ class DisplaySettingsStore(private val context: Context) {
          * abts_car 真机验证过的数值，不要自行修改。
          */
         fun presetFor(profile: DeviceProfile): DisplaySettings = when (profile) {
-            DeviceProfile.PHONE -> DisplaySettings(deviceProfile = profile)
             DeviceProfile.CAR_PORTRAIT -> DisplaySettings(deviceProfile = profile)
             DeviceProfile.CAR_LANDSCAPE -> DisplaySettings(
                 deviceProfile = profile,

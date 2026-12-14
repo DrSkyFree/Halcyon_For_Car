@@ -79,28 +79,27 @@ internal fun ClassicSplitLandscapePlayer(
         }
         Column(Modifier.weight(0.55f).fillMaxHeight().windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 12.dp, end = 18.dp, top = 4.dp)) {
-            // 车机形态：横屏播放页是 720dp 高车机屏实际走的路径，
+            // 横屏播放页是 720dp 高车机屏实际走的路径，
             // 传输键必须按车机尺寸放大，否则驾驶中够不准。
-            val isCarProfile = LocalDisplaySettings.current.isCar
             val transportControls: @Composable () -> Unit = {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(touchTargetSize(2.dp, 12.dp)),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PlayerTransportIconButton(onClick = onPrevious, buttonSize = touchTargetSize(42.dp, 56.dp)) {
+                    PlayerTransportIconButton(onClick = onPrevious, buttonSize = 56.dp) {
                         top.yukonga.miuix.kmp.basic.Icon(
                             painter = androidx.compose.ui.res.painterResource(com.ella.music.R.drawable.ic_skip_previous),
                             contentDescription = androidx.compose.ui.res.stringResource(com.ella.music.R.string.common_previous),
-                            tint = foreground, modifier = Modifier.size(touchTargetSize(24.dp, 32.dp)))
+                            tint = foreground, modifier = Modifier.size(32.dp))
                     }
-                    PlayerTransportIconButton(onClick = onPlayPause, buttonSize = touchTargetSize(42.dp, 64.dp)) {
-                        CenteredPlayPauseGlyph(isPlaying, foreground, Modifier.size(touchTargetSize(28.dp, 36.dp)))
+                    PlayerTransportIconButton(onClick = onPlayPause, buttonSize = 64.dp) {
+                        CenteredPlayPauseGlyph(isPlaying, foreground, Modifier.size(36.dp))
                     }
-                    PlayerTransportIconButton(onClick = onNext, buttonSize = touchTargetSize(42.dp, 56.dp)) {
+                    PlayerTransportIconButton(onClick = onNext, buttonSize = 56.dp) {
                         top.yukonga.miuix.kmp.basic.Icon(
                             painter = androidx.compose.ui.res.painterResource(com.ella.music.R.drawable.ic_skip_next),
                             contentDescription = androidx.compose.ui.res.stringResource(com.ella.music.R.string.common_next),
-                            tint = foreground, modifier = Modifier.size(touchTargetSize(24.dp, 32.dp)))
+                            tint = foreground, modifier = Modifier.size(32.dp))
                     }
                 }
             }
@@ -114,14 +113,9 @@ internal fun ClassicSplitLandscapePlayer(
                             color = foreground.copy(alpha = 0.65f), maxLines = 1, softWrap = false,
                             modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE))
                     }
-                    // 车机形态：传输键从右端挪到标题下方并左对齐 ——
+                    // 传输键从右端挪到标题下方并左对齐 ——
                     // 屏幕最右侧离驾驶员太远，播放/上一首/下一首必须放在伸手可及的一侧。
-                    if (isCarProfile) {
-                        Spacer(Modifier.height(8.dp))
-                        transportControls()
-                    }
-                }
-                if (!isCarProfile) {
+                    Spacer(Modifier.height(8.dp))
                     transportControls()
                 }
                 PlayerHeaderAction(PlayerHeaderActionKind.Favorite, selected = isFavorite, onClick = onToggleFavorite)

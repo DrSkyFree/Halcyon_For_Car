@@ -150,8 +150,6 @@ internal fun PlayerProgressBlock(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    // 车机形态：进度条上的信息芯片不再承担「打开音质详情」的唯一入口。
-    val isCarProfile = LocalDisplaySettings.current.isCar
     val savedInfoMode by settingsManager.playerProgressInfoIndex.collectAsState(initial = 0)
     val savedProgressStyle by settingsManager.playerProgressStyle.collectAsState(
         initial = SettingsManager.DEFAULT_PLAYER_PROGRESS_STYLE
@@ -336,20 +334,18 @@ internal fun PlayerProgressBlock(
                         }
                     )
                 }
-                // 车机形态：音质详情不能只藏在「长按芯片」里 ——
+                // 音质详情不能只藏在「长按芯片」里 ——
                 // 驾驶中长按既慢又容易误触，必须有一个看得见、点得中的按钮。
-                if (isCarProfile) {
-                    IconButton(
-                        onClick = { showAudioOutputSheet = true },
-                        modifier = Modifier.size(CarTouchTargets.Minimum)
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Regular.Info,
-                            contentDescription = stringResource(R.string.player_audio_details),
-                            tint = palette.onBackground.copy(alpha = 0.82f),
-                            modifier = Modifier.size(touchTargetSize(20.dp, 24.dp))
-                        )
-                    }
+                IconButton(
+                    onClick = { showAudioOutputSheet = true },
+                    modifier = Modifier.size(CarTouchTargets.Minimum)
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Regular.Info,
+                        contentDescription = stringResource(R.string.player_audio_details),
+                        tint = palette.onBackground.copy(alpha = 0.82f),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
             Text(
@@ -424,9 +420,9 @@ private fun PlayerQualityInfoChip(
             }
             .padding(
                 horizontal = if (isAppleMusic) 7.dp else 10.dp,
-                // 车机形态：胶囊原本只有 ~20dp 高，驾驶中根本点不中；
+                // 胶囊原本只有 ~20dp 高，驾驶中根本点不中；
                 // 这里把纵向内边距放大到 10dp，命中区域约 32dp。
-                vertical = if (LocalDisplaySettings.current.isCar) 10.dp else if (isAppleMusic) 2.5.dp else 3.dp
+                vertical = 10.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)

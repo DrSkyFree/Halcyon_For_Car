@@ -34,7 +34,6 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_beautiful_lyrics_brightness, R.string.settings_beautiful_lyrics_brightness_summary, target = SettingsSearchTarget.AppearancePage("background"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_sort_menu_style, null, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_category_grid_columns, R.string.settings_category_grid_columns_summary, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),
-    SettingsSearchDefinition(R.string.settings_library_song_grid_columns_phone, R.string.settings_library_song_grid_columns_summary, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_library_song_grid_columns_tablet, R.string.settings_library_song_grid_columns_summary, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_library_song_title_marquee, R.string.settings_library_song_title_marquee_summary, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_open_player_on_play, R.string.settings_open_player_on_play_summary, target = SettingsSearchTarget.AppearancePage("list"), sheet = ""),

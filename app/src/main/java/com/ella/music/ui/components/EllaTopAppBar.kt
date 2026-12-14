@@ -569,7 +569,6 @@ private fun GlassCircledButtons(
         content()
         return
     }
-    val isCarProfile = LocalDisplaySettings.current.isCar
     SubcomposeLayout { constraints ->
         val spacingPx = GlassButtonSpacing.roundToPx()
         val minCirclePx = context.size.roundToPx()
@@ -580,7 +579,7 @@ private fun GlassCircledButtons(
         val widthBound = if (constraints.hasBoundedWidth) constraints.maxWidth else 384.dp.roundToPx()
         val heightBound = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
         val childMaxHeight = minOf(maxOf(56.dp.roundToPx(), minCirclePx), heightBound)
-        val childMinSize = if (isCarProfile) minOf(minCirclePx, childMaxHeight) else 0
+        val childMinSize = minOf(minCirclePx, childMaxHeight)
         val itemConstraints = Constraints(
             minWidth = childMinSize.coerceAtMost(widthBound),
             minHeight = childMinSize,

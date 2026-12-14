@@ -5,15 +5,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 车机 / 手机 / 平板的设备形态枚举。
+ * 车机设备形态枚举（手机形态已裁剪，仅保留车机两档）。
  *
  * 形态只决定「基准尺寸参数」，用户还可以叠加独立的缩放倍率，
  * 因此形态本身不存储任何用户偏好，只作为参数表的查询键。
  */
 enum class DeviceProfile {
-    /** 手机或平板：单栏 + 底部导航，保持上游默认观感。 */
-    PHONE,
-
     /** 车机竖屏：大屏手机布局，全宽列表 + 底部大按钮导航。 */
     CAR_PORTRAIT,
 
@@ -23,9 +20,8 @@ enum class DeviceProfile {
     companion object {
         /** 持久化键使用的字符串标识，顺序稳定，禁止重排。 */
         fun fromKey(key: String?): DeviceProfile = when (key) {
-            CAR_PORTRAIT.key -> CAR_PORTRAIT
             CAR_LANDSCAPE.key -> CAR_LANDSCAPE
-            else -> PHONE
+            else -> CAR_PORTRAIT
         }
     }
 
@@ -33,9 +29,9 @@ enum class DeviceProfile {
     val key: String
         get() = name.lowercase()
 
-    /** 是否属于车机形态（车机形态下隐藏纯手机专属交互）。 */
+    /** 是否属于车机形态（手机形态已裁剪，恒为 true）。 */
     val isCar: Boolean
-        get() = this != PHONE
+        get() = true
 }
 
 /**
@@ -66,23 +62,6 @@ data class DeviceProfileMetrics(
  * 顶层对象保持无状态，便于在 Composable 中直接引用。
  */
 object DeviceProfileTable {
-
-    /** 手机 / 平板基准参数，与上游 Halcyon 现状一致。 */
-    val PHONE = DeviceProfileMetrics(
-        topBarHeight = 56,
-        topBarTitle = 22,
-        listPrimaryText = 21,
-        listSecondaryText = 17,
-        labelText = 16,
-        listRowHeight = 74,
-        primaryControl = 86,
-        secondaryControl = 62,
-        iconButton = 56,
-        playerCover = 430,
-        controlSpacing = 14,
-        screenPadding = 16,
-        albumGridColumns = 3
-    )
 
     /** 车机竖屏基准参数。 */
     val CAR_PORTRAIT = DeviceProfileMetrics(
@@ -120,7 +99,6 @@ object DeviceProfileTable {
 
     /** 查询指定形态的基准参数。 */
     fun of(profile: DeviceProfile): DeviceProfileMetrics = when (profile) {
-        DeviceProfile.PHONE -> PHONE
         DeviceProfile.CAR_PORTRAIT -> CAR_PORTRAIT
         DeviceProfile.CAR_LANDSCAPE -> CAR_LANDSCAPE
     }
@@ -152,19 +130,14 @@ object CarTouchTargets {
 }
 
 /**
- * 按当前设备形态返回触控尺寸。
- *
- * 车机形态取 [carSize]（默认 [CarTouchTargets.Minimum]），手机形态取 [phoneSize]。
+ * 返回车机触控尺寸（手机形态已裁剪，phoneSize 参数仅为兼容既有调用点保留，恒不生效）。
  */
 @Composable
 internal fun touchTargetSize(phoneSize: Dp, carSize: Dp = CarTouchTargets.Minimum): Dp =
     if (LocalDisplaySettings.current.isCar) carSize else phoneSize
 
 /**
- * 按当前设备形态返回字号（sp）。
- *
- * 车机形态下控件变大，配套的图标字号也要跟着放大，
- * 否则会出现「大按钮里放小图标」的失衡。
+ * 返回车机字号（sp）。手机形态已裁剪，phoneSp 参数仅为兼容既有调用点保留，恒不生效。
  */
 @Composable
 internal fun touchTargetTextSize(phoneSp: Int, carSp: Int): Int =
