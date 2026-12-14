@@ -1,3 +1,58 @@
+# 0.2.20
+
+本版把应用更名为 **RoadTune** 并换上全新图标：teal 渐变背景 + 金色音符的 adaptive icon。
+同时把「应用图标变体」机制整体拆除，桌面只保留唯一入口。
+
+中文更新日志
+
+### 变更
+
+- **应用更名 RoadTune**：`app_name` 与关于页 `about_app_name` 均改为 RoadTune；
+  通知 ticker、任务卡片等动态取 `R.string.app_name` 的位置自动跟随。
+- **全新默认图标**：新增 `ic_launcher_background`（teal 线性渐变）与
+  `ic_launcher_foreground`（金色音符）矢量，`mipmap-anydpi` 与 `mipmap-anydpi-v26`
+  的 `ic_launcher` / `ic_launcher_round` 统一改指新前后景；删除旧的用户自选图标资源
+  （`ic_launcher_user_foreground`、`launcher_user_icon` 日夜两份）。
+- **拆除图标变体机制**：删除 Anime / Loli / Traditional 三个桌面 alias 与对应 mipmap、
+  drawable、webp、png 资源（含 `ic_launcher_bg_*` 六份备选背景与孤儿 `monochrome.png`）；
+  `AppIconManager` 精简为通知小图标 + 任务图标两个职责，`selectedIconRes`、
+  `apply()` 等切换逻辑删除；`SettingsManager` 删除 `KEY_APP_ICON_STYLE` 与三个样式常量
+  （历史备份里的旧值经 `normalize` 一律归一为 default，恢复链不中断）；
+  设置页「应用图标」选择器与搜索索引条目整体移除。
+- **保留升级桥**：`DefaultLauncherAlias` 为唯一桌面入口；`BlackHairLauncherAlias`
+  继续以禁用状态留在 Manifest 中，让老版本的桌面快捷方式在升级后仍可解析到默认图标。
+- **回归验证**：1058 个单元测试 3 个失败，与既有基线完全一致（卡拉 OK 渲染菜单 2 项、
+  频谱选择器 1 项）；accessors / setters / 字符串 / 资源复扫零未引用；
+  720p 车机 AVD 实测：桌面应用列表显示 RoadTune 名称与新图标、唯一入口，
+  设置页外观各子页无「应用图标」项，升级提示弹窗、主界面、外观设置均正常。
+
+English changelog
+
+### Changes
+
+- **Renamed the app to RoadTune**: `app_name` and the About page's `about_app_name` now read
+  RoadTune; every dynamic consumer of `R.string.app_name` (notification ticker, task cards)
+  follows automatically.
+- **New default icon**: added the `ic_launcher_background` (teal linear gradient) and
+  `ic_launcher_foreground` (golden music note) vectors; `ic_launcher` / `ic_launcher_round`
+  in both `mipmap-anydpi` and `mipmap-anydpi-v26` now reference them. The old user-picked icon
+  resources (`ic_launcher_user_foreground`, both `launcher_user_icon` values) are removed.
+- **Removed the icon-variant mechanism**: deleted the Anime / Loli / Traditional launcher
+  aliases together with their mipmap, drawable, webp and png resources (including the six
+  `ic_launcher_bg_*` spare backgrounds and the orphaned `monochrome.png`). `AppIconManager`
+  is reduced to its notification-icon and task-icon duties; `selectedIconRes`, `apply()` and
+  the switching logic are gone. `SettingsManager` drops `KEY_APP_ICON_STYLE` and the three
+  style constants — legacy values in old backups are normalized to `default` so the restore
+  chain stays intact. The settings-page icon picker and its search-index entry are removed.
+- **Upgrade bridge kept**: `DefaultLauncherAlias` is the single launcher entry;
+  `BlackHairLauncherAlias` stays disabled in the manifest so shortcuts pinned by older
+  releases still resolve to the default icon after an upgrade.
+- **Regression status**: 3 of 1058 unit tests fail, identical to the existing baseline
+  (2 karaoke rendering menu cases, 1 spectrum picker case). Accessor / setter / string /
+  resource scans report zero unused entries. On the 720p car AVD the app list shows the
+  RoadTune name and the new icon as the single entry, no "app icon" row remains in any
+  appearance sub-page, and the upgrade notice, home screen and appearance settings all work.
+
 # 0.2.19
 
 本版把「手机形态」从代码里整体摘除：车机版从不运行在手机上，手机专属的布局分支、参数表、

@@ -12,7 +12,7 @@
     <string name="settings_performance_start">开始检测</string>
     <string name="settings_performance_stop">停止检测</string>
     <string name="settings_performance_reset">重置</string>
-    <string name="app_name">Halcyon</string>
+    <string name="app_name">RoadTune</string>
     <string name="tab_home">首页</string>
     <string name="tab_library">音乐库</string>
     <string name="tab_album">专辑</string>
@@ -38,7 +38,7 @@
     <string name="theme_follow_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-    <string name="about_app_name">Halcyon</string>
+    <string name="about_app_name">RoadTune</string>
     <string name="about_open_source">开源许可</string>
     <string name="shortcut_library_short">音乐库</string>
     <string name="shortcut_library_long">音乐库</string>
@@ -104,11 +104,6 @@
     <string name="settings_language">应用语言</string>
     <string name="settings_language_simplified_chinese">简体中文</string>
     <string name="settings_language_summary_simplified_chinese">强制使用简体中文</string>
-    <string name="settings_app_icon">应用图标</string>
-    <string name="settings_app_icon_summary">切换桌面启动图标，当前：%1$s。部分启动器可能需要稍候刷新</string>
-    <string name="settings_app_icon_default">原版</string>
-    <string name="settings_app_icon_anime">少女</string>
-    <string name="settings_app_icon_loli">萝莉</string>
     <string name="settings_customize">个性化</string>
     <string name="settings_cover_media">封面</string>
     <string name="settings_cover_media_summary">艺术家封面与动态封面</string>

@@ -11,22 +11,8 @@ object AppIconManager {
     // Do not derive this through Class.packageName: it compiles to Class.getPackageName(), which
     // only exists on Android 12+ and crashes Android 10/11 during Application startup.
     private const val LAUNCHER_ALIAS_PACKAGE = "com.ella.music"
-    private const val DEFAULT_ALIAS = ".DefaultLauncherAlias"
-    private const val ANIME_ALIAS = ".AnimeLauncherAlias"
-    private const val LEGACY_BLACK_HAIR_ALIAS = ".BlackHairLauncherAlias"
-    private const val LOLI_ALIAS = ".LoliLauncherAlias"
-    private const val TRADITIONAL_ALIAS = ".TraditionalLauncherAlias"
 
-    @Volatile private var activeStyle = SettingsManager.APP_ICON_STYLE_DEFAULT
-    fun selectedIconRes(style: String): Int = when (normalize(style)) {
-        SettingsManager.APP_ICON_STYLE_ANIME -> com.ella.music.R.mipmap.ic_launcher_anime
-        SettingsManager.APP_ICON_STYLE_LOLI -> com.ella.music.R.mipmap.ic_launcher_loli
-        SettingsManager.APP_ICON_STYLE_TRADITIONAL -> com.ella.music.R.mipmap.ic_launcher_traditional
-        else -> com.ella.music.R.mipmap.ic_launcher
-    }
-    // System status-bar icons must be monochrome; full-color launcher artwork is used in recents.
-    fun notificationIconRes(): Int = if (activeStyle == SettingsManager.APP_ICON_STYLE_TRADITIONAL)
-        com.ella.music.R.drawable.ic_launcher_traditional_foreground else com.ella.music.R.drawable.ic_flyme_ticker
+    fun notificationIconRes(): Int = com.ella.music.R.drawable.ic_flyme_ticker
 
     fun updateTaskIcon(context: Context) {
         var current = context
@@ -44,83 +30,8 @@ object AppIconManager {
         }.onFailure { Log.w(TAG, "Cannot update task icon", it) }
     }
 
-    fun apply(context: Context, style: String) {
-        val normalizedStyle = normalize(style)
-        if (activeStyle != normalizedStyle) {
-            activeStyle = normalizedStyle
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                com.ella.music.player.PlaybackTickerState.refresh()
-            }
-        }
-        val packageName = context.packageName
-        val packageManager = context.packageManager
-        val aliases = listOf(
-            SettingsManager.APP_ICON_STYLE_DEFAULT to DEFAULT_ALIAS,
-            SettingsManager.APP_ICON_STYLE_ANIME to ANIME_ALIAS,
-            "black_hair" to LEGACY_BLACK_HAIR_ALIAS,
-            SettingsManager.APP_ICON_STYLE_LOLI to LOLI_ALIAS,
-            SettingsManager.APP_ICON_STYLE_TRADITIONAL to TRADITIONAL_ALIAS
-        )
-        val selected = aliases.first { it.first == normalizedStyle }
-
-        // Some launchers ignore DONT_KILL_APP when the active launcher alias is disabled.
-        // Always make the requested entry effective first; if that fails, preserve the current
-        // launcher entry instead of risking an application with no usable launch component.
-        val selectedEnabled = setAliasEnabled(
-            packageManager = packageManager,
-            componentName = launcherAliasComponent(packageName, selected.second),
-            enabled = true
-        )
-        if (!selectedEnabled) return
-
-        aliases.asSequence()
-            .filterNot { it == selected }
-            .forEach { (_, aliasSuffix) ->
-                setAliasEnabled(
-                    packageManager = packageManager,
-                    componentName = launcherAliasComponent(packageName, aliasSuffix),
-                    enabled = false
-                )
-            }
-    }
-
-    fun normalize(style: String?): String =
-        when (style) {
-            SettingsManager.APP_ICON_STYLE_ANIME -> SettingsManager.APP_ICON_STYLE_ANIME
-            SettingsManager.APP_ICON_STYLE_LOLI -> SettingsManager.APP_ICON_STYLE_LOLI
-            SettingsManager.APP_ICON_STYLE_TRADITIONAL -> SettingsManager.APP_ICON_STYLE_TRADITIONAL
-            else -> SettingsManager.APP_ICON_STYLE_DEFAULT
-        }
-
-    private fun setAliasEnabled(
-        packageManager: PackageManager,
-        componentName: ComponentName,
-        enabled: Boolean
-    ): Boolean {
-        val targetState = if (enabled) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        }
-        return runCatching {
-            // A repackaged build can have a different applicationId while the component class
-            // remains in Halcyon's source namespace. Missing/rewritten aliases must never crash
-            // Application.onCreate; icon switching simply becomes unavailable for that package.
-            val activityInfo =
-                packageManager.getActivityInfo(componentName, PackageManager.MATCH_DISABLED_COMPONENTS)
-            val componentState = packageManager.getComponentEnabledSetting(componentName)
-            if (needsAliasStateChange(componentState, activityInfo.enabled, enabled)) {
-                packageManager.setComponentEnabledSetting(
-                    componentName,
-                    targetState,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            true
-        }.onFailure { error ->
-            Log.w(TAG, "Launcher alias unavailable: ${componentName.className}", error)
-        }.getOrDefault(false)
-    }
+    /** 图标变体机制已拆除：历史值（anime/loli/traditional/black_hair）一律归一为 default。 */
+    fun normalize(style: String?): String = SettingsManager.APP_ICON_STYLE_DEFAULT
 
     internal fun needsAliasStateChange(
         componentState: Int,
@@ -138,9 +49,6 @@ object AppIconManager {
         PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> false
         else -> manifestEnabled
     }
-
-    private fun launcherAliasComponent(applicationId: String, aliasSuffix: String): ComponentName =
-        ComponentName(applicationId, launcherAliasClassName(aliasSuffix))
 
     internal fun launcherAliasClassName(aliasSuffix: String): String =
         "$LAUNCHER_ALIAS_PACKAGE$aliasSuffix"

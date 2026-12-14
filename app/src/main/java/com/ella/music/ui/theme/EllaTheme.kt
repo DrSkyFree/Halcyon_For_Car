@@ -142,8 +142,7 @@ fun EllaTheme(
             physicalHeightPx = displayMetrics.heightPixels
         )
     }
-    val appIconStyle by settingsManager.appIconStyle.collectAsState(initial = SettingsManager.APP_ICON_STYLE_DEFAULT)
-    androidx.compose.runtime.LaunchedEffect(context, appIconStyle) {
+    androidx.compose.runtime.LaunchedEffect(context) {
         com.ella.music.data.AppIconManager.updateTaskIcon(context)
     }
     val legacyFont by settingsManager.lyricFontPath.collectAsState(initial = "")

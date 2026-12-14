@@ -168,7 +168,6 @@ class SettingsManager(private val context: Context) :
         /** 分辨率智能适配预设，取值为 ResolutionAdaptPreset 的 ordinal。 */
         val KEY_RESOLUTION_ADAPT_PRESET = intPreferencesKey("resolution_adapt_preset")
         val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
-        val KEY_APP_ICON_STYLE = stringPreferencesKey("app_icon_style")
         val KEY_LIBRARY_SOURCE = stringPreferencesKey("library_source")
         val KEY_BOTTOM_BAR_STYLE = stringPreferencesKey("bottom_bar_style")
         val KEY_BOTTOM_BAR_GLASS_EFFECT = stringPreferencesKey("bottom_bar_glass_effect")
@@ -917,9 +916,6 @@ class SettingsManager(private val context: Context) :
         // 车机版只随包发布简体中文，其余语种资源已随体积优化移除。
         const val APP_LANGUAGE_ZH_CN = "zh-CN"
         const val APP_ICON_STYLE_DEFAULT = "default"
-        const val APP_ICON_STYLE_ANIME = "anime"
-        const val APP_ICON_STYLE_LOLI = "loli"
-        const val APP_ICON_STYLE_TRADITIONAL = "traditional"
         const val BOTTOM_DOCK_ITEM_HOME = "home"
         const val BOTTOM_DOCK_ITEM_LIBRARY = "library"
         const val BOTTOM_DOCK_ITEM_SEARCH = "search"
@@ -1687,7 +1683,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_POSTER_LYRIC_THEATER_STYLE)
             setString(KEY_APP_LANGUAGE)
             setString(KEY_SETTINGS_SEARCH_HISTORY)
-            setString(KEY_APP_ICON_STYLE)
              setString(KEY_BOTTOM_BAR_STYLE)
              setString(KEY_BOTTOM_BAR_GLASS_EFFECT)
              setString(KEY_BOTTOM_DOCK_ITEMS)

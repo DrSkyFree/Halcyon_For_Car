@@ -47,14 +47,5 @@ class EllaApp : Application() {
             runCatching { LibrarySortUiState.warmUp(settingsManager) }
         }
 
-        // 车机版不需要本地 MCP 服务与 Ktor Web 播放服务（无端口监听、无桌面浏览器场景），
-        // 对应的自启动逻辑已随 D-01 阶段一并移除。
-        appScope.launch {
-            settingsManager.appIconStyle
-                .distinctUntilChanged()
-                .collect { style ->
-                    AppIconManager.apply(this@EllaApp, style)
-                }
-        }
     }
 }

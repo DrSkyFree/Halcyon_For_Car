@@ -22,7 +22,6 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_theme_mode, R.string.settings_theme_mode_summary, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_bg_theme, R.string.settings_player_bg_theme_summary, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_language, null, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
-    SettingsSearchDefinition(R.string.settings_app_icon, R.string.settings_app_icon_summary, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_bottom_bar_style, null, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_appearance_system_bars_page, R.string.settings_appearance_system_bars_page_summary, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_bottom_dock_items, R.string.settings_bottom_dock_items_summary, target = SettingsSearchTarget.AppearancePage("theme"), sheet = ""),

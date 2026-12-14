@@ -60,7 +60,7 @@ internal const val APPEARANCE_PAGE_DISPLAY_FONT = "display_font"
  */
 internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
-        "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "app_icon", "language",
+        "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "language",
         "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
 
         "font_scale", "font_settings", "car_device" -> APPEARANCE_PAGE_DISPLAY_FONT
@@ -245,10 +245,6 @@ internal fun SettingsAppearanceSection(
     val appDisplayScalePercent by settingsManager.appDisplayScalePercent.collectCachedAsState(
         "appDisplayScalePercent",
         SettingsManager.DEFAULT_APP_DISPLAY_SCALE_PERCENT
-    )
-    val appIconStyle by settingsManager.appIconStyle.collectCachedAsState(
-        "appIconStyle",
-        SettingsManager.APP_ICON_STYLE_DEFAULT
     )
     val bottomBarStyle by settingsManager.bottomBarStyle.collectCachedAsState(
         "bottomBarStyle",
@@ -596,20 +592,6 @@ internal fun SettingsAppearanceSection(
         languageOptions.map { (_, label) -> DropdownItem(title = label) }
     }
     val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
-    // The classic note icon is the default again; the legacy "traditional" entry rendered
-    // the same artwork, so it is folded into the default instead of offering a duplicate.
-    val appIconOptions = listOf(
-        SettingsManager.APP_ICON_STYLE_DEFAULT to stringResource(R.string.settings_app_icon_default),
-        SettingsManager.APP_ICON_STYLE_ANIME to stringResource(R.string.settings_app_icon_anime),
-        SettingsManager.APP_ICON_STYLE_LOLI to stringResource(R.string.settings_app_icon_loli)
-    )
-    val selectedAppIconIndex = appIconOptions.indexOfFirst { it.first == appIconStyle }
-        .takeIf { it >= 0 }
-        ?: 0
-    val appIconEntries = remember(appIconOptions) {
-        appIconOptions.map { (_, label) -> DropdownItem(title = label) }
-    }
-
     val bottomBarStyles = remember {
         listOf(
             BottomBarStyle.Normal,
@@ -901,28 +883,6 @@ internal fun SettingsAppearanceSection(
                 }
             )
             } // search-anchor:end
-
-            SettingsFocusAnchor(active = highlightKey == "app_icon") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_app_icon) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_app_icon),
-                    summary = stringResource(
-                        R.string.settings_app_icon_summary,
-                        appIconOptions[selectedAppIconIndex].second
-                    ),
-                    items = appIconEntries,
-                    selectedIndex = selectedAppIconIndex,
-                    onSelectedIndexChange = { index ->
-                        appIconOptions.getOrNull(index)?.first?.let { style ->
-                            scope.launch { settingsManager.setAppIconStyle(style) }
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-
 
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_bottom_bar_style) {

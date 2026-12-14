@@ -19,7 +19,6 @@ import com.ella.music.data.SettingsManager.Companion.normalizeAppShortcutOrder
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockItems
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockStartupItem
 import com.ella.music.data.SettingsManager.Companion.visibleBottomDockItems
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_ICON_STYLE
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_FONT_SCALE_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_DISPLAY_SCALE_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_ENABLED
@@ -72,7 +71,6 @@ interface AppearanceSettingsAccess {
     val resolutionAdaptEnabled: Flow<Boolean>
     /** 分辨率智能适配预设（ordinal）。 */
     val resolutionAdaptPreset: Flow<Int>
-    val appIconStyle: Flow<String>
     val bottomBarStyle: Flow<BottomBarStyle>
     val bottomBarGlassEffect: Flow<BottomBarGlassEffect>
     val bottomBarCornerRadius: Flow<Int>
@@ -116,7 +114,6 @@ interface AppearanceSettingsAccess {
     suspend fun setAppDisplayScalePercent(percent: Int)
     suspend fun setResolutionAdaptEnabled(enabled: Boolean)
     suspend fun setResolutionAdaptPreset(preset: Int)
-    suspend fun setAppIconStyle(style: String)
     suspend fun setBottomBarStyle(style: BottomBarStyle)
     suspend fun setBottomBarCornerRadius(radiusDp: Int)
     suspend fun setBottomBarLiquidBlurRadius(radiusDp: Int)
@@ -168,8 +165,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         (it[KEY_RESOLUTION_ADAPT_PRESET] ?: SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET)
             .coerceIn(0, SettingsManager.RESOLUTION_ADAPT_PRESET_COUNT - 1)
     }
-    override val appIconStyle: Flow<String> =
-        context.dataStore.data.map { AppIconManager.normalize(it[KEY_APP_ICON_STYLE]) }
     override val bottomBarStyle: Flow<BottomBarStyle> = context.dataStore.data.map { preferences ->
         preferences[KEY_BOTTOM_BAR_STYLE]
             ?.let { stored -> runCatching { BottomBarStyle.valueOf(stored) }.getOrNull() }
@@ -377,10 +372,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit {
             it[KEY_RESOLUTION_ADAPT_PRESET] = preset.coerceIn(0, SettingsManager.RESOLUTION_ADAPT_PRESET_COUNT - 1)
         }
-    }
-
-    override suspend fun setAppIconStyle(style: String) {
-        context.dataStore.edit { it[KEY_APP_ICON_STYLE] = AppIconManager.normalize(style) }
     }
 
     override suspend fun setBottomBarStyle(style: BottomBarStyle) {
