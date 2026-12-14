@@ -73,7 +73,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_transport_button_outlines, R.string.settings_transport_button_outlines_summary, "播放页 控制 按钮 轮廓 外框", SettingsSearchTarget.Appearance("transport_button_outlines")),
     SettingsSearchDefinition(R.string.settings_player_quality_chip_outline, R.string.settings_player_quality_chip_outline_summary, "播放页 进度条 音质 标签 轮廓 外框", SettingsSearchTarget.Appearance("player_quality_chip_outline")),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, null, "横屏播放 宽屏 歌词 CoverFlow 流光 经典分栏 铺满封面", SettingsSearchTarget.Appearance("player_landscape")),
-    SettingsSearchDefinition(R.string.settings_player_clock_color, null, "时钟 横屏 封面取色 白色 浅灰色 clock color", SettingsSearchTarget.Appearance("player_landscape")),
     SettingsSearchDefinition(R.string.settings_beautiful_lyrics_background, R.string.settings_beautiful_lyrics_background_summary, "Apple Music 动态背景 歌词页 流光 取色", SettingsSearchTarget.Appearance("beautiful_lyrics")),
 
     SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 动态封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),

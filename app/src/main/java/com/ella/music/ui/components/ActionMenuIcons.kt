@@ -399,14 +399,12 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.AUDIO_OUTPUT -> MiuixIcons.Regular.VolumeUp
     ActionMenuIds.CASTING -> MiuixIcons.Regular.ScreenMirroring
     ActionMenuIds.AB_REPEAT -> MiuixIcons.Regular.Reset
-    ActionMenuIds.REMOTE_QUALITY -> MiuixIcons.Regular.CloudFill
     ActionMenuIds.LANDSCAPE -> MiuixIcons.Regular.HorizontalSplit
     ActionMenuIds.LYRIC_THEATER -> com.ella.music.ui.poster.PosterLyricTheaterIcon
     ActionMenuIds.LYRICS_DISPLAY -> MiuixIcons.Regular.Notes
     ActionMenuIds.MINI_LYRICS_STYLE -> MiuixIcons.Regular.Notes
     ActionMenuIds.DYNAMIC_COVER -> MiuixIcons.Regular.Image
     ActionMenuIds.VISUALIZER -> MenuVisualizerIcon
-    ActionMenuIds.ONLINE_LYRICS -> MiuixIcons.Regular.Search
     ActionMenuIds.LYRIC_OFFSET -> MiuixIcons.Regular.Timer
     ActionMenuIds.SPEED -> MaterialSpeedIcon
     ActionMenuIds.EQUALIZER -> MenuEqualizerIcon

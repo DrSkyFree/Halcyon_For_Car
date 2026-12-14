@@ -26,6 +26,8 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.ella.music.ui.components.EllaSpinnerEntriesPreference
 import com.ella.music.ui.display.currentResolutionSpec
+import com.ella.music.ui.display.DeviceProfile
+import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.DisplayCompatibility
 import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.DisplaySettingsStore
@@ -346,7 +348,6 @@ internal fun SettingsAppearanceSection(
         "playerLandscapeStyle",
         SettingsManager.DEFAULT_PLAYER_LANDSCAPE_STYLE
     )
-    val playerClockColor by settingsManager.playerClockColor.collectCachedAsState("playerClockColor", SettingsManager.DEFAULT_PLAYER_CLOCK_COLOR)
     val playlistSpecialEntriesVisible by settingsManager.playlistSpecialEntriesVisible.collectCachedAsState("playlistSpecialEntriesVisible", false)
     val showPlayNextInLists by settingsManager.showPlayNextInLists.collectCachedAsState("showPlayNextInLists", false)
     val listQualityDisplayMode by settingsManager.listQualityDisplayMode.collectCachedAsState(
@@ -432,24 +433,29 @@ internal fun SettingsAppearanceSection(
     val selectedSearchClickPlaybackMode = SettingsManager
         .normalizeSearchClickPlaybackMode(searchClickPlaybackMode)
         .coerceIn(searchClickPlaybackLabels.indices)
-    val playerPageStyleOptions = listOf(
-        SettingsManager.PLAYER_PAGE_STYLE_HALCYON to
-            stringResource(R.string.settings_player_page_style_halcyon),
-        SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC to
-            stringResource(R.string.settings_player_page_style_apple_music),
-        SettingsManager.PLAYER_PAGE_STYLE_IMMERSIVE_LYRICS to
-            stringResource(R.string.settings_player_page_style_immersive_lyrics),
-        SettingsManager.PLAYER_PAGE_STYLE_VINYL_TURNTABLE to
-            stringResource(R.string.settings_player_page_style_vinyl_turntable),
-        SettingsManager.PLAYER_PAGE_STYLE_FAN_CARDS to
-            stringResource(R.string.settings_player_page_style_fan_cards),
-        SettingsManager.PLAYER_PAGE_STYLE_CINEMASCOPE to
-            stringResource(R.string.settings_player_page_style_cinemascope),
-        SettingsManager.PLAYER_PAGE_STYLE_SIGNAL to
-            stringResource(R.string.settings_player_page_style_signal),
-        SettingsManager.PLAYER_PAGE_STYLE_EDITORIAL to
-            stringResource(R.string.settings_player_page_style_editorial)
-    )
+    // 车机横屏形态下播放页走宽屏分支，只有 RoadTune 与 Apple Music 两套布局会被渲染；
+    // 其余样式在该形态下选了也看不到任何变化，属于无效选项，因此不提供。
+    val landscapeCarProfile = LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
+    val playerPageStyleOptions = buildList {
+        add(SettingsManager.PLAYER_PAGE_STYLE_HALCYON to
+            stringResource(R.string.settings_player_page_style_halcyon))
+        add(SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC to
+            stringResource(R.string.settings_player_page_style_apple_music))
+        if (!landscapeCarProfile) {
+            add(SettingsManager.PLAYER_PAGE_STYLE_IMMERSIVE_LYRICS to
+                stringResource(R.string.settings_player_page_style_immersive_lyrics))
+            add(SettingsManager.PLAYER_PAGE_STYLE_VINYL_TURNTABLE to
+                stringResource(R.string.settings_player_page_style_vinyl_turntable))
+            add(SettingsManager.PLAYER_PAGE_STYLE_FAN_CARDS to
+                stringResource(R.string.settings_player_page_style_fan_cards))
+            add(SettingsManager.PLAYER_PAGE_STYLE_CINEMASCOPE to
+                stringResource(R.string.settings_player_page_style_cinemascope))
+            add(SettingsManager.PLAYER_PAGE_STYLE_SIGNAL to
+                stringResource(R.string.settings_player_page_style_signal))
+            add(SettingsManager.PLAYER_PAGE_STYLE_EDITORIAL to
+                stringResource(R.string.settings_player_page_style_editorial))
+        }
+    }
     val selectedPlayerPageStyle = playerPageStyleOptions
         .indexOfFirst { (style, _) -> style == playerPageStyle }
         .takeIf { it >= 0 }
@@ -461,11 +467,7 @@ internal fun SettingsAppearanceSection(
         SettingsManager.PLAYER_LANDSCAPE_STYLE_WIDE to
             stringResource(R.string.settings_player_landscape_style_wide),
         SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_FLOW to
-            stringResource(R.string.settings_player_landscape_style_cover_flow),
-        SettingsManager.PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT to
-            stringResource(R.string.settings_player_landscape_style_classic_split),
-        SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_CLOCK to
-            stringResource(R.string.settings_player_landscape_style_cover_clock)
+            stringResource(R.string.settings_player_landscape_style_cover_flow)
     )
     val selectedPlayerLandscapeStyle = playerLandscapeStyleOptions
         .indexOfFirst { (style, _) -> style == playerLandscapeStyle }
@@ -1497,23 +1499,6 @@ internal fun SettingsAppearanceSection(
                 )
                 } // search-anchor:end
 
-            }
-            SettingsSearchAnchor(R.string.settings_player_clock_color) {
-                val clockColorEntries = listOf(
-                    DropdownItem(title = stringResource(R.string.settings_player_clock_color_cover)),
-                    DropdownItem(title = stringResource(R.string.settings_player_clock_color_white)),
-                    DropdownItem(title = stringResource(R.string.settings_player_clock_color_light_gray))
-                )
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_player_clock_color) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_player_clock_color),
-                    summary = clockColorEntries[playerClockColor].text,
-                    items = clockColorEntries,
-                    selectedIndex = playerClockColor,
-                    onSelectedIndexChange = { color -> scope.launch { settingsManager.setPlayerClockColor(color) } }
-                )
-                } // search-anchor:end
             }
             SettingsFocusAnchor(active = highlightKey == "transport_button_outlines") {
                 // search-anchor:start

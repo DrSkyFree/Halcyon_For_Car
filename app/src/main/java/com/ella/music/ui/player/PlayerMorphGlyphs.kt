@@ -141,7 +141,7 @@ internal fun AppleChromecastIcon(
 ) {
     Icon(
         painter = painterResource(R.drawable.ic_nowplaying_airplay),
-        contentDescription = stringResource(R.string.casting_devices_title),
+        contentDescription = stringResource(R.string.casting_system_output),
         tint = color,
         modifier = modifier
     )

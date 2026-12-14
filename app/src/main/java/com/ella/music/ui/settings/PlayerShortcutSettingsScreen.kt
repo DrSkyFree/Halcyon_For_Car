@@ -92,13 +92,8 @@ fun PlayerShortcutSettingsScreen(
     val rawShortcuts = if (isNonImmersive) rawNonImmersive else rawHorizontal
     val maxItems = if (isNonImmersive) SettingsManager.MAX_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS else SettingsManager.MAX_PLAYER_SHORTCUT_ITEMS
 
-    // Keep the vertical player menu and the shortcut editor in sync. Remote quality is a
-    // player-only action and is intentionally appended here for installs created before it was
-    // added to the shared catalog.
-    val catalog = remember {
-        (ActionMenuIds.playerShortcutCatalog +
-            listOf(ActionMenuIds.REMOTE_QUALITY)).distinct()
-    }
+    // Keep the vertical player menu and the shortcut editor in sync.
+    val catalog = remember { ActionMenuIds.playerShortcutCatalog }
     val selectedIds = remember(rawShortcuts, maxItems) {
         if (rawShortcuts.isBlank()) {
             emptyList()
@@ -395,9 +390,8 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.SHARE -> stringResource(R.string.common_share)
     ActionMenuIds.INFO -> stringResource(R.string.player_song_info)
     ActionMenuIds.AUDIO_OUTPUT -> stringResource(R.string.player_audio_output_info)
-    ActionMenuIds.CASTING -> stringResource(R.string.casting_devices_title)
+    ActionMenuIds.CASTING -> stringResource(R.string.casting_system_output)
     ActionMenuIds.AB_REPEAT -> stringResource(R.string.player_repeat_mode)
-    ActionMenuIds.REMOTE_QUALITY -> stringResource(R.string.settings_action_menu_remote_quality)
     ActionMenuIds.LANDSCAPE -> stringResource(R.string.player_landscape_lyrics)
     ActionMenuIds.LYRIC_THEATER -> stringResource(R.string.poster_lyric_theater_fullscreen)
     ActionMenuIds.LYRICS_DISPLAY -> stringResource(R.string.player_lyrics_display)
@@ -408,10 +402,9 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.VISUALIZER -> stringResource(R.string.player_visualizer_settings)
     ActionMenuIds.EDIT_TAGS -> stringResource(R.string.player_edit_metadata)
     ActionMenuIds.LYRIC_TIMING -> stringResource(R.string.player_lyric_timing)
-    ActionMenuIds.ONLINE_LYRICS -> stringResource(R.string.player_match_online_lyrics)
     ActionMenuIds.LYRIC_OFFSET -> stringResource(R.string.player_lyric_offset)
     ActionMenuIds.KEEP_SCREEN_ON -> stringResource(R.string.settings_action_menu_keep_screen_on)
-    ActionMenuIds.DOWNLOAD -> stringResource(R.string.netease_download_song)
+    ActionMenuIds.DOWNLOAD -> stringResource(R.string.player_copy_to_music_folder)
     ActionMenuIds.DELETE -> stringResource(R.string.song_more_delete_permanently)
     else -> id
 }

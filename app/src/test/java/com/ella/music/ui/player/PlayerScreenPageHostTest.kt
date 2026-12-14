@@ -290,53 +290,6 @@ class PlayerScreenPageHostTest {
 
     @get:Rule val compose = createComposeRule()
 
-    @Test
-    @Config(qualifiers = "w840dp-h400dp-xxhdpi")
-    fun landscapeClockFollowsThemeFontAndUsesBatteryStateIcons() {
-        val family = mutableStateOf<FontFamily>(FontFamily.Monospace)
-        val battery = mutableStateOf(ClockBattery(67, false))
-        compose.setContent {
-            val defaults = defaultTextStyles()
-            MiuixTheme(textStyles = defaults.copy(main = defaults.main.copy(fontFamily = family.value))) {
-                LandscapeClockContent("18:03", "October 6 Tuesday", "Slowly", Color.White, battery.value,
-                    true, {}, {}, {}, {}, false, artwork = { Box(it.background(Color.DarkGray)) },
-                    artist = "Fixture artist", modifier = Modifier.size(640.dp, 360.dp))
-            }
-        }
-        fun checkFont() {
-            compose.waitForIdle()
-            for (tag in listOf("clock-time", "clock-date", "clock-title", "clock-artist", "clock-battery")) {
-                val layouts = mutableListOf<TextLayoutResult>()
-                compose.onNodeWithTag(tag, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
-                    it(layouts)
-                }
-                assertEquals("$tag must follow the global theme font", family.value, layouts.single().layoutInput.style.fontFamily)
-                if (tag == "clock-time") {
-                    val layout = layouts.single()
-                    // Native paragraph widths can exceed their rounded IntSize by a fraction
-                    // of a pixel; allow rounding while checking the entire clock fits.
-                    assertTrue("Clock glyphs must fit the column",
-                        layout.multiParagraph.intrinsics.maxIntrinsicWidth <= layout.layoutInput.constraints.maxWidth + 1f)
-                    val last = layout.getBoundingBox(layout.layoutInput.text.lastIndex)
-                    assertTrue("Clock must fit: size=${layout.size}, last=$last, paragraph=${layout.multiParagraph.width}x${layout.multiParagraph.height}",
-                        last.right <= layout.size.width + 1f && last.bottom <= layout.size.height + 1f)
-                }
-            }
-        }
-        checkFont()
-        compose.onNodeWithTag("clock-battery-icon", useUnmergedTree = true).assertExists()
-        assertEquals(com.ella.music.R.drawable.ic_battery_android_frame_5, clockBatteryIcon(battery.value))
-        compose.runOnIdle { family.value = FontFamily.Serif; battery.value = ClockBattery(67, true) }
-        checkFont()
-        assertEquals(com.ella.music.R.drawable.ic_battery_android_frame_bolt, clockBatteryIcon(battery.value))
-        assertEquals(com.ella.music.R.drawable.ic_battery_android_frame_full, clockBatteryIcon(ClockBattery(100, false)))
-        assertEquals(com.ella.music.R.drawable.ic_battery_android_frame_1, clockBatteryIcon(ClockBattery(0, false)))
-        val image = compose.onNodeWithTag("landscape-cover-clock").captureToImage().asAndroidBitmap()
-        val output = java.io.File("build/outputs/ruby-alignment/clock-font-battery.png")
-        output.parentFile?.mkdirs()
-        output.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
     @Test fun openingLyricsPaintsLyricsBeforeAndAfterTheResidentPagerIsAligned() {
         val pending = mutableStateOf<Int?>(PLAYER_PAGE_LYRICS)
         lateinit var scope: CoroutineScope

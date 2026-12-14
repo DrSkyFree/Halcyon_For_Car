@@ -88,10 +88,8 @@ class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        requestLocalNetworkPermissionIfNeeded()
+        requestNotificationPermissionIfNeeded()
     }
-
-    private var localNetworkPermissionRequestInFlight = false
 
     /** 车机显示与缩放设置的读写入口（DataStore 持久化）。 */
     private val displaySettingsStore by lazy { DisplaySettingsStore(applicationContext) }
@@ -101,16 +99,6 @@ class MainActivity : ComponentActivity() {
 
     /** 当前是否处于强制全屏状态。 */
     private var fullscreenActive = false
-
-    private val localNetworkPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        localNetworkPermissionRequestInFlight = false
-        lifecycleScope.launch {
-            SettingsManager.getInstance(applicationContext).setLocalNetworkPermissionPromptHandled(true)
-        }
-        requestNotificationPermissionIfNeeded()
-    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -411,7 +399,7 @@ class MainActivity : ComponentActivity() {
             }
             // Some OEM permission controllers ignore a launcher call made while the first
             // Activity window is still losing focus. Retry from the first focused frame.
-            requestLocalNetworkPermissionIfNeeded()
+            requestNotificationPermissionIfNeeded()
         }
     }
 
@@ -471,7 +459,7 @@ class MainActivity : ComponentActivity() {
             CarSystemUi.applyFullscreen(window)
             setFullscreenEnabled(true)
         }
-        requestLocalNetworkPermissionIfNeeded()
+        requestNotificationPermissionIfNeeded()
     }
 
     private fun checkAndRequestPermissions(): Boolean {
@@ -502,42 +490,6 @@ class MainActivity : ComponentActivity() {
      * several Android/OEM permission controllers. The audio permission callback retries this
      * after a competing permission dialog has finished.
      */
-    /**
-     * Android 17 (API 37) gates local-network access — which SMB/FTP library sources and DLNA
-     * casting rely on — behind the ACCESS_LOCAL_NETWORK runtime permission. Ask once on first
-     * launch, chained after the audio permission so the dialogs do not compete.
-     */
-    private fun requestLocalNetworkPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < 37) {
-            requestNotificationPermissionIfNeeded()
-            return
-        }
-        if (localNetworkPermissionRequestInFlight || isFinishing || isDestroyed) return
-        lifecycleScope.launch {
-            val settings = SettingsManager.getInstance(applicationContext)
-            val handled = withContext(Dispatchers.IO) {
-                settings.localNetworkPermissionPromptHandled.first()
-            }
-            val granted = ContextCompat.checkSelfPermission(
-                this@MainActivity,
-                Manifest.permission.ACCESS_LOCAL_NETWORK
-            ) == PackageManager.PERMISSION_GRANTED
-            if (handled || granted) {
-                if (!handled) settings.setLocalNetworkPermissionPromptHandled(true)
-                requestNotificationPermissionIfNeeded()
-                return@launch
-            }
-            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || isFinishing || isDestroyed) return@launch
-            localNetworkPermissionRequestInFlight = true
-            runCatching {
-                localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-            }.onFailure {
-                localNetworkPermissionRequestInFlight = false
-                requestNotificationPermissionIfNeeded()
-            }
-        }
-    }
-
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             isFinishing ||

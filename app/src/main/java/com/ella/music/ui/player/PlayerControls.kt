@@ -242,7 +242,7 @@ internal fun PlayerProgressBlock(
             PlayerProgressInfoKind.Quality -> showAudioOutputSheet = true
             PlayerProgressInfoKind.AudioInfo,
             PlayerProgressInfoKind.ReplayGain -> showAudioOutputSheet = true
-            PlayerProgressInfoKind.OutputDevice -> openSystemOutputSwitcher(context)
+            PlayerProgressInfoKind.OutputDevice -> openPlatformOutputSwitcher(context)
             else -> Unit
         }
     }

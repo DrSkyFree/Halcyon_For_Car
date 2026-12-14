@@ -65,7 +65,6 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_subtitle_marquee, R.string.settings_player_subtitle_marquee_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_title_opens_album, R.string.settings_player_title_opens_album_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, R.string.settings_player_landscape_style_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
-    SettingsSearchDefinition(R.string.settings_player_clock_color, null, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_transport_button_outlines, R.string.settings_transport_button_outlines_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_quality_chip_outline, R.string.settings_player_quality_chip_outline_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_tap_seek, R.string.settings_player_tap_seek_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),

@@ -26,16 +26,14 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.REMOVE_FROM_PLAYLIST -> R.string.playlist_remove_song_title
     ActionMenuIds.DELETE -> R.string.song_more_delete_permanently
     ActionMenuIds.AUDIO_OUTPUT -> R.string.player_audio_output_info
-    ActionMenuIds.CASTING -> R.string.casting_devices_title
+    ActionMenuIds.CASTING -> R.string.casting_system_output
     ActionMenuIds.AB_REPEAT -> R.string.player_repeat_mode
-    ActionMenuIds.REMOTE_QUALITY -> R.string.settings_action_menu_remote_quality
     ActionMenuIds.LANDSCAPE -> R.string.player_landscape_lyrics
     ActionMenuIds.LYRIC_THEATER -> R.string.poster_lyric_theater_fullscreen
     ActionMenuIds.LYRICS_DISPLAY -> R.string.player_lyrics_display
     ActionMenuIds.MINI_LYRICS_STYLE -> R.string.player_mini_lyrics_style
     ActionMenuIds.DYNAMIC_COVER -> R.string.player_match_dynamic_cover
     ActionMenuIds.VISUALIZER -> R.string.player_visualizer_settings
-    ActionMenuIds.ONLINE_LYRICS -> R.string.player_match_online_lyrics
     ActionMenuIds.LYRIC_OFFSET -> R.string.player_lyric_offset
     ActionMenuIds.TIMER -> R.string.player_sleep_timer
     ActionMenuIds.KEEP_SCREEN_ON -> R.string.settings_action_menu_keep_screen_on

@@ -17,8 +17,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -115,11 +113,6 @@
                 <data android:scheme="halcyon" android:host="lyrics-timing" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".CastingDeviceActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Ella.Casting" />
 
         <activity
             android:name=".ArtistImageSearchActivity"

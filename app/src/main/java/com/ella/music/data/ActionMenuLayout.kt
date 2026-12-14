@@ -60,13 +60,11 @@ object ActionMenuIds {
     const val AUDIO_OUTPUT = "audio_output"
     const val CASTING = "casting"
     const val AB_REPEAT = "ab_repeat"
-    const val REMOTE_QUALITY = "remote_quality"
     const val LANDSCAPE = "landscape"
     const val LYRICS_DISPLAY = "lyrics_display"
     const val MINI_LYRICS_STYLE = "mini_lyrics_style"
     const val DYNAMIC_COVER = "dynamic_cover"
     const val VISUALIZER = "visualizer"
-    const val ONLINE_LYRICS = "online_lyrics"
     const val LYRIC_OFFSET = "lyric_offset"
     const val KEEP_SCREEN_ON = "keep_screen_on"
     const val DOWNLOAD = "download"
@@ -111,7 +109,7 @@ object ActionMenuIds {
     )
 
     val playerDefaults = listOf(
-        ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
+        ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, LANDSCAPE,
         LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING, DYNAMIC_COVER, VISUALIZER, EDIT_TAGS,
         LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )

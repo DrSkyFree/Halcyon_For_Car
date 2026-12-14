@@ -42,7 +42,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SPECTRUM_VIEWER_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_MIN_DURATION
 import com.ella.music.data.SettingsManager.Companion.KEY_ALL_FILES_ACCESS_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED
-import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_NEXT_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_CUSTOM_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE
@@ -133,7 +132,6 @@ interface LibrarySettingsAccess {
     val songRatingDisplayMode: Flow<Int>
     val localPlaylistScanPromptHandled: Flow<Boolean>
     val notificationPermissionPromptHandled: Flow<Boolean>
-    val localNetworkPermissionPromptHandled: Flow<Boolean>
     val allFilesAccessPromptHandled: Flow<Boolean>
     val artistSeparators: Flow<String>
     val artistProtectedNames: Flow<String>
@@ -197,7 +195,6 @@ interface LibrarySettingsAccess {
     suspend fun setSongRatingDisplayMode(mode: Int)
     suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean)
     suspend fun setNotificationPermissionPromptHandled(handled: Boolean)
-    suspend fun setLocalNetworkPermissionPromptHandled(handled: Boolean)
     suspend fun setAllFilesAccessPromptHandled(handled: Boolean)
     suspend fun setArtistSeparators(separators: String)
     suspend fun setArtistProtectedNames(names: String)
@@ -359,8 +356,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
     override val notificationPermissionPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED] ?: false }
-    override val localNetworkPermissionPromptHandled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED] ?: false }
     override val allFilesAccessPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ALL_FILES_ACCESS_PROMPT_HANDLED] ?: false }
     override val artistSeparators: Flow<String> = context.dataStore.data.map {
@@ -657,10 +652,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setNotificationPermissionPromptHandled(handled: Boolean) {
         context.dataStore.edit { it[KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED] = handled }
-    }
-
-    override suspend fun setLocalNetworkPermissionPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED] = handled }
     }
 
     override suspend fun setAllFilesAccessPromptHandled(handled: Boolean) {

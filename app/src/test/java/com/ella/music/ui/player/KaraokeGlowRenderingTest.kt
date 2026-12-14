@@ -253,26 +253,6 @@ class KaraokeGlowRenderingTest {
         compose.onNodeWithText("Queue 1").assertIsDisplayed()
     }
 
-    @Test fun clockColorDefaultsToCoverAndPersistsAllThreeOptions() {
-        val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
-        boundedSettings {
-            settings.setPlayerClockColor(-1)
-            assertEquals(SettingsManager.PLAYER_CLOCK_COLOR_COVER, settings.playerClockColor.first())
-            for (color in 0..2) {
-                settings.setPlayerClockColor(color)
-                assertEquals(color, settings.playerClockColor.first())
-                val exported = settings.exportSettingsJson()
-                settings.setPlayerClockColor(-1)
-                settings.restoreSettingsJson(exported)
-                assertEquals(color, settings.playerClockColor.first())
-            }
-        }
-        val accent = Color(0xFFFF7733)
-        assertEquals(androidx.compose.ui.graphics.lerp(accent, Color.White, 0.45f), landscapeClockTint(accent, 0))
-        assertEquals(Color.White, landscapeClockTint(accent, 1))
-        assertEquals(Color(0xFFD3D3D3), landscapeClockTint(accent, 2))
-    }
-
     @Test fun reorderMenuKeepsSaveAndResetAndSupportsLongLists() {
         val items = (0 until 40).map { com.ella.music.ui.components.ReorderableSelectionItem("$it", "Action $it") }
         var saved = emptyList<com.ella.music.ui.components.ReorderableSelectionItem>()

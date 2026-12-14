@@ -84,13 +84,6 @@ internal fun PlayerLandscapeOverlayHost(
 
     ForceLandscapePlayerBars(onDismiss = onDismiss, interceptBack = interceptBack, forceLandscape = forceLandscape)
     if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_WIDE) return
-    if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_CLOCK) {
-        LandscapeClockPlayer(song, embeddedCover, palette, isPlaying,
-            onPrevious, onPlayPause, onNext, onDismiss, showBackButton = showBackButton || forceLandscape,
-            lyrics = lyrics, currentLyricIndex = currentLyricIndex, currentPosition = currentPosition,
-            fontFamily = fontFamily, fontWeight = fontWeight, fontScale = fontScale)
-        return
-    }
 
     val dynamicCoverSongKey = song?.dynamicCoverResolutionKey().orEmpty()
     // Resolve off the main thread (file scan + media probe) so opening the landscape player
@@ -100,15 +93,6 @@ internal fun PlayerLandscapeOverlayHost(
         song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
     )
     val landscapeDynamicCoverSource = coverSource
-    if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT) {
-        ClassicSplitLandscapePlayer(song, embeddedCover, paletteBitmap, beautifulLyricsBackground, landscapeDynamicCoverSource,
-            isPlaying, currentPosition, palette, lyrics, currentLyricIndex,
-            showTranslation, showPronunciation, fontFamily, translationFontFamily, fontWeight, fontScale,
-            secondaryFontScale, primaryTextSizeSp, secondaryTextSizeSp, isFavorite,
-            onToggleFavorite, onLyricLineClick, onLyricLineLongClick,
-            onPrevious, onPlayPause, onNext, onArtist, onDismiss, onDynamicCoverFailed)
-        return
-    }
     LandscapeCoverPlaybackOverlay(
         song = song,
         embeddedCover = embeddedCover,

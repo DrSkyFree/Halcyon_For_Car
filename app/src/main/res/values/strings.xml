@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_player_clock_color">时钟页面取色</string>
-    <string name="settings_player_clock_color_cover">封面取色</string>
-    <string name="settings_player_clock_color_white">白色</string>
-    <string name="settings_player_clock_color_light_gray">浅灰色</string>
     <string name="settings_performance_diagnostics">界面性能检测</string>
     <string name="settings_performance_diagnostics_summary">采样当前界面的帧率、卡顿帧和内存，类似 gfxinfo</string>
     <string name="settings_performance_running">正在采样</string>
@@ -1589,7 +1585,6 @@
     <string name="settings_lyric_line_blacklist">过滤歌词单行黑名单</string>
     <string name="settings_lyric_line_blacklist_summary">已添加 %1$d 条规则；支持正则表达式，命中的整行歌词会被忽略不显示</string>
     <string name="settings_lyric_line_blacklist_editor_hint">每行一条正则或关键词，例如：^(作词|作曲|录音室)：</string>
-    <string name="player_match_online_lyrics">在线匹配歌词</string>
     <string name="settings_system_bars_mode">沉浸模式</string>
     <string name="settings_system_bars_reserve_space">保留隐藏系统栏的占位</string>
     <string name="settings_system_bars_reserve_space_summary">开启后系统栏虽然隐藏，但页面不会扩展到原来的区域；关闭后页面将扩展并使用该区域</string>
@@ -1713,21 +1708,8 @@
     <string name="song_more_modified_time_invalid">请输入 yyyy-MM-dd HH:mm:ss</string>
     <string name="song_more_modified_time_failed">无法修改文件时间</string>
     <string name="settings_action_menu_summary">单独调整操作顺序和显示项目</string>
-    <string name="settings_action_menu_remote_quality">网络播放音质</string>
     <string name="settings_action_menu_keep_screen_on">保持屏幕常亮</string>
-    <string name="casting_devices_title">投放设备</string>
     <string name="casting_system_output">系统音频输出</string>
-    <string name="casting_system_output_summary">蓝牙、米播与系统支持的其他输出设备</string>
-    <string name="casting_dlna">DLNA</string>
-    <string name="casting_scan">重新扫描</string>
-    <string name="casting_scanning">正在扫描…</string>
-    <string name="casting_local_network_permission">需要允许“本地网络”权限才能发现 DLNA 设备</string>
-    <string name="casting_no_dlna_devices">未发现 DLNA MediaRenderer，请确认设备与手机在同一局域网</string>
-    <string name="casting_dlna_active">正在此设备上播放</string>
-    <string name="casting_dlna_tap">点按以投放当前歌曲</string>
-    <string name="casting_no_current_song">当前没有可投放的歌曲</string>
-    <string name="casting_dlna_started">已发送到 DLNA 设备</string>
-    <string name="casting_dlna_failed">DLNA 投放失败：%1$s</string>
     <string name="settings_player_progress_long_press_cycle">长按切换进度条信息</string>
     <string name="settings_player_progress_long_press_cycle_summary">关闭时轻触切换、长按打开原有音频面板或输出设备；开启后长按仅切换信息</string>
     <string name="settings_player_progress_info_separated">回放增益单独轮播</string>
@@ -1835,13 +1817,11 @@
     <string name="settings_player_center_title_summary">标题与艺术家居中，收藏按钮移至更多菜单顶部</string>
     <string name="update_channel_stable">稳定版</string>
     <string name="update_channel_preview">预发布</string>
-    <string name="netease_download_song">下载歌曲到本地</string>
     <string name="player_visualizer_rainbow">彩虹色可视化</string>
     <string name="library_multi_select">多选</string>
     <string name="folder_display_settings">文件夹显示</string>
     <string name="folder_display_size">列表大小</string>
     <string name="folder_display_width">列表宽度</string>
-    <string name="settings_player_landscape_style_classic_split">经典分栏</string>
     <string name="settings_replay_gain_preamp">ReplayGain 前置增益</string>
     <string name="settings_replay_gain_preamp_summary">叠加到歌曲回放增益。滑块 ±12 dB；手动输入 ±30 dB，精度 0.01 dB。</string>
     <string name="backup_compat_restore_compatible">恢复兼容设置</string>

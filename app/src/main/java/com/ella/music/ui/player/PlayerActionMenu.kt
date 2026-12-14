@@ -211,7 +211,7 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.SHARE -> onShare()
                                     ActionMenuIds.INFO -> onSongInfo()
                                     ActionMenuIds.AUDIO_OUTPUT -> setPage(PlayerActionSheetPage.AudioOutput)
-                                    ActionMenuIds.CASTING -> openSystemOutputSwitcher(context)
+                                    ActionMenuIds.CASTING -> openPlatformOutputSwitcher(context)
                                     ActionMenuIds.AB_REPEAT -> onAbRepeat()
                                     ActionMenuIds.LANDSCAPE -> onLandscape()
                                     ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
@@ -280,8 +280,8 @@ internal fun PlayerActionMenu(
                                 icon = icon
                             )
                             ActionMenuIds.CASTING -> PlayerActionMenuItem(
-                                text = stringResource(R.string.casting_devices_title),
-                                onClick = { openSystemOutputSwitcher(context) },
+                                text = stringResource(R.string.casting_system_output),
+                                onClick = { openPlatformOutputSwitcher(context) },
                                 icon = icon
                             )
                             ActionMenuIds.AB_REPEAT -> PlayerActionMenuItem(
@@ -359,7 +359,7 @@ internal fun PlayerActionMenu(
                                 )
                             }
                             ActionMenuIds.DOWNLOAD -> PlayerActionMenuItem(
-                                stringResource(R.string.netease_download_song),
+                                stringResource(R.string.player_copy_to_music_folder),
                                 onDownload,
                                 icon = icon
                             )

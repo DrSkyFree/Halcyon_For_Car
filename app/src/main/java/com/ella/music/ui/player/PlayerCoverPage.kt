@@ -397,7 +397,7 @@ internal fun CoverPlayerPage(
             emptyList()
         } else {
             rawNonImmersiveShortcuts.split(',')
-                .filter { it.isNotBlank() && (it in ActionMenuIds.playerShortcutCatalog || it == ActionMenuIds.REMOTE_QUALITY) }
+                .filter { it.isNotBlank() && it in ActionMenuIds.playerShortcutCatalog }
                 .distinct()
                 .take(SettingsManager.MAX_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS)
         }
@@ -419,7 +419,7 @@ internal fun CoverPlayerPage(
             ActionMenuIds.SHARE -> onShareSong()
             ActionMenuIds.INFO -> onSongInfo()
             ActionMenuIds.AUDIO_OUTPUT -> localActionMenuPage = PlayerActionSheetPage.AudioOutput
-            ActionMenuIds.CASTING -> openSystemOutputSwitcher(context)
+            ActionMenuIds.CASTING -> openPlatformOutputSwitcher(context)
             ActionMenuIds.AB_REPEAT -> onAbRepeat()
             ActionMenuIds.LANDSCAPE -> onLandscape()
             ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
@@ -683,7 +683,7 @@ internal fun CoverPlayerPage(
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier.playerNoIndicationClick {
                         revealAppleMusicChrome()
-                        openSystemOutputSwitcher(context)
+                        openPlatformOutputSwitcher(context)
                     }
                 ) {
                     if (isConnectedAudio) {

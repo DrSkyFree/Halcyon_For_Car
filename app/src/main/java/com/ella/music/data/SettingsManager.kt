@@ -293,7 +293,6 @@ class SettingsManager(private val context: Context) :
         val KEY_SONG_INFO_LAYOUT = stringPreferencesKey("song_info_layout")
         val KEY_QUEUE_TOOLBAR_LAYOUT = stringPreferencesKey("queue_toolbar_layout")
         val KEY_PLAYER_LANDSCAPE_STYLE = intPreferencesKey("player_landscape_style")
-        val KEY_PLAYER_CLOCK_COLOR = intPreferencesKey("player_clock_color")
         val KEY_PLAYER_KEEP_SCREEN_ON = booleanPreferencesKey("player_keep_screen_on")
         val KEY_QUEUE_REMEMBER_SCROLL = booleanPreferencesKey("queue_remember_scroll")
         val KEY_PLAYER_LANDSCAPE_HIDE_SYSTEM_BARS = booleanPreferencesKey("player_landscape_hide_system_bars")
@@ -531,7 +530,6 @@ class SettingsManager(private val context: Context) :
         const val POSTER_LYRIC_THEATER_STYLE_MAX = 5
         val KEY_HOME_TILE_PIN_BUTTONS_VISIBLE = booleanPreferencesKey("home_tile_pin_buttons_visible")
         val KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("notification_permission_prompt_handled")
-        val KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("local_network_permission_prompt_handled")
         val KEY_ALL_FILES_ACCESS_PROMPT_HANDLED = booleanPreferencesKey("all_files_access_prompt_handled")
 
         const val RECENT_PLAYBACK_UNLIMITED = 0
@@ -612,24 +610,12 @@ class SettingsManager(private val context: Context) :
         const val MAX_AUDIO_VISUALIZER_HEIGHT = 200
         const val PLAYER_LANDSCAPE_STYLE_WIDE = 0
         const val PLAYER_LANDSCAPE_STYLE_COVER_FLOW = 2
-        const val PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT = 4
-        const val PLAYER_LANDSCAPE_STYLE_COVER_CLOCK = 5
         const val DEFAULT_PLAYER_LANDSCAPE_STYLE = PLAYER_LANDSCAPE_STYLE_WIDE
-        const val PLAYER_CLOCK_COLOR_COVER = 0
-        const val PLAYER_CLOCK_COLOR_WHITE = 1
-        const val PLAYER_CLOCK_COLOR_LIGHT_GRAY = 2
-        const val DEFAULT_PLAYER_CLOCK_COLOR = PLAYER_CLOCK_COLOR_COVER
-
-        fun normalizePlayerClockColor(color: Int?): Int = when (color) {
-            PLAYER_CLOCK_COLOR_COVER, PLAYER_CLOCK_COLOR_WHITE, PLAYER_CLOCK_COLOR_LIGHT_GRAY -> color
-            else -> DEFAULT_PLAYER_CLOCK_COLOR
-        }
 
         fun normalizePlayerLandscapeStyle(style: Int?): Int = when (style) {
             PLAYER_LANDSCAPE_STYLE_WIDE,
-            PLAYER_LANDSCAPE_STYLE_COVER_FLOW,
-            PLAYER_LANDSCAPE_STYLE_CLASSIC_SPLIT,
-            PLAYER_LANDSCAPE_STYLE_COVER_CLOCK -> style
+            PLAYER_LANDSCAPE_STYLE_COVER_FLOW -> style
+            // 经典分栏与封面时钟已下线：老版本存下的这两个值一律回落到默认样式。
             else -> DEFAULT_PLAYER_LANDSCAPE_STYLE
         }
 
@@ -1358,7 +1344,6 @@ class SettingsManager(private val context: Context) :
             setString(KEY_ALBUM_MERGE_FIELDS)
             setInt(KEY_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE)
             setString(KEY_ARTIST_WORDMARK_FOLDER_URI)
-            setBoolean(KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED)
             setBoolean(KEY_PLAYER_SHOW_FAVORITE_BUTTON)
             setBoolean(KEY_PLAYER_SUBTITLE_MARQUEE)
             setBoolean(KEY_PLAYER_TITLE_MARQUEE)
@@ -1538,7 +1523,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_TITLE_POSITION)
             setInt(KEY_PLAYER_PAGE_STYLE)
             setInt(KEY_PLAYER_LANDSCAPE_STYLE)
-            setInt(KEY_PLAYER_CLOCK_COLOR)
             setInt(KEY_PLAYER_LYRIC_TEXT_ALIGN)
             setInt(KEY_PLAYER_MINI_LYRIC_SCALE)
             setInt(KEY_PLAYER_MINI_LYRIC_PRIMARY_SIZE)

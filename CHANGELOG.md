@@ -1,3 +1,81 @@
+# 0.2.21
+
+本版做一次**车机无用功能的全链路审查与根治**：逐项判定「在车机上是否真的生效」，
+把无效的选项、链路与资源一并清除，不留残留。同时对全局做了一次设置项与菜单项的
+完整盘点，确认没有同类问题。
+
+中文更新日志
+
+### 变更
+
+- **投屏（DLNA 投放设备）整链清除**：车机自己就是最终播放设备，把音频投到局域网
+  另一台设备对车机毫无意义。删除投放设备页（`CastingDeviceActivity`）、DLNA 设备
+  发现与投放（`DlnaCastManager`）、本地媒体服务器（`LocalCastMediaServer`）及其
+  单测；连带删除只服务于 DLNA 的 `ACCESS_LOCAL_NETWORK` 与
+  `CHANGE_WIFI_MULTICAST_STATE` 权限、首启的本地网络权限申请流程与对应存储键。
+  播放页与封面页的该入口改为直接调起系统音频输出切换器（蓝牙 / 米播），
+  这项车机仍然需要的能力完整保留。
+- **播放页样式按车机形态过滤**：八种播放页布局里只有 RoadTune 与 Apple Music 在
+  横屏宽屏下有对应实现，其余六种（沉浸歌词 / 黑胶唱机 / 卡片扇形 / 胶卷 / 电波 /
+  杂志）在横屏车机上选了也看不到任何变化。设置页改为按当前车机形态提供选项：
+  横屏只列出真正生效的两项，竖屏仍保留全部八项，竖屏有效功能不受影响。
+- **横屏播放样式只留两项**：「默认横屏播放样式」删除「经典分栏」与「封面时钟」，
+  保留「平板/大屏自适应播放页」与「CoverFlow 封面墙」。连同两个样式的实现文件、
+  渲染分支、设置项、存储键与只服务于封面时钟的电量图标一并清除。
+- **时钟页面取色清除**：该设置只被封面时钟消费，随封面时钟下线后成为死设置，
+  连同存储键、归一化函数、数据访问接口、设置行与搜索索引条目一并删除。
+- **两个点了没反应的菜单项清除**：「网络播放音质」（远程曲库已下线）与
+  「在线匹配歌词」（在线歌词投递已下线）在播放页没有渲染分支，设置页却仍能选入，
+  选中后不显示任何内容。连同常量、设置目录、图标映射与快捷栏特殊放行一并删除。
+- **下载菜单文案对齐实际行为**：该操作是把歌曲复制到音乐目录，文案从「下载歌曲到本地」
+  改为「复制到音乐目录」。
+- **全局盘点**：330 个设置键逐一核对，全部有真实消费端；播放页 25 项与列表页 15 项
+  菜单逐一核对，除上述两项外全部有渲染分支。字符串与资源复扫零未引用。
+- **回归验证**：单元测试失败数与既有基线完全一致；720p 车机 AVD 实测：横屏形态下
+  播放页样式只剩两项、横屏播放样式只剩两项、时钟页面取色已消失，竖屏形态下
+  播放页样式仍为完整八项。
+
+English changelog
+
+### Changes
+
+- **Casting (DLNA) removed end to end**: a head unit is already the final playback
+  device, so pushing audio to another device on the LAN is meaningless in a car. The
+  cast-device page (`CastingDeviceActivity`), DLNA discovery and playback
+  (`DlnaCastManager`), the local media server (`LocalCastMediaServer`) and its test
+  are gone, together with the DLNA-only `ACCESS_LOCAL_NETWORK` and
+  `CHANGE_WIFI_MULTICAST_STATE` permissions, the first-launch local-network permission
+  flow and its stored key. The player and cover page entry now opens the system audio
+  output switcher (Bluetooth / car audio) directly, so that capability — which a car
+  does need — is fully preserved.
+- **Player layouts filtered by car profile**: of the eight player layouts only RoadTune
+  and Apple Music have an implementation in the wide landscape layout; the other six
+  (immersive lyrics, vinyl turntable, fan cards, film strip, radio wave, editorial)
+  produce no visible change in a landscape head unit. The settings page now offers
+  what actually works: two entries in landscape, all eight in portrait, so the
+  working portrait layouts are not taken away.
+- **Landscape player styles reduced to two**: "Classic split" and "Cover clock" were
+  removed from the landscape style picker, keeping "tablet / wide-screen adaptive" and
+  "CoverFlow". Their implementation files, render branches, settings entry, storage
+  keys and the battery icons that only served the cover clock are all gone.
+- **Clock color picking removed**: it was consumed only by the cover clock, so it became
+  a dead setting once that layout was dropped. The storage key, normalizer, data
+  access API, settings row and search index entry were removed with it.
+- **Two menu entries that did nothing removed**: "Network playback quality" (the
+  remote library is gone) and "Match lyrics online" (online lyric delivery is gone)
+  had no render branch in the player yet were still selectable from the settings, so
+  choosing them showed nothing. Their ids, catalog entries, icon mappings and shortcut
+  special case are gone.
+- **Download menu wording matches the behavior**: the action copies the song into the
+  music folder, so the label changed from "download song locally" to "copy to music
+  folder".
+- **Full sweep**: all 330 setting keys were checked and every one has a real consumer;
+  all 25 player and 15 list menu entries have a render branch apart from the two above.
+  String and resource scans report zero unused entries.
+- **Regression status**: unit test failures match the existing baseline exactly. On the
+  720p car AVD the landscape profile shows only two player layouts and two landscape
+  styles with the clock color option gone, while the portrait profile keeps all eight
+  player layouts.
 # 0.2.20
 
 本版把应用更名为 **RoadTune** 并换上全新图标：teal 渐变背景 + 金色音符的 adaptive icon。
