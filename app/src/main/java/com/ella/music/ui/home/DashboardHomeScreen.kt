@@ -96,7 +96,6 @@ fun HomeScreen(
     onNavigateToPlaylists: () -> Unit,
     onNavigateToAnalytics: () -> Unit,
     onNavigateToRecentPlayback: () -> Unit = {},
-    onNavigateToAiChat: () -> Unit = {},
     onNavigateToMetadataCategory: (String) -> Unit,
     onNavigateToPlayer: () -> Unit,
     onNavigateToSettings: () -> Unit = {}
@@ -122,14 +121,11 @@ fun HomeScreen(
                 openPlayerOnPlay = settingsManager.openPlayerOnPlay.first(),
                 showAlbumArtists = settingsManager.showAlbumArtists.first(),
                 tagIgnoreCase = settingsManager.tagIgnoreCase.first(),
-                homeFeatureWallpaperUri = settingsManager.homeFeatureWallpaperUri.first(),
                 homeRecentSectionMode = settingsManager.homeRecentSectionMode.first(),
                 homeSectionOrder = settingsManager.homeSectionOrder.first(),
                 homeHiddenSections = settingsManager.homeHiddenSections.first(),
                 homeTopBarActionOrder = settingsManager.homeTopBarActionOrder.first(),
                 homeHiddenTopBarActions = settingsManager.homeHiddenTopBarActions.first(),
-                homeLibraryTileOrder = settingsManager.homeLibraryTileOrder.first(),
-                homeHiddenLibraryTiles = settingsManager.homeHiddenLibraryTiles.first(),
                 homeTilePinButtonsVisible = settingsManager.homeTilePinButtonsVisible.first(),
             )
         }
@@ -138,9 +134,6 @@ fun HomeScreen(
     val showAlbumArtists by settingsManager.showAlbumArtists.collectAsState(initial = initialSettings.showAlbumArtists)
     val tagIgnoreCase by settingsManager.tagIgnoreCase.collectAsState(initial = initialSettings.tagIgnoreCase)
     val parseFeaturedArtists by settingsManager.parseFeaturedArtists.collectAsState(initial = false)
-    val homeFeatureWallpaperUri by settingsManager.homeFeatureWallpaperUri.collectAsState(
-        initial = initialSettings.homeFeatureWallpaperUri
-    )
     val homeRecentSectionMode by settingsManager.homeRecentSectionMode.collectAsState(initial = initialSettings.homeRecentSectionMode)
     val homeSectionOrder by settingsManager.homeSectionOrder.collectAsState(initial = initialSettings.homeSectionOrder)
     val homeHiddenSections by settingsManager.homeHiddenSections.collectAsState(initial = initialSettings.homeHiddenSections)
@@ -150,8 +143,6 @@ fun HomeScreen(
     val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsState(
         initial = initialSettings.homeHiddenTopBarActions
     )
-    val homeLibraryTileOrder by settingsManager.homeLibraryTileOrder.collectAsState(initial = initialSettings.homeLibraryTileOrder)
-    val homeHiddenLibraryTiles by settingsManager.homeHiddenLibraryTiles.collectAsState(initial = initialSettings.homeHiddenLibraryTiles)
     val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsState(initial = initialSettings.homeTilePinButtonsVisible)
     val tokens = ellaTokens()
     val pageBackground = ellaPageBackground()
@@ -274,13 +265,6 @@ fun HomeScreen(
                                     tint = MiuixTheme.colorScheme.onSurface
                                 )
                             }
-                            "ai" -> IconButton(onClick = onNavigateToAiChat) {
-                                Icon(
-                                    imageVector = MiuixIcons.Regular.Community,
-                                    contentDescription = stringResource(R.string.ai_chat_title),
-                                    tint = MiuixTheme.colorScheme.onSurface
-                                )
-                            }
                             "settings" -> IconButton(onClick = onNavigateToSettings) {
                                 Icon(
                                     imageVector = MiuixIcons.Regular.Settings,
@@ -339,27 +323,16 @@ fun HomeScreen(
                 .verticalScroll(dashboardScrollState)
                 .padding(start = 16.dp, top = paddingValues.calculateTopPadding(), end = 16.dp)
         ) {
-            if (homeFeatureWallpaperUri.isNotBlank()) {
-                HomeFeatureWallpaperCard(
-                    uri = homeFeatureWallpaperUri,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                )
-            }
 
             val hiddenSections = remember(homeHiddenSections) { homeHiddenSections.csvIdSet() }
             val sectionOrder = remember(homeSectionOrder) {
                 homeSectionOrder.csvIds(SettingsManager.DEFAULT_HOME_SECTION_ORDER)
             }
-            val hiddenTiles = remember(homeHiddenLibraryTiles) { homeHiddenLibraryTiles.csvIdSet() }
-            val tileOrder = remember(homeLibraryTileOrder, customCategories) {
+            val tileOrder = remember(customCategories) {
                 val defaults = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.csvIds(
                     SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER
                 )
-                val configured = (homeLibraryTileOrder.csvIds(
-                    SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER
-                ) + customCategories.map { it.type }).distinct()
+                val configured = (defaults + customCategories.map { it.type }).distinct()
                 val withRecent = if ("recent_playback" in configured) {
                     configured
                 } else {
@@ -376,7 +349,6 @@ fun HomeScreen(
             val libraryTiles = remember(
                 context,
                 tileOrder,
-                hiddenTiles,
                 artistCount,
                 albums.size,
                 playlists.size,
@@ -523,13 +495,10 @@ private data class HomeInitialSettings(
     val openPlayerOnPlay: Boolean,
     val showAlbumArtists: Boolean,
     val tagIgnoreCase: Boolean,
-    val homeFeatureWallpaperUri: String,
     val homeRecentSectionMode: Int,
     val homeSectionOrder: String,
     val homeHiddenSections: String,
     val homeTopBarActionOrder: String,
     val homeHiddenTopBarActions: String,
-    val homeLibraryTileOrder: String,
-    val homeHiddenLibraryTiles: String,
     val homeTilePinButtonsVisible: Boolean,
 )

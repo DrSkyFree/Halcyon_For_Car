@@ -585,7 +585,6 @@ fun AlbumDetailScreen(
         if (albumUsesImmersiveHeader) {
             ImmersiveCoverBackground(
                 palette = albumBackgroundPalette,
-                flowEffectMode = SettingsManager.PLAYER_FLOW_EFFECT_DARK,
                 modifier = Modifier.fillMaxSize()
             )
         }

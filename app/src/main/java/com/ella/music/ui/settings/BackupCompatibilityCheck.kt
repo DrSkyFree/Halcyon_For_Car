@@ -40,14 +40,10 @@ internal fun checkBackupSettingsCompatibility(
     currentSchema: Map<String, SettingsBackupValueType>,
     currentVersionName: String
 ): SettingsBackupCompatibilityReport {
-    val isArchive = root.has("_portableAssetFiles") || root.has("_portableAssetDir")
     val hasSectionedPayload = root.has("settings") || root.has("playlists") ||
         root.has("playback") || root.has("aiChat")
     val rawSettings = if (hasSectionedPayload) root.optJSONObject("settings") ?: JSONObject() else root
-    val settings = rawSettings.filterBackupSettings(
-        selectedTypes = selectedTypes,
-        includeDeviceLocalAssets = isArchive
-    )
+    val settings = rawSettings.filterBackupSettings(selectedTypes = selectedTypes)
     val values = linkedMapOf<String, Any?>()
     settings.keys().forEach { key ->
         if (key !in backupRootMetadataKeys) values[key] = settings.opt(key)
@@ -63,9 +59,7 @@ internal fun checkBackupSettingsCompatibility(
         backupVersionName = root.optString(BACKUP_APP_VERSION_NAME_FIELD).takeIf(String::isNotBlank),
         currentVersionName = currentVersionName,
         currentSchema = currentSchema,
-        isInScope = { key ->
-            key.backupType() in selectedTypes && (isArchive || !key.isBackupExcludedSettingKey())
-        }
+        isInScope = { key -> key.backupType() in selectedTypes }
     )
 }
 

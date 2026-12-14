@@ -99,9 +99,7 @@ fun LyricFontScreen(
     val translationCjkFontName by settingsManager.lyricTranslationCjkFontName.collectAsStateSeeded(initial = "")
     val translationCjkFontPath by settingsManager.lyricTranslationCjkFontPath.collectAsStateSeeded(initial = "")
     val lyricFontWeight by settingsManager.lyricFontWeight.collectAsStateSeeded(initial = 800)
-    val lyricFontItalic by settingsManager.lyricFontItalic.collectAsStateSeeded(initial = false)
     val lyricFontApplyToPage by settingsManager.lyricFontApplyToPage.collectAsStateSeeded(initial = true)
-    val lyricFontApplyToDesktop by settingsManager.lyricFontApplyToDesktop.collectAsStateSeeded(initial = true)
     var fonts by remember { mutableStateOf<List<FontChoice>>(emptyList()) }
     var systemFonts by remember { mutableStateOf<List<FontChoice>>(emptyList()) }
     var showSystemFontPicker by remember { mutableStateOf(false) }
@@ -156,17 +154,12 @@ fun LyricFontScreen(
             LyricFontTarget.TranslationWestern -> settingsManager.setLyricTranslationFont(font.name, font.path, translationCjkFontName, translationCjkFontPath)
             LyricFontTarget.TranslationCjk -> settingsManager.setLyricTranslationFont(translationWesternFontName, translationWesternFontPath, font.name, font.path)
         }
-        notifyDesktopLyricFontChanged(context, settingsManager)
     }
 
     LaunchedEffect(Unit) {
         fonts = withContext(Dispatchers.IO) { collectFontChoices(context) }
         systemFonts = withContext(Dispatchers.IO) { collectSystemFontChoices(context) }
     }
-    LaunchedEffect(lyricFontItalic) {
-        if (lyricFontItalic) settingsManager.setLyricFontItalic(false)
-    }
-
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -294,7 +287,6 @@ fun LyricFontScreen(
                             onWeightChange = { weight ->
                                 scope.launch {
                                     settingsManager.setLyricFontWeight(weight)
-                                    notifyDesktopLyricFontChanged(context, settingsManager)
                                 }
                             }
                         )
@@ -331,7 +323,6 @@ fun LyricFontScreen(
                                         val chosen = westernOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setGlobalFont(chosen.name, chosen.path, globalCjkFontName, globalCjkFontPath)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -348,7 +339,6 @@ fun LyricFontScreen(
                                         val chosen = cjkOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setGlobalFont(globalWesternFontName, globalWesternFontPath, chosen.name, chosen.path)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -369,7 +359,6 @@ fun LyricFontScreen(
                             onWeightChange = { weight ->
                                 scope.launch {
                                     settingsManager.setLyricFontWeight(weight)
-                                    notifyDesktopLyricFontChanged(context, settingsManager)
                                 }
                             }
                         )
@@ -406,7 +395,6 @@ fun LyricFontScreen(
                                         val chosen = westernOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setLyricOriginalFont(chosen.name, chosen.path, originalCjkFontName, originalCjkFontPath)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -423,7 +411,6 @@ fun LyricFontScreen(
                                         val chosen = cjkOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setLyricOriginalFont(originalWesternFontName, originalWesternFontPath, chosen.name, chosen.path)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -444,7 +431,6 @@ fun LyricFontScreen(
                             onWeightChange = { weight ->
                                 scope.launch {
                                     settingsManager.setLyricFontWeight(weight)
-                                    notifyDesktopLyricFontChanged(context, settingsManager)
                                 }
                             }
                         )
@@ -481,7 +467,6 @@ fun LyricFontScreen(
                                         val chosen = westernOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setLyricTranslationFont(chosen.name, chosen.path, translationCjkFontName, translationCjkFontPath)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -498,7 +483,6 @@ fun LyricFontScreen(
                                         val chosen = cjkOptions.getOrNull(index) ?: return@EllaSpinnerPreference
                                         scope.launch {
                                             settingsManager.setLyricTranslationFont(translationWesternFontName, translationWesternFontPath, chosen.name, chosen.path)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                         }
                                     }
                                 )
@@ -521,21 +505,6 @@ fun LyricFontScreen(
                                 checked = lyricFontApplyToPage,
                                 onCheckedChange = { value ->
                                     scope.launch { settingsManager.setLyricFontApplyToPage(value) }
-                                }
-                            )
-                            } // search-anchor:end
-
-                            // search-anchor:start
-                            SettingsSearchAnchor(R.string.settings_lyric_font_apply_to_desktop) {
-                            SwitchPreference(
-                                title = stringResource(R.string.settings_lyric_font_apply_to_desktop),
-                                summary = stringResource(R.string.settings_lyric_font_apply_to_desktop_summary),
-                                checked = lyricFontApplyToDesktop,
-                                onCheckedChange = { value ->
-                                    scope.launch {
-                                        settingsManager.setLyricFontApplyToDesktop(value)
-                                        notifyDesktopLyricFontChanged(context, settingsManager)
-                                    }
                                 }
                             )
                             } // search-anchor:end
@@ -568,7 +537,6 @@ fun LyricFontScreen(
                                         scope.launch {
                                             val deleted = withContext(Dispatchers.IO) { deleteImportedFont(font) }
                                             clearImportedFontReferences(settingsManager, font.path)
-                                            notifyDesktopLyricFontChanged(context, settingsManager)
                                             fonts = withContext(Dispatchers.IO) { collectFontChoices(context) }
                                             Toast.makeText(
                                                 context,
@@ -708,13 +676,6 @@ private enum class LyricFontTarget {
     OriginalCjk,
     TranslationWestern,
     TranslationCjk
-}
-
-// 车机版裁剪（D-06）：桌面悬浮歌词下线，字体变更无需再通知该服务。
-private suspend fun notifyDesktopLyricFontChanged(
-    context: Context,
-    settingsManager: SettingsManager
-) {
 }
 
 private suspend fun clearImportedFontReferences(settingsManager: SettingsManager, path: String) {

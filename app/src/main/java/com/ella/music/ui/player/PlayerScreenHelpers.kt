@@ -523,16 +523,6 @@ private fun String.isLikelyLocalDeviceModelName(): Boolean {
     return candidates.any { normalized.equals(it, ignoreCase = true) }
 }
 
-internal fun AudioInfo.isHiResLogoTrack(): Boolean {
-    val summary = audioQualitySummary(this)
-    if (summary.listTag in setOf("HR", "MQ") ||
-        summary.compactLabel.equals("Hi-Res", ignoreCase = true)) {
-        return true
-    }
-    val fmt = normalizedAudioFormat(format)
-    return fmt in setOf("FLAC", "ALAC", "WAV", "APE", "DSD") && sampleRate >= 48_000
-}
-
 internal fun enqueuePlayerDownload(context: Context, song: Song) {
     val fileName = song.fileName.ifBlank { "${song.title}-${song.artist}.mp3" }
         .replace(Regex("""[\\/:*?"<>|]"""), "_")

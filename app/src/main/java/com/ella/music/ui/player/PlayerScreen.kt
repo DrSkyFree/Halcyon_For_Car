@@ -169,14 +169,7 @@ fun PlayerScreen(
     val dynamicCoverCustomFolders = playerSettings.dynamicCoverCustomFolders
     val immersiveAlbumCover = playerSettings.immersiveAlbumCover
     val coverContentColor = playerSettings.coverContentColor
-    val playerBackgroundEnabled = playerSettings.playerBackgroundEnabled
-    val playerBackgroundUri = playerSettings.playerBackgroundUri
-    val playerBackgroundOpacity = playerSettings.playerBackgroundOpacity / 100f
-    val playerBackgroundDim = playerSettings.playerBackgroundDim / 100f
     val beautifulLyricsBackground = playerSettings.beautifulLyricsBackground
-    val playerDynamicFlowEnabled = playerSettings.playerDynamicFlowEnabled
-    val hiResLogoEnabled = playerSettings.hiResLogoEnabled
-    val hiResLogoUri = playerSettings.hiResLogoUri
     val metadataEditorId = playerSettings.metadataEditorId
     val lyricTimingEditorId = playerSettings.lyricTimingEditorId
     val sleepTimerCustomMinutes = playerSettings.sleepTimerCustomMinutes
@@ -474,12 +467,7 @@ fun PlayerScreen(
                 palette = palette,
                 currentPositionMs = currentPosition,
                 isPlaying = isPlaying,
-                playerBackgroundEnabled = playerBackgroundEnabled,
-                playerBackgroundUri = playerBackgroundUri,
-                playerBackgroundOpacity = playerBackgroundOpacity,
-                playerBackgroundDim = playerBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
-                dynamicFlowEnabled = playerDynamicFlowEnabled,
                 useBlurBackground = false,
                 modifier = Modifier.fillMaxSize()
             )
@@ -538,14 +526,7 @@ fun PlayerScreen(
 
                         immersiveAlbumCover = immersiveAlbumCover,
                         coverContentColor = coverContentColor,
-                        playerBackgroundEnabled = playerBackgroundEnabled,
-                        playerBackgroundUri = playerBackgroundUri,
-                        playerBackgroundOpacity = playerBackgroundOpacity,
-                        playerBackgroundDim = playerBackgroundDim,
                         beautifulLyricsBackground = beautifulLyricsBackground,
-                        playerDynamicFlowEnabled = playerDynamicFlowEnabled,
-                        hiResLogoEnabled = hiResLogoEnabled,
-                        hiResLogoUri = hiResLogoUri,
                         isPlaying = isPlaying,
                         currentPosition = currentPosition,
                         duration = duration,
@@ -634,7 +615,6 @@ fun PlayerScreen(
                         onLyricTheaterExpandedChange = { uiState.lyricTheaterExpanded = it },
                         onSongInfoExpandedChange = { uiState.songInfoExpanded = it },
                         onRatingSheetSongChange = { uiState.ratingSheetSong = it },
-                        onAiSheetSongChange = { uiState.aiSheetSong = it },
                         onTagEditorSongChange = { uiState.tagEditorSong = it },
                         onTagEditorKindChange = { uiState.tagEditorKind = it },
                         onOpenEqualizer = onNavigateToEqualizer,
@@ -679,12 +659,7 @@ fun PlayerScreen(
                         lyricTextAlign = playerLyricTextAlign,
                         lyricPalette = palette,
                         isPlaying = isPlaying,
-                        playerBackgroundEnabled = playerBackgroundEnabled,
-                        playerBackgroundUri = playerBackgroundUri,
-                        playerBackgroundOpacity = playerBackgroundOpacity,
-                        playerBackgroundDim = playerBackgroundDim,
                         beautifulLyricsBackground = beautifulLyricsBackground,
-                        playerDynamicFlowEnabled = playerDynamicFlowEnabled,
                         isCurrentSongFavorite = isCurrentSongFavorite,
                         audioSessionId = audioSessionId,
                         effectiveAudioVisualizerEnabled = effectiveAudioVisualizerEnabled,
@@ -719,12 +694,7 @@ fun PlayerScreen(
                         currentPosition = currentPosition,
                         isPlaying = isPlaying,
                         beautifulLyricsBackground = beautifulLyricsBackground,
-                        playerDynamicFlowEnabled = playerDynamicFlowEnabled,
-                        playerBackgroundUri = playerBackgroundUri,
-                        playerBackgroundOpacity = playerBackgroundOpacity,
-                        playerBackgroundDim = playerBackgroundDim,
                         immersiveAlbumCover = immersiveAlbumCover,
-                        playerBackgroundEnabled = playerBackgroundEnabled,
                         onNavigateToAlbum = onNavigateToAlbum,
                         onNavigateToArtist = onNavigateToArtist,
                         onNavigateToMetadataCategory = onNavigateToMetadataCategory,
@@ -788,7 +758,6 @@ fun PlayerScreen(
                 // applies to the portrait player cover page).
                 coverSwipeEnabled = true,
                 beautifulLyricsBackground = beautifulLyricsBackground,
-                flowEffectMode = SettingsManager.PLAYER_FLOW_EFFECT_DARK,
                 isFavorite = isCurrentSongFavorite,
                 onDynamicCoverFailed = { uiState.dynamicCoverFailedPath = it },
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
@@ -872,8 +841,6 @@ fun PlayerScreen(
                 onDynamicCoverSheetSongChange = { uiState.dynamicCoverSheetSong = it },
                 ratingSheetSong = uiState.ratingSheetSong,
                 onRatingSheetSongChange = { uiState.ratingSheetSong = it },
-                aiSheetSong = uiState.aiSheetSong,
-                onAiSheetSongChange = { uiState.aiSheetSong = it },
                 deleteConfirmSong = uiState.deleteConfirmSong,
                 onDeleteConfirmSongChange = { uiState.deleteConfirmSong = it },
                 tagEditorSong = uiState.tagEditorSong,

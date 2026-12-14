@@ -75,7 +75,6 @@ fun AudioSettingsScreen(
         }
     }
 
-    val gaplessPlayback by settingsManager.gaplessPlayback.collectAsStateSeeded(initial = true)
     val karaokeAccompanimentEnabled by settingsManager.karaokeAccompanimentEnabled.collectAsStateSeeded(initial = false)
     val replayGainMode by settingsManager.replayGainMode.collectAsStateSeeded(initial = SettingsManager.REPLAY_GAIN_OFF)
     val replayGainPreamp by settingsManager.replayGainPreampDb.collectAsStateSeeded(initial = 0f)
@@ -393,18 +392,6 @@ fun AudioSettingsScreen(
             SettingsCardGroup(highlight = highlightKey == "audio_playback") {
                 Column {
                     SettingsFocusAnchor(active = highlightKey == "audio_playback") {
-                        // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_gapless_playback) {
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_gapless_playback),
-                            summary = stringResource(R.string.settings_gapless_playback_summary),
-                            checked = gaplessPlayback,
-                            onCheckedChange = {
-                                scope.launch { settingsManager.setGaplessPlayback(it) }
-                            }
-                        )
-                        } // search-anchor:end
-
                     }
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_karaoke_accompaniment) {

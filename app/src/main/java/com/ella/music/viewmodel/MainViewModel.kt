@@ -66,7 +66,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val artistCoverRepository = ArtistCoverRepository.getInstance(application)
     private val playlistStore = PlaylistStore.getInstance(application)
     private val playbackStatsStore = PlaybackStatsStore.getInstance(application)
-    private val aiCoordinator = MainViewModelAiCoordinator(getApplication(), settingsManager, repository)
 
     val songs: StateFlow<List<Song>> = repository.songs
 
@@ -569,22 +568,6 @@ summary
     fun getFullAudioTagInfo(song: Song): AudioTagInfo? =
         repository.getFullAudioTagInfo(song)
 
-    suspend fun interpretSongWithOpenAi(song: Song): String =
-        aiCoordinator.interpretSong(song)
-
-    suspend fun chatWithOpenAiLibraryAssistant(
-        message: String,
-        conversationHistory: List<Pair<String, String>> = emptyList(),
-        maxPlayableItems: Int = 30
-    ): AiLibraryChatResult =
-        aiCoordinator.chatWithLibrary(
-            librarySongs = songs.value,
-            playbackStats = playbackStats.value,
-            playbackHistory = playbackHistory.value,
-            message = message,
-            conversationHistory = conversationHistory,
-            maxPlayableItems = maxPlayableItems
-        )
 
     suspend fun clearDownloadedArtistImageCache() {
         ArtistImageRepository.clearDownloadedCache(getApplication())

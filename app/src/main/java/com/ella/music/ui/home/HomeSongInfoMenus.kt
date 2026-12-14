@@ -33,7 +33,6 @@ internal fun SongInfoMenu(
     tagInfoLoader: (Song) -> SongTagInfo,
     mainViewModel: com.ella.music.viewmodel.MainViewModel,
     onPickerTitleChange: (String?) -> Unit = {},
-    onAiInterpret: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -47,10 +46,7 @@ internal fun SongInfoMenu(
             onDismiss()
             openSongWithMediaInfo(context, song)
         },
-        onDismiss = onDismiss,
-        leadingContent = {
-            SongMenuItem(stringResource(R.string.song_more_ai_title), onAiInterpret)
-        }
+        onDismiss = onDismiss
     )
 }
 

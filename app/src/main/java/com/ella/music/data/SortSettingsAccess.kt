@@ -11,9 +11,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SORT_ARTIST_DETAIL_SONG
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_ARTIST_LIST
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_FOLDER_DETAIL_SONG
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_FOLDER_LIST
-import com.ella.music.data.SettingsManager.Companion.KEY_SORT_FOLDER_PLAYLIST_DETAIL_FOLDER
-import com.ella.music.data.SettingsManager.Companion.KEY_SORT_FOLDER_PLAYLIST_DETAIL_SONG
-import com.ella.music.data.SettingsManager.Companion.KEY_SORT_FOLDER_PLAYLIST_LIST
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_LIBRARY_SONG
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_PLAYLIST_DETAIL_SONG
 import com.ella.music.data.SettingsManager.Companion.KEY_SORT_PLAYLIST_LIST
@@ -43,9 +40,6 @@ interface SortSettingsAccess {
     val artistDetailAlbumSortIndex: Flow<Int>
     val folderListSortIndex: Flow<Int>
     val folderDetailSongSortIndex: Flow<Int>
-    val folderPlaylistListSortIndex: Flow<Int>
-    val folderPlaylistDetailSongSortIndex: Flow<Int>
-    val folderPlaylistDetailFolderSortIndex: Flow<Int>
     val playlistListSortIndex: Flow<Int>
     val playlistDetailSongSortIndex: Flow<Int>
     fun metadataCategorySortIndex(type: String): Flow<Int>
@@ -59,9 +53,6 @@ interface SortSettingsAccess {
     suspend fun setArtistDetailAlbumSortIndex(index: Int)
     suspend fun setFolderListSortIndex(index: Int)
     suspend fun setFolderDetailSongSortIndex(index: Int)
-    suspend fun setFolderPlaylistListSortIndex(index: Int)
-    suspend fun setFolderPlaylistDetailSongSortIndex(index: Int)
-    suspend fun setFolderPlaylistDetailFolderSortIndex(index: Int)
     suspend fun setPlaylistListSortIndex(index: Int)
     suspend fun setPlaylistDetailSongSortIndex(index: Int)
     suspend fun setMetadataCategorySortIndex(type: String, index: Int)
@@ -115,9 +106,6 @@ internal class SortSettingsAccessImpl(private val context: Context) : SortSettin
     override val artistDetailAlbumSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_ARTIST_DETAIL_ALBUM, 0)
     override val folderListSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_FOLDER_LIST, 0)
     override val folderDetailSongSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_FOLDER_DETAIL_SONG, 0)
-    override val folderPlaylistListSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_FOLDER_PLAYLIST_LIST, 2)
-    override val folderPlaylistDetailSongSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_FOLDER_PLAYLIST_DETAIL_SONG, 0)
-    override val folderPlaylistDetailFolderSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_FOLDER_PLAYLIST_DETAIL_FOLDER, 0)
     override val playlistListSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_PLAYLIST_LIST, 2)
 
     override val playlistDetailSongSortIndex: Flow<Int> = sortIndexFlow(KEY_SORT_PLAYLIST_DETAIL_SONG, 2)
@@ -161,18 +149,6 @@ internal class SortSettingsAccessImpl(private val context: Context) : SortSettin
 
     override suspend fun setFolderDetailSongSortIndex(index: Int) {
         setSortIndex(KEY_SORT_FOLDER_DETAIL_SONG, index)
-    }
-
-    override suspend fun setFolderPlaylistListSortIndex(index: Int) {
-        setSortIndex(KEY_SORT_FOLDER_PLAYLIST_LIST, index)
-    }
-
-    override suspend fun setFolderPlaylistDetailSongSortIndex(index: Int) {
-        setSortIndex(KEY_SORT_FOLDER_PLAYLIST_DETAIL_SONG, index)
-    }
-
-    override suspend fun setFolderPlaylistDetailFolderSortIndex(index: Int) {
-        setSortIndex(KEY_SORT_FOLDER_PLAYLIST_DETAIL_FOLDER, index)
     }
 
     override suspend fun setPlaylistListSortIndex(index: Int) {

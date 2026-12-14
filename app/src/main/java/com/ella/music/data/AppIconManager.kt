@@ -28,7 +28,7 @@ object AppIconManager {
     fun notificationIconRes(): Int = if (activeStyle == SettingsManager.APP_ICON_STYLE_TRADITIONAL)
         com.ella.music.R.drawable.ic_launcher_traditional_foreground else com.ella.music.R.drawable.ic_flyme_ticker
 
-    fun updateTaskIcon(context: Context, style: String, followSystemTheme: Boolean = true) {
+    fun updateTaskIcon(context: Context) {
         var current = context
         while (current is android.content.ContextWrapper && current !is android.app.Activity) {
             val next = current.baseContext
@@ -38,24 +38,9 @@ object AppIconManager {
         val activity = current as? android.app.Activity ?: return
         runCatching {
             val label = context.getString(com.ella.music.R.string.app_name)
-            // A supplied bitmap bypasses MIUI's themed/adaptive app-icon pipeline. Clearing
-            // it lets recents resolve the activity/application icon through the system theme.
-            if (followSystemTheme) {
-                @Suppress("DEPRECATION")
-                activity.setTaskDescription(android.app.ActivityManager.TaskDescription(label))
-                return
-            }
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                activity.setTaskDescription(android.app.ActivityManager.TaskDescription.Builder()
-                    .setLabel(label).setIcon(selectedIconRes(style)).build())
-                return
-            }
-            val drawable = androidx.core.content.ContextCompat.getDrawable(context, selectedIconRes(style)) ?: return
-            val bitmap = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888)
-            drawable.setBounds(0, 0, 192, 192)
-            drawable.draw(android.graphics.Canvas(bitmap))
+            // 任务缩略图统一交给系统主题解析：不注入自绘位图，避免绕过厂商的图标主题管线。
             @Suppress("DEPRECATION")
-            activity.setTaskDescription(android.app.ActivityManager.TaskDescription(context.getString(com.ella.music.R.string.app_name), bitmap))
+            activity.setTaskDescription(android.app.ActivityManager.TaskDescription(label))
         }.onFailure { Log.w(TAG, "Cannot update task icon", it) }
     }
 

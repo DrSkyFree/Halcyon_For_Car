@@ -43,9 +43,9 @@ import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 车机版裁剪：「文件夹歌单」功能已下线，但枚举值必须保留 ——
- * 历史备份里仍含 folder_playlist 相关键，恢复时还要能解析并按类型归类。
- * 用户可见的选择列表里通过 [userVisibleBackupTypes] 过滤掉它。
+ * 车机版裁剪：「文件夹歌单」与「AI 配置及对话」都已下线，但枚举值必须保留 ——
+ * 历史备份里仍含 folder_playlist / openai_* 相关键，恢复时还要能解析并按类型归类。
+ * 用户可见的选择列表里通过 [userVisibleBackupTypes] 过滤掉它们。
  */
 enum class BackupType(val titleRes: Int, val summaryRes: Int) {
     Personalization(
@@ -60,6 +60,7 @@ enum class BackupType(val titleRes: Int, val summaryRes: Int) {
         titleRes = R.string.settings_backup_type_library_scan,
         summaryRes = R.string.settings_backup_type_library_scan_summary
     ),
+    /** 「AI 配置及对话」已下线，枚举值仅供历史备份解析与归类使用。 */
     AiConfigAndChat(
         titleRes = R.string.settings_backup_type_ai_config_chat,
         summaryRes = R.string.settings_backup_type_ai_config_chat_summary
@@ -90,10 +91,15 @@ enum class BackupType(val titleRes: Int, val summaryRes: Int) {
     );
 
     companion object {
-        /** 用户可见的备份类型（「文件夹歌单」已下线，保留枚举值仅用于历史备份解析）。 */
-        val userVisibleBackupTypes: Set<BackupType> = entries.filterNot { it == FolderPlaylists }.toSet()
+        /**
+         * 用户可见的备份类型：「文件夹歌单」与「AI 配置及对话」都已下线，
+         * 枚举值保留仅用于历史备份解析，用户可见列表里过滤掉。
+         */
+        val userVisibleBackupTypes: Set<BackupType> =
+            entries.filterNot { it == FolderPlaylists || it == AiConfigAndChat }.toSet()
     }
 }
+
 
 @Composable
 internal fun BackupTypeSelectionSheet(

@@ -77,8 +77,6 @@ internal fun LandscapeCoverPlayerPage(
     shuffleEnabled: Boolean,
     repeatMode: Int,
     audioInfo: AudioInfo?,
-    hiResLogoEnabled: Boolean,
-    hiResLogoUri: String,
     palette: PlayerPalette,
     lyrics: List<LyricLine>,
     lyricsLoading: Boolean,
@@ -114,11 +112,6 @@ internal fun LandscapeCoverPlayerPage(
     audioSessionId: Int,
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
-    flowEffectMode: Int,
-    dynamicFlowEnabled: Boolean,
-    customBackgroundUri: String,
-    customBackgroundOpacity: Float,
-    customBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
     onDynamicCoverFailed: (String) -> Unit,
     isFavorite: Boolean,
@@ -182,7 +175,6 @@ internal fun LandscapeCoverPlayerPage(
             ?: SettingsManager.DEFAULT_PLAYER_LYRIC_FOCUS_POSITION
     )
     val lyricFocusRatio = lyricFocusPosition / 10_000f
-    val showHiResLogo = hiResLogoEnabled && audioInfo?.isHiResLogoTrack() == true
     val leftPaneWeight = if (showLyricsPane && ultraWideLandscape) 0.34f else 0.38f
     val rightPaneWeight = if (ultraWideLandscape) 0.66f else 0.62f
     val coverWidthFraction = when {
@@ -216,9 +208,9 @@ internal fun LandscapeCoverPlayerPage(
             isPlaying = isPlaying,
             currentPosition = currentPosition,
             duration = duration,
+            visualizerEnabled = visualizerEnabled,
+            visualizerOpacity = visualizerOpacity,
             audioInfo = audioInfo,
-            showHiResLogo = showHiResLogo,
-            hiResLogoUri = hiResLogoUri,
             palette = palette,
             lyrics = lyrics,
             lyricsLoading = lyricsLoading,
@@ -243,13 +235,6 @@ internal fun LandscapeCoverPlayerPage(
             previousSongTitle = previousSongTitle,
             nextSongTitle = nextSongTitle,
             audioSessionId = audioSessionId,
-            visualizerEnabled = visualizerEnabled,
-            visualizerOpacity = visualizerOpacity,
-            flowEffectMode = flowEffectMode,
-            dynamicFlowEnabled = dynamicFlowEnabled,
-            customBackgroundUri = customBackgroundUri,
-            customBackgroundOpacity = customBackgroundOpacity,
-            customBackgroundDim = customBackgroundDim,
             beautifulLyricsBackground = beautifulLyricsBackground,
             onDynamicCoverFailed = onDynamicCoverFailed,
             isFavorite = isFavorite,
@@ -282,13 +267,6 @@ internal fun LandscapeCoverPlayerPage(
                 currentPosition = currentPosition,
                 duration = duration,
                 isPlaying = isPlaying,
-                flowEffectMode = flowEffectMode,
-                dynamicFlowEnabled = dynamicFlowEnabled,
-                visualizerEnabled = visualizerEnabled,
-                visualizerOpacity = visualizerOpacity,
-                customBackgroundUri = customBackgroundUri,
-                customBackgroundOpacity = customBackgroundOpacity,
-                customBackgroundDim = customBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
                 modifier = Modifier.fillMaxSize()
             )
@@ -399,20 +377,10 @@ internal fun LandscapeCoverPlayerPage(
                             AlbumArtView(
                                 song = song,
                                 embeddedCover = embeddedCover,
-                                showHiResLogo = showHiResLogo,
-                                hiResLogoUri = hiResLogoUri,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
-                        if (showHiResLogo) {
-                            HiResLogoBadge(
-                                logoUri = hiResLogoUri,
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(10.dp)
-                            )
-                        }
-                    }
+                                            }
                 }
                 if (!titleAboveCover) {
                     Spacer(modifier = Modifier.height(if (ultraWideLandscape) 14.dp else 16.dp))
@@ -538,8 +506,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
     currentPosition: Long,
     duration: Long,
     audioInfo: AudioInfo?,
-    showHiResLogo: Boolean,
-    hiResLogoUri: String,
     palette: PlayerPalette,
     lyrics: List<LyricLine>,
     lyricsLoading: Boolean,
@@ -566,11 +532,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
     audioSessionId: Int,
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
-    flowEffectMode: Int,
-    dynamicFlowEnabled: Boolean,
-    customBackgroundUri: String,
-    customBackgroundOpacity: Float,
-    customBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
     onDynamicCoverFailed: (String) -> Unit,
     isFavorite: Boolean,
@@ -623,13 +584,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
                 currentPosition = currentPosition,
                 duration = duration,
                 isPlaying = isPlaying,
-                flowEffectMode = flowEffectMode,
-                dynamicFlowEnabled = dynamicFlowEnabled,
-                visualizerEnabled = visualizerEnabled,
-                visualizerOpacity = visualizerOpacity,
-                customBackgroundUri = customBackgroundUri,
-                customBackgroundOpacity = customBackgroundOpacity,
-                customBackgroundDim = customBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
                 modifier = Modifier.fillMaxSize()
             )
@@ -674,8 +628,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
                         PhoneLandscapeCoverImage(
                             song = song,
                             embeddedCover = embeddedCover,
-                            showHiResLogo = showHiResLogo,
-                            hiResLogoUri = hiResLogoUri,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -866,8 +818,6 @@ private fun CompactLandscapeIconButton(
 private fun PhoneLandscapeCoverImage(
     song: Song?,
     embeddedCover: Bitmap?,
-    showHiResLogo: Boolean,
-    hiResLogoUri: String,
     modifier: Modifier = Modifier
 ) {
     val coverModel = resolveCoverPreviewModel(song, embeddedCover)
@@ -889,15 +839,7 @@ private fun PhoneLandscapeCoverImage(
         } else {
             DefaultAlbumCover(modifier = Modifier.fillMaxSize())
         }
-        if (showHiResLogo) {
-            HiResLogoBadge(
-                logoUri = hiResLogoUri,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp)
-            )
-        }
-    }
+            }
 }
 
 /**

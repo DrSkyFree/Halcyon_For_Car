@@ -93,8 +93,6 @@ fun SettingsDetailScreen(
         initial = SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
     )
     val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsStateSeeded(initial = "")
-    val homeLibraryTileOrder by settingsManager.homeLibraryTileOrder.collectAsStateSeeded(initial = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER)
-    val homeHiddenLibraryTiles by settingsManager.homeHiddenLibraryTiles.collectAsStateSeeded(initial = "")
     val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsStateSeeded(initial = false)
     val homeSectionItems = listOf(
         HomePreferenceItem("library", stringResource(R.string.settings_home_section_library), stringResource(R.string.settings_home_section_library_summary)),
@@ -105,11 +103,6 @@ fun SettingsDetailScreen(
         HomePreferenceItem(
             "analytics",
             stringResource(R.string.settings_home_top_action_analytics),
-            stringResource(R.string.settings_home_top_actions_summary)
-        ),
-        HomePreferenceItem(
-            "ai",
-            stringResource(R.string.settings_home_top_action_ai),
             stringResource(R.string.settings_home_top_actions_summary)
         ),
         HomePreferenceItem(

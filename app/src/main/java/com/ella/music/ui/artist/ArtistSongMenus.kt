@@ -112,7 +112,6 @@ internal fun ArtistSongInfoMenu(
     song: Song,
     mainViewModel: MainViewModel,
     onPickerTitleChange: (String?) -> Unit = {},
-    onAiInterpret: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -127,48 +126,8 @@ internal fun ArtistSongInfoMenu(
             openSongWithMediaInfo(context, song)
         },
         onDismiss = onDismiss,
-        onUpdateModifiedTime = { mainViewModel.updateSongModifiedTime(song, it) },
-        leadingContent = {
-            SongMenuItem(stringResource(R.string.song_more_ai_title), onAiInterpret)
-        }
+        onUpdateModifiedTime = { mainViewModel.updateSongModifiedTime(song, it) }
     )
-}
-
-@Composable
-internal fun ArtistAiInterpretationMenu(
-    song: Song,
-    mainViewModel: MainViewModel,
-    onDismiss: () -> Unit
-) {
-    val result by produceState<Result<String>?>(initialValue = null, song.id) {
-        value = runCatching { mainViewModel.interpretSongWithOpenAi(song) }
-    }
-    ArtistSheetColumn {
-        ArtistSheetHandle()
-        Text(
-            text = stringResource(R.string.song_more_ai_title),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-        )
-        Text(
-            text = when {
-                result == null -> stringResource(R.string.song_more_loading_ai)
-                result?.isSuccess == true -> result?.getOrNull().orEmpty()
-                else -> result?.exceptionOrNull()?.message ?: stringResource(R.string.song_more_ai_failed)
-            },
-            fontSize = 14.sp,
-            lineHeight = 22.sp,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f))
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        )
-        ArtistMenuItem(stringResource(R.string.common_close), onDismiss)
-    }
 }
 
 @Composable

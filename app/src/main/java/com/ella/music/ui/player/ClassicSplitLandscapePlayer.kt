@@ -38,8 +38,6 @@ internal fun ClassicSplitLandscapePlayer(
     val foreground = LocalPlayerContentColor.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember(context) { com.ella.music.data.SettingsManager.getInstance(context) }
-    val dynamicFlow by settings.playerDynamicFlowEnabled.collectAsState(
-        initial = com.ella.music.data.SettingsManager.DEFAULT_PLAYER_DYNAMIC_FLOW_ENABLED)
     // #781 当前行歌词位置: the classic split landscape lyric pane follows the shared anchor.
     val lyricFocusPosition by settings.playerLyricFocusPosition.collectAsState(
         initial = LocalAppleMusicLyricsViewPreferences.current?.focusPosition
@@ -58,9 +56,8 @@ internal fun ClassicSplitLandscapePlayer(
     val flowPalette = palette.copy(top = neutral, middle = neutral, bottom = neutral)
     Box(modifier.fillMaxSize().background(neutral).clipToBounds()) {
         SharedPlayerPageBackground(song, backgroundCover, backgroundCover, flowPalette,
-            currentPosition, isPlaying, playerBackgroundEnabled = false, playerBackgroundUri = "",
-            playerBackgroundOpacity = 1f, playerBackgroundDim = 0f,
-            beautifulLyricsBackground = beautifulLyricsBackground, dynamicFlowEnabled = dynamicFlow,
+            currentPosition, isPlaying,
+            beautifulLyricsBackground = beautifulLyricsBackground,
             useBlurBackground = false, modifier = Modifier.fillMaxSize())
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight().playerMorphArtwork().graphicsLayer {

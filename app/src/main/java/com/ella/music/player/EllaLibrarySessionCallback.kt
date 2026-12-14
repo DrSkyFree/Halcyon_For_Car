@@ -86,7 +86,7 @@ internal class EllaLibrarySessionCallback(
         startIndex: Int,
         startPositionMs: Long
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        return service.prepareOplusLyricForSetMediaItems(mediaItems, startIndex, startPositionMs)
+        return service.prepareMediaItemsForSetMediaItems(mediaItems, startIndex, startPositionMs)
     }
 
     override fun onGetLibraryRoot(

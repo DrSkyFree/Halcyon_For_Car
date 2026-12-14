@@ -95,7 +95,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * keeps ordinary (non-settings) top bars unchanged.
  */
 val LocalSettingsCloseAction = staticCompositionLocalOf<(() -> Unit)?> { null }
-val LocalTopBarBlurStyle = staticCompositionLocalOf { SettingsManager.TOP_BAR_BLUR_OFF }
 val LocalBackdrop = staticCompositionLocalOf<top.yukonga.miuix.kmp.blur.LayerBackdrop?> { null }
 
 @Composable

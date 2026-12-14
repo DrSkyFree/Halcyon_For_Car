@@ -18,11 +18,8 @@ internal suspend fun buildApplicationBackupJson(
     includeDeviceLocalAssets: Boolean = false
 ): JSONObject = withContext(Dispatchers.IO) {
     val filteredSettings = SettingsManager.getInstance(context)
-        .exportSettingsJson(includeDeviceLocalAssets = includeDeviceLocalAssets)
-        .filterBackupSettings(
-            selectedTypes = selectedTypes,
-            includeDeviceLocalAssets = includeDeviceLocalAssets
-        )
+        .exportSettingsJson()
+        .filterBackupSettings(selectedTypes = selectedTypes)
     portableFontSettingKeys.forEach { key ->
         val path = filteredSettings.optString(key, "")
         if (isBundledFontPath(path)) {
@@ -46,9 +43,6 @@ internal suspend fun buildApplicationBackupJson(
             }
             if (BackupType.PlaybackStats in selectedTypes) {
                 put("playback", PlaybackStatsStore.getInstance(context).exportJson(librarySongs))
-            }
-            if (BackupType.AiConfigAndChat in selectedTypes) {
-                put("aiChat", exportAiChatBackupJson(context))
             }
             if (BackupType.LibraryAndScan in selectedTypes) {
                 // Descriptions are packed as separate files in descriptions/*.properties; omitted from root JSON to avoid duplication

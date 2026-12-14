@@ -164,13 +164,7 @@ internal fun CoverPlayerPage(
     videoPlaybackActive: Boolean,
     immersiveAlbumCover: Boolean,
     coverContentColor: Boolean,
-    playerBackgroundEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
-    hiResLogoEnabled: Boolean,
-    hiResLogoUri: String,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
@@ -179,8 +173,6 @@ internal fun CoverPlayerPage(
     abRepeatState: AbRepeatState,
     audioInfo: AudioInfo?,
     palette: PlayerPalette,
-    flowEffectMode: Int,
-    dynamicFlowEnabled: Boolean,
     lyrics: List<LyricLine>,
     lyricsLoading: Boolean,
     currentLyricIndex: Int,
@@ -286,7 +278,6 @@ internal fun CoverPlayerPage(
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onSetRating: () -> Unit,
-    onAiInterpret: () -> Unit,
     onSpectrum: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onDeleteSong: () -> Unit,
@@ -364,8 +355,6 @@ internal fun CoverPlayerPage(
     var previewCover by remember { mutableStateOf<PlayerCoverPreview?>(null) }
     val coverLongPressPreviewEnabled by playerViewModel.settingsManager.playerCoverLongPressPreviewEnabled
         .collectAsState(initial = true)
-    val playerAlbumCoverCornerRadius by playerViewModel.settingsManager.playerAlbumCoverCornerRadius
-        .collectAsState(initial = SettingsManager.DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP)
     // #781 当前行歌词位置: every cover-page lyric surface anchors the current row at the
     // shared user position (ten-thousandths of its viewport height).
     val lyricFocusPosition by playerViewModel.settingsManager.playerLyricFocusPosition
@@ -428,7 +417,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.PLAY_NEXT -> onPlayNext()
             ActionMenuIds.ADD_TO_QUEUE -> onAddToQueue()
             ActionMenuIds.SHARE -> onShareSong()
-            ActionMenuIds.AI -> onAiInterpret()
             ActionMenuIds.INFO -> onSongInfo()
             ActionMenuIds.AUDIO_OUTPUT -> localActionMenuPage = PlayerActionSheetPage.AudioOutput
             ActionMenuIds.CASTING -> openSystemOutputSwitcher(context)
@@ -555,7 +543,6 @@ internal fun CoverPlayerPage(
         // visualizer to reclaim vertical space, keeping the 1:1 cover untouched.
         val compactWindow = !useWidePlayer && (maxHeight < 720.dp || maxWidth < 340.dp)
         val effectiveMiniLyricLine = miniLyricLine.takeUnless { isSmallWindow }
-        val showHiResLogo = hiResLogoEnabled && audioInfo?.isHiResLogoTrack() == true
         val titleAboveCover = !immersiveAlbumCover &&
             playerTitlePosition == com.ella.music.data.SettingsManager.PLAYER_TITLE_POSITION_ABOVE_COVER
         val constrainedPortraitContent = !immersiveAlbumCover && maxHeight < 620.dp
@@ -577,9 +564,6 @@ internal fun CoverPlayerPage(
             com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle)
         val usesAlternatePortraitPage =
             selectedPlayerPageStyle != com.ella.music.data.SettingsManager.DEFAULT_PLAYER_PAGE_STYLE
-        val showCustomPlayerBackground =
-            playerBackgroundEnabled && playerBackgroundUri.isNotBlank() &&
-                (useWidePlayer || !immersiveAlbumCover || usesAlternatePortraitPage)
         if (drawBackground && !useWidePlayer) {
             SharedPlayerPageBackground(
                 song = song,
@@ -588,12 +572,7 @@ internal fun CoverPlayerPage(
                 palette = pagePalette,
                 currentPositionMs = currentPosition,
                 isPlaying = isPlaying,
-                playerBackgroundEnabled = playerBackgroundEnabled,
-                playerBackgroundUri = playerBackgroundUri,
-                playerBackgroundOpacity = playerBackgroundOpacity,
-                playerBackgroundDim = playerBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
-                dynamicFlowEnabled = dynamicFlowEnabled,
                 useBlurBackground = false,
                 modifier = Modifier.fillMaxSize()
             )
@@ -647,7 +626,6 @@ internal fun CoverPlayerPage(
                         artworkPainter = stableArtworkPainter,
                         cornerRadius = cornerRadius,
                         contentScale = contentScale,
-                        showHiResLogo = false,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -668,15 +646,7 @@ internal fun CoverPlayerPage(
                 }
                 // RawS cover-overlay visualizer, clipped by this artwork's shape.
                 PlayerCoverVisualizerSlot()
-                if (showOverlayBadges && showHiResLogo) {
-                    HiResLogoBadge(
-                        logoUri = hiResLogoUri,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                    )
-                }
-            }
+                            }
         }
 
         @Composable
@@ -873,7 +843,7 @@ internal fun CoverPlayerPage(
                         val baseCoverSize = minOf(maxWidth, maxHeight)
                         val currentCoverSize = baseCoverSize * coverScale
                         StyledPlayerArtwork(
-                            cornerRadius = playerAlbumCoverCornerRadius.dp,
+                            cornerRadius = SettingsManager.DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP.dp,
                             modifier = Modifier
                                 .size(currentCoverSize)
                                 .then(coverModifier)
@@ -2979,13 +2949,6 @@ internal fun CoverPlayerPage(
                         currentPosition = currentPosition,
                         duration = duration,
                         isPlaying = isPlaying,
-                        flowEffectMode = flowEffectMode,
-                        dynamicFlowEnabled = dynamicFlowEnabled,
-                        visualizerEnabled = visualizerEnabled,
-                        visualizerOpacity = visualizerOpacity,
-                        customBackgroundUri = playerBackgroundUri.takeIf { showCustomPlayerBackground }.orEmpty(),
-                        customBackgroundOpacity = playerBackgroundOpacity,
-                        customBackgroundDim = playerBackgroundDim,
                         beautifulLyricsBackground = beautifulLyricsBackground,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -3318,17 +3281,12 @@ internal fun CoverPlayerPage(
                 isPlaying = visualIsPlaying,
                 currentPosition = currentPosition,
                 duration = duration,
+                visualizerEnabled = visualizerEnabled,
+                visualizerOpacity = visualizerOpacity,
                 shuffleEnabled = shuffleEnabled,
                 repeatMode = repeatMode,
                 audioInfo = audioInfo,
-                hiResLogoEnabled = hiResLogoEnabled,
-                hiResLogoUri = hiResLogoUri,
                 palette = pagePalette,
-                flowEffectMode = flowEffectMode,
-                dynamicFlowEnabled = dynamicFlowEnabled,
-                customBackgroundUri = playerBackgroundUri.takeIf { showCustomPlayerBackground }.orEmpty(),
-                customBackgroundOpacity = playerBackgroundOpacity,
-                customBackgroundDim = playerBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
                 lyrics = lyrics,
                 lyricsLoading = lyricsLoading,
@@ -3363,8 +3321,6 @@ internal fun CoverPlayerPage(
                 loadSongRating = loadSongRating,
                 ratingRevision = ratingRevision,
                 audioSessionId = audioSessionId,
-                visualizerEnabled = visualizerEnabled,
-                visualizerOpacity = visualizerOpacity,
                 onDynamicCoverFailed = onDynamicCoverFailed,
                 isFavorite = isFavorite,
                 onToggleMenu = onToggleMenu,
@@ -3745,7 +3701,7 @@ internal fun CoverPlayerPage(
                         }
                         // The configurable radii apply only to the default Halcyon, non-
                         // immersive cover page. Alternate layouts keep their authored shapes.
-                        val albumCoverCornerRadius = playerAlbumCoverCornerRadius.dp
+                        val albumCoverCornerRadius = SettingsManager.DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP.dp
                         val coverShape = RoundedCornerShape(albumCoverCornerRadius)
                         Box(
                             modifier = Modifier
@@ -3787,22 +3743,12 @@ internal fun CoverPlayerPage(
                                     cornerRadiusDp = albumCoverCornerRadius.value,
                                     resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 )
-                                if (showHiResLogo) {
-                                    HiResLogoBadge(
-                                        logoUri = hiResLogoUri,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(10.dp)
-                                    )
-                                }
-                            } else {
+                                                            } else {
                                 AlbumArtView(
                                     song = song,
                                     embeddedCover = embeddedCover,
                                     coverModel = resolvedStaticCoverPreviewModel,
                                     cornerRadius = albumCoverCornerRadius,
-                                    showHiResLogo = showHiResLogo,
-                                    hiResLogoUri = hiResLogoUri,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -4019,7 +3965,6 @@ internal fun CoverPlayerPage(
             onPlayNext = onPlayNext,
             onShareSong = onShareSong,
             onSetRating = onSetRating,
-            onAiInterpret = onAiInterpret,
             onSpectrum = onSpectrum,
             onOpenEqualizer = onOpenEqualizer,
             onDeleteSong = onDeleteSong,

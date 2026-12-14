@@ -21,15 +21,20 @@ class PinnedBackupCategoryTest {
     }
 
     @Test
-    fun homeFeatureWallpaperIsExcludedFromPortableSettings() {
-        assertTrue("home_feature_wallpaper_uri".isBackupExcludedSettingKey())
-        assertFalse("home_section_order".isBackupExcludedSettingKey())
+    fun removedWallpaperKeysStayClassifiedForLegacyBackups() {
+        // 车机版已下线首页展示图片等自定义图片设置，但旧备份仍会携带这些键名，
+        // 归类表保留它们以便旧备份继续按「壁纸与图片素材」展示。
+        assertEquals(BackupType.WallpapersAndImages, "home_feature_wallpaper_uri".backupType())
+        assertEquals(BackupType.Personalization, "home_section_order".backupType())
     }
 
     @Test
-    fun aiProtocolFollowsAiBackupSelection() {
+    fun retiredAiSettingsKeepTheirOwnBackupCategory() {
+        // 「AI 配置及对话」已下线，但旧备份仍会携带 openai_* / ai_api_protocol，
+        // 归类表保留它们以便旧备份继续按自己的类型解析，不会混进个性化设置。
         assertEquals(BackupType.AiConfigAndChat, "ai_api_protocol".backupType())
         assertEquals(BackupType.AiConfigAndChat, "openai_model".backupType())
+        assertFalse(BackupType.AiConfigAndChat in BackupType.userVisibleBackupTypes)
     }
 
     @Test

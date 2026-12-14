@@ -185,7 +185,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val _currentLyricOffsetMs = MutableStateFlow(0L)
     val currentLyricOffsetMs: StateFlow<Long> = _currentLyricOffsetMs.asStateFlow()
 
-
     private val _lyricFormatAvailability = MutableStateFlow(MusicRepository.LyricFormatAvailability())
     val lyricFormatAvailability: StateFlow<MusicRepository.LyricFormatAvailability> =
         _lyricFormatAvailability.asStateFlow()
@@ -254,8 +253,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var bluetoothLyricEnabled = false
     private var bluetoothLyricTranslationEnabled = true
     private var bluetoothLyricPronunciationEnabled = false
-    private var samsungFloatingLyricTranslationEnabled = false
-    private var statusBarAllowPhoneticEnabled = false
     private var lyricSourceMode = SettingsManager.LYRIC_SOURCE_AUTO
     private var lyricOffsetOverrides = emptyMap<String, Long>()
     private var lyricBlacklistRules = emptyList<LyricBlacklistRule>()
@@ -858,8 +855,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         return desktopInterludeWindows.firstOrNull { it.isActiveAt(position) }
     }
 
-
-
     // The floating desktop lyric reserves secondary rows so the original text never shifts when
     // a line lacks a row other lines have (#727). Only report presence the user opted to display:
     // the view reserves slots unconditionally once a flag says the song has them.
@@ -1008,7 +1003,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val categoryKey = activeResumeCategoryKey ?: return
         CategoryResumeStore.getInstance(getApplication()).record(categoryKey, song)
     }
-
 
     fun playSong(song: Song) {
         playerManager.playSong(song)
@@ -1523,29 +1517,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setLyricPagePronunciation(enabled: Boolean) {
         _showLyricPronunciation.value = enabled
-    }
-
-    fun setSamsungFloatingLyricTranslation(enabled: Boolean) {
-        viewModelScope.launch {
-            val safeEnabled = enabled
-            settingsManager.setSamsungFloatingLyricTranslation(safeEnabled)
-            samsungFloatingLyricTranslationEnabled = safeEnabled
-            if (safeEnabled && statusBarAllowPhoneticEnabled) {
-                statusBarAllowPhoneticEnabled = false
-                settingsManager.setStatusBarAllowPhonetic(false)
-            }
-        }
-    }
-
-    fun setStatusBarAllowPhonetic(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setStatusBarAllowPhonetic(enabled)
-            statusBarAllowPhoneticEnabled = enabled
-            if (enabled && samsungFloatingLyricTranslationEnabled) {
-                samsungFloatingLyricTranslationEnabled = false
-                settingsManager.setSamsungFloatingLyricTranslation(false)
-            }
-        }
     }
 
     fun setBluetoothLyricEnabled(enabled: Boolean) {

@@ -29,7 +29,6 @@ internal fun rememberRetainedFlowCover(incomingCover: Bitmap?): Bitmap? {
 @Composable
 internal fun ImmersiveCoverBackground(
     palette: PlayerPalette,
-    flowEffectMode: Int,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier) {
@@ -72,24 +71,12 @@ internal fun SharedPlayerPageBackground(
     palette: PlayerPalette,
     currentPositionMs: Long,
     isPlaying: Boolean,
-    playerBackgroundEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
-    dynamicFlowEnabled: Boolean = false,
     useBlurBackground: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val useCustomPlayerBackground = playerBackgroundEnabled && playerBackgroundUri.isNotBlank() && !useBlurBackground
     val flowCover = rememberRetainedFlowCover(embeddedCover ?: paletteBitmap)
     when {
-        useCustomPlayerBackground -> PlayerCustomBackground(
-            uri = playerBackgroundUri,
-            imageAlpha = playerBackgroundOpacity,
-            dimAlpha = playerBackgroundDim,
-            modifier = modifier
-        )
         beautifulLyricsBackground -> BeautifulLyricsDynamicBackground(
             palette = palette,
             coverBitmap = flowCover,
@@ -103,14 +90,6 @@ internal fun SharedPlayerPageBackground(
             palette = palette,
             motion = 0.42f,
             isPlaying = isPlaying,
-            modifier = modifier
-        )
-        flowCover != null -> AppleCoverFlowBackground(
-            coverBitmap = flowCover,
-            backgroundColor = palette.middle,
-            isDark = !palette.isLight,
-            isPlaying = isPlaying,
-            animate = dynamicFlowEnabled,
             modifier = modifier
         )
         else -> Box(

@@ -26,23 +26,15 @@ import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRICS_ENAB
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_RIGHT_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LONG_PRESS_SOURCE
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_DIM
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_OPACITY
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_THEME
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_CONTENT_COLOR
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_SWIPE_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_NON_CURRENT_BLUR_PERCENT
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_DYNAMIC_FLOW_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_APPLE_FLOW_SPEED
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_HDR_GLOW
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_IMMERSIVE_COVER
 import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_PLAYER_IMMERSIVE_COVER
 import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_USE_APPLE_FAVORITE
@@ -50,7 +42,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_FAVORITE_HEART_P
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_KEEP_SCREEN_ON
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_LANDSCAPE_STYLE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_PAGE_STYLE
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_LYRICS_CORNER_ACTIONS
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_ACTION_MENU_LAYOUT
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHORTCUT_ITEMS
 import com.ella.music.data.SettingsManager.Companion.KEY_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS
@@ -95,7 +86,6 @@ import kotlinx.coroutines.flow.map
  */
 interface PlayerUiSettingsAccess {
     val playerBackgroundTheme: Flow<Int>
-    val miniPlayerLyricTranslation: Flow<Boolean>
     val miniPlayerLyricSecondary: Flow<Int>
     val miniPlayerCoverRotation: Flow<Boolean>
     val miniPlayerLyricsEnabled: Flow<Boolean>
@@ -103,9 +93,6 @@ interface PlayerUiSettingsAccess {
     val miniPlayerSwipeToOpenPlayer: Flow<Boolean>
     val miniPlayerLongPressSource: Flow<Boolean>
     val playerProgressInfoIndex: Flow<Int>
-    val playerProgressShowQuality: Flow<Boolean>
-    val playerProgressShowAudioInfo: Flow<Boolean>
-    val playerProgressShowOutputDevice: Flow<Boolean>
     val playerProgressInfoPriority: Flow<String>
     val playerProgressLongPressCycle: Flow<Boolean>
     val playerProgressInfoSeparated: Flow<Boolean>
@@ -128,7 +115,6 @@ interface PlayerUiSettingsAccess {
     val playerImmersiveLyricSwipe: Flow<Boolean>
     val playerTitlePosition: Flow<Int>
     val playerPageStyle: Flow<Int>
-    val playerLyricsCornerActionsEnabled: Flow<Boolean>
     val playerActionMenuLayout: Flow<String>
     val playerShortcutItems: Flow<String>
     suspend fun setPlayerShortcutItems(items: List<String>)
@@ -146,7 +132,6 @@ interface PlayerUiSettingsAccess {
     val playerLandscapeHideSystemBars: Flow<Boolean>
     suspend fun setPlayerLandscapeHideSystemBars(enabled: Boolean)
     val playerKeepScreenOn: Flow<Boolean>
-    val playerHdrGlow: Flow<Boolean>
     val playerImmersiveCover: Flow<Boolean>
     val appleMusicPlayerImmersiveCover: Flow<Boolean>
     val playerCenterTitle: Flow<Boolean>
@@ -154,12 +139,9 @@ interface PlayerUiSettingsAccess {
     val playerFavoriteHeartPink: Flow<Boolean>
     suspend fun setPlayerFavoriteHeartPink(pink: Boolean)
     val playerCoverContentColor: Flow<Boolean>
-    val playerAlbumCoverCornerRadius: Flow<Int>
     val systemBarsMode: Flow<Int>
     val playerSystemBarsMode: Flow<Int>
     val systemBarsReserveSpace: Flow<Boolean>
-    val playerDynamicFlowEnabled: Flow<Boolean>
-    val playerAppleFlowSpeed: Flow<Int>
     val audioVisualizerRainbow: Flow<Boolean>
     suspend fun setAudioVisualizerRainbow(enabled: Boolean)
     val audioVisualizerEnabled: Flow<Boolean>
@@ -176,17 +158,12 @@ interface PlayerUiSettingsAccess {
     val dynamicCoverEnabled: Flow<Boolean>
     val dynamicCoverCustomFoldersRaw: Flow<String>
     val dynamicCoverCustomFolders: Flow<List<String>>
-    val playerBackgroundEnabled: Flow<Boolean>
-    val playerBackgroundUri: Flow<String>
-    val playerBackgroundOpacity: Flow<Int>
-    val playerBackgroundDim: Flow<Int>
     val playerBeautifulLyricsBackground: Flow<Boolean>
     val playerBeautifulLyricsSpeed: Flow<Int>
     val playerBeautifulLyricsBlur: Flow<Int>
     val playerBeautifulLyricsBrightness: Flow<Int>
     suspend fun setPlayerBackgroundTheme(mode: Int)
     suspend fun setPlayerCoverContentColor(enabled: Boolean)
-    suspend fun setMiniPlayerLyricTranslation(enabled: Boolean)
     suspend fun setMiniPlayerLyricSecondary(mode: Int)
     suspend fun setMiniPlayerCoverRotation(enabled: Boolean)
     suspend fun setMiniPlayerLyricsEnabled(enabled: Boolean)
@@ -194,15 +171,11 @@ interface PlayerUiSettingsAccess {
     suspend fun setMiniPlayerSwipeToOpenPlayer(enabled: Boolean)
     suspend fun setMiniPlayerLongPressSource(enabled: Boolean)
     suspend fun setPlayerProgressInfoIndex(index: Int)
-    suspend fun setPlayerProgressShowQuality(enabled: Boolean)
-    suspend fun setPlayerProgressShowAudioInfo(enabled: Boolean)
-    suspend fun setPlayerProgressShowOutputDevice(enabled: Boolean)
     suspend fun setPlayerProgressInfoPriority(priority: String)
     suspend fun setPlayerProgressLongPressCycle(enabled: Boolean)
     suspend fun setPlayerProgressInfoSeparated(enabled: Boolean)
     suspend fun setTransportButtonOutlines(enabled: Boolean)
     suspend fun setPlayerQualityChipOutline(enabled: Boolean)
-    suspend fun setPlayerHdrGlow(enabled: Boolean)
     suspend fun setPlayerImmersiveCover(enabled: Boolean)
     suspend fun setAppleMusicPlayerImmersiveCover(enabled: Boolean)
     suspend fun setPlayerCenterTitle(enabled: Boolean)
@@ -215,12 +188,9 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerSubtitleMarquee(enabled: Boolean)
     suspend fun setPlayerTitleOpensAlbum(enabled: Boolean)
     suspend fun setAppleMusicUseAppleFavorite(enabled: Boolean)
-    suspend fun setPlayerAlbumCoverCornerRadius(value: Int)
     suspend fun setSystemBarsMode(mode: Int)
     suspend fun setPlayerSystemBarsMode(mode: Int)
     suspend fun setSystemBarsReserveSpace(enabled: Boolean)
-    suspend fun setPlayerDynamicFlowEnabled(enabled: Boolean)
-    suspend fun setPlayerAppleFlowSpeed(value: Int)
     suspend fun setAudioVisualizerEnabled(enabled: Boolean)
     suspend fun setAudioVisualizerOpacity(opacity: Int)
     suspend fun setAudioVisualizerStyle(style: Int)
@@ -230,10 +200,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerWaveformPeakHeight(percent: Int)
     suspend fun setDynamicCoverEnabled(enabled: Boolean)
     suspend fun setDynamicCoverCustomFolders(folders: String)
-    suspend fun setPlayerBackgroundEnabled(enabled: Boolean)
-    suspend fun setPlayerBackgroundUri(uri: String)
-    suspend fun setPlayerBackgroundOpacity(opacity: Int)
-    suspend fun setPlayerBackgroundDim(dim: Int)
     suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean)
     suspend fun setPlayerBeautifulLyricsSpeed(value: Int)
     suspend fun setPlayerBeautifulLyricsBlur(value: Int)
@@ -255,7 +221,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerImmersiveLyricSwipe(enabled: Boolean)
     suspend fun setPlayerTitlePosition(position: Int)
     suspend fun setPlayerPageStyle(style: Int)
-    suspend fun setPlayerLyricsCornerActionsEnabled(enabled: Boolean)
     suspend fun setPlayerActionMenuLayout(layout: String)
     suspend fun setListActionMenuLayout(layout: String)
     suspend fun setSongInfoLayout(layout: String)
@@ -270,8 +235,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override val playerBackgroundTheme: Flow<Int> =
         context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_THEME] ?: PLAYER_BG_THEME_DARK }
 
-    override val miniPlayerLyricTranslation: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_MINI_PLAYER_LYRIC_TRANSLATION] ?: true }
     override val miniPlayerLyricSecondary: Flow<Int> = context.dataStore.data.map {
         (it[KEY_MINI_PLAYER_LYRIC_SECONDARY]
             ?: if (it[KEY_MINI_PLAYER_LYRIC_TRANSLATION] == false) {
@@ -293,12 +256,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map { it[KEY_MINI_PLAYER_LONG_PRESS_SOURCE] ?: false }
     override val playerProgressInfoIndex: Flow<Int> =
         context.dataStore.data.map { (it[KEY_PLAYER_PROGRESS_INFO_INDEX] ?: 0).coerceAtLeast(0) }
-    override val playerProgressShowQuality: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_PROGRESS_SHOW_QUALITY] ?: true }
-    override val playerProgressShowAudioInfo: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_PROGRESS_SHOW_AUDIO_INFO] ?: true }
-    override val playerProgressShowOutputDevice: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_PROGRESS_SHOW_OUTPUT_DEVICE] ?: true }
     override val playerProgressInfoPriority: Flow<String> =
         context.dataStore.data.map { prefs ->
             SettingsManager.migratePlayerProgressInfoPriority(
@@ -363,8 +320,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     override val playerPageStyle: Flow<Int> =
         context.dataStore.data.map { SettingsManager.normalizePlayerPageStyle(it[KEY_PLAYER_PAGE_STYLE]) }
-    override val playerLyricsCornerActionsEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_LYRICS_CORNER_ACTIONS] ?: true }
     override val playerActionMenuLayout: Flow<String> =
         context.dataStore.data.map { it[KEY_PLAYER_ACTION_MENU_LAYOUT].orEmpty() }
     override val playerShortcutItems: Flow<String> =
@@ -394,7 +349,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override suspend fun setPlayerLandscapeHideSystemBars(enabled: Boolean) {
         context.dataStore.edit { it[SettingsManager.KEY_PLAYER_LANDSCAPE_HIDE_SYSTEM_BARS] = enabled }
     }
-    override val playerHdrGlow: Flow<Boolean> = context.dataStore.data.map { it[KEY_PLAYER_HDR_GLOW] ?: false }
     override val playerImmersiveCover: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_IMMERSIVE_COVER] ?: true }
     override val appleMusicPlayerImmersiveCover: Flow<Boolean> =
@@ -414,15 +368,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map { it[KEY_PLAYER_FAVORITE_HEART_PINK] ?: false }
     override val playerCoverContentColor: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_COVER_CONTENT_COLOR] ?: false }
-    override val playerAlbumCoverCornerRadius: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS]
-                ?: SettingsManager.DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP)
-                .coerceIn(
-                    SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP,
-                    SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP
-                )
-        }
 
     override val systemBarsMode: Flow<Int> =
         context.dataStore.data.map {
@@ -439,17 +384,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map {
             it[KEY_SYSTEM_BARS_RESERVE_SPACE]
                 ?: SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
-        }
-    override val playerDynamicFlowEnabled: Flow<Boolean> =
-        context.dataStore.data.map {
-            it[KEY_PLAYER_DYNAMIC_FLOW_ENABLED]
-                ?: SettingsManager.DEFAULT_PLAYER_DYNAMIC_FLOW_ENABLED
-        }
-    override val playerAppleFlowSpeed: Flow<Int> =
-        context.dataStore.data.map {
-            it[KEY_PLAYER_APPLE_FLOW_SPEED]
-                ?.coerceIn(5, 60)
-                ?: SettingsManager.DEFAULT_PLAYER_APPLE_FLOW_SPEED
         }
     override val audioVisualizerRainbow: Flow<Boolean> =
         context.dataStore.data.map { it[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] ?: false }
@@ -500,14 +434,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override val dynamicCoverCustomFolders: Flow<List<String>> =
         dynamicCoverCustomFoldersRaw.map(::parseDynamicCoverCustomFolders)
 
-    override val playerBackgroundEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_ENABLED] ?: false }
-    override val playerBackgroundUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_URI] ?: "" }
-    override val playerBackgroundOpacity: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_OPACITY]?.coerceIn(20, 100) ?: 100 }
-    override val playerBackgroundDim: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_DIM]?.coerceIn(0, 80) ?: 26 }
     override val playerBeautifulLyricsBackground: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND] ?: false }
     override val playerBeautifulLyricsSpeed: Flow<Int> =
@@ -523,10 +449,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setPlayerCoverContentColor(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_COVER_CONTENT_COLOR] = enabled }
-    }
-
-    override suspend fun setMiniPlayerLyricTranslation(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MINI_PLAYER_LYRIC_TRANSLATION] = enabled }
     }
 
     override suspend fun setMiniPlayerLyricSecondary(mode: Int) {
@@ -561,18 +483,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_PLAYER_PROGRESS_INFO_INDEX] = index.coerceAtLeast(0) }
     }
 
-    override suspend fun setPlayerProgressShowQuality(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_PROGRESS_SHOW_QUALITY] = enabled }
-    }
-
-    override suspend fun setPlayerProgressShowAudioInfo(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_PROGRESS_SHOW_AUDIO_INFO] = enabled }
-    }
-
-    override suspend fun setPlayerProgressShowOutputDevice(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_PROGRESS_SHOW_OUTPUT_DEVICE] = enabled }
-    }
-
     override suspend fun setPlayerProgressInfoPriority(priority: String) {
         val normalized = SettingsManager.normalizePlayerProgressInfoPriority(priority)
         val enabled = normalized.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
@@ -601,10 +511,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setPlayerQualityChipOutline(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_QUALITY_CHIP_OUTLINE] = enabled }
-    }
-
-    override suspend fun setPlayerHdrGlow(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_HDR_GLOW] = enabled }
     }
 
     override suspend fun setPlayerImmersiveCover(enabled: Boolean) {
@@ -643,17 +549,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_PLAYER_FAVORITE_HEART_PINK] = pink }
     }
 
-    override suspend fun setPlayerAlbumCoverCornerRadius(value: Int) {
-        context.dataStore.edit {
-            it[KEY_PLAYER_ALBUM_COVER_CORNER_RADIUS] = value.coerceIn(
-                SettingsManager.PLAYER_CORNER_RADIUS_MIN_DP,
-                SettingsManager.PLAYER_CORNER_RADIUS_MAX_DP
-            )
-        }
-    }
-
-
-
     override suspend fun setSystemBarsMode(mode: Int) {
         val normalized = SettingsManager.resolveSystemBarsMode(mode, legacyHideSystemBars = false)
         context.dataStore.edit {
@@ -671,14 +566,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setSystemBarsReserveSpace(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SYSTEM_BARS_RESERVE_SPACE] = enabled }
-    }
-
-    override suspend fun setPlayerDynamicFlowEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_DYNAMIC_FLOW_ENABLED] = enabled }
-    }
-
-    override suspend fun setPlayerAppleFlowSpeed(value: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_APPLE_FLOW_SPEED] = value.coerceIn(5, 60) }
     }
 
     override suspend fun setAudioVisualizerEnabled(enabled: Boolean) {
@@ -717,15 +604,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_DYNAMIC_COVER_ENABLED] = enabled }
     }
 
-
-
-
-
-
-
-
-
-
     override suspend fun setDynamicCoverCustomFolders(folders: String) {
         context.dataStore.edit { prefs ->
             val normalized = normalizeDynamicCoverCustomFolders(folders)
@@ -735,26 +613,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
                 prefs[KEY_DYNAMIC_COVER_CUSTOM_FOLDERS] = normalized
             }
         }
-    }
-
-
-    override suspend fun setPlayerBackgroundEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_BACKGROUND_ENABLED] = enabled }
-    }
-
-    override suspend fun setPlayerBackgroundUri(uri: String) {
-        context.dataStore.edit {
-            val safeUri = uri.trim()
-            if (safeUri.isBlank()) it.remove(KEY_PLAYER_BACKGROUND_URI) else it[KEY_PLAYER_BACKGROUND_URI] = safeUri
-        }
-    }
-
-    override suspend fun setPlayerBackgroundOpacity(opacity: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_BACKGROUND_OPACITY] = opacity.coerceIn(20, 100) }
-    }
-
-    override suspend fun setPlayerBackgroundDim(dim: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_BACKGROUND_DIM] = dim.coerceIn(0, 80) }
     }
 
     override suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean) {
@@ -846,10 +704,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit {
             it[KEY_PLAYER_PAGE_STYLE] = SettingsManager.normalizePlayerPageStyle(style)
         }
-    }
-
-    override suspend fun setPlayerLyricsCornerActionsEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_LYRICS_CORNER_ACTIONS] = enabled }
     }
 
     override suspend fun setPlayerActionMenuLayout(layout: String) {

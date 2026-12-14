@@ -58,14 +58,7 @@ internal fun CoverPageContent(
 
     immersiveAlbumCover: Boolean,
     coverContentColor: Boolean,
-    playerBackgroundEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
-    playerDynamicFlowEnabled: Boolean,
-    hiResLogoEnabled: Boolean,
-    hiResLogoUri: String,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
@@ -139,7 +132,6 @@ internal fun CoverPageContent(
     onLyricTheaterExpandedChange: (Boolean) -> Unit,
     onSongInfoExpandedChange: (Boolean) -> Unit,
     onRatingSheetSongChange: (Song?) -> Unit,
-    onAiSheetSongChange: (Song?) -> Unit,
     onTagEditorSongChange: (Song?) -> Unit,
     onTagEditorKindChange: (TagEditorOptionKind) -> Unit,
     onOpenEqualizer: () -> Unit,
@@ -209,13 +201,7 @@ internal fun CoverPageContent(
 
             immersiveAlbumCover = immersiveAlbumCover,
             coverContentColor = coverContentColor,
-            playerBackgroundEnabled = playerBackgroundEnabled,
-            playerBackgroundUri = playerBackgroundUri,
-            playerBackgroundOpacity = playerBackgroundOpacity,
-            playerBackgroundDim = playerBackgroundDim,
             beautifulLyricsBackground = beautifulLyricsBackground,
-            hiResLogoEnabled = hiResLogoEnabled,
-            hiResLogoUri = hiResLogoUri,
             isPlaying = isPlaying,
             currentPosition = currentPosition,
             duration = duration,
@@ -224,8 +210,6 @@ internal fun CoverPageContent(
             abRepeatState = abRepeatState,
             audioInfo = audioInfo,
             palette = lyricPalette,
-            flowEffectMode = SettingsManager.PLAYER_FLOW_EFFECT_DARK,
-            dynamicFlowEnabled = playerDynamicFlowEnabled,
             lyrics = lyrics,
             lyricsLoading = lyricsLoading,
             currentLyricIndex = currentLyricIndex,
@@ -445,15 +429,6 @@ internal fun CoverPageContent(
                     Toast.makeText(context, context.getString(R.string.player_no_song_playing), Toast.LENGTH_SHORT).show()
                 }
             },
-            onAiInterpret = {
-                val current = song
-                if (current != null) {
-                    onMenuExpandedChange(false)
-                    onAiSheetSongChange(current)
-                } else {
-                    Toast.makeText(context, context.getString(R.string.player_no_song_playing), Toast.LENGTH_SHORT).show()
-                }
-            },
             onSpectrum = {
                 val current = song
                 if (current != null) {
@@ -572,12 +547,7 @@ internal fun LyricsPageContent(
     lyricTextAlign: Int,
     lyricPalette: PlayerPalette,
     isPlaying: Boolean,
-    playerBackgroundEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
-    playerDynamicFlowEnabled: Boolean,
     isCurrentSongFavorite: Boolean,
     audioSessionId: Int,
     effectiveAudioVisualizerEnabled: Boolean,
@@ -629,16 +599,10 @@ internal fun LyricsPageContent(
         perspectiveYAngle = lyricPerspectiveYAngle,
         lyricTextAlign = lyricTextAlign,
         palette = lyricPalette,
-        flowEffectMode = SettingsManager.PLAYER_FLOW_EFFECT_DARK,
         currentPositionMs = currentPosition,
         isPlaying = isPlaying,
         isPaused = isActuallyPaused,
-        playerBackgroundEnabled = playerBackgroundEnabled,
-        playerBackgroundUri = playerBackgroundUri,
-        playerBackgroundOpacity = playerBackgroundOpacity,
-        playerBackgroundDim = playerBackgroundDim,
         beautifulLyricsBackground = beautifulLyricsBackground,
-        dynamicFlowEnabled = playerDynamicFlowEnabled,
         isFavorite = isCurrentSongFavorite,
         audioSessionId = audioSessionId,
         visualizerEnabled = effectiveAudioVisualizerEnabled,
@@ -736,12 +700,7 @@ internal fun DetailPageContent(
     currentPosition: Long,
     isPlaying: Boolean,
     beautifulLyricsBackground: Boolean,
-    playerDynamicFlowEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     immersiveAlbumCover: Boolean,
-    playerBackgroundEnabled: Boolean,
     onNavigateToAlbum: (Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToMetadataCategory: (String, String) -> Unit,
@@ -764,14 +723,7 @@ internal fun DetailPageContent(
         currentPositionMs = currentPosition,
         isPlaying = isPlaying,
         beautifulLyricsBackground = beautifulLyricsBackground,
-        dynamicFlowEnabled = playerDynamicFlowEnabled,
         useBlurBackground = immersiveAlbumCover,
-        playerBackgroundEnabled = playerBackgroundEnabled,
-        customBackgroundUri = playerBackgroundUri.takeIf {
-            !immersiveAlbumCover && playerBackgroundEnabled && playerBackgroundUri.isNotBlank()
-        }.orEmpty(),
-        customBackgroundOpacity = playerBackgroundOpacity,
-        customBackgroundDim = playerBackgroundDim,
         drawBackground = drawBackground,
         onAlbum = {
             val albumId = song?.albumIdentityId() ?: 0L

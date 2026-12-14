@@ -6,11 +6,7 @@ import com.ella.music.data.SettingsManager.Companion.AI_API_PROTOCOL_ANTHROPIC
 import com.ella.music.data.SettingsManager.Companion.AI_API_PROTOCOL_COMPATIBLE
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_OPENAI_BASE_URL
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_OPENAI_MODEL
-import com.ella.music.data.SettingsManager.Companion.KEY_AI_API_PROTOCOL
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SOURCE
-import com.ella.music.data.SettingsManager.Companion.KEY_OPENAI_API_KEY
-import com.ella.music.data.SettingsManager.Companion.KEY_OPENAI_BASE_URL
-import com.ella.music.data.SettingsManager.Companion.KEY_OPENAI_MODEL
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_AUTO_BACKUP_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_AUTO_BACKUP_INTERVAL_HOURS
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_AUTO_BACKUP_LAST_AT
@@ -18,14 +14,9 @@ import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_BACKUP_PASSWORD
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_BACKUP_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_BACKUP_URL
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_BACKUP_USERNAME
-import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_CUSTOM_HEADERS
-import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_LAST_URL
-import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_PASSWORD
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_RESTORE_DEFAULT_TYPES
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_RESTORE_LAST_SEEN_AT
 import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_UPLOAD_TYPES
-import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_URL
-import com.ella.music.data.SettingsManager.Companion.KEY_WEBDAV_USERNAME
 import com.ella.music.data.SettingsManager.Companion.LIBRARY_SOURCE_LOCAL
 import com.ella.music.data.SettingsManager.Companion.normalizeLibrarySource
 import com.ella.music.data.webdav.WebDavHeader
@@ -42,15 +33,9 @@ import org.json.JSONObject
  *
  * 这里仅保留两类仍然需要的能力：
  * 1. librarySource：本地曲库来源选择（车机版只剩 local，但历史备份里仍会带该键）；
- * 2. WebDAV：仅用于「设置 → 备份与恢复」的 WebDAV 备份/还原，不再作为音乐曲库来源；
- * 另外还有 AI（OpenAI 兼容）配置。
+ * 2. WebDAV：仅用于「设置 → 备份与恢复」的 WebDAV 备份/还原，不再作为音乐曲库来源。
  */
 interface RemoteSourceSettingsAccess {
-    val webDavUrl: Flow<String>
-    val webDavUsername: Flow<String>
-    val webDavPassword: Flow<String>
-    val webDavCustomHeaders: Flow<List<WebDavHeader>>
-    val webDavLastUrl: Flow<String>
     val webDavBackupUrl: Flow<String>
     val webDavBackupPath: Flow<String>
     val webDavBackupUsername: Flow<String>
@@ -62,14 +47,7 @@ interface RemoteSourceSettingsAccess {
     val webDavUploadTypes: Flow<String>
     val webDavRestoreLastSeenAt: Flow<Long>
     val librarySource: Flow<String>
-    val openAiApiKey: Flow<String>
-    val openAiBaseUrl: Flow<String>
-    val openAiModel: Flow<String>
-    val aiApiProtocol: Flow<Int>
     suspend fun setLibrarySource(source: String)
-    suspend fun setWebDavConfig(url: String, username: String, password: String, customHeaders: List<WebDavHeader> = emptyList())
-    suspend fun setWebDavLastUrl(url: String)
-    suspend fun clearWebDavConfig()
     suspend fun setWebDavBackupUrl(url: String)
     suspend fun setWebDavBackupPath(path: String)
     suspend fun setWebDavBackupCredentials(username: String, password: String)
@@ -79,21 +57,10 @@ interface RemoteSourceSettingsAccess {
     suspend fun setWebDavRestoreDefaultTypes(types: String)
     suspend fun setWebDavUploadTypes(types: String)
     suspend fun setWebDavRestoreLastSeenAt(timestamp: Long)
-    suspend fun setOpenAiApiKey(apiKey: String)
-    suspend fun setOpenAiBaseUrl(baseUrl: String)
-    suspend fun setOpenAiModel(model: String)
-    suspend fun setAiApiProtocol(protocol: Int)
 }
 
 internal class RemoteSourceSettingsAccessImpl(private val context: Context) : RemoteSourceSettingsAccess {
 
-    override val webDavUrl: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_URL] ?: "" }
-    override val webDavUsername: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_USERNAME] ?: "" }
-    override val webDavPassword: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_PASSWORD] ?: "" }
-    override val webDavCustomHeaders: Flow<List<WebDavHeader>> = context.dataStore.data.map {
-        it[KEY_WEBDAV_CUSTOM_HEADERS].orEmpty().toWebDavCustomHeaders()
-    }
-    override val webDavLastUrl: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_LAST_URL] ?: "" }
     override val webDavBackupUrl: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_BACKUP_URL] ?: "" }
     override val webDavBackupPath: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_BACKUP_PATH] ?: "" }
     override val webDavBackupUsername: Flow<String> = context.dataStore.data.map { it[KEY_WEBDAV_BACKUP_USERNAME] ?: "" }
@@ -118,51 +85,10 @@ internal class RemoteSourceSettingsAccessImpl(private val context: Context) : Re
     override val librarySource: Flow<String> = context.dataStore.data.map {
         it[KEY_LIBRARY_SOURCE] ?: LIBRARY_SOURCE_LOCAL
     }
-    override val openAiApiKey: Flow<String> = context.dataStore.data.map { it[KEY_OPENAI_API_KEY] ?: "" }
-    override val openAiBaseUrl: Flow<String> =
-        context.dataStore.data.map { it[KEY_OPENAI_BASE_URL] ?: DEFAULT_OPENAI_BASE_URL }
-    override val openAiModel: Flow<String> =
-        context.dataStore.data.map { it[KEY_OPENAI_MODEL] ?: DEFAULT_OPENAI_MODEL }
-    override val aiApiProtocol: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_AI_API_PROTOCOL] ?: AI_API_PROTOCOL_COMPATIBLE)
-                .coerceIn(AI_API_PROTOCOL_COMPATIBLE, AI_API_PROTOCOL_ANTHROPIC)
-        }
 
     override suspend fun setLibrarySource(source: String) {
         val normalized = normalizeLibrarySource(source)
         context.dataStore.edit { it[KEY_LIBRARY_SOURCE] = normalized }
-    }
-
-    override suspend fun setWebDavConfig(
-        url: String,
-        username: String,
-        password: String,
-        customHeaders: List<WebDavHeader>
-    ) {
-        context.dataStore.edit {
-            it[KEY_WEBDAV_URL] = url.trim()
-            it[KEY_WEBDAV_USERNAME] = username
-            it[KEY_WEBDAV_PASSWORD] = password
-            it[KEY_WEBDAV_CUSTOM_HEADERS] = customHeaders.toWebDavCustomHeadersJson()
-            it[KEY_WEBDAV_LAST_URL] = url.trim()
-        }
-    }
-
-    override suspend fun setWebDavLastUrl(url: String) {
-        context.dataStore.edit {
-            if (url.isBlank()) it.remove(KEY_WEBDAV_LAST_URL) else it[KEY_WEBDAV_LAST_URL] = url.trim()
-        }
-    }
-
-    override suspend fun clearWebDavConfig() {
-        context.dataStore.edit {
-            it.remove(KEY_WEBDAV_URL)
-            it.remove(KEY_WEBDAV_USERNAME)
-            it.remove(KEY_WEBDAV_PASSWORD)
-            it.remove(KEY_WEBDAV_CUSTOM_HEADERS)
-            it.remove(KEY_WEBDAV_LAST_URL)
-        }
     }
 
     override suspend fun setWebDavBackupUrl(url: String) {
@@ -214,33 +140,6 @@ internal class RemoteSourceSettingsAccessImpl(private val context: Context) : Re
         context.dataStore.edit { it[KEY_WEBDAV_RESTORE_LAST_SEEN_AT] = timestamp.coerceAtLeast(0L).toString() }
     }
 
-    override suspend fun setOpenAiApiKey(apiKey: String) {
-        context.dataStore.edit {
-            val trimmed = apiKey.trim()
-            if (trimmed.isBlank()) it.remove(KEY_OPENAI_API_KEY) else it[KEY_OPENAI_API_KEY] = trimmed
-        }
-    }
-
-    override suspend fun setOpenAiBaseUrl(baseUrl: String) {
-        context.dataStore.edit {
-            it[KEY_OPENAI_BASE_URL] = baseUrl.trim().ifBlank { DEFAULT_OPENAI_BASE_URL }
-        }
-    }
-
-    override suspend fun setOpenAiModel(model: String) {
-        context.dataStore.edit {
-            it[KEY_OPENAI_MODEL] = model.trim().ifBlank { DEFAULT_OPENAI_MODEL }
-        }
-    }
-
-    override suspend fun setAiApiProtocol(protocol: Int) {
-        context.dataStore.edit {
-            it[KEY_AI_API_PROTOCOL] = protocol.coerceIn(
-                AI_API_PROTOCOL_COMPATIBLE,
-                AI_API_PROTOCOL_ANTHROPIC
-            )
-        }
-    }
 }
 
 internal fun String.toWebDavCustomHeaders(): List<WebDavHeader> {

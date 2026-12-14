@@ -32,10 +32,8 @@ import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_DURATION_MS
 import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_CURVE
 import com.ella.music.data.SettingsManager.Companion.KEY_DECODER_MODE
-import com.ella.music.data.SettingsManager.Companion.KEY_GAPLESS
 import com.ella.music.data.SettingsManager.Companion.KEY_KARAOKE_ACCOMPANIMENT
 import com.ella.music.data.SettingsManager.Companion.KEY_OPEN_PLAYER_ON_PLAY
-import com.ella.music.data.SettingsManager.Companion.KEY_OPEN_PLAYER_FROM_NOTIFICATION
 import com.ella.music.data.SettingsManager.Companion.KEY_PREVIOUS_BUTTON_ACTION
 import com.ella.music.data.SettingsManager.Companion.KEY_PAUSED_SWITCH_MODE
 import com.ella.music.data.SettingsManager.Companion.PAUSED_SWITCH_MODE_KEEP_PAUSED
@@ -68,12 +66,10 @@ import kotlinx.coroutines.flow.map
  * restart collection on every recomposition.
  */
 interface PlaybackSettingsAccess {
-    val gaplessPlayback: Flow<Boolean>
     val karaokeAccompanimentEnabled: Flow<Boolean>
     val crossfadeDurationMs: Flow<Int>
     val crossfadeEnabled: Flow<Boolean>
     val crossfadeCurve: Flow<Int>
-    val replayGainEnabled: Flow<Boolean>
     val replayGainMode: Flow<Int>
     val replayGainPreampDb: Flow<Float>
     val resumePlaybackPosition: Flow<Boolean>
@@ -91,18 +87,14 @@ interface PlaybackSettingsAccess {
     val sleepTimerCustomMinutes: Flow<Int>
     val sleepTimerStopAfterCurrent: Flow<Boolean>
     val openPlayerOnPlay: Flow<Boolean>
-    val openPlayerFromNotification: Flow<Boolean>
-    val startupAutoPlay: Flow<Boolean>
     val startupOpenPlayer: Flow<Boolean>
     val bluetoothAutoPlay: Flow<Boolean>
     val startupPlayMode: Flow<Int>
     val decoderMode: Flow<Int>
-    suspend fun setGaplessPlayback(enabled: Boolean)
     suspend fun setKaraokeAccompanimentEnabled(enabled: Boolean)
     suspend fun setCrossfadeDurationMs(durationMs: Int)
     suspend fun setCrossfadeEnabled(enabled: Boolean)
     suspend fun setCrossfadeCurve(curve: Int)
-    suspend fun setReplayGainEnabled(enabled: Boolean)
     suspend fun setReplayGainMode(mode: Int)
     suspend fun setReplayGainPreampDb(value: Float)
     suspend fun setResumePlaybackPosition(enabled: Boolean)
@@ -116,8 +108,6 @@ interface PlaybackSettingsAccess {
     suspend fun setSleepTimerCustomMinutes(minutes: Int)
     suspend fun setSleepTimerStopAfterCurrent(enabled: Boolean)
     suspend fun setOpenPlayerOnPlay(enabled: Boolean)
-    suspend fun setOpenPlayerFromNotification(enabled: Boolean)
-    suspend fun setStartupAutoPlay(enabled: Boolean)
     suspend fun setStartupOpenPlayer(enabled: Boolean)
     suspend fun setBluetoothAutoPlay(enabled: Boolean)
     suspend fun setStartupPlayMode(mode: Int)
@@ -129,7 +119,6 @@ interface PlaybackSettingsAccess {
 
 internal class PlaybackSettingsAccessImpl(private val context: Context) : PlaybackSettingsAccess {
 
-    override val gaplessPlayback: Flow<Boolean> = context.dataStore.data.map { it[KEY_GAPLESS] ?: true }
     override val karaokeAccompanimentEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_KARAOKE_ACCOMPANIMENT] ?: false }
     override val crossfadeDurationMs: Flow<Int> = context.dataStore.data
@@ -156,7 +145,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
             it[SettingsManager.KEY_REPLAYGAIN_PREAMP_HUNDREDTHS_DB] = kotlin.math.round(value.coerceIn(-30f, 30f) * 100f).toInt()
         }
     }
-    override val replayGainEnabled: Flow<Boolean> = context.dataStore.data.map { it[KEY_REPLAYGAIN_ENABLED] ?: false }
     override val replayGainMode: Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[KEY_REPLAYGAIN_MODE]
             ?: if (preferences[KEY_REPLAYGAIN_ENABLED] == true) REPLAY_GAIN_AUTO else REPLAY_GAIN_OFF
@@ -204,9 +192,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
         context.dataStore.data.map { it[KEY_SLEEP_TIMER_STOP_AFTER_CURRENT] ?: false }
 
     override val openPlayerOnPlay: Flow<Boolean> = context.dataStore.data.map { it[KEY_OPEN_PLAYER_ON_PLAY] ?: false }
-    override val openPlayerFromNotification: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_OPEN_PLAYER_FROM_NOTIFICATION] ?: false }
-    override val startupAutoPlay: Flow<Boolean> = context.dataStore.data.map { it[KEY_STARTUP_AUTO_PLAY] ?: false }
     override val startupOpenPlayer: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_STARTUP_OPEN_PLAYER] ?: false }
     override val bluetoothAutoPlay: Flow<Boolean> = context.dataStore.data.map { it[KEY_BLUETOOTH_AUTO_PLAY] ?: false }
@@ -216,10 +201,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
     }
 
     override val decoderMode: Flow<Int> = context.dataStore.data.map { it[KEY_DECODER_MODE] ?: 2 }
-
-    override suspend fun setGaplessPlayback(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_GAPLESS] = enabled }
-    }
 
     override suspend fun setKaraokeAccompanimentEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_KARAOKE_ACCOMPANIMENT] = enabled }
@@ -242,13 +223,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
                 SettingsManager.CROSSFADE_CURVE_EQUAL_POWER,
                 SettingsManager.CROSSFADE_CURVE_FLAT
             )
-        }
-    }
-
-    override suspend fun setReplayGainEnabled(enabled: Boolean) {
-        context.dataStore.edit {
-            it[KEY_REPLAYGAIN_ENABLED] = enabled
-            it[KEY_REPLAYGAIN_MODE] = if (enabled) REPLAY_GAIN_AUTO else REPLAY_GAIN_OFF
         }
     }
 
@@ -310,14 +284,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
 
     override suspend fun setOpenPlayerOnPlay(enabled: Boolean) {
         context.dataStore.edit { it[KEY_OPEN_PLAYER_ON_PLAY] = enabled }
-    }
-
-    override suspend fun setOpenPlayerFromNotification(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_OPEN_PLAYER_FROM_NOTIFICATION] = enabled }
-    }
-
-    override suspend fun setStartupAutoPlay(enabled: Boolean) {
-        setStartupPlayMode(if (enabled) STARTUP_PLAY_RANDOM else STARTUP_PLAY_OFF)
     }
 
     override suspend fun setStartupOpenPlayer(enabled: Boolean) {

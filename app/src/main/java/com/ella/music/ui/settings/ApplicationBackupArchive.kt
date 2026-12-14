@@ -5,8 +5,6 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_PATH
-import com.ella.music.data.SettingsManager.Companion.KEY_HI_RES_LOGO_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_FEATURE_WALLPAPER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_ORIGINAL_CJK_FONT_PATH
@@ -14,8 +12,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_ORIGINAL_WESTERN_
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TRANSLATION_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TRANSLATION_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_PATH
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_POSTER_URI
 import com.ella.music.data.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,13 +46,6 @@ private const val MAX_BACKUP_JSON_BYTES = 16L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_BYTES = 64L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_TOTAL_BYTES = 256L * 1024L * 1024L
 
-private val portableImageSettingKeys = setOf(
-    KEY_STARTUP_POSTER_URI.name,
-    KEY_PLAYER_BACKGROUND_URI.name,
-    KEY_HOME_FEATURE_WALLPAPER_URI.name,
-    KEY_HI_RES_LOGO_URI.name
-)
-
 internal val portableFontSettingKeys = setOf(
     KEY_LYRIC_FONT_PATH.name,
     KEY_LYRIC_WESTERN_FONT_PATH.name,
@@ -69,9 +58,9 @@ internal val portableFontSettingKeys = setOf(
     KEY_LYRIC_TRANSLATION_CJK_FONT_PATH.name
 )
 
-// 车机版裁剪（D-03/D-04）：MusicFree / Lx 脚本与 JS 插件配置键下线，无可移植文本设置。
-private val portableSettingKeys =
-    portableImageSettingKeys + portableFontSettingKeys
+// 车机版裁剪：开屏海报 / 播放页自定义背景 / 首页展示图片 / HI-Res 标识下线后，
+// 备份里只剩字体这类需要随包携带的可移植资源。
+private val portableSettingKeys = portableFontSettingKeys
 
 internal suspend fun buildApplicationBackupZipFile(
     context: Context,
@@ -110,10 +99,10 @@ internal suspend fun buildApplicationBackupZipFile(
                 return@forEach
             }
             val entryName = portableAssetEntryName(context, key, value)
-            val copied = when {
-                key in portableImageSettingKeys || key in portableFontSettingKeys ->
-                    context.copySettingFileToZip(value, zip, entryName)
-                else -> false
+            val copied = if (key in portableFontSettingKeys) {
+                context.copySettingFileToZip(value, zip, entryName)
+            } else {
+                false
             }
             if (copied) {
                 manifest.put(key, entryName)
@@ -125,7 +114,6 @@ internal suspend fun buildApplicationBackupZipFile(
             }
         }
         packImportedFontDirectory(context, zip, manifest, selectedTypes)
-        packCustomLauncherIcons(context, zip, selectedTypes)
         packDescriptions(context, zip, selectedTypes)
         packArtistImages(context, zip, selectedTypes)
 
@@ -179,14 +167,13 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
                     zip.closeEntry()
                     continue
                 }
-                val isLauncherIconEntry = name.startsWith(CUSTOM_LAUNCHER_ICONS_ZIP_PREFIX)
                 val isDescriptionEntry = name.startsWith(DESCRIPTIONS_ZIP_PREFIX)
                 val isArtistImageEntry = name.startsWith(ARTIST_IMAGES_ZIP_PREFIX)
                 when {
                     name == BACKUP_JSON_ENTRY -> {
                         backupJson = readUtf8Bounded(zip, MAX_BACKUP_JSON_BYTES)
                     }
-                    name.startsWith("assets/") || isLauncherIconEntry || isDescriptionEntry || isArtistImageEntry -> {
+                    name.startsWith("assets/") || isDescriptionEntry || isArtistImageEntry -> {
                         val target = safeExtractedFile(extractionDir, name)
                         target.parentFile?.mkdirs()
                         val written = target.outputStream().use { output ->
@@ -205,10 +192,9 @@ private fun readApplicationBackupZip(context: Context, input: InputStream): JSON
 
         val root = JSONObject(backupJson ?: error("Backup archive is missing backup.json"))
         val manifest = root.optJSONObject(PORTABLE_ASSETS_FIELD)
-        val hasLauncherIcons = File(extractionDir, CUSTOM_LAUNCHER_ICONS_DIR_EXTRACTED).isDirectory
         val hasDescriptions = File(extractionDir, DESCRIPTIONS_DIR_EXTRACTED).isDirectory
         val hasArtistImages = File(extractionDir, ARTIST_IMAGES_DIR_EXTRACTED).isDirectory
-        if ((manifest == null || manifest.length() == 0) && !hasLauncherIcons && !hasDescriptions && !hasArtistImages) {
+        if ((manifest == null || manifest.length() == 0) && !hasDescriptions && !hasArtistImages) {
             extractionDir.deleteRecursively()
             return root
         }
@@ -242,7 +228,6 @@ internal suspend fun materializeApplicationBackupAssets(
     selectedTypes: Set<BackupType>
 ) = withContext(Dispatchers.IO) {
     val extractedFiles = root.optJSONObject(EXTRACTED_ASSET_FILES_FIELD) ?: return@withContext
-    restoreCustomLauncherIconsFromArchive(context, root, selectedTypes)
     restoreDescriptionsFromArchive(context, root, selectedTypes)
     restoreArtistImagesFromArchive(context, root, selectedTypes)
     val manifest = root.optJSONObject(PORTABLE_ASSETS_FIELD) ?: return@withContext
@@ -264,12 +249,6 @@ internal suspend fun materializeApplicationBackupAssets(
                     val targetDir = File(context.filesDir, IMPORTED_FONTS_DIR).apply { mkdirs() }
                     val target = File(targetDir, source.name)
                     source.copyTo(target, overwrite = true)
-                }
-                key in portableImageSettingKeys -> {
-                    val targetDir = File(context.filesDir, "custom_images").apply { mkdirs() }
-                    val target = uniquePortableTarget(targetDir, "backup_$key", source.extension)
-                    source.copyTo(target, overwrite = true)
-                    settings.put(key, Uri.fromFile(target).toString())
                 }
                 key in portableFontSettingKeys -> {
                     val targetDir = File(context.filesDir, "lyric_fonts").apply { mkdirs() }
@@ -350,8 +329,6 @@ internal fun isBundledFontPath(path: String): Boolean {
 
 private fun portableAssetEntryName(context: Context, key: String, value: String): String {
     return when {
-        key in portableImageSettingKeys ->
-            "assets/images/$key.${sourceExtension(context, value, "jpg")}"
         key in portableFontSettingKeys ->
             "assets/fonts/$key.${sourceExtension(context, value, "ttf")}"
         else -> "assets/$key.bin"
@@ -371,48 +348,6 @@ private fun sourceExtension(context: Context, value: String, fallback: String): 
     return fromMime ?: fallback
 }
 
-private const val CUSTOM_LAUNCHER_ICONS_DIR = "custom_launcher_icons"
-private const val CUSTOM_LAUNCHER_ICONS_ZIP_PREFIX = "launcher_icons/"
-private const val CUSTOM_LAUNCHER_ICONS_DIR_EXTRACTED = "launcher_icons"
-
-private fun packCustomLauncherIcons(
-    context: Context,
-    zip: ZipOutputStream,
-    selectedTypes: Set<BackupType>
-) {
-    if (BackupType.Personalization !in selectedTypes && BackupType.WallpapersAndImages !in selectedTypes) return
-    val dir = File(context.filesDir, CUSTOM_LAUNCHER_ICONS_DIR)
-    dir.listFiles()
-        ?.asSequence()
-        ?.filter { it.isFile && it.canRead() && it.length() in 1..MAX_PORTABLE_ASSET_BYTES }
-        ?.forEach { file ->
-            val entryName = "$CUSTOM_LAUNCHER_ICONS_ZIP_PREFIX${file.name}"
-            runCatching {
-                file.inputStream().use { input ->
-                    zip.writeEntry(entryName) { output -> input.copyTo(output) }
-                }
-            }
-        }
-}
-
-private fun restoreCustomLauncherIconsFromArchive(
-    context: Context,
-    root: JSONObject,
-    selectedTypes: Set<BackupType>
-) {
-    if (BackupType.Personalization !in selectedTypes && BackupType.WallpapersAndImages !in selectedTypes) return
-    val extractionDirPath = root.optString(EXTRACTED_ASSET_DIR_FIELD, "")
-    if (extractionDirPath.isBlank()) return
-    val iconsExtractedDir = File(extractionDirPath, CUSTOM_LAUNCHER_ICONS_DIR_EXTRACTED)
-    if (!iconsExtractedDir.isDirectory) return
-    val targetDir = File(context.filesDir, CUSTOM_LAUNCHER_ICONS_DIR).apply { mkdirs() }
-    iconsExtractedDir.listFiles()?.filter { it.isFile && it.canRead() }?.forEach { file ->
-        runCatching {
-            val target = File(targetDir, file.name)
-            file.copyTo(target, overwrite = true)
-        }
-    }
-}
 
 private const val ARTIST_DESCRIPTIONS_FILE = "artist_descriptions.properties"
 private const val ALBUM_DESCRIPTIONS_FILE = "album_descriptions.properties"

@@ -12,7 +12,6 @@ import com.ella.music.data.model.Song
 import com.ella.music.data.model.UserPlaylist
 import com.ella.music.ui.components.ArtistPickerContent
 import com.ella.music.ui.components.EllaMiuixBottomSheet
-import com.ella.music.ui.components.SongAiInterpretationSheet
 import com.ella.music.ui.components.SongInfoSheet
 import com.ella.music.ui.components.SongMoreTagActionSheets
 import com.ella.music.ui.components.TagEditorOptionKind
@@ -38,8 +37,6 @@ internal fun PlayerScreenSheetHost(
     onDynamicCoverSheetSongChange: (Song?) -> Unit,
     ratingSheetSong: Song?,
     onRatingSheetSongChange: (Song?) -> Unit,
-    aiSheetSong: Song?,
-    onAiSheetSongChange: (Song?) -> Unit,
     deleteConfirmSong: Song?,
     onDeleteConfirmSongChange: (Song?) -> Unit,
     tagEditorSong: Song?,
@@ -145,20 +142,6 @@ internal fun PlayerScreenSheetHost(
         onWritePermissionRequired = onWritePermissionRequired
     )
 
-    aiSheetSong?.let { currentSong ->
-        EllaMiuixBottomSheet(
-            show = true,
-            enableNestedScroll = false,
-            title = stringResource(R.string.song_more_ai_title),
-            onDismissRequest = { onAiSheetSongChange(null) }
-        ) {
-            SongAiInterpretationSheet(
-                song = currentSong,
-                mainViewModel = mainViewModel,
-                onDismiss = { onAiSheetSongChange(null) }
-            )
-        }
-    }
 
 
     PlayerPlaylistSheets(

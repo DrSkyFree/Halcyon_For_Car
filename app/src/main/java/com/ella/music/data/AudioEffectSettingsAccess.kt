@@ -2,8 +2,6 @@ package com.ella.music.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import com.ella.music.data.SettingsManager.Companion.KEY_BASS_BOOST_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_BASS_BOOST_STRENGTH
 import com.ella.music.data.SettingsManager.Companion.KEY_CHANNEL_BALANCE
 import com.ella.music.data.SettingsManager.Companion.KEY_COMP_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_COMP_MAKEUP_DB
@@ -50,8 +48,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SURROUND_360_INTENSITY
 import com.ella.music.data.SettingsManager.Companion.KEY_SURROUND_360_ROTATION_SPEED
 import com.ella.music.data.SettingsManager.Companion.KEY_TONE_BASS_DB
 import com.ella.music.data.SettingsManager.Companion.KEY_TONE_TREBLE_DB
-import com.ella.music.data.SettingsManager.Companion.KEY_VIRTUALIZER_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_VIRTUALIZER_STRENGTH
 import com.ella.music.player.AudioEffectSettings
 import com.ella.music.player.FIXED_EQ_BAND_COUNT
 import kotlinx.coroutines.flow.Flow
@@ -75,10 +71,6 @@ interface AudioEffectSettingsAccess {
     val eqBandLevelsMb: Flow<List<Int>>
     val masterGainEnabled: Flow<Boolean>
     val masterGainTenthsDb: Flow<Int>
-    val bassBoostEnabled: Flow<Boolean>
-    val bassBoostStrength: Flow<Int>
-    val virtualizerEnabled: Flow<Boolean>
-    val virtualizerStrength: Flow<Int>
     val reverbPreset: Flow<Int>
     val eqQ: Flow<Int>
     val toneBassDb: Flow<Int>
@@ -127,10 +119,6 @@ interface AudioEffectSettingsAccess {
     suspend fun setEqBandLevelsMb(bandLevelsMb: List<Int>)
     suspend fun setMasterGainEnabled(enabled: Boolean)
     suspend fun setMasterGainTenthsDb(tenthsDb: Int)
-    suspend fun setBassBoostEnabled(enabled: Boolean)
-    suspend fun setBassBoostStrength(strength: Int)
-    suspend fun setVirtualizerEnabled(enabled: Boolean)
-    suspend fun setVirtualizerStrength(strength: Int)
     suspend fun setReverbPreset(preset: Int)
     suspend fun setEqQ(q: Int)
     suspend fun setToneBassDb(db: Int)
@@ -191,14 +179,6 @@ internal class AudioEffectSettingsAccessImpl(private val context: Context) : Aud
                 AudioEffectSettings.MASTER_GAIN_MAX_TENTHS_DB
             )
         }
-    override val bassBoostEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_BASS_BOOST_ENABLED] ?: false }
-    override val bassBoostStrength: Flow<Int> =
-        context.dataStore.data.map { it[KEY_BASS_BOOST_STRENGTH] ?: 0 }
-    override val virtualizerEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_VIRTUALIZER_ENABLED] ?: false }
-    override val virtualizerStrength: Flow<Int> =
-        context.dataStore.data.map { it[KEY_VIRTUALIZER_STRENGTH] ?: 0 }
     override val reverbPreset: Flow<Int> =
         context.dataStore.data.map { normalizeReverbPreset(it[KEY_REVERB_PRESET] ?: AudioEffectSettings.REVERB_PRESET_OFF) }
     override val eqQ: Flow<Int> =
@@ -595,11 +575,9 @@ internal class AudioEffectSettingsAccessImpl(private val context: Context) : Aud
         combine(eqEnabled, eqPreset, eqBandLevelsMb) { enabled, preset, bands ->
             Triple(enabled, preset, bands)
         },
-        combine(bassBoostEnabled, bassBoostStrength) { enabled, strength -> enabled to strength },
-        combine(virtualizerEnabled, virtualizerStrength) { enabled, strength -> enabled to strength },
         reverbPreset,
         toneAndDynamics
-    ) { eq, bass, virt, reverb, dsp ->
+    ) { eq, reverb, dsp ->
         AudioEffectSettings(
             eqEnabled = eq.first,
             eqPreset = eq.second,
@@ -645,10 +623,6 @@ internal class AudioEffectSettingsAccessImpl(private val context: Context) : Aud
             moogLadderDriveDb = dsp.moogLadderDriveDb,
             moogLadderMix = dsp.moogLadderMix,
             peakLimiterEnabled = dsp.peakLimiterEnabled,
-            bassBoostEnabled = bass.first,
-            bassBoostStrength = bass.second,
-            virtualizerEnabled = virt.first,
-            virtualizerStrength = virt.second,
             reverbPreset = reverb
         )
     }
@@ -687,22 +661,6 @@ internal class AudioEffectSettingsAccessImpl(private val context: Context) : Aud
 
     override suspend fun setMasterGainEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_MASTER_GAIN_ENABLED] = enabled }
-    }
-
-    override suspend fun setBassBoostEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_BASS_BOOST_ENABLED] = enabled }
-    }
-
-    override suspend fun setBassBoostStrength(strength: Int) {
-        context.dataStore.edit { it[KEY_BASS_BOOST_STRENGTH] = strength.coerceIn(0, AudioEffectSettings.STRENGTH_MAX) }
-    }
-
-    override suspend fun setVirtualizerEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_VIRTUALIZER_ENABLED] = enabled }
-    }
-
-    override suspend fun setVirtualizerStrength(strength: Int) {
-        context.dataStore.edit { it[KEY_VIRTUALIZER_STRENGTH] = strength.coerceIn(0, AudioEffectSettings.STRENGTH_MAX) }
     }
 
     override suspend fun setReverbPreset(preset: Int) {

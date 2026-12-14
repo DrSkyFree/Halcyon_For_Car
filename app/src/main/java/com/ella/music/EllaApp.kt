@@ -7,7 +7,6 @@ import com.ella.music.data.AppIconManager
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.webdav.WebDavClient
 import com.ella.music.data.scanner.UsbMountWatcher
-import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.ui.LibrarySortUiState
 import com.ella.music.ui.settings.WebDavAutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -55,13 +54,6 @@ class EllaApp : Application() {
                 .distinctUntilChanged()
                 .collect { style ->
                     AppIconManager.apply(this@EllaApp, style)
-                }
-        }
-        appScope.launch {
-            settingsManager.widgetSafeLayout
-                .distinctUntilChanged()
-                .collect { enabled ->
-                    PlaybackWidgetUpdater.setSafeLayout(this@EllaApp, enabled)
                 }
         }
     }

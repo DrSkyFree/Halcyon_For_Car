@@ -40,10 +40,7 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_COMPACT_PRIMARY_TEXT_SIZE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_COMPACT_SECONDARY_TEXT_SIZE
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_APPLY_TO_DESKTOP
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_APPLY_TO_PAGE
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_ITALIC
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_SCALE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_FONT_WEIGHT
@@ -78,9 +75,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WIDE_PRIMARY_TEXT_SIZE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_WIDE_SECONDARY_TEXT_SIZE
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_MATCH_SAVE_DESTINATION
-import com.ella.music.data.SettingsManager.Companion.LYRIC_MATCH_SAVE_EMBEDDED
-import com.ella.music.data.SettingsManager.Companion.LYRIC_MATCH_SAVE_SIDECAR_TTML
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_LYRIC_TEXT_ALIGN
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -99,15 +93,12 @@ import org.json.JSONObject
 interface LyricSettingsAccess {
     val lyricSourceMode: Flow<Int>
     val lyricSourcePriority: Flow<String>
-    val lyricMatchSaveDestination: Flow<Int>
     val ignoreLyricHeaderTags: Flow<Boolean>
     val hideLyricExtraInfo: Flow<Boolean>
     val lyricLineBlacklist: Flow<List<String>>
     val lyricOffsetOverrides: Flow<Map<String, Long>>
     val playerLyricTextAlign: Flow<Int>
     val lyricPronunciationBelow: Flow<Boolean>
-    /** Base opacity (percent) applied to non-current lyric rows before the distance falloff. */
-    val lyricInactiveOpacity: Flow<Int>
     /** Opacity (percent) of not-yet-sung words inside the current karaoke line. */
     val lyricUnsungOpacity: Flow<Int>
     /**
@@ -143,7 +134,6 @@ interface LyricSettingsAccess {
     val lyricOpeningTemplate: Flow<String>
     val lyricOpeningAsFallback: Flow<Boolean>
 
-    val lyricFontName: Flow<String>
     val lyricFontPath: Flow<String>
     val lyricWesternFontName: Flow<String>
     val lyricWesternFontPath: Flow<String>
@@ -168,14 +158,11 @@ interface LyricSettingsAccess {
     val lyricCompactSecondaryTextSize: Flow<Int>
     val lyricWidePrimaryTextSize: Flow<Int>
     val lyricWideSecondaryTextSize: Flow<Int>
-    val lyricFontItalic: Flow<Boolean>
     val lyricFontApplyToPage: Flow<Boolean>
-    val lyricFontApplyToDesktop: Flow<Boolean>
     val lyricPerspectiveEffect: Flow<Boolean>
     val lyricPerspectiveYAngle: Flow<Int>
     suspend fun setPlayerLyricTextAlign(align: Int)
     suspend fun setLyricPronunciationBelow(below: Boolean)
-    suspend fun setLyricInactiveOpacity(percent: Int)
     suspend fun setLyricUnsungOpacity(percent: Int)
     suspend fun setPlayerLyricFocusPosition(position: Int)
     suspend fun setPlayerLyricBlockAlign(align: Int)
@@ -187,7 +174,6 @@ interface LyricSettingsAccess {
     suspend fun setHideLyricExtraInfo(enabled: Boolean)
     suspend fun setLyricSourceMode(mode: Int)
     suspend fun setLyricSourcePriority(priority: String)
-    suspend fun setLyricMatchSaveDestination(destination: Int)
     suspend fun setLyricOffsetOverride(songKey: String, offsetMs: Long)
     suspend fun setLyricPageTranslation(enabled: Boolean)
     suspend fun setLyricPageKeepScreenOn(enabled: Boolean)
@@ -202,12 +188,6 @@ interface LyricSettingsAccess {
     suspend fun setLyricOpeningAsFallback(enabled: Boolean)
     suspend fun setLyricPerspectiveEffect(enabled: Boolean)
     suspend fun setLyricPerspectiveYAngle(angle: Int)
-    suspend fun setLyricFont(name: String, path: String)
-    suspend fun clearLyricFont()
-    suspend fun setLyricWesternFont(name: String, path: String)
-    suspend fun clearLyricWesternFont()
-    suspend fun setLyricCjkFont(name: String, path: String)
-    suspend fun clearLyricCjkFont()
     suspend fun setGlobalFont(westernName: String, westernPath: String, cjkName: String, cjkPath: String)
     suspend fun setLyricOriginalFont(westernName: String, westernPath: String, cjkName: String, cjkPath: String)
     suspend fun setLyricTranslationFont(westernName: String, westernPath: String, cjkName: String, cjkPath: String)
@@ -218,9 +198,7 @@ interface LyricSettingsAccess {
     suspend fun setLyricCompactSecondaryTextSize(sizeSp: Int)
     suspend fun setLyricWidePrimaryTextSize(sizeSp: Int)
     suspend fun setLyricWideSecondaryTextSize(sizeSp: Int)
-    suspend fun setLyricFontItalic(enabled: Boolean)
     suspend fun setLyricFontApplyToPage(enabled: Boolean)
-    suspend fun setLyricFontApplyToDesktop(enabled: Boolean)
 }
 
 internal class LyricSettingsAccessImpl(private val context: Context) : LyricSettingsAccess {
@@ -230,11 +208,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
     override val lyricSourcePriority: Flow<String> =
         context.dataStore.data.map {
             normalizeLyricSourcePriority(it[KEY_LYRIC_SOURCE_PRIORITY] ?: DEFAULT_LYRIC_SOURCE_PRIORITY)
-        }
-    override val lyricMatchSaveDestination: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_LYRIC_MATCH_SAVE_DESTINATION] ?: LYRIC_MATCH_SAVE_EMBEDDED)
-                .coerceIn(LYRIC_MATCH_SAVE_EMBEDDED, LYRIC_MATCH_SAVE_SIDECAR_TTML)
         }
     override val ignoreLyricHeaderTags: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_IGNORE_LYRIC_HEADER_TAGS] ?: true }
@@ -250,8 +223,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
     // instead of above it. Default false = above.
     override val lyricPronunciationBelow: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LYRIC_PRONUNCIATION_BELOW] ?: false }
-    override val lyricInactiveOpacity: Flow<Int> =
-        context.dataStore.data.map { (it[KEY_LYRIC_INACTIVE_OPACITY] ?: 24).coerceIn(5, 100) }
     override val lyricUnsungOpacity: Flow<Int> =
         context.dataStore.data.map { (it[KEY_LYRIC_UNSUNG_OPACITY] ?: 36).coerceIn(0, 100) }
     override val playerLyricFocusPosition: Flow<Int> =
@@ -319,7 +290,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.data.map { it[KEY_LYRIC_OPENING_TEMPLATE] ?: "" }
     override val lyricOpeningAsFallback: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LYRIC_OPENING_AS_FALLBACK] ?: false }
-    override val lyricFontName: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_FONT_NAME] ?: "" }
     override val lyricFontPath: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_FONT_PATH] ?: "" }
     override val lyricWesternFontName: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_WESTERN_FONT_NAME] ?: "" }
     override val lyricWesternFontPath: Flow<String> = context.dataStore.data.map { it[KEY_LYRIC_WESTERN_FONT_PATH] ?: "" }
@@ -363,9 +333,7 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         (it[KEY_LYRIC_WIDE_SECONDARY_TEXT_SIZE] ?: LYRIC_WIDE_SECONDARY_TEXT_SIZE_DEFAULT_SP)
             .coerceIn(LYRIC_WIDE_SECONDARY_TEXT_SIZE_MIN_SP, LYRIC_WIDE_SECONDARY_TEXT_SIZE_MAX_SP)
     }
-    override val lyricFontItalic: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_ITALIC] ?: false }
     override val lyricFontApplyToPage: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_APPLY_TO_PAGE] ?: true }
-    override val lyricFontApplyToDesktop: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_FONT_APPLY_TO_DESKTOP] ?: true }
     override val lyricPerspectiveEffect: Flow<Boolean> = context.dataStore.data.map { it[KEY_LYRIC_PERSPECTIVE_EFFECT] ?: false }
     override val lyricPerspectiveYAngle: Flow<Int> = context.dataStore.data.map { it[KEY_LYRIC_PERSPECTIVE_Y_ANGLE] ?: 25 }
 
@@ -375,10 +343,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
 
     override suspend fun setLyricPronunciationBelow(below: Boolean) {
         context.dataStore.edit { it[KEY_LYRIC_PRONUNCIATION_BELOW] = below }
-    }
-
-    override suspend fun setLyricInactiveOpacity(percent: Int) {
-        context.dataStore.edit { it[KEY_LYRIC_INACTIVE_OPACITY] = percent.coerceIn(5, 100) }
     }
 
     override suspend fun setLyricUnsungOpacity(percent: Int) {
@@ -436,13 +400,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
 
     override suspend fun setHideLyricExtraInfo(enabled: Boolean) {
         context.dataStore.edit { it[KEY_HIDE_LYRIC_EXTRA_INFO] = enabled }
-    }
-
-    override suspend fun setLyricMatchSaveDestination(destination: Int) {
-        context.dataStore.edit {
-            it[KEY_LYRIC_MATCH_SAVE_DESTINATION] =
-                destination.coerceIn(LYRIC_MATCH_SAVE_EMBEDDED, LYRIC_MATCH_SAVE_SIDECAR_TTML)
-        }
     }
 
     override suspend fun setLyricSourceMode(mode: Int) {
@@ -532,49 +489,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.edit { it[KEY_LYRIC_PERSPECTIVE_Y_ANGLE] = angle.coerceIn(0, 45) }
     }
 
-
-    override suspend fun setLyricFont(name: String, path: String) {
-        context.dataStore.edit {
-            it[KEY_LYRIC_FONT_NAME] = name.ifBlank { context.getString(R.string.settings_default_custom_font_name) }
-            it[KEY_LYRIC_FONT_PATH] = path
-        }
-    }
-
-    override suspend fun clearLyricFont() {
-        context.dataStore.edit {
-            it.remove(KEY_LYRIC_FONT_NAME)
-            it.remove(KEY_LYRIC_FONT_PATH)
-        }
-    }
-
-    override suspend fun setLyricWesternFont(name: String, path: String) {
-        context.dataStore.edit {
-            it[KEY_LYRIC_WESTERN_FONT_NAME] = name.ifBlank { "Inter" }
-            it[KEY_LYRIC_WESTERN_FONT_PATH] = path
-        }
-    }
-
-    override suspend fun clearLyricWesternFont() {
-        context.dataStore.edit {
-            it.remove(KEY_LYRIC_WESTERN_FONT_NAME)
-            it.remove(KEY_LYRIC_WESTERN_FONT_PATH)
-        }
-    }
-
-    override suspend fun setLyricCjkFont(name: String, path: String) {
-        context.dataStore.edit {
-            it[KEY_LYRIC_CJK_FONT_NAME] = name.ifBlank { context.getString(R.string.settings_default_custom_font_name) }
-            it[KEY_LYRIC_CJK_FONT_PATH] = path
-        }
-    }
-
-    override suspend fun clearLyricCjkFont() {
-        context.dataStore.edit {
-            it.remove(KEY_LYRIC_CJK_FONT_NAME)
-            it.remove(KEY_LYRIC_CJK_FONT_PATH)
-        }
-    }
-
     override suspend fun setGlobalFont(westernName: String, westernPath: String, cjkName: String, cjkPath: String) {
         context.dataStore.edit {
             it[KEY_GLOBAL_WESTERN_FONT_NAME] = westernName
@@ -647,16 +561,8 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         }
     }
 
-    override suspend fun setLyricFontItalic(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LYRIC_FONT_ITALIC] = enabled }
-    }
-
     override suspend fun setLyricFontApplyToPage(enabled: Boolean) {
         context.dataStore.edit { it[KEY_LYRIC_FONT_APPLY_TO_PAGE] = enabled }
-    }
-
-    override suspend fun setLyricFontApplyToDesktop(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LYRIC_FONT_APPLY_TO_DESKTOP] = enabled }
     }
 
     private fun parseLyricOffsetOverrides(json: String?): Map<String, Long> {

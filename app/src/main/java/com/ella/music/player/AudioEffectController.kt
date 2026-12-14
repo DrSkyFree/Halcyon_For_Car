@@ -1,7 +1,5 @@
 package com.ella.music.player
 
-import android.media.audiofx.BassBoost
-import android.media.audiofx.Virtualizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,10 +57,6 @@ data class AudioEffectSettings(
     val moogLadderDriveDb: Int = 0,
     val moogLadderMix: Int = 100,
     val peakLimiterEnabled: Boolean = true,
-    val bassBoostEnabled: Boolean = false,
-    val bassBoostStrength: Int = 0,
-    val virtualizerEnabled: Boolean = false,
-    val virtualizerStrength: Int = 0,
     val reverbPreset: Int = REVERB_PRESET_OFF
 ) {
     companion object {
@@ -157,12 +151,7 @@ data class EqualizerCapabilities(
     val presetNames: List<String>,
     /** presetIndex -> per-band levels in millibels, used by the UI when a preset is selected. */
     val presetBandLevelsMb: List<List<Int>>,
-    val bassBoostSupported: Boolean,
-    val virtualizerSupported: Boolean,
-    val reverbSupported: Boolean,
-    /** Whether the device exposes a *variable* strength control (vs. plain on/off). */
-    val bassBoostStrengthAdjustable: Boolean,
-    val virtualizerStrengthAdjustable: Boolean
+    val reverbSupported: Boolean
 ) {
     companion object {
         val Fixed = EqualizerCapabilities(
@@ -175,11 +164,7 @@ data class EqualizerCapabilities(
             maxLevelMb = 1500,
             presetNames = emptyList(),
             presetBandLevelsMb = FIXED_EQ_PRESET_BAND_LEVELS_MB,
-            bassBoostSupported = false,
-            virtualizerSupported = false,
-            reverbSupported = true,
-            bassBoostStrengthAdjustable = false,
-            virtualizerStrengthAdjustable = false
+            reverbSupported = true
         )
 
         val Unsupported = EqualizerCapabilities(
@@ -192,11 +177,7 @@ data class EqualizerCapabilities(
             maxLevelMb = 1500,
             presetNames = emptyList(),
             presetBandLevelsMb = emptyList(),
-            bassBoostSupported = false,
-            virtualizerSupported = false,
-            reverbSupported = false,
-            bassBoostStrengthAdjustable = false,
-            virtualizerStrengthAdjustable = false
+            reverbSupported = false
         )
     }
 }
@@ -249,8 +230,6 @@ val FIXED_EQ_PRESET_BAND_LEVELS_MB: List<List<Int>> =
 @Suppress("DEPRECATION")
 class AudioEffectController {
 
-    private var bassBoost: BassBoost? = null
-    private var virtualizer: Virtualizer? = null
     private var boundSessionId: Int = -1
     private var lastSettings: AudioEffectSettings = AudioEffectSettings()
 
@@ -261,8 +240,6 @@ class AudioEffectController {
         release()
         boundSessionId = sessionId
 
-        bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
-        virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
 
         AudioEffectState.publish(captureCapabilities())
         apply(lastSettings)
@@ -271,45 +248,15 @@ class AudioEffectController {
     /** Persist [settings] as the active configuration and push it onto the live effects. */
     fun apply(settings: AudioEffectSettings) {
         lastSettings = settings
-        applyBassBoost(settings)
-        applyVirtualizer(settings)
-    }
-
-    private fun applyBassBoost(settings: AudioEffectSettings) {
-        val effect = bassBoost ?: return
-        runCatching {
-            effect.enabled = settings.bassBoostEnabled
-            if (settings.bassBoostEnabled && effect.strengthSupported) {
-                effect.setStrength(settings.bassBoostStrength.coerceIn(0, AudioEffectSettings.STRENGTH_MAX).toShort())
-            }
-        }
-    }
-
-    private fun applyVirtualizer(settings: AudioEffectSettings) {
-        val effect = virtualizer ?: return
-        runCatching {
-            effect.enabled = settings.virtualizerEnabled
-            if (settings.virtualizerEnabled && effect.strengthSupported) {
-                effect.setStrength(settings.virtualizerStrength.coerceIn(0, AudioEffectSettings.STRENGTH_MAX).toShort())
-            }
-        }
     }
 
     private fun captureCapabilities(): EqualizerCapabilities {
         return EqualizerCapabilities.Fixed.copy(
-            bassBoostSupported = bassBoost != null,
-            virtualizerSupported = virtualizer != null,
-            reverbSupported = true,
-            bassBoostStrengthAdjustable = runCatching { bassBoost?.strengthSupported == true }.getOrDefault(false),
-            virtualizerStrengthAdjustable = runCatching { virtualizer?.strengthSupported == true }.getOrDefault(false)
+            reverbSupported = true
         )
     }
 
     fun release() {
-        runCatching { bassBoost?.release() }
-        runCatching { virtualizer?.release() }
-        bassBoost = null
-        virtualizer = null
         boundSessionId = -1
     }
 }

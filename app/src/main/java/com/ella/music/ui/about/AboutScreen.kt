@@ -1,5 +1,6 @@
 package com.ella.music.ui.about
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -40,12 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.ella.music.BuildConfig
 import com.ella.music.R
-import com.ella.music.data.SettingsManager
-import com.ella.music.ui.effect.BgEffectBackground
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
@@ -175,24 +173,14 @@ private fun AboutContent(
 
     val titleBlend = remember(isDark) { aboutTitleBlendColors(isDark) }
 
-    val context = LocalContext.current
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-    val bgEffectVersion by settingsManager.bgEffectVersion.collectAsState(initial = settingsManager.defaultBgEffectVersion)
-    val isOs1 = bgEffectVersion == SettingsManager.BG_EFFECT_OS1
-    val effectiveBlurEnable = blurEnable && !isOs1
+    val effectiveBlurEnable = blurEnable
     val cardBlendColors = remember(isDark) { aboutCardBlendColors(isDark) }
 
-    BgEffectBackground(
-        dynamicBackground = !isOs1,
-        modifier = Modifier.fillMaxSize(),
-        bgModifier = Modifier.layerBackdrop(backdrop),
-        effectBackground = !isOs1,
-        isDarkTheme = isDark,
-        isOs3 = bgEffectVersion == SettingsManager.BG_EFFECT_OS3,
-        alpha = {
-            val fade = 1f - scrollProgress
-            fade
-        },
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(if (isDark) Color.Black else Color(0xFFF7F7F7))
+            .layerBackdrop(backdrop)
     ) {
         Column(
             modifier = Modifier

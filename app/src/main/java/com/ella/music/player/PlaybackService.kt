@@ -147,9 +147,6 @@ class PlaybackService : MediaLibraryService() {
     private val audioEffectController = AudioEffectController()
     private lateinit var equalizerAudioProcessor: EqualizerAudioProcessor
     private lateinit var karaokeAccompanimentProcessor: CenterChannelSuppressorAudioProcessor
-    private lateinit var oplusLyricHandler: OPlusLyricHandler
-    @Volatile
-    private var colorOsLockScreenLyricEnabled = false
     @Volatile
     private var previousButtonAction = SettingsManager.PREVIOUS_BUTTON_PREVIOUS
     @Volatile
@@ -160,9 +157,6 @@ class PlaybackService : MediaLibraryService() {
 
     @Volatile
     private var bluetoothAutoPlayEnabled = false
-    @Volatile
-    private var openPlayerFromNotification = false
-
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -171,43 +165,15 @@ class PlaybackService : MediaLibraryService() {
         notificationProvider = NoArtworkMediaNotificationProvider(this)
         setMediaNotificationProvider(notificationProvider)
         settingsManager = SettingsManager.getInstance(this)
-        openPlayerFromNotification = runBlocking(Dispatchers.IO) {
-            settingsManager.openPlayerFromNotification.first()
-        }
         musicRepository = MusicRepository.getInstance(this)
 
         mediaNotificationButtonIds = runBlocking(Dispatchers.IO) {
             settingsManager.mediaNotificationButtonIds.first()
         }
 
-        oplusLyricHandler = OPlusLyricHandler(
-            settingsManager,
-            musicRepository,
-            serviceScope,
-            playerProvider = { mediaSession?.player },
-            onLyricInfoChanged = { song, lyricInfoJson, forceRepublish ->
-                sessionPresentationPlayer?.setOplusLyric(
-                    songKey = song?.playbackStackKey(),
-                    lyricInfoJson = lyricInfoJson,
-                    forceRepublish = forceRepublish
-                )
-                sessionPresentationPlayer?.replaceCurrentOplusLyricInfo(song, lyricInfoJson)
-                if (!forceRepublish) {
-                    updateMediaButtonPreferences()
-                }
-            }
-        )
-
         appShuffleEnabled = loadAppShuffleEnabled()
         previousButtonAction = runBlocking(Dispatchers.IO) {
             settingsManager.previousButtonAction.first()
-        }
-        colorOsLockScreenLyricEnabled = runBlocking(Dispatchers.IO) {
-            settingsManager.colorOsLockScreenLyricEnabled.first()
-        }
-        oplusLyricHandler.colorOsLockScreenLyricEnabled = colorOsLockScreenLyricEnabled
-        oplusLyricHandler.colorOsLockScreenLyricMode = runBlocking(Dispatchers.IO) {
-            settingsManager.colorOsLockScreenLyricMode.first()
         }
         bluetoothAutoPlayEnabled = runBlocking(Dispatchers.IO) {
             settingsManager.bluetoothAutoPlay.first()
@@ -245,33 +211,6 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
         }
-        serviceScope.launch {
-            settingsManager.colorOsLockScreenLyricEnabled.collect { enabled ->
-                colorOsLockScreenLyricEnabled = enabled
-                oplusLyricHandler.colorOsLockScreenLyricEnabled = enabled
-                sessionPresentationPlayer?.setKeepSongIdentityMetadata(
-                    OPlusLyricPublishPolicy.shouldKeepSongIdentityMetadata(enabled)
-                )
-                if (enabled) {
-                    oplusLyricHandler.refreshCurrentOplusLyricInfo()
-                } else {
-                    oplusLyricHandler.clearCurrentOplusLyricInfo()
-                }
-                updateMediaButtonPreferences()
-            }
-        }
-        serviceScope.launch {
-            settingsManager.colorOsLockScreenLyricMode.collect { mode ->
-                if (oplusLyricHandler.colorOsLockScreenLyricMode == mode) return@collect
-                oplusLyricHandler.colorOsLockScreenLyricMode = mode
-                if (colorOsLockScreenLyricEnabled) {
-                    oplusLyricHandler.clearCurrentOplusLyricInfo()
-                    oplusLyricHandler.refreshCurrentOplusLyricInfo()
-                }
-                updateMediaButtonPreferences()
-            }
-        }
-
         // 车机版裁剪（D-02/D-03/D-04）：远程曲库与在线账号下线，播放只使用本地数据源
         val dataSourceFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
@@ -360,12 +299,6 @@ class PlaybackService : MediaLibraryService() {
         }
         // 车机版删除 GMS Cast（依赖 GMS 的 media3-cast），会话播放器直接使用本地播放器。
         val sessionPlayer: Player = localPlayer
-        serviceScope.launch {
-            settingsManager.openPlayerFromNotification.collect { enabled ->
-                openPlayerFromNotification = enabled
-                mediaSession?.setSessionActivity(buildSessionActivityPendingIntent(enabled))
-            }
-        }
         crossfadePlaybackCoordinator = CrossfadePlaybackCoordinator(
             context = this,
             initialPrimary = player,
@@ -423,7 +356,6 @@ class PlaybackService : MediaLibraryService() {
                             val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                             publishExternalPlaybackSnapshot(publishedPlayer)
                             PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
-                            oplusLyricHandler.refreshCurrentOplusLyricInfo(sessionPlayer)
                             Log.d(
                                 TIMING_TAG,
                                 "crossfade presentation committed mediaId=$promotedMediaId"
@@ -593,7 +525,6 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 notifyLibraryChanged(sessionPlayer.mediaItemCount)
-                oplusLyricHandler.refreshCurrentOplusLyricInfo(sessionPlayer)
                 scheduleLegacyArtworkCompat(sessionPlayer.mediaMetadata)
             }
 
@@ -619,7 +550,6 @@ class PlaybackService : MediaLibraryService() {
                 )
                 sessionPresentationPlayer?.clearNotificationLyric()
                 updateMediaButtonPreferences()
-                oplusLyricHandler.refreshCurrentOplusLyricInfo(sessionPlayer)
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
                 PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
@@ -696,18 +626,14 @@ class PlaybackService : MediaLibraryService() {
             }
         })
 
-        val pendingIntent = buildSessionActivityPendingIntent(openPlayerFromNotification)
+        val pendingIntent = buildSessionActivityPendingIntent()
 
         val presentationPlayer = SessionPresentationPlayer(
             player = RepeatOneLockingPlayer(
                 player = sessionPlayer,
                 previousButtonActionProvider = { previousButtonAction },
                 onExternalPlaybackChanged = ::scheduleExternalPlaybackRefresh
-            ),
-            cachedOplusLyricProvider = { songKey -> oplusLyricHandler.peekLyricInfoJson(songKey) }
-        )
-        presentationPlayer.setKeepSongIdentityMetadata(
-            OPlusLyricPublishPolicy.shouldKeepSongIdentityMetadata(colorOsLockScreenLyricEnabled)
+            )
         )
         sessionPresentationPlayer = presentationPlayer
         mediaSession = MediaLibrarySession.Builder(
@@ -796,10 +722,9 @@ class PlaybackService : MediaLibraryService() {
         return null
     }
 
-    private fun buildSessionActivityPendingIntent(openPlayer: Boolean): PendingIntent {
+    private fun buildSessionActivityPendingIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
             .setAction(MainActivity.ACTION_MEDIA_NOTIFICATION_CLICK)
-            .putExtra(MainActivity.EXTRA_OPEN_PLAYER_FROM_NOTIFICATION, openPlayer)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(
             this,
@@ -1095,23 +1020,14 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    internal fun prepareOplusLyricForSetMediaItems(
+    internal fun prepareMediaItemsForSetMediaItems(
         mediaItems: List<MediaItem>,
         startIndex: Int,
         startPositionMs: Long
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         val result = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
         val job = serviceScope.launch {
-            var preparedMediaItems = mediaItems
-            try {
-                withTimeoutOrNull(OPlusLyricPublishPolicy.INITIAL_PREPARE_TIMEOUT_MS) {
-                    preparedMediaItems = oplusLyricHandler.prepareInitialOplusLyricInfo(mediaItems, startIndex)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                Log.w(TAG, "Failed to attach OPlus lyricInfo before initial publish", error)
-            }
+            val preparedMediaItems = mediaItems
             if (!result.isDone) {
                 result.set(
                     MediaSession.MediaItemsWithStartPosition(
@@ -1186,15 +1102,6 @@ class PlaybackService : MediaLibraryService() {
         val selectedButtons = mediaNotificationButtonIds.toSet()
         val buttons = mutableListOf<CommandButton>()
 
-        if (player.shouldPublishOplusTranslationAction()) {
-            buttons += CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-                .setDisplayName(getString(R.string.settings_status_secondary_translation))
-                .setCustomIconResId(R.drawable.ic_translation)
-                .setSessionCommand(SessionCommand(ACTION_TOGGLE_TRANSLATION, Bundle.EMPTY))
-                .build()
-        }
-
-
         if (SettingsManager.MEDIA_NOTIFICATION_BUTTON_FAVORITE in selectedButtons) {
             buttons += CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                 .setDisplayName(if (isFavorite) getString(R.string.common_unfavorite) else getString(R.string.common_favorite))
@@ -1263,16 +1170,6 @@ class PlaybackService : MediaLibraryService() {
                 .takeIf(String::isNotBlank)
                 ?: return null
         return song.toXiaomiMediaIslandShareParams(shareContent)
-    }
-
-    private fun Player.shouldPublishOplusTranslationAction(): Boolean {
-        val lyricInfoJson = mediaMetadata.extras
-            ?.getString(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY)
-        return OPlusTranslationActionPolicy.shouldPublish(
-            colorOsLyricEnabled = colorOsLockScreenLyricEnabled,
-            deliveryMode = oplusLyricHandler.colorOsLockScreenLyricMode,
-            lyricInfoJson = lyricInfoJson
-        )
     }
 
     private data class MediaButtonPlaybackModeAction(

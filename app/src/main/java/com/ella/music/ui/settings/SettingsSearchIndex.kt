@@ -55,7 +55,7 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.home_daily_shuffle, R.string.home_daily_shuffle_summary, "首页 每日 随机 daily shuffle", SettingsSearchTarget.HomeDisplay("home_top_actions")),
     SettingsSearchDefinition(R.string.settings_home_shortcuts, null, "首页 快捷按钮 艺术家 歌手 排序 隐藏", SettingsSearchTarget.HomeDisplay("home_shortcuts")),
     SettingsSearchDefinition(R.string.settings_home_features, null, "首页 功能块 宫格 排序 隐藏", SettingsSearchTarget.HomeDisplay("home_features")),
-    SettingsSearchDefinition(R.string.settings_home_top_action_settings, null, "首页 顶栏 设置 统计 AI 快捷入口", SettingsSearchTarget.HomeDisplay("home_top_actions")),
+    SettingsSearchDefinition(R.string.settings_home_top_action_settings, null, "首页 顶栏 设置 统计 快捷入口", SettingsSearchTarget.HomeDisplay("home_top_actions")),
     SettingsSearchDefinition(R.string.home_recent_played, R.string.settings_home_section_recent_playback_summary, "首页 最近播放 最近听过 历史", SettingsSearchTarget.HomeDisplay("home_recent_section_mode")),
 
     SettingsSearchDefinition(R.string.settings_auto_show_search_keyboard, R.string.settings_auto_show_search_keyboard_summary, "搜索 输入法 键盘 自动弹出", SettingsSearchTarget.Appearance("auto_show_search_keyboard")),
@@ -76,8 +76,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_landscape_style, null, "横屏播放 宽屏 歌词 CoverFlow 流光 经典分栏 铺满封面", SettingsSearchTarget.Appearance("player_landscape")),
     SettingsSearchDefinition(R.string.settings_player_clock_color, null, "时钟 横屏 封面取色 白色 浅灰色 clock color", SettingsSearchTarget.Appearance("player_landscape")),
     SettingsSearchDefinition(R.string.settings_beautiful_lyrics_background, R.string.settings_beautiful_lyrics_background_summary, "Apple Music 动态背景 歌词页 流光 取色", SettingsSearchTarget.Appearance("beautiful_lyrics")),
-    SettingsSearchDefinition(R.string.settings_player_dynamic_flow, R.string.settings_player_dynamic_flow_summary, "Apple Music 流光 动态 背景 流动", SettingsSearchTarget.Appearance("player_dynamic_flow")),
-    SettingsSearchDefinition(R.string.settings_apple_flow_speed, R.string.settings_apple_flow_speed_summary, "Apple Music 流光速度 动态背景 封面", SettingsSearchTarget.Appearance("apple_flow_speed")),
 
     SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 动态封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),
     SettingsSearchDefinition(R.string.settings_dynamic_cover, R.string.settings_dynamic_cover_summary, "视频封面 动态封面 mp4 文件夹", SettingsSearchTarget.CoverMedia("dynamic_cover")),

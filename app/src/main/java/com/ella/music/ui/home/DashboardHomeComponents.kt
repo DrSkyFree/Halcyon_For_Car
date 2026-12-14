@@ -391,33 +391,6 @@ private fun HomeShortcutTile(
     }
 }
 
-@Composable
-internal fun HomeFeatureWallpaperCard(
-    uri: String,
-    modifier: Modifier = Modifier
-) {
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val cardHeight = if (isLandscape) {
-        minOf(320.dp, (configuration.screenHeightDp * 0.72f).dp).coerceAtLeast(240.dp)
-    } else {
-        180.dp
-    }
-    Card(
-        modifier = modifier,
-        cornerRadius = 18.dp
-    ) {
-        AsyncImage(
-            model = uri,
-            contentDescription = stringResource(R.string.home_feature_wallpaper),
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(cardHeight)
-        )
-    }
-}
 
 @Composable
 internal fun CompactRecentSongRow(

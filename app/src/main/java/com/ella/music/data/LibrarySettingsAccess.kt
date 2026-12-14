@@ -15,7 +15,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_ADD_TO_PLAYLIST_APPEND_
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_PROTECTED_NAMES
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_SEPARATORS
 import com.ella.music.data.SettingsManager.Companion.KEY_PARSE_FEATURED_ARTISTS
-import com.ella.music.data.SettingsManager.Companion.KEY_AUTO_SCAN
 import com.ella.music.data.SettingsManager.Companion.KEY_AUTO_SCAN_LOCAL_PLAYLISTS
 import com.ella.music.data.SettingsManager.Companion.KEY_AUTO_SHOW_SEARCH_KEYBOARD
 import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_REOPEN_BEHAVIOR
@@ -26,20 +25,17 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID_COLUM
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_TITLE_MARQUEE
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_LAYOUT
-import com.ella.music.data.SettingsManager.Companion.KEY_COVER_EXPORT_FOLDER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_EXCLUDE_SEARCH_RESULTS_FROM_PLAYLIST
 import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_CLICK_PLAYBACK_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SHOW_RATING_FILTER
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SHOW_FAVORITE_FILTER
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SHOW_RATING_FILTER
 import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_FULL_TAG_SEARCH_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_FILTER_VIDEO_FILES
 import com.ella.music.data.SettingsManager.Companion.KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING
 import com.ella.music.data.SettingsManager.Companion.KEY_FILE_NAME_PARSE_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_PROTECTED_NAMES
 import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_SEPARATORS
-import com.ella.music.data.SettingsManager.Companion.KEY_INITIAL_SCAN_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TIMING_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_METADATA_EDITOR_ID
@@ -96,7 +92,6 @@ import kotlinx.coroutines.flow.map
  * restart collection on every recomposition.
  */
 interface LibrarySettingsAccess {
-    val autoScan: Flow<Boolean>
     val coldStartAutoScan: Flow<Boolean>
     val autoScanLocalPlaylists: Flow<Boolean>
     val minDurationSec: Flow<Int>
@@ -134,12 +129,9 @@ interface LibrarySettingsAccess {
     val usbFolderUrisStored: Flow<String>
     val useAndroidMediaLibrary: Flow<Boolean>
     val fullTagSearchEnabled: Flow<Boolean>
-    val fullTagSearchPromptHandled: Flow<Boolean>
-    val coverExportFolderUri: Flow<String>
     val searchAllCategoryTypes: Flow<Set<String>>
     val searchAllSongMatchTypes: Flow<Set<String>>
     val songRatingDisplayMode: Flow<Int>
-    val initialScanPromptHandled: Flow<Boolean>
     val localPlaylistScanPromptHandled: Flow<Boolean>
     val notificationPermissionPromptHandled: Flow<Boolean>
     val localNetworkPermissionPromptHandled: Flow<Boolean>
@@ -156,12 +148,10 @@ interface LibrarySettingsAccess {
     val categoryGridColumns: Flow<Int>
     val librarySongGridColumnsPhone: Flow<Int>
     val librarySongGridColumnsTablet: Flow<Int>
-    val librarySongGrid: Flow<Boolean>
     val librarySongLayout: Flow<Int>
     val libraryAnalysisBySize: Flow<Boolean>
     suspend fun setLibraryAnalysisBySize(bySize: Boolean)
     val librarySongTitleMarquee: Flow<Boolean>
-    suspend fun setAutoScan(enabled: Boolean)
     suspend fun setColdStartAutoScan(enabled: Boolean)
     suspend fun setAutoScanLocalPlaylists(enabled: Boolean)
     suspend fun setMinDurationSec(seconds: Int)
@@ -200,18 +190,14 @@ interface LibrarySettingsAccess {
     suspend fun setCategoryGridColumns(columns: Int)
     suspend fun setLibrarySongGridColumnsPhone(columns: Int)
     suspend fun setLibrarySongGridColumnsTablet(columns: Int)
-    suspend fun setLibrarySongGrid(enabled: Boolean)
     suspend fun setLibrarySongLayout(layout: Int)
     suspend fun setLibrarySongTitleMarquee(enabled: Boolean)
     suspend fun setScanIncludeFolders(folders: String)
     suspend fun setUseAndroidMediaLibrary(enabled: Boolean)
     suspend fun setFullTagSearchEnabled(enabled: Boolean)
-    suspend fun setFullTagSearchPromptHandled(handled: Boolean)
-    suspend fun setCoverExportFolderUri(uri: String)
     suspend fun setSearchAllCategoryTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSearchAllSongMatchTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSongRatingDisplayMode(mode: Int)
-    suspend fun setInitialScanPromptHandled(handled: Boolean)
     suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean)
     suspend fun setNotificationPermissionPromptHandled(handled: Boolean)
     suspend fun setLocalNetworkPermissionPromptHandled(handled: Boolean)
@@ -226,8 +212,6 @@ interface LibrarySettingsAccess {
     suspend fun setScanExcludeFolders(folders: String)
     /** Atomic read-modify-write, so rapid consecutive toggles never overwrite each other. */
     suspend fun updateScanExcludeFolders(transform: (String) -> String)
-    suspend fun setUsbFolderUris(uris: String)
-    suspend fun addUsbFolderUri(uri: String)
     /** 写入 U 盘目录授权，同一目录只保留最新一条（按目录去重键）。 */
     suspend fun upsertUsbFolderUri(uri: String)
     /** 重新授权：把失效的旧记录换成新授权。 */
@@ -237,7 +221,6 @@ interface LibrarySettingsAccess {
 
 internal class LibrarySettingsAccessImpl(private val context: Context) : LibrarySettingsAccess {
 
-    override val autoScan: Flow<Boolean> = context.dataStore.data.map { it[KEY_AUTO_SCAN] ?: false }
     override val coldStartAutoScan: Flow<Boolean> = context.dataStore.data.map {
         it[SettingsManager.KEY_COLD_START_AUTO_SCAN] ?: SettingsManager.DEFAULT_COLD_START_AUTO_SCAN
     }
@@ -365,10 +348,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map { it[KEY_USE_ANDROID_MEDIA_LIBRARY] ?: true }
     override val fullTagSearchEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_FULL_TAG_SEARCH_ENABLED] ?: true }
-    override val fullTagSearchPromptHandled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_FULL_TAG_SEARCH_PROMPT_HANDLED] ?: false }
-    override val coverExportFolderUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_COVER_EXPORT_FOLDER_URI] ?: "" }
     override val searchAllCategoryTypes: Flow<Set<String>> = context.dataStore.data.map {
         parseSearchAllCategoryTypes(it[KEY_SEARCH_ALL_CATEGORY_TYPES], it[SettingsManager.KEY_SEARCH_ALL_CATEGORY_TYPES_VERSION] ?: 1)
     }
@@ -379,8 +358,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         (it[KEY_SONG_RATING_DISPLAY_MODE] ?: SONG_RATING_DISPLAY_STAR_NUMBER)
             .coerceIn(SONG_RATING_DISPLAY_STAR_NUMBER, SONG_RATING_DISPLAY_STARS)
     }
-    override val initialScanPromptHandled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_INITIAL_SCAN_PROMPT_HANDLED] ?: false }
     override val localPlaylistScanPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
     override val notificationPermissionPromptHandled: Flow<Boolean> =
@@ -429,8 +406,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     override val librarySongGridColumnsTablet: Flow<Int> = context.dataStore.data.map {
         (it[KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET] ?: 5).coerceIn(3, 8)
     }
-    override val librarySongGrid: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_LIBRARY_SONG_GRID] ?: false }
     override val librarySongTitleMarquee: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LIBRARY_SONG_TITLE_MARQUEE] ?: true }
 
@@ -447,10 +422,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     }
     override suspend fun setLibraryAnalysisBySize(bySize: Boolean) {
         context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("library_analysis_by_size")] = bySize }
-    }
-
-    override suspend fun setAutoScan(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_AUTO_SCAN] = enabled }
     }
 
     override suspend fun setColdStartAutoScan(enabled: Boolean) {
@@ -493,8 +464,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
             )
         }
     }
-
-
 
     override suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON] = enabled }
@@ -641,17 +610,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit { it[KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET] = columns.coerceIn(3, 8) }
     }
 
-    override suspend fun setLibrarySongGrid(enabled: Boolean) {
-        context.dataStore.edit {
-            it[KEY_LIBRARY_SONG_GRID] = enabled
-            it[KEY_LIBRARY_SONG_LAYOUT] = if (enabled) {
-                SettingsManager.LIBRARY_LAYOUT_GRID
-            } else {
-                SettingsManager.LIBRARY_LAYOUT_LIST
-            }
-        }
-    }
-
     override suspend fun setLibrarySongTitleMarquee(enabled: Boolean) {
         context.dataStore.edit { it[KEY_LIBRARY_SONG_TITLE_MARQUEE] = enabled }
     }
@@ -677,14 +635,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setFullTagSearchEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_FULL_TAG_SEARCH_ENABLED] = enabled }
-    }
-
-    override suspend fun setFullTagSearchPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_FULL_TAG_SEARCH_PROMPT_HANDLED] = handled }
-    }
-
-    override suspend fun setCoverExportFolderUri(uri: String) {
-        context.dataStore.edit { it[KEY_COVER_EXPORT_FOLDER_URI] = uri.trim() }
     }
 
     override suspend fun setSearchAllCategoryTypeEnabled(type: String, enabled: Boolean) {
@@ -715,10 +665,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
                 SONG_RATING_DISPLAY_STARS
             )
         }
-    }
-
-    override suspend fun setInitialScanPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_INITIAL_SCAN_PROMPT_HANDLED] = handled }
     }
 
     override suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean) {
@@ -771,21 +717,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun updateScanExcludeFolders(transform: (String) -> String) {
         context.dataStore.edit { it[KEY_SCAN_EXCLUDE_FOLDERS] = transform(it[KEY_SCAN_EXCLUDE_FOLDERS] ?: "").trim() }
-    }
-
-    override suspend fun setUsbFolderUris(uris: String) {
-        context.dataStore.edit { it[KEY_USB_FOLDER_URIS] = uris.trim() }
-    }
-
-    override suspend fun addUsbFolderUri(uri: String) {
-        context.dataStore.edit { prefs ->
-            val existing = prefs[KEY_USB_FOLDER_URIS].orEmpty()
-                .split('\n')
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-            val updated = (existing + uri.trim()).distinct().joinToString("\n")
-            prefs[KEY_USB_FOLDER_URIS] = updated
-        }
     }
 
     override suspend fun upsertUsbFolderUri(uri: String) {

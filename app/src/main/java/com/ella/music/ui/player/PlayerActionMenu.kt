@@ -85,7 +85,6 @@ internal fun PlayerActionMenu(
     onPlayNext: () -> Unit,
     onShare: () -> Unit,
     onSetRating: () -> Unit,
-    onAiInterpret: () -> Unit,
     onSpectrum: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onDeleteSong: () -> Unit,
@@ -210,7 +209,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.PLAY_NEXT -> onPlayNext()
                                     ActionMenuIds.ADD_TO_QUEUE -> onAddToQueue()
                                     ActionMenuIds.SHARE -> onShare()
-                                    ActionMenuIds.AI -> onAiInterpret()
                                     ActionMenuIds.INFO -> onSongInfo()
                                     ActionMenuIds.AUDIO_OUTPUT -> setPage(PlayerActionSheetPage.AudioOutput)
                                     ActionMenuIds.CASTING -> openSystemOutputSwitcher(context)
@@ -269,11 +267,6 @@ internal fun PlayerActionMenu(
                             ActionMenuIds.SHARE -> PlayerActionMenuItem(
                                 stringResource(R.string.common_share),
                                 onShare,
-                                icon = icon
-                            )
-                            ActionMenuIds.AI -> PlayerActionMenuItem(
-                                stringResource(R.string.song_more_ai_title),
-                                onAiInterpret,
                                 icon = icon
                             )
                             ActionMenuIds.INFO -> PlayerActionMenuItem(

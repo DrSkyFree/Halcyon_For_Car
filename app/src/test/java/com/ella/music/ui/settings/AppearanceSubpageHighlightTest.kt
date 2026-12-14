@@ -7,14 +7,10 @@ class AppearanceSubpageHighlightTest {
     @Test
     fun mapsBackgroundTertiaryKeys() {
         listOf(
-            "bg_effect_version",
             "beautiful_lyrics",
             "beautiful_lyrics_speed",
             "beautiful_lyrics_blur",
-            "beautiful_lyrics_brightness",
-            "apple_flow_speed",
-            "player_dynamic_flow",
-            "player_background_opacity"
+            "beautiful_lyrics_brightness"
         ).forEach { key ->
             assertEquals(key, APPEARANCE_PAGE_BACKGROUND, appearanceSubpageForHighlight(key))
         }
@@ -29,7 +25,6 @@ class AppearanceSubpageHighlightTest {
             "player_show_song_annotation",
             "player_immersive",
             "player_apple_music_immersive_cover",
-            "hi_res_logo",
             "transport_button_outlines",
             "player_quality_chip_outline"
         ).forEach { key ->

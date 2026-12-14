@@ -29,7 +29,6 @@ import com.ella.music.ui.analytics.AnalyticsScreen
 import com.ella.music.ui.analytics.LibraryAnalysisScreen
 import com.ella.music.ui.analytics.PlaybackHistoryScreen
 import com.ella.music.ui.analytics.RecentPlaybackScreen
-import com.ella.music.ui.ai.AiChatScreen
 import com.ella.music.ui.album.AlbumDetailLayoutHint
 import com.ella.music.ui.player.hasSearchableDynamicCover
 import com.ella.music.ui.album.AlbumDetailScreen
@@ -194,7 +193,6 @@ sealed class Screen(val route: String) {
         const val baseRoute = "analytics_ranking"
         fun createRoute(kind: String): String = "$baseRoute/$kind"
     }
-    data object AiChat : Screen("ai_chat")
     data object PlaybackHistory : Screen("playback_history")
     data object RecentPlayback : Screen("recent_playback?type={type}") {
         const val baseRoute = "recent_playback"
@@ -314,7 +312,6 @@ internal fun AppNavigation(
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
-                    onNavigateToAiChat = { navController.navigate(Screen.AiChat.route) },
                     onNavigateToMetadataCategory = { type -> navigateRestorableTopLevel(Screen.MetadataCategory.createRoute(type)) },
                     onNavigateToPlayer = onNavigateToPlayer,
                     onNavigateToSettings = {
@@ -338,7 +335,6 @@ internal fun AppNavigation(
                     onNavigateToAlbum = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
                     onNavigateToArtist = { artistName -> navController.navigate(Screen.ArtistDetail.createRoute(artistName)) },
                     onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
-                    onNavigateToAiChat = { navController.navigate(Screen.AiChat.route) },
                     onNavigateToSettings = {
                         if (isDockItem(SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS)) {
                             navigateRestorableTopLevel(Screen.Settings.createRoute(fromDock = true))
@@ -1080,14 +1076,6 @@ internal fun AppNavigation(
             mainDestination(Screen.Analytics.route, backStackEntry)
         }
 
-        navigationPage(Screen.AiChat.route) {
-            AiChatScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToPlayer = onNavigateToPlayer
-            )
-        }
 
         navigationPage(
             route = Screen.AnalyticsRanking.route,

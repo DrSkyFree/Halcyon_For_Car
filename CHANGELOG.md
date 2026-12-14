@@ -1,3 +1,95 @@
+# 0.2.17
+
+车机版做了一次彻底的「设置瘦身」：下线四组已经没有价值的设置项，并对全部设置项做了逐条
+失效分析——凡是「设了也不会生效」的，要么接回真正的实现，要么连同代码、存储键、备份项、
+字符串资源一起清理干净。
+
+中文更新日志
+
+### 变更
+
+- **裁减「系统栏与启动动画 → 开屏海报」**：设置项、启动海报状态与遮罩、焦点调度、存储键、
+  备份恢复项、搜索条目与相关文案一并移除，启动流程回到直接进入首页。
+- **裁减「背景与效果 → 流光效果 / 播放页自定义背景」**：关于页的流光渲染（着色器、配色与
+  版本探测）整体下线，「流光效果」设置项一并移除；播放页自定义背景组件、裁剪入口、播放器层
+  对应参数、存储键与备份项同样移除。
+- **裁减「播放页 → HI-Res 封面标识 / 点击媒体通知进入播放页」**：HI-Res 标识徽标、判定逻辑、
+  位图资源，以及媒体通知的「点击进入播放页」开关与对应 Intent 通路一并移除；媒体通知点击
+  现在固定为只打开应用。
+- **裁减「首页自定义 → 首页展示图片」**：首页壁纸卡片与相关状态、存储键、备份项一并移除。
+- **设置项全量失效分析**：逐条核对全部设置项的读取方，识别出 22 个「零读取方」的死访问器，
+  以及「无缝播放」（底层播放器无对应开关）、「歌词字体斜体」（被强制复位）、「字体应用到桌面歌词」
+  （桌面悬浮歌词已下线）等设了也不生效的开关，能修的接回实现，不能修的全部清理。
+- **裁掉 31 项「车机版没有入口」的设置，连功能一起下线**：逐项复核后发现一批设置在车机界面里没有对应入口，
+  用户既改不到、也不该留着一段死代码。这些项连同专属实现一起移除：桌面小组件安全布局、
+  最近任务图标跟随系统主题、播放页封面圆角、顶栏模糊、首页磁贴自定义、文件夹歌单排序、
+  桌面快捷方式的自定义顺序与标签、低音增强与环绕声 DSP、U 盘目录的批量写入入口、
+  底栏毛玻璃那处从不生效的写入方法。
+- **AI 解读与 AI 对话整体下线**：供应商配置、歌曲解读、库内对话助手、AI 聊天界面与对应的备份载荷全部移除；
+  操作菜单里的「AI 解读歌曲」与首页右上角的「Ella 听歌助手」入口一并清掉，不再留下点了没反应的按钮。
+- **ColorOS / OPPO 锁屏歌词整体下线**：锁屏歌词载荷、发布策略与翻译动作策略一并移除。
+- **WebDAV 作为音乐库来源下线**：服务器地址、账号与自定义请求头配置移除；WebDAV 自动备份改用
+  自己独立的凭据，备份功能不受影响。
+- **深度清理，不留残留**：复扫全部设置项的访问器与写入方法，做到零个零引用访问器、零个从未被调用的
+  写入方法、零条未引用字符串；历史迁移仍然需要的键（如首页磁贴顺序）保留声明与备份恢复项，
+  旧备份里的旧键名继续按各自的历史类型归类——已下线的 AI 键仍归在「AI 配置及对话」，
+  不会被混进个性化设置。
+- **冗余代码清理**：删除已无调用方的启动器图标存储模块、自定义图片持久化工具与外观图片选择器；
+  备份归档不再打包自定义启动器图标；移除随裁剪失效的存储键、恢复项与 40 余条字符串资源，
+  现有字符串资源已做到零未引用。
+- **旧备份与旧数据兼容**：已下线功能的键名仍保留在备份归类表中，旧备份文件继续按「壁纸与图片
+  素材」正常分类展示；旧安装残留的失效键不再被读取，但不额外做数据迁移。
+
+English changelog
+
+### Changes
+
+- **Removed "Startup poster" from "System bars and animations"**: the setting, the poster state
+  and overlay, the focus hand-off, the storage key, the backup restore entry, the search entry and
+  the related copy all go away, and startup goes straight back to the home screen.
+- **Removed the flow effect and the custom player background from "Background and effects"**: the
+  flow rendering on the about page (shader, palettes and version detection) is gone together with the
+  "Flow effect" entry; the custom player background component, its crop entry, the matching player
+  parameters, the storage keys and the backup entries are all removed.
+- **Removed the HI-Res cover badge and "open the player from the media notification" from the
+  player page**: the badge, its track detection, the bitmap asset, the switch and the matching
+  intent path are removed; tapping the media notification now always just opens the app.
+- **Removed "Home image" from the home customisation section**: the home wallpaper card, its state,
+  the storage key and the backup entry are removed.
+- **Full audit of every setting**: each setting was traced to its readers, which surfaced 22
+  accessors that nothing read any more, plus switches that could never take effect ("Gapless
+  playback" has no counterpart in the underlying player, "lyric font italic" is force-reset, "apply
+  the font to the desktop lyric" targets a feature that is already gone). Settings that could be
+  repaired were wired back up; the rest were cleaned out.
+- **Cut the 31 settings that had no entry point on the car build, function and all**: a second pass
+  over every setting found entries the car UI never exposed, so users could not reach them while
+  the code behind them was dead weight. The entries and their dedicated implementations are gone
+  together: desktop widget safe layout, recents icon following the system theme, player cover
+  corner radius, top bar blur, home tile customisation, folder playlist sorting, the desktop
+  shortcut order and labels, the bass boost and surround DSP, the USB folder batch writer and the
+  write path for the bottom bar glass effect that never took effect.
+- **AI interpretation and AI chat are gone**: the provider configuration, the song interpreter, the
+  library chat assistant, the AI chat screens and the matching backup payload are all removed; the
+  "AI interpret song" entry in the action menus and the "Ella assistant" button in the home top bar
+  are gone as well, so no button is left that does nothing.
+- **ColorOS / OPPO lock-screen lyrics are gone**: the lock-screen lyric payload, the publish policy
+  and the translation action policy are removed together.
+- **WebDAV as a music library source is gone**: the server address, the account and the custom
+  headers are removed; WebDAV auto backup now uses its own dedicated credentials and is unaffected.
+- **Deep cleanup with nothing left behind**: every accessor and writer was re-scanned, leaving zero
+  accessors that nobody reads, zero writers that are never called and zero unreferenced strings; the
+  keys that history still needs (such as the home tile order) keep their declaration and their
+  backup restore entry, and old backups keep classifying the retired key names under
+  their own legacy category (the retired AI keys still land in "AI configuration and chat"
+  instead of being mixed into the personalisation settings).
+- **Redundancy cleanup**: removed the launcher-icon store, the custom-image persistence helpers and
+  the appearance image picker, all of which had no callers; backups no longer pack custom launcher
+  icons; the storage keys, restore entries and 40+ string resources that the cuts invalidated are
+  gone, and no string resource is left unreferenced.
+- **Old backups and existing installs keep working**: the key names of the removed features stay in
+  the backup category table so old backup files still show up under "Wallpapers and images";
+  leftover keys from an existing install are simply no longer read, without an extra data migration.
+
 # 0.2.16
 
 车机版把「外观与主页」下的设置重新分层，并把「使用设备 / 屏幕缩放与边距调整 / 分辨率适配」

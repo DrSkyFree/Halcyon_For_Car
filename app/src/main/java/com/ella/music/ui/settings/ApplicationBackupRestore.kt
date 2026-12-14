@@ -22,10 +22,8 @@ internal suspend fun restoreApplicationBackup(
         if (isArchive) {
             materializeApplicationBackupAssets(appContext, root, selectedTypes)
         }
-        val filteredSettings = (root.optJSONObject("settings") ?: root).filterBackupSettings(
-            selectedTypes = selectedTypes,
-            includeDeviceLocalAssets = isArchive
-        )
+        val filteredSettings = (root.optJSONObject("settings") ?: root)
+            .filterBackupSettings(selectedTypes = selectedTypes)
         if (restoreSettings && filteredSettings.length() > 0) {
             SettingsManager.getInstance(appContext).restoreSettingsJson(
                 payload = filteredSettings,
@@ -38,9 +36,6 @@ internal suspend fun restoreApplicationBackup(
         }
         if (BackupType.PlaybackStats in selectedTypes) {
             root.optJSONObject("playback")?.let { PlaybackStatsStore.getInstance(appContext).restoreJson(it) }
-        }
-        if (BackupType.AiConfigAndChat in selectedTypes) {
-            root.optJSONObject("aiChat")?.let { restoreAiChatBackupJson(appContext, it) }
         }
         if (BackupType.LibraryAndScan in selectedTypes) {
             root.optJSONObject("artistDescriptions")?.let {

@@ -2,21 +2,15 @@ package com.ella.music.ui.settings
 
 import org.json.JSONObject
 
-private const val BACKUP_EXCLUDED_HOME_FEATURE_WALLPAPER_URI = "home_feature_wallpaper_uri"
-
-internal fun String.isBackupExcludedSettingKey(): Boolean =
-    this == BACKUP_EXCLUDED_HOME_FEATURE_WALLPAPER_URI
-
 internal fun JSONObject.filterBackupSettings(
-    selectedTypes: Set<BackupType>,
-    includeDeviceLocalAssets: Boolean = false
+    selectedTypes: Set<BackupType>
 ): JSONObject {
     if (selectedTypes.isEmpty()) return JSONObject()
     val filtered = JSONObject()
     val iterator = keys()
     while (iterator.hasNext()) {
         val key = iterator.next()
-        if ((includeDeviceLocalAssets || !key.isBackupExcludedSettingKey()) && key.backupType() in selectedTypes) {
+        if (key.backupType() in selectedTypes) {
             filtered.put(key, opt(key))
         }
     }
@@ -35,14 +29,14 @@ internal fun String.backupType(): BackupType = when {
     else -> BackupType.Personalization
 }
 
-internal fun JSONObject.availableBackupTypes(includeDeviceLocalAssets: Boolean = false): Set<BackupType> {
+internal fun JSONObject.availableBackupTypes(): Set<BackupType> {
     val available = linkedSetOf<BackupType>()
     val hasSectionedPayload = has("settings") || has("playlists") || has("playback") || has("aiChat")
     val settings = if (hasSectionedPayload) optJSONObject("settings") ?: JSONObject() else this
     val keys = settings.keys()
     while (keys.hasNext()) {
         val key = keys.next()
-        if (includeDeviceLocalAssets || !key.isBackupExcludedSettingKey()) available += key.backupType()
+        available += key.backupType()
     }
     val manifest = optJSONObject(PORTABLE_ASSETS_FIELD)
     if (manifest != null) {
@@ -54,7 +48,6 @@ internal fun JSONObject.availableBackupTypes(includeDeviceLocalAssets: Boolean =
     }
     if (has("playlists")) available += BackupType.Playlists
     if (has("playback")) available += BackupType.PlaybackStats
-    if (has("aiChat")) available += BackupType.AiConfigAndChat
     return available
 }
 
@@ -71,11 +64,15 @@ private fun String.isFontSettingKey(): Boolean =
         this == "lyric_share_use_lyric_font" ||
         this == "desktop_lyric_font_scale"
 
+/**
+ * 「AI 配置及对话」已下线，但旧备份仍会携带这些键名，
+ * 保留归类让它们继续落在自己的类型里，不会被误当成个性化设置。
+ */
 private fun String.isAiSettingKey(): Boolean =
-    this == "openai_api_key" ||
-        this == "openai_base_url" ||
-        this == "openai_model" ||
-        this == "ai_api_protocol"
+        this == "openai_api_key" ||
+            this == "openai_base_url" ||
+            this == "openai_model" ||
+            this == "ai_api_protocol"
 
 private fun String.isEqualizerSettingKey(): Boolean =
     startsWith("audio_eq_") ||
@@ -136,6 +133,13 @@ private fun String.isLibraryAndScanSettingKey(): Boolean =
         startsWith("sort_metadata_category_detail_album_") ||
         (startsWith("pinned_") && this != "pinned_folder_playlist")
 
+/**
+ * 车机版裁剪后，已经没有任何「设置项」会写入自定义图片路径：
+ * 开屏海报、播放页自定义背景、首页展示图片、HI-Res 标识全部下线，
+ * 全局自定义壁纸（app_wallpaper_*）在更早一轮裁剪中就已移除。
+ * 这些键名仍会被旧备份文件携带，保留在归类表里可以让旧备份继续按
+ * 「壁纸与图片素材」分类展示，而不会被误判为个性化设置。
+ */
 private fun String.isWallpaperAndImageSettingKey(): Boolean =
     this == "startup_poster_enabled" ||
         this == "startup_poster_uri" ||

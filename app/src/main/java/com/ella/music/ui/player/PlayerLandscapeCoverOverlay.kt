@@ -104,7 +104,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
     coverSwipeEnabled: Boolean,
-    flowEffectMode: Int,
     beautifulLyricsBackground: Boolean,
     hideNeighborCoversInitially: Boolean,
     onDynamicCoverFailed: (String) -> Unit,
@@ -214,16 +213,9 @@ internal fun LandscapeCoverPlaybackOverlay(
             currentPosition = currentPosition,
             duration = duration,
             isPlaying = isPlaying,
-            flowEffectMode = flowEffectMode,
             // The MV landscape style keeps this focused layout even when no local MV exists.
             // In that case the background falls back to the animated Apple Music flow (or the
             // selected Beautiful Lyrics flow) instead of becoming a static flat colour.
-            dynamicFlowEnabled = dynamicCoverSource?.preferLandscapeBackground != true,
-            visualizerEnabled = visualizerEnabled,
-            visualizerOpacity = visualizerOpacity,
-            customBackgroundUri = "",
-            customBackgroundOpacity = 1f,
-            customBackgroundDim = 0.26f,
             beautifulLyricsBackground = beautifulLyricsBackground,
             videoDimAlpha = 0.24f,
             modifier = Modifier.fillMaxSize()

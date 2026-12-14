@@ -70,8 +70,7 @@ fun SongInfoSheet(
     onPickerTitleChange: ((String?) -> Unit)? = null,
     onOpenMediaInfo: () -> Unit = {},
     onDismiss: () -> Unit,
-    onUpdateModifiedTime: (suspend (Long) -> Boolean)? = null,
-    leadingContent: @Composable ColumnScope.() -> Unit = {}
+    onUpdateModifiedTime: (suspend (Long) -> Boolean)? = null
 ) {
     val context = LocalContext.current
     val navigateTo = LocalAppNavigator.current
@@ -227,7 +226,6 @@ fun SongInfoSheet(
             }
         }
         EllaMiuixActionMenuGroup {
-            leadingContent()
             for (fieldId in visibleInfoFields) {
                 if (fieldId == ActionMenuIds.SONG_INFO_MEDIA_INFO) {
                     if (!mediaInfoAtStart && !mediaInfoAtEnd) {
@@ -403,79 +401,6 @@ internal fun parseSongDateTime(text: String): Long? {
     return runCatching {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).parse(text.trim())?.time
     }.getOrNull()
-}
-
-@Composable
-internal fun SongAiInterpretationSheet(
-    song: Song,
-    mainViewModel: MainViewModel,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val openAiApiKey by settingsManager.openAiApiKey.collectAsState(initial = "")
-    val aiFailedText = stringResource(R.string.song_more_ai_failed)
-    var requestKey by remember(song.id) { mutableStateOf(0) }
-    var isLoading by remember(song.id) { mutableStateOf(false) }
-    var resultText by remember(song.id) { mutableStateOf("") }
-    var errorText by remember(song.id) { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(song.id, requestKey, openAiApiKey) {
-        if (openAiApiKey.isBlank()) {
-            Toast.makeText(context, R.string.library_ai_missing_api_key, Toast.LENGTH_SHORT).show()
-            onDismiss()
-            return@LaunchedEffect
-        }
-        isLoading = true
-        errorText = null
-        resultText = ""
-        runCatching {
-            mainViewModel.interpretSongWithOpenAi(song)
-        }.onSuccess {
-            resultText = it
-        }.onFailure {
-            errorText = it.message ?: aiFailedText
-        }
-        isLoading = false
-    }
-
-    EllaMiuixSheetColumn(
-        verticalPadding = 8.dp,
-        spacing = 10.dp,
-        showHandle = false
-    ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 16.dp,
-            colors = CardDefaults.defaultColors(color = ellaOverlayCardColor())
-        ) {
-            val displayText = when {
-                isLoading -> stringResource(R.string.song_more_loading_ai)
-                errorText != null -> errorText.orEmpty()
-                resultText.isNotBlank() -> resultText
-                else -> ""
-            }
-            Text(
-                text = displayText,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
-                color = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-            )
-        }
-        if (errorText != null) {
-            EllaMiuixActionMenuGroup {
-                SongMenuItem(stringResource(R.string.library_retry), onClick = { requestKey++ })
-            }
-        } else if (resultText.isNotBlank()) {
-            EllaMiuixActionMenuGroup {
-                SongMenuItem(stringResource(R.string.library_reinterpret), onClick = { requestKey++ })
-            }
-        }
-        EllaMiuixActionMenuGroup {
-            SongMenuItem(stringResource(R.string.common_close), onDismiss)
-        }
-    }
 }
 
 private data class SongInfoNamePicker(

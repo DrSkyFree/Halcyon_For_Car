@@ -33,7 +33,7 @@ class SettingsCoverageTest {
             .toSortedSet()
 
         val restoreStart = source.indexOf("fun restoreSettingsJson")
-        val restoreEnd = source.indexOf("fun isRestoredCustomImageAvailable")
+        val restoreEnd = source.indexOf("fun restoreFontPath")
         assertTrue("restoreSettingsJson not found", restoreStart in 0 until restoreEnd)
         val restoreBody = source.substring(restoreStart, restoreEnd)
         val referenced = Regex("""KEY_[A-Za-z0-9_]+""")
@@ -42,8 +42,6 @@ class SettingsCoverageTest {
             .toHashSet()
 
         // Device-local acknowledgement watermarks must never move between devices with a backup.
-        // The home feature image is restorable only through the ZIP asset path; legacy JSON still
-        // excludes its device-local URI.
         val intentionallyExcluded = setOf(
             "KEY_WEBDAV_RESTORE_LAST_SEEN_AT",
         )

@@ -205,8 +205,6 @@ internal fun AlbumArtView(
     cornerRadius: Dp = 20.dp,
     contentScale: ContentScale = ContentScale.Fit,
     loadOriginal: Boolean = true,
-    showHiResLogo: Boolean = false,
-    hiResLogoUri: String = "",
     modifier: Modifier = Modifier
 ) {
     val resolvedCoverModel = coverModel ?: resolveCoverPreviewModel(song, embeddedCover)
@@ -234,14 +232,6 @@ internal fun AlbumArtView(
                 fullBleed = cornerRadius == 0.dp
             )
         }
-        if (showHiResLogo) {
-            HiResLogoBadge(
-                logoUri = hiResLogoUri,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-            )
-        }
     }
 }
 
@@ -255,25 +245,3 @@ internal fun resolveCoverPreviewModel(song: Song?, embeddedCover: Bitmap?): Any?
 internal fun preferredCoverPreviewModel(originalModel: Any?, decodedFallback: Any?): Any? =
     originalModel ?: decodedFallback
 
-@Composable
-internal fun HiResLogoBadge(
-    logoUri: String,
-    modifier: Modifier = Modifier
-) {
-    if (logoUri.isNotBlank()) {
-        AsyncImage(
-            model = Uri.parse(logoUri),
-            contentDescription = null,
-            modifier = modifier.size(34.dp),
-            contentScale = ContentScale.Fit,
-        )
-        return
-    }
-
-    Image(
-        painter = painterResource(R.drawable.ic_hi_res_audio),
-        contentDescription = null,
-        modifier = modifier.size(34.dp),
-        contentScale = ContentScale.Fit
-    )
-}

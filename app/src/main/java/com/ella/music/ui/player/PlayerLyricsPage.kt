@@ -69,16 +69,10 @@ internal fun LyricsPlayerPage(
     perspectiveYAngle: Int,
     lyricTextAlign: Int,
     palette: PlayerPalette,
-    flowEffectMode: Int,
     currentPositionMs: Long,
     isPlaying: Boolean,
     isPaused: Boolean = !isPlaying,
-    playerBackgroundEnabled: Boolean,
-    playerBackgroundUri: String,
-    playerBackgroundOpacity: Float,
-    playerBackgroundDim: Float,
     beautifulLyricsBackground: Boolean,
-    dynamicFlowEnabled: Boolean,
     isFavorite: Boolean,
     audioSessionId: Int,
     visualizerEnabled: Boolean,
@@ -152,7 +146,6 @@ internal fun LyricsPlayerPage(
     BackHandler(enabled = backEnabled, onBack = onDismissLyrics)
 
     Box(modifier = modifier.then(swipeDismissModifier)) {
-        val useCustomPlayerBackground = playerBackgroundEnabled && playerBackgroundUri.isNotBlank() && !useBlurBackground
         if (drawBackground) {
             SharedPlayerPageBackground(
                 song = song,
@@ -161,12 +154,7 @@ internal fun LyricsPlayerPage(
                 palette = palette,
                 currentPositionMs = currentPositionMs,
                 isPlaying = isPlaying,
-                playerBackgroundEnabled = playerBackgroundEnabled,
-                playerBackgroundUri = playerBackgroundUri,
-                playerBackgroundOpacity = playerBackgroundOpacity,
-                playerBackgroundDim = playerBackgroundDim,
                 beautifulLyricsBackground = beautifulLyricsBackground,
-                dynamicFlowEnabled = dynamicFlowEnabled,
                 useBlurBackground = useBlurBackground,
                 modifier = Modifier.fillMaxSize()
             )

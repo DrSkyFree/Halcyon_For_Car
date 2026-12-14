@@ -26,7 +26,6 @@ internal fun SongMoreActionSheet(
     onSpectrum: () -> Unit,
     onInfo: () -> Unit,
     onRating: () -> Unit,
-    onAiInterpret: () -> Unit,
     onArtist: () -> Unit,
     onAlbum: () -> Unit,
     onEditTag: (() -> Unit)?,
@@ -105,11 +104,6 @@ internal fun SongMoreActionSheet(
                         icon = actionMenuIcon(actionId)
                     )
                 }
-                ActionMenuIds.AI -> SongMenuItem(
-                    stringResource(R.string.song_more_ai_title),
-                    onAiInterpret,
-                    icon = actionMenuIcon(actionId)
-                )
                 ActionMenuIds.INFO -> SongMenuItem(
                     stringResource(R.string.song_more_view_song_info),
                     onInfo,

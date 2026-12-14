@@ -19,19 +19,12 @@ import com.ella.music.data.model.Song
  */
 @OptIn(UnstableApi::class)
 internal class SessionPresentationPlayer(
-    player: Player,
-    private val cachedOplusLyricProvider: (songKey: String) -> String? = { null }
+    player: Player
 ) : ForwardingSimpleBasePlayer(player) {
     private data class NotificationLyric(
         val songKey: String,
         val title: String,
         val secondaryText: String
-    )
-
-    private data class OPlusLyric(
-        val songKey: String,
-        val lyricInfoJson: String,
-        val publishSequence: Long
     )
 
     private data class CrossfadePresentation(
@@ -45,9 +38,6 @@ internal class SessionPresentationPlayer(
     }
 
     private var notificationLyric: NotificationLyric? = null
-    private var oplusLyric: OPlusLyric? = null
-    private var oplusPublishSequence = 0L
-    private var keepSongIdentityMetadata = false
     private var crossfadePresentation: CrossfadePresentation? = null
 
     fun presentCrossfadeTarget(targetIndex: Int, positionMs: Long, playbackSpeed: Float) {
@@ -77,89 +67,13 @@ internal class SessionPresentationPlayer(
         }
         if (notificationLyric == next) return
         notificationLyric = next
-        if (!keepSongIdentityMetadata) invalidateState()
+        invalidateState()
     }
 
     fun clearNotificationLyric() {
         if (notificationLyric == null) return
         notificationLyric = null
-        if (!keepSongIdentityMetadata) invalidateState()
-    }
-
-    fun setKeepSongIdentityMetadata(keep: Boolean) {
-        if (keepSongIdentityMetadata == keep) return
-        keepSongIdentityMetadata = keep
         invalidateState()
-    }
-
-    fun setOplusLyric(
-        songKey: String?,
-        lyricInfoJson: String?,
-        forceRepublish: Boolean = false
-    ) {
-        if (songKey == null || lyricInfoJson.isNullOrBlank()) {
-            if (oplusLyric == null) return
-            oplusLyric = null
-            invalidateState()
-            return
-        }
-        val currentJson = oplusLyric?.takeIf { it.songKey == songKey }?.lyricInfoJson
-        val action = OPlusLyricPublishPolicy.actionFor(
-            currentLyricInfo = currentJson,
-            currentRawLyric = currentJson?.let(OPlusLyricPayload::rawLyric),
-            targetLyricInfo = lyricInfoJson,
-            targetRawLyric = OPlusLyricPayload.rawLyric(lyricInfoJson),
-            force = forceRepublish
-        )
-        if (action != OPlusLyricPublishAction.Write) return
-        oplusLyric = OPlusLyric(
-            songKey = songKey,
-            lyricInfoJson = lyricInfoJson,
-            publishSequence = ++oplusPublishSequence
-        )
-        invalidateState()
-    }
-
-    /**
-     * Writes the Bridge 4.0 payload to the real current MediaItem. The presentation overlay still
-     * makes the session snapshot immediate, but the item itself must also carry lyricInfo so the
-     * MediaSession and notification clients receive the same metadata contract.
-     */
-    fun replaceCurrentOplusLyricInfo(song: Song?, lyricInfoJson: String?): Boolean {
-        val player = getPlayer()
-        val index = player.currentMediaItemIndex
-        val currentItem = player.currentMediaItem ?: return false
-        if (index !in 0 until player.mediaItemCount) return false
-        val currentSong = currentItem.toSongFromMediaItemExtras() ?: return false
-        if (song != null && !currentSong.isSamePlaybackIdentity(song)) return false
-
-        val currentExtras = currentItem.mediaMetadata.extras ?: Bundle.EMPTY
-        val currentJson = currentExtras.getString(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY)
-        val currentRaw = currentExtras.getString(OPlusLyricHandler.OPLUS_RAW_LYRIC_KEY)
-        val targetJson = lyricInfoJson?.takeIf { it.isNotBlank() }
-        val action = OPlusLyricPublishPolicy.actionFor(
-            currentLyricInfo = currentJson,
-            currentRawLyric = currentRaw,
-            targetLyricInfo = targetJson,
-            targetRawLyric = targetJson?.let(OPlusLyricPayload::rawLyric)
-        )
-        if (action == OPlusLyricPublishAction.None) return false
-
-        val extras = Bundle(currentExtras).apply {
-            remove(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY)
-            remove(OPlusLyricHandler.OPLUS_RAW_LYRIC_KEY)
-            remove(OPLUS_LYRIC_PUBLISH_SEQUENCE_KEY)
-            markMetadataOnlyPatch(PATCH_REASON_SESSION_PRESENTATION)
-            if (targetJson != null) {
-                putString(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY, targetJson)
-                OPlusLyricPayload.rawLyric(targetJson)?.let { putString(OPlusLyricHandler.OPLUS_RAW_LYRIC_KEY, it) }
-            }
-        }
-        val updatedItem = currentItem.buildUpon()
-            .setMediaMetadata(currentItem.mediaMetadata.buildUpon().setExtras(extras).build())
-            .build()
-        player.replaceMediaItem(index, updatedItem)
-        return true
     }
 
     override fun getState(): SimpleBasePlayer.State {
@@ -177,43 +91,21 @@ internal class SessionPresentationPlayer(
         val metadataBuilder = baseMetadata.buildUpon()
         val extras = Bundle(baseMetadata.extras ?: currentItem.mediaMetadata.extras ?: Bundle.EMPTY).apply {
             markMetadataOnlyPatch(PATCH_REASON_SESSION_PRESENTATION)
-            remove(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY)
-            remove(OPlusLyricHandler.OPLUS_RAW_LYRIC_KEY)
-            remove(OPLUS_LYRIC_PUBLISH_SEQUENCE_KEY)
         }
 
         // ColorOS Bridge treats TITLE/ARTIST/DISPLAY_* changes as track-identity updates.
         // Keep those fields on the real song while lyricInfo is the lock-screen lyric channel.
-        if (!keepSongIdentityMetadata) {
-            notificationLyric
-                ?.takeIf { it.songKey == songKey }
-                ?.let { lyric ->
-                    val secondary = lyric.secondaryText.ifBlank { "${song.title} · ${song.artist}" }
-                    metadataBuilder
-                        .setTitle(lyric.title)
-                        .setDisplayTitle(lyric.title)
-                        .setArtist(secondary)
-                        .setSubtitle(secondary)
-                }
-        }
-
-        val overlay = oplusLyric
-        val lyricInfoJson = OPlusLyricPublishPolicy.presentationJson(
-            songKey = songKey,
-            overlaySongKey = overlay?.songKey,
-            overlayJson = overlay?.lyricInfoJson,
-            cachedJson = cachedOplusLyricProvider(songKey)
-        )
-        if (lyricInfoJson != null) {
-            extras.putString(OPlusLyricHandler.OPLUS_LYRIC_INFO_KEY, lyricInfoJson)
-            OPlusLyricPayload.rawLyric(lyricInfoJson)?.let { rawLyric ->
-                extras.putString(OPlusLyricHandler.OPLUS_RAW_LYRIC_KEY, rawLyric)
+        notificationLyric
+            ?.takeIf { it.songKey == songKey }
+            ?.let { lyric ->
+                val secondary = lyric.secondaryText.ifBlank { "${song.title} · ${song.artist}" }
+                metadataBuilder
+                    .setTitle(lyric.title)
+                    .setDisplayTitle(lyric.title)
+                    .setArtist(secondary)
+                    .setSubtitle(secondary)
             }
-            extras.putLong(
-                OPLUS_LYRIC_PUBLISH_SEQUENCE_KEY,
-                overlay?.takeIf { it.songKey == songKey }?.publishSequence ?: 0L
-            )
-        }
+
 
         val presentationMetadata = metadataBuilder.setExtras(extras).build()
         val stateBuilder = state.buildUpon()
@@ -228,10 +120,5 @@ internal class SessionPresentationPlayer(
                 .setIsLoading(false)
         }
         return stateBuilder.build()
-    }
-
-    private companion object {
-        const val OPLUS_LYRIC_PUBLISH_SEQUENCE_KEY =
-            "com.ella.music.extra.OPLUS_LYRIC_PUBLISH_SEQUENCE"
     }
 }

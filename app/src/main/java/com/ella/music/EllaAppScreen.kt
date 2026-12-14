@@ -99,7 +99,6 @@ import com.ella.music.ui.components.SettingsCardFrosting
 import com.ella.music.ui.components.LocalBottomBarHeight
 import com.ella.music.ui.components.LocalSharedAppBackgroundVisible
 import com.ella.music.ui.components.LocalBackdrop
-import com.ella.music.ui.components.LocalTopBarBlurStyle
 import com.ella.music.ui.components.SafeCoverImage
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import com.ella.music.ui.components.TagEditorEditTracker
@@ -174,9 +173,6 @@ fun EllaApp(
                 bottomBarLiquidChromaticAberration = settingsManager.bottomBarLiquidChromaticAberration.first(),
                 bottomDockItems = settingsManager.bottomDockItems.first(),
                 bottomDockStartupItem = settingsManager.bottomDockStartupItem.first(),
-                startupPosterEnabled = settingsManager.startupPosterEnabled.first(),
-                startupPosterUri = settingsManager.startupPosterUri.first(),
-                startupPosterDurationMs = settingsManager.startupPosterDurationMs.first(),
                 startupOpenPlayer = settingsManager.startupOpenPlayer.first()
             )
         }
@@ -204,34 +200,17 @@ fun EllaApp(
         mainActivity?.onNewIntentCallback = { intent -> currentProcessingIntent.value = intent }
         onDispose { mainActivity?.onNewIntentCallback = null }
     }
-    val initialNotificationPlayer = remember {
-        currentProcessingIntent.value?.let {
-            it.action == MainActivity.ACTION_MEDIA_NOTIFICATION_CLICK &&
-                it.getBooleanExtra(MainActivity.EXTRA_OPEN_PLAYER_FROM_NOTIFICATION, false)
-        } == true
-    }
     // 打开应用自动进入播放界面 (设置 → 底部导航 → 启动页): the now-playing surface is part of the very
     // first frame, exactly like a media-notification tap, so a cold start lands on the player
     // instead of Home. The preference is read before composition, so no open animation runs at boot.
     val startupPlayerOpen = initialUiSettings.startupOpenPlayer && !initialIslandHome
-    var showPlayerOverlay by remember { mutableStateOf(initialNotificationPlayer || startupPlayerOpen) }
+    var showPlayerOverlay by remember { mutableStateOf(startupPlayerOpen) }
     // 快捷方式 / 深链打开播放器时，冷启动的导航状态恢复会再触发一次路由变化；
     // 记下打开时刻，让「路由变化就收起播放器」的逻辑在这段时间内不要把它关掉。
     var playerOpenRequestedAt by remember { mutableStateOf(0L) }
     var playerDismissProgress by remember { mutableFloatStateOf(0f) }
     var playerOverlayOpenToken by remember { mutableIntStateOf(0) }
-    var snapPlayerOverlay by remember { mutableStateOf(initialNotificationPlayer || startupPlayerOpen) }
-    var handledNotificationIntent by remember { mutableStateOf(if (initialNotificationPlayer) currentProcessingIntent.value else null) }
-    val incomingPlayerIntent = currentProcessingIntent.value
-    if (incomingPlayerIntent !== handledNotificationIntent &&
-        incomingPlayerIntent?.action == MainActivity.ACTION_MEDIA_NOTIFICATION_CLICK &&
-        incomingPlayerIntent.getBooleanExtra(MainActivity.EXTRA_OPEN_PLAYER_FROM_NOTIFICATION, false)) {
-        handledNotificationIntent = incomingPlayerIntent
-        playerDismissProgress = 0f
-        snapPlayerOverlay = true
-        playerOverlayOpenToken++
-        showPlayerOverlay = true
-    }
+    var snapPlayerOverlay by remember { mutableStateOf(startupPlayerOpen) }
     suspend fun openPlaybackSource() {
         // The queue occurrence carries the authoritative source. A song can occur more than
         // once in the queue, and the bridge's process-wide fallback may still point at an older
@@ -352,11 +331,11 @@ fun EllaApp(
     // Drive the surface/artwork morph instead of adding/removing the whole
     // (very heavy) PlayerScreen each time. This removes the first-composition cost that used
     // to land on the slide-in animation frames and caused a stutter on every open.
-    var playerEverShown by remember { mutableStateOf(initialNotificationPlayer || startupPlayerOpen) }
+    var playerEverShown by remember { mutableStateOf(startupPlayerOpen) }
     val playerResident = showPlayerOverlay || playerEverShown
     // 0f = expanded player, 1f = collapsed mini-player.
     val playerOpenAnim = remember {
-        Animatable(if (initialNotificationPlayer || startupPlayerOpen) 0f else 1f)
+        Animatable(if (startupPlayerOpen) 0f else 1f)
     }
     val playerMorph = remember { PlayerMorphState {
         if (!showPlayerOverlay && snapPlayerOverlay) 0f
@@ -413,14 +392,9 @@ fun EllaApp(
     }
 
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val fullTagSearchPromptHandled by settingsManager.fullTagSearchPromptHandled.collectAsState(initial = true)
     val localPlaylistScanPromptHandled by settingsManager.localPlaylistScanPromptHandled.collectAsState(initial = true)
     val allFilesAccessPromptHandled by settingsManager.allFilesAccessPromptHandled.collectAsState(initial = true)
     val autoScanLocalPlaylists by settingsManager.autoScanLocalPlaylists.collectAsState(initial = false)
-    val shortcutLibraryLabel by settingsManager.shortcutLibraryLabel.collectAsState(initial = SettingsManager.DEFAULT_SHORTCUT_LIBRARY_LABEL)
-    val shortcutPlaylistsLabel by settingsManager.shortcutPlaylistsLabel.collectAsState(initial = SettingsManager.DEFAULT_SHORTCUT_PLAYLISTS_LABEL)
-    val shortcutFolderLabel by settingsManager.shortcutFolderLabel.collectAsState(initial = SettingsManager.DEFAULT_SHORTCUT_FOLDER_LABEL)
-    val appShortcutOrder by settingsManager.appShortcutOrder.collectAsState(initial = SettingsManager.DEFAULT_APP_SHORTCUT_ORDER)
     val isScanning by mainViewModel.isScanning.collectAsState()
     var showLocalPlaylistScanPrompt by remember { mutableStateOf(false) }
     var showAllFilesAccessPrompt by remember { mutableStateOf(false) }
@@ -540,20 +514,20 @@ fun EllaApp(
         }
         currentProcessingIntent.value?.removeExtra(EXTRA_SHORTCUT_ACTION)
         currentProcessingIntent.value?.removeExtra(EXTRA_SHORTCUT_ROUTE)
-        currentProcessingIntent.value?.removeExtra(MainActivity.EXTRA_OPEN_PLAYER_FROM_NOTIFICATION)
         if (currentProcessingIntent.value?.action == MainActivity.ACTION_MEDIA_NOTIFICATION_CLICK) {
             currentProcessingIntent.value?.action = null
         }
         currentProcessingIntent.value?.setData(null)
     }
 
-    LaunchedEffect(appShortcutOrder, shortcutLibraryLabel, shortcutPlaylistsLabel, shortcutFolderLabel) {
+    // 车机版裁剪：桌面快捷方式的顺序与名称不再可配置，固定使用默认集合。
+    LaunchedEffect(Unit) {
         updateEllaDynamicShortcuts(
             context = context,
-            shortcutIds = appShortcutOrder,
-            libraryLabel = shortcutLibraryLabel,
-            searchLabel = shortcutPlaylistsLabel,
-            shuffleLabel = shortcutFolderLabel
+            shortcutIds = SettingsManager.DEFAULT_APP_SHORTCUT_ORDER,
+            libraryLabel = SettingsManager.DEFAULT_SHORTCUT_LIBRARY_LABEL,
+            searchLabel = SettingsManager.DEFAULT_SHORTCUT_PLAYLISTS_LABEL,
+            shuffleLabel = SettingsManager.DEFAULT_SHORTCUT_FOLDER_LABEL
         )
     }
 
@@ -698,21 +672,6 @@ fun EllaApp(
         initial = initialUiSettings.bottomDockItems
     )
     val bottomDockMergeSearch by settingsManager.bottomDockMergeSearch.collectAsState(initial = true)
-    val topBarBlurStyle by settingsManager.topBarBlurStyle.collectAsState(initial = SettingsManager.TOP_BAR_BLUR_OFF)
-    val startupPosterEnabled by settingsManager.startupPosterEnabled.collectAsState(initial = initialUiSettings.startupPosterEnabled)
-    val startupPosterUri by settingsManager.startupPosterUri.collectAsState(initial = initialUiSettings.startupPosterUri)
-    val startupPosterDurationMs by settingsManager.startupPosterDurationMs.collectAsState(
-        initial = initialUiSettings.startupPosterDurationMs
-    )
-    var showStartupPoster by rememberSaveable { mutableStateOf(true) }
-
-    LaunchedEffect(startupPosterEnabled, startupPosterUri, startupPosterDurationMs) {
-        if (startupPosterEnabled && startupPosterUri.isNotBlank() && showStartupPoster) {
-            kotlinx.coroutines.delay(startupPosterDurationMs.toLong())
-            showStartupPoster = false
-        }
-    }
-
     val currentLyricLine = lyrics.getOrNull(currentLyricIndex)
     val allowTabletExpandedMiniLyrics = isTabletDevice && bottomDockMode == BottomDockMode.Expanded
     val miniPlayerLyricsVisible = miniPlayerLyricsEnabled || allowTabletExpandedMiniLyrics
@@ -756,7 +715,6 @@ fun EllaApp(
         // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
         !currentRoute.isSearchRoute() &&
         currentRoute != Screen.Player.route &&
-        currentRoute != Screen.AiChat.route &&
         currentRoute != Screen.Update.route &&
         currentRoute != Screen.About.route
     LaunchedEffect(showMiniPlayer, canCompactBottomDock) {
@@ -834,7 +792,6 @@ fun EllaApp(
         ?: Screen.Home.route
     // 车机版裁剪：全局自定义壁纸已下线，主界面背景固定为主题画布色。
     val sharedAppBackgroundVisible = false
-    val startupPosterVisible = startupPosterEnabled && startupPosterUri.isNotBlank() && showStartupPoster
     val televisionFocusManager = LocalFocusManager.current
 
     // The root TV focus target lives in MainActivity so it can also receive media-key events.
@@ -844,11 +801,9 @@ fun EllaApp(
     // screen. The small retry window covers lazy content and the 300 ms NavHost transition.
     LaunchedEffect(
         currentRouteIdentity,
-        startupPosterVisible,
         televisionFocusRequester
     ) {
         val requester = televisionFocusRequester ?: return@LaunchedEffect
-        if (startupPosterVisible) return@LaunchedEffect
 
         delay(320L)
         repeat(5) { attempt ->
@@ -877,28 +832,7 @@ fun EllaApp(
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.background)
     ) {
-        if (startupPosterVisible) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ComposeColor.Black)
-            ) {
-                SafeCoverImage(
-                    model = Uri.parse(startupPosterUri),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    sizePx = 1800,
-                    showDefaultPlaceholder = false
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(ComposeColor.Black.copy(alpha = 0.10f))
-                )
-            }
-        } else {
-            val librarySearchDockState = rememberLibrarySearchDockState()
+                    val librarySearchDockState = rememberLibrarySearchDockState()
             val sharedBackgroundBackdrop = rememberMiuixLayerBackdrop()
             val hasSharedBackground = false
             val navigationPageBackground = rememberNavigationPageBackground()
@@ -926,7 +860,6 @@ fun EllaApp(
                 LocalLibrarySearchDockState provides librarySearchDockState,
                 LocalSharedAppBackgroundVisible provides sharedAppBackgroundVisible,
                 LocalNavigationPageBackground provides (if (hasSharedBackground) navigationPageBackground else null),
-                LocalTopBarBlurStyle provides topBarBlurStyle,
                 LocalBackdrop provides (if (hasSharedBackground) sharedBackgroundBackdrop else null),
                 LocalSettingsCardFrosting provides (if (hasSharedBackground) settingsFrosting else null)
             ) {
@@ -1228,9 +1161,7 @@ fun EllaApp(
                 },
                 onRestore = {
                     cloudCandidate ?: return@WebDavCloudRestorePromptDialog
-                    val availableTypes = cloudCandidate.root.availableBackupTypes(
-                        cloudCandidate.root.hasPortableBackupAssets()
-                    )
+                    val availableTypes = cloudCandidate.root.availableBackupTypes()
                     val configuredTypes = webDavRestoreDefaults.toWebDavRestoreTypes().intersect(availableTypes)
                     val selectedTypes = configuredTypes.ifEmpty {
                         availableTypes.ifEmpty { BackupType.entries.toSet() }
@@ -1262,7 +1193,7 @@ fun EllaApp(
                 }
             )
             }
-        }
+        
     }
 }
 
@@ -1309,8 +1240,5 @@ private data class EllaInitialUiSettings(
     val bottomBarLiquidChromaticAberration: Int,
     val bottomDockItems: List<String>,
     val bottomDockStartupItem: String,
-    val startupPosterEnabled: Boolean,
-    val startupPosterUri: String,
-    val startupPosterDurationMs: Int,
     val startupOpenPlayer: Boolean,
 )

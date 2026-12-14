@@ -20,16 +20,13 @@ class RecentsIconThemeTest {
         }
     }
 
-    @Test fun followingTheSystemClearsAPreviouslyForcedSquareBitmap() {
+    @Test fun taskIconAlwaysFollowsTheSystemTheme() {
         val controller = Robolectric.buildActivity(TaskIconActivity::class.java).setup()
         val activity = controller.get()
-        AppIconManager.updateTaskIcon(activity, SettingsManager.APP_ICON_STYLE_TRADITIONAL, false)
-        assertNotNull(activity.capturedDescription?.icon)
-        AppIconManager.updateTaskIcon(activity, SettingsManager.APP_ICON_STYLE_TRADITIONAL, true)
+        AppIconManager.updateTaskIcon(activity)
         val description = requireNotNull(activity.capturedDescription)
         assertNull(description.icon)
         assertEquals(activity.getString(R.string.app_name), description.label)
-        assertTrue(SettingsManager.DEFAULT_RECENTS_ICON_FOLLOWS_SYSTEM_THEME)
         controller.pause().stop().destroy()
     }
 }

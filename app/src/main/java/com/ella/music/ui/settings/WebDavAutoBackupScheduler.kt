@@ -68,13 +68,13 @@ object WebDavAutoBackupScheduler {
     }
 
     private suspend fun backupIfDue(context: Context, settings: SettingsManager) {
-        val baseUrl = settings.webDavBackupUrl.first().ifBlank { settings.webDavUrl.first() }.trim()
+        val baseUrl = settings.webDavBackupUrl.first().trim()
         if (baseUrl.isBlank()) return
         val config = WebDavConfig(
             url = baseUrl,
-            username = settings.webDavBackupUsername.first().ifBlank { settings.webDavUsername.first() },
-            password = settings.webDavBackupPassword.first().ifBlank { settings.webDavPassword.first() },
-            customHeaders = settings.webDavCustomHeaders.first()
+            username = settings.webDavBackupUsername.first(),
+            password = settings.webDavBackupPassword.first(),
+            customHeaders = emptyList()
         )
         val path = settings.webDavBackupPath.first().trim().ifBlank { "halcyon_backup" }
         val backupDirUrl = "${baseUrl.trimEnd('/')}/$path/"

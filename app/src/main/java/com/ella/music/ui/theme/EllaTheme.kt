@@ -143,11 +143,8 @@ fun EllaTheme(
         )
     }
     val appIconStyle by settingsManager.appIconStyle.collectAsState(initial = SettingsManager.APP_ICON_STYLE_DEFAULT)
-    val recentsIconFollowsSystemTheme by settingsManager.recentsIconFollowsSystemTheme.collectAsState(
-        initial = SettingsManager.DEFAULT_RECENTS_ICON_FOLLOWS_SYSTEM_THEME
-    )
-    androidx.compose.runtime.LaunchedEffect(context, appIconStyle, recentsIconFollowsSystemTheme) {
-        com.ella.music.data.AppIconManager.updateTaskIcon(context, appIconStyle, recentsIconFollowsSystemTheme)
+    androidx.compose.runtime.LaunchedEffect(context, appIconStyle) {
+        com.ella.music.data.AppIconManager.updateTaskIcon(context)
     }
     val legacyFont by settingsManager.lyricFontPath.collectAsState(initial = "")
     val westernFont by settingsManager.globalWesternFontPath.collectAsState(initial = "")

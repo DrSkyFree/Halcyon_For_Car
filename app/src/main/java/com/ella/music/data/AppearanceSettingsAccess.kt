@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.Preferences
 import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_CN
+import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
+import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_LIBRARY_TILE_ORDER
@@ -13,24 +15,16 @@ import com.ella.music.data.SettingsManager.Companion.HOME_RECENT_SECTION_MODE_PL
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_FOLDER_LABEL
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_LIBRARY_LABEL
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_PLAYLISTS_LABEL
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_STARTUP_POSTER_DURATION_MS
 import com.ella.music.data.SettingsManager.Companion.normalizeAppShortcutOrder
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockItems
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockStartupItem
 import com.ella.music.data.SettingsManager.Companion.visibleBottomDockItems
-import com.ella.music.data.SettingsManager.Companion.STARTUP_POSTER_DURATION_MAX_MS
-import com.ella.music.data.SettingsManager.Companion.STARTUP_POSTER_DURATION_MIN_MS
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_ICON_STYLE
-import com.ella.music.data.SettingsManager.Companion.KEY_WIDGET_SAFE_LAYOUT
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_FONT_SCALE_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_DISPLAY_SCALE_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_PRESET
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_LANGUAGE
-import com.ella.music.data.SettingsManager.Companion.KEY_APP_SHORTCUT_ORDER
-import com.ella.music.data.SettingsManager.Companion.KEY_BG_EFFECT_VERSION
-import com.ella.music.data.SettingsManager.Companion.KEY_TOP_BAR_BLUR_STYLE
-import com.ella.music.data.SettingsManager.Companion.TOP_BAR_BLUR_OFF
 import com.ella.music.data.SettingsManager.Companion.KEY_ALBUM_CASE_EFFECT
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_CAROUSEL
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_FOLDER_URI
@@ -49,24 +43,12 @@ import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_MERGE_SEARC
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TOP_BAR_ACTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_TOP_BAR_ACTIONS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
-import com.ella.music.data.SettingsManager.Companion.KEY_HI_RES_LOGO_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_HI_RES_LOGO_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_AI_MIX_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_CONTINUE_PLAYBACK_ROW_VISIBLE
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_FEATURE_WALLPAPER_URI
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_SECTIONS
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_RECENT_SECTION_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TILE_PIN_BUTTONS_VISIBLE
-import com.ella.music.data.SettingsManager.Companion.KEY_SHORTCUT_FOLDER_LABEL
-import com.ella.music.data.SettingsManager.Companion.KEY_SHORTCUT_LIBRARY_LABEL
 import com.ella.music.data.SettingsManager.Companion.KEY_SETTINGS_SEARCH_HISTORY
-import com.ella.music.data.SettingsManager.Companion.KEY_SHORTCUT_PLAYLISTS_LABEL
-import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_POSTER_DURATION_MS
-import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_POSTER_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_STARTUP_POSTER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_THEME_MODE
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -91,8 +73,6 @@ interface AppearanceSettingsAccess {
     /** 分辨率智能适配预设（ordinal）。 */
     val resolutionAdaptPreset: Flow<Int>
     val appIconStyle: Flow<String>
-    val recentsIconFollowsSystemTheme: Flow<Boolean>
-    val widgetSafeLayout: Flow<Boolean>
     val bottomBarStyle: Flow<BottomBarStyle>
     val bottomBarGlassEffect: Flow<BottomBarGlassEffect>
     val bottomBarCornerRadius: Flow<Int>
@@ -113,28 +93,9 @@ interface AppearanceSettingsAccess {
     val artistCoverDownloadFolderUri: Flow<String>
     suspend fun setArtistCoverDownloadFolderUri(uri: String)
     val artistCoverCarousel: Flow<Boolean>
-    val startupPosterEnabled: Flow<Boolean>
-    val startupPosterUri: Flow<String>
-    val startupPosterDurationMs: Flow<Int>
-    val bgEffectVersion: Flow<Int>
-    val defaultBgEffectVersion: Int get() = HyperOsDetector.defaultBgEffectVersion()
-    val topBarBlurStyle: Flow<Int>
-    val progressiveTopBarBlur: Flow<Boolean>
-    val topBarLiquidGlass: Flow<Boolean>
-    suspend fun setProgressiveTopBarBlur(enabled: Boolean)
-    suspend fun setTopBarLiquidGlass(enabled: Boolean)
-    suspend fun setTopBarBlurStyle(style: Int)
-    val hiResLogoEnabled: Flow<Boolean>
-    val hiResLogoUri: Flow<String>
-    val shortcutLibraryLabel: Flow<String>
-    val shortcutPlaylistsLabel: Flow<String>
-    val shortcutFolderLabel: Flow<String>
-    val appShortcutOrder: Flow<List<String>>
     val settingsSearchHistory: Flow<List<String>>
     val homeFeatureStyle: Flow<Int>
     suspend fun setHomeFeatureStyle(style: Int)
-    val homeFeatureWallpaperUri: Flow<String>
-    val homeAiMixVisible: Flow<Boolean>
     val continuePlaybackRowVisible: Flow<Boolean>
     val categoryContinuePlaybackRowVisible: Flow<Boolean>
     val homeRecentSectionMode: Flow<Int>
@@ -146,8 +107,6 @@ interface AppearanceSettingsAccess {
     suspend fun setPosterLyricTheaterStyle(style: Int)
     suspend fun setHomeShortcutItems(value: String)
     suspend fun setHomeFeatureItems(value: String)
-    val homeLibraryTileOrder: Flow<String>
-    val homeHiddenLibraryTiles: Flow<String>
     val homeTilePinButtonsVisible: Flow<Boolean>
     val homeTopBarActionOrder: Flow<String>
     val homeHiddenTopBarActions: Flow<String>
@@ -160,10 +119,7 @@ interface AppearanceSettingsAccess {
     suspend fun setResolutionAdaptEnabled(enabled: Boolean)
     suspend fun setResolutionAdaptPreset(preset: Int)
     suspend fun setAppIconStyle(style: String)
-    suspend fun setRecentsIconFollowsSystemTheme(enabled: Boolean)
-    suspend fun setWidgetSafeLayout(enabled: Boolean)
     suspend fun setBottomBarStyle(style: BottomBarStyle)
-    suspend fun setBottomBarGlassEffect(effect: BottomBarGlassEffect)
     suspend fun setBottomBarCornerRadius(radiusDp: Int)
     suspend fun setBottomBarLiquidBlurRadius(radiusDp: Int)
     suspend fun setBottomBarLiquidRefractionHeight(heightDp: Int)
@@ -174,27 +130,13 @@ interface AppearanceSettingsAccess {
     suspend fun setBottomDockMergeSearch(enabled: Boolean)
     suspend fun setArtistCoverCarousel(carousel: Boolean)
     suspend fun setArtistCoverFolderUri(uri: String)
-    suspend fun setStartupPosterEnabled(enabled: Boolean)
-    suspend fun setStartupPosterUri(uri: String)
-    suspend fun setStartupPosterDurationMs(durationMs: Int)
-    suspend fun setBgEffectVersion(version: Int)
-    suspend fun setHiResLogoEnabled(enabled: Boolean)
-    suspend fun setHiResLogoUri(uri: String)
-    suspend fun setShortcutLibraryLabel(label: String)
-    suspend fun setShortcutPlaylistsLabel(label: String)
-    suspend fun setShortcutFolderLabel(label: String)
-    suspend fun setAppShortcutOrder(shortcutIds: List<String>)
     suspend fun recordSettingsSearchQuery(query: String)
     suspend fun clearSettingsSearchHistory()
-    suspend fun setHomeFeatureWallpaperUri(uri: String)
-    suspend fun setHomeAiMixVisible(visible: Boolean)
     suspend fun setContinuePlaybackRowVisible(visible: Boolean)
     suspend fun setCategoryContinuePlaybackRowVisible(visible: Boolean)
     suspend fun setHomeRecentSectionMode(mode: Int)
     suspend fun setHomeSectionOrder(order: String)
     suspend fun setHomeHiddenSections(hidden: String)
-    suspend fun setHomeLibraryTileOrder(order: String)
-    suspend fun setHomeHiddenLibraryTiles(hidden: String)
     suspend fun setHomeTilePinButtonsVisible(visible: Boolean)
 }
 
@@ -230,12 +172,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     }
     override val appIconStyle: Flow<String> =
         context.dataStore.data.map { AppIconManager.normalize(it[KEY_APP_ICON_STYLE]) }
-    override val recentsIconFollowsSystemTheme: Flow<Boolean> = context.dataStore.data.map {
-        it[SettingsManager.KEY_RECENTS_ICON_FOLLOWS_SYSTEM_THEME]
-            ?: SettingsManager.DEFAULT_RECENTS_ICON_FOLLOWS_SYSTEM_THEME
-    }
-    override val widgetSafeLayout: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_WIDGET_SAFE_LAYOUT] ?: false }
     override val bottomBarStyle: Flow<BottomBarStyle> = context.dataStore.data.map { preferences ->
         preferences[KEY_BOTTOM_BAR_STYLE]
             ?.let { stored -> runCatching { BottomBarStyle.valueOf(stored) }.getOrNull() }
@@ -352,60 +288,13 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override val artistCoverCarousel: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ARTIST_COVER_CAROUSEL] ?: true }
 
-    override val startupPosterEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_STARTUP_POSTER_ENABLED] ?: false }
-    override val startupPosterUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_STARTUP_POSTER_URI] ?: "" }
-    override val startupPosterDurationMs: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_STARTUP_POSTER_DURATION_MS] ?: DEFAULT_STARTUP_POSTER_DURATION_MS)
-                .coerceIn(STARTUP_POSTER_DURATION_MIN_MS, STARTUP_POSTER_DURATION_MAX_MS)
-        }
-    override val bgEffectVersion: Flow<Int> =
-        context.dataStore.data.map { it[KEY_BG_EFFECT_VERSION] ?: defaultBgEffectVersion }
-    override val topBarBlurStyle: Flow<Int> =
-        context.dataStore.data.map { it[KEY_TOP_BAR_BLUR_STYLE] ?: TOP_BAR_BLUR_OFF }
-    override val progressiveTopBarBlur: Flow<Boolean> = context.dataStore.data.map {
-        it[androidx.datastore.preferences.core.booleanPreferencesKey("progressive_top_bar_blur")] ?: true
-    }
-    override suspend fun setProgressiveTopBarBlur(enabled: Boolean) {
-        context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("progressive_top_bar_blur")] = enabled }
-    }
-    override val topBarLiquidGlass: Flow<Boolean> = context.dataStore.data.map {
-        it[androidx.datastore.preferences.core.booleanPreferencesKey("top_bar_liquid_glass")] ?: false
-    }
-    override suspend fun setTopBarLiquidGlass(enabled: Boolean) {
-        context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("top_bar_liquid_glass")] = enabled }
-    }
-
     override val homeFeatureStyle: Flow<Int> = context.dataStore.data.map {
         it[SettingsManager.KEY_HOME_FEATURE_STYLE]?.coerceIn(0, 2) ?: 0
     }
     override suspend fun setHomeFeatureStyle(style: Int) {
         context.dataStore.edit { it[SettingsManager.KEY_HOME_FEATURE_STYLE] = style.coerceIn(0, 2) }
     }
-    override val hiResLogoEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_HI_RES_LOGO_ENABLED] ?: false }
-    override val hiResLogoUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_HI_RES_LOGO_URI] ?: "" }
 
-    override val shortcutLibraryLabel: Flow<String> =
-        context.dataStore.data.map { it[KEY_SHORTCUT_LIBRARY_LABEL] ?: DEFAULT_SHORTCUT_LIBRARY_LABEL }
-    override val shortcutPlaylistsLabel: Flow<String> =
-        context.dataStore.data.map { it[KEY_SHORTCUT_PLAYLISTS_LABEL] ?: DEFAULT_SHORTCUT_PLAYLISTS_LABEL }
-    override val shortcutFolderLabel: Flow<String> =
-        context.dataStore.data.map { it[KEY_SHORTCUT_FOLDER_LABEL] ?: DEFAULT_SHORTCUT_FOLDER_LABEL }
-    override val appShortcutOrder: Flow<List<String>> =
-        context.dataStore.data.map { preferences ->
-            preferences[KEY_APP_SHORTCUT_ORDER]
-                ?.let(::normalizeAppShortcutOrder)
-                ?: DEFAULT_APP_SHORTCUT_ORDER
-        }
-
-    override val homeFeatureWallpaperUri: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_FEATURE_WALLPAPER_URI] ?: "" }
-    override val homeAiMixVisible: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_HOME_AI_MIX_VISIBLE] ?: true }
     override val continuePlaybackRowVisible: Flow<Boolean> =
         context.dataStore.data.map { resolveContinuePlaybackVisibility(it, library = true) }
     override val categoryContinuePlaybackRowVisible: Flow<Boolean> =
@@ -446,17 +335,12 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
             it[SettingsManager.KEY_HOME_FEATURE_ITEMS] = value
         }
     }
-    override val homeLibraryTileOrder: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_LIBRARY_TILE_ORDER] ?: DEFAULT_HOME_LIBRARY_TILE_ORDER }
-    override val homeHiddenLibraryTiles: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_HIDDEN_LIBRARY_TILES] ?: "" }
     override val homeTilePinButtonsVisible: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] ?: false }
     override val homeTopBarActionOrder: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_TOP_BAR_ACTION_ORDER] ?: DEFAULT_HOME_TOP_BAR_ACTION_ORDER }
     override val homeHiddenTopBarActions: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_HIDDEN_TOP_BAR_ACTIONS] ?: "" }
-
 
     override suspend fun setHomeTopBarActionOrder(order: String) {
         context.dataStore.edit { it[KEY_HOME_TOP_BAR_ACTION_ORDER] = order }
@@ -469,7 +353,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override suspend fun setThemeMode(mode: Int) {
         context.dataStore.edit { it[KEY_THEME_MODE] = mode }
     }
-
 
     override suspend fun setAppLanguage(languageTag: String) {
         // 车机版只保留简体中文：任何选择都写回简体中文。
@@ -508,14 +391,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_APP_ICON_STYLE] = AppIconManager.normalize(style) }
     }
 
-    override suspend fun setRecentsIconFollowsSystemTheme(enabled: Boolean) {
-        context.dataStore.edit { it[SettingsManager.KEY_RECENTS_ICON_FOLLOWS_SYSTEM_THEME] = enabled }
-    }
-
-    override suspend fun setWidgetSafeLayout(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_WIDGET_SAFE_LAYOUT] = enabled }
-    }
-
     override suspend fun setBottomBarStyle(style: BottomBarStyle) {
         context.dataStore.edit { preferences ->
             preferences[KEY_BOTTOM_BAR_STYLE] = style.name
@@ -524,16 +399,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 BottomBarStyle.LiquidGlass -> preferences[KEY_BOTTOM_BAR_GLASS_EFFECT] = BottomBarGlassEffect.LiquidGlass.name
                 BottomBarStyle.FloatingPill -> preferences[KEY_BOTTOM_BAR_GLASS_EFFECT] = BottomBarGlassEffect.Blur.name
                 BottomBarStyle.Normal -> Unit
-            }
-        }
-    }
-
-    override suspend fun setBottomBarGlassEffect(effect: BottomBarGlassEffect) {
-        context.dataStore.edit {
-            it[KEY_BOTTOM_BAR_GLASS_EFFECT] = effect.name
-            it[KEY_BOTTOM_BAR_STYLE] = when (effect) {
-                BottomBarGlassEffect.Blur -> BottomBarStyle.Floating.name
-                BottomBarGlassEffect.LiquidGlass -> BottomBarStyle.LiquidGlass.name
             }
         }
     }
@@ -664,61 +529,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         }
     }
 
-    override suspend fun setStartupPosterEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_STARTUP_POSTER_ENABLED] = enabled }
-    }
-
-    override suspend fun setStartupPosterUri(uri: String) {
-        context.dataStore.edit {
-            val safeUri = uri.trim()
-            if (safeUri.isBlank()) it.remove(KEY_STARTUP_POSTER_URI) else it[KEY_STARTUP_POSTER_URI] = safeUri
-        }
-    }
-
-    override suspend fun setStartupPosterDurationMs(durationMs: Int) {
-        context.dataStore.edit {
-            it[KEY_STARTUP_POSTER_DURATION_MS] = durationMs.coerceIn(
-                STARTUP_POSTER_DURATION_MIN_MS,
-                STARTUP_POSTER_DURATION_MAX_MS
-            )
-        }
-    }
-
-    override suspend fun setBgEffectVersion(version: Int) {
-        context.dataStore.edit { it[KEY_BG_EFFECT_VERSION] = version.coerceIn(0, 2) }
-    }
-
-    override suspend fun setTopBarBlurStyle(style: Int) {
-        context.dataStore.edit { it[KEY_TOP_BAR_BLUR_STYLE] = style.coerceIn(0, 2) }
-    }
-
-
-
-
-
-    override suspend fun setHiResLogoEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_HI_RES_LOGO_ENABLED] = enabled }
-    }
-
-    override suspend fun setHiResLogoUri(uri: String) {
-        context.dataStore.edit {
-            val safeUri = uri.trim()
-            if (safeUri.isBlank()) it.remove(KEY_HI_RES_LOGO_URI) else it[KEY_HI_RES_LOGO_URI] = safeUri
-        }
-    }
-
-    override suspend fun setShortcutLibraryLabel(label: String) {
-        setShortcutLabel(KEY_SHORTCUT_LIBRARY_LABEL, label, DEFAULT_SHORTCUT_LIBRARY_LABEL)
-    }
-
-    override suspend fun setShortcutPlaylistsLabel(label: String) {
-        setShortcutLabel(KEY_SHORTCUT_PLAYLISTS_LABEL, label, DEFAULT_SHORTCUT_PLAYLISTS_LABEL)
-    }
-
-    override suspend fun setShortcutFolderLabel(label: String) {
-        setShortcutLabel(KEY_SHORTCUT_FOLDER_LABEL, label, DEFAULT_SHORTCUT_FOLDER_LABEL)
-    }
-
     override suspend fun recordSettingsSearchQuery(query: String) {
         context.dataStore.edit { prefs ->
             val next = SettingsSearchHistory.record(
@@ -733,15 +543,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it.remove(KEY_SETTINGS_SEARCH_HISTORY) }
     }
 
-    override suspend fun setAppShortcutOrder(shortcutIds: List<String>) {
-        context.dataStore.edit {
-            // Persist an explicit empty value too: users may deliberately choose no dynamic
-            // shortcuts, while a missing preference means "keep the four legacy defaults".
-            it[KEY_APP_SHORTCUT_ORDER] = normalizeAppShortcutOrder(shortcutIds.joinToString(","))
-                .joinToString(",")
-        }
-    }
-
     private suspend fun setShortcutLabel(
         key: Preferences.Key<String>,
         label: String,
@@ -751,19 +552,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
             val safeLabel = label.trim().take(24)
             if (safeLabel.isBlank() || safeLabel == defaultLabel) it.remove(key) else it[key] = safeLabel
         }
-    }
-
-
-
-    override suspend fun setHomeFeatureWallpaperUri(uri: String) {
-        context.dataStore.edit { preferences ->
-            if (uri.isBlank()) preferences.remove(KEY_HOME_FEATURE_WALLPAPER_URI)
-            else preferences[KEY_HOME_FEATURE_WALLPAPER_URI] = uri.trim()
-        }
-    }
-
-    override suspend fun setHomeAiMixVisible(visible: Boolean) {
-        context.dataStore.edit { it[KEY_HOME_AI_MIX_VISIBLE] = visible }
     }
 
     override suspend fun setContinuePlaybackRowVisible(visible: Boolean) {
@@ -793,16 +581,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override suspend fun setHomeHiddenSections(hidden: String) {
         context.dataStore.edit { it[KEY_HOME_HIDDEN_SECTIONS] = hidden.trim() }
     }
-
-    override suspend fun setHomeLibraryTileOrder(order: String) {
-        context.dataStore.edit { it[KEY_HOME_LIBRARY_TILE_ORDER] = order.trim() }
-    }
-
-    override suspend fun setHomeHiddenLibraryTiles(hidden: String) {
-        context.dataStore.edit { it[KEY_HOME_HIDDEN_LIBRARY_TILES] = hidden.trim() }
-    }
-
-
 
     override suspend fun setHomeTilePinButtonsVisible(visible: Boolean) {
         context.dataStore.edit { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] = visible }

@@ -70,14 +70,11 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
 
         "resolution_adapt", "resolution_adapt_preset" -> APPEARANCE_PAGE_RESOLUTION
 
-        "system_bars", "system_bars_reserve_space", "startup_poster", "player_system_bars",
+        "system_bars", "system_bars_reserve_space", "player_system_bars",
         "player_landscape_hide_system_bars" -> APPEARANCE_PAGE_SYSTEM_BARS
 
-        "bg_effect_version",
-        "beautiful_lyrics", "player_dynamic_flow", "apple_flow_speed",
-        "beautiful_lyrics_speed", "beautiful_lyrics_blur", "beautiful_lyrics_brightness",
-        "player_background", "player_background_image", "player_background_opacity",
-        "player_background_dim" ->
+        "beautiful_lyrics",
+        "beautiful_lyrics_speed", "beautiful_lyrics_blur", "beautiful_lyrics_brightness" ->
             APPEARANCE_PAGE_BACKGROUND
 
         "auto_show_search_keyboard", "search_reopen_behavior", "search_click_playback_mode",
@@ -92,7 +89,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
         "transport_button_outlines", "player_quality_chip_outline", "player_immersive", "player_page",
         "player_apple_music_immersive_cover", "apple_music_use_apple_favorite",
         "player_title_position", "player_landscape", "player_cover_content_color",
-        "player_favorite_heart_pink", "player_cover_swipe", "hi_res_logo" -> APPEARANCE_PAGE_PLAYER
+        "player_favorite_heart_pink", "player_cover_swipe" -> APPEARANCE_PAGE_PLAYER
 
         else -> APPEARANCE_PAGE_THEME
     }
@@ -253,10 +250,6 @@ internal fun SettingsAppearanceSection(
         "appIconStyle",
         SettingsManager.APP_ICON_STYLE_DEFAULT
     )
-    val recentsIconFollowsSystemTheme by settingsManager.recentsIconFollowsSystemTheme.collectCachedAsState(
-        "recentsIconFollowsSystemTheme", SettingsManager.DEFAULT_RECENTS_ICON_FOLLOWS_SYSTEM_THEME
-    )
-    val widgetSafeLayout by settingsManager.widgetSafeLayout.collectCachedAsState("widgetSafeLayout", false)
     val bottomBarStyle by settingsManager.bottomBarStyle.collectCachedAsState(
         "bottomBarStyle",
         BottomBarStyle.Floating
@@ -277,29 +270,7 @@ internal fun SettingsAppearanceSection(
         "systemBarsReserveSpace",
         SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
     )
-    val startupPosterEnabled by settingsManager.startupPosterEnabled.collectCachedAsState("startupPosterEnabled", false)
-    val startupPosterUri by settingsManager.startupPosterUri.collectCachedAsState("startupPosterUri", "")
-    val startupPosterDurationMs by settingsManager.startupPosterDurationMs.collectCachedAsState(
-        "startupPosterDurationMs",
-        SettingsManager.DEFAULT_STARTUP_POSTER_DURATION_MS
-    )
-    val bgEffectVersion by settingsManager.bgEffectVersion.collectCachedAsState("bgEffectVersion", settingsManager.defaultBgEffectVersion)
-    val playerBackgroundEnabled by settingsManager.playerBackgroundEnabled.collectCachedAsState("playerBackgroundEnabled", false)
-    val playerBackgroundUri by settingsManager.playerBackgroundUri.collectCachedAsState("playerBackgroundUri", "")
-    val playerBackgroundOpacity by settingsManager.playerBackgroundOpacity.collectCachedAsState(
-        "playerBackgroundOpacity",
-        100
-    )
-    val playerBackgroundDim by settingsManager.playerBackgroundDim.collectCachedAsState("playerBackgroundDim", 26)
     val beautifulLyricsBackground by settingsManager.playerBeautifulLyricsBackground.collectCachedAsState("beautifulLyricsBackground", false)
-    val playerDynamicFlowEnabled by settingsManager.playerDynamicFlowEnabled.collectCachedAsState(
-        "playerDynamicFlowEnabled",
-        SettingsManager.DEFAULT_PLAYER_DYNAMIC_FLOW_ENABLED
-    )
-    val playerAppleFlowSpeed by settingsManager.playerAppleFlowSpeed.collectCachedAsState(
-        "playerAppleFlowSpeed",
-        SettingsManager.DEFAULT_PLAYER_APPLE_FLOW_SPEED
-    )
     val beautifulLyricsSpeed by settingsManager.playerBeautifulLyricsSpeed.collectCachedAsState("beautifulLyricsSpeed", 25)
     val beautifulLyricsBlur by settingsManager.playerBeautifulLyricsBlur.collectCachedAsState("beautifulLyricsBlur", 32)
     val beautifulLyricsBrightness by settingsManager.playerBeautifulLyricsBrightness.collectCachedAsState(
@@ -311,8 +282,6 @@ internal fun SettingsAppearanceSection(
         "dynamicCoverCustomFolders",
         ""
     )
-    val hiResLogoEnabled by settingsManager.hiResLogoEnabled.collectCachedAsState("hiResLogoEnabled", false)
-    val hiResLogoUri by settingsManager.hiResLogoUri.collectCachedAsState("hiResLogoUri", "")
     val playerCenterTitle by settingsManager.playerCenterTitle.collectCachedAsState("playerCenterTitle", false)
     val playerImmersiveCover by settingsManager.playerImmersiveCover.collectCachedAsState("playerImmersiveCover", true)
     val appleMusicPlayerImmersiveCover by settingsManager.appleMusicPlayerImmersiveCover.collectCachedAsState(
@@ -410,10 +379,6 @@ internal fun SettingsAppearanceSection(
         SettingsManager.DEFAULT_SEARCH_REOPEN_BEHAVIOR
     )
     val openPlayerOnPlay by settingsManager.openPlayerOnPlay.collectCachedAsState("openPlayerOnPlay", false)
-    val openPlayerFromNotification by settingsManager.openPlayerFromNotification.collectCachedAsState(
-        "openPlayerFromNotification",
-        false
-    )
     val miniPlayerLongPressSource by settingsManager.miniPlayerLongPressSource.collectCachedAsState("miniPlayerLongPressSource", false)
     val categoryGridColumns by settingsManager.categoryGridColumns.collectCachedAsState("categoryGridColumns", 2)
     val librarySongGridColumnsPhone by settingsManager.librarySongGridColumnsPhone.collectCachedAsState(
@@ -511,21 +476,6 @@ internal fun SettingsAppearanceSection(
         SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_CLOCK to
             stringResource(R.string.settings_player_landscape_style_cover_clock)
     )
-    val bgEffectOsOffLabel = stringResource(R.string.bg_effect_os_off)
-    val bgEffectOptions = remember(bgEffectOsOffLabel) {
-        listOf(
-            SettingsManager.BG_EFFECT_OS1 to bgEffectOsOffLabel,
-            SettingsManager.BG_EFFECT_OS2 to "OS2",
-            SettingsManager.BG_EFFECT_OS3 to "OS3",
-        )
-    }
-    val bgEffectEntries = remember(bgEffectOptions) {
-        bgEffectOptions.map { DropdownItem(title = it.second) }
-    }
-    val selectedBgEffectIndex = bgEffectOptions
-        .indexOfFirst { (version, _) -> version == bgEffectVersion }
-        .takeIf { it >= 0 }
-        ?: 1
     val selectedPlayerLandscapeStyle = playerLandscapeStyleOptions
         .indexOfFirst { (style, _) -> style == playerLandscapeStyle }
         .takeIf { it >= 0 }
@@ -663,9 +613,6 @@ internal fun SettingsAppearanceSection(
     val appIconEntries = remember(appIconOptions) {
         appIconOptions.map { (_, label) -> DropdownItem(title = label) }
     }
-    val appShortcutOrder by settingsManager.appShortcutOrder.collectAsState(
-        initial = SettingsManager.DEFAULT_APP_SHORTCUT_ORDER
-    )
 
     val bottomBarStyles = remember {
         listOf(
@@ -730,28 +677,6 @@ internal fun SettingsAppearanceSection(
         )
     }
 
-    val startupPosterPicker = rememberAppearanceImagePicker(
-        currentUri = startupPosterUri,
-        imageName = "startup_poster",
-        cropTitle = stringResource(R.string.settings_startup_poster_image),
-        enableCrop = true,
-        defaultRatio = 9f / 16f,
-        onImagePersisted = settingsManager::setStartupPosterUri
-    )
-    val playerBackgroundPicker = rememberAppearanceImagePicker(
-        currentUri = playerBackgroundUri,
-        imageName = "player_background",
-        cropTitle = stringResource(R.string.settings_player_background_image),
-        enableCrop = true,
-        defaultRatio = null,
-        onImagePersisted = settingsManager::setPlayerBackgroundUri
-    )
-    val hiResLogoPicker = rememberAppearanceImagePicker(
-        currentUri = hiResLogoUri,
-        imageName = "hi_res_logo",
-        enableCrop = false,
-        onImagePersisted = settingsManager::setHiResLogoUri
-    )
     val dynamicCoverPermissionLauncher = rememberDynamicCoverPermissionLauncher(settingsManager)
     val dynamicCoverFolderPicker = rememberDynamicCoverFolderPicker(
         currentFolders = dynamicCoverCustomFolders,
@@ -1079,179 +1004,11 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_startup_poster) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_startup_poster),
-                summary = stringResource(
-                    R.string.settings_startup_poster_summary,
-                    startupPosterDurationMs / 1_000f
-                ),
-                checked = startupPosterEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setStartupPosterEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            var showPosterDurationDialog by remember { mutableStateOf(false) }
-            val posterDurationEnabled = startupPosterEnabled && startupPosterUri.isNotBlank()
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_startup_poster_duration) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.settings_startup_poster_duration),
-                summary = "",
-                value = startupPosterDurationMs / 10,
-                valueRange = (SettingsManager.STARTUP_POSTER_DURATION_MIN_MS / 10)..
-                    (SettingsManager.STARTUP_POSTER_DURATION_MAX_MS / 10),
-                valueText = stringResource(
-                    R.string.settings_startup_poster_duration_value,
-                    startupPosterDurationMs / 1_000f
-                ),
-                enabled = posterDurationEnabled,
-                steps = 0,
-                showKeyPoints = false,
-                onClick = { if (posterDurationEnabled) showPosterDurationDialog = true },
-                holdDownState = showPosterDurationDialog,
-                onValueChange = { scope.launch { settingsManager.setStartupPosterDurationMs(it * 10) } }
-            )
-            } // search-anchor:end
-
-            SettingsSecondsInputDialog(
-                show = showPosterDurationDialog,
-                title = stringResource(R.string.settings_startup_poster_duration),
-                summary = stringResource(
-                    R.string.settings_duration_input_range,
-                    SettingsManager.STARTUP_POSTER_DURATION_MIN_MS / 1_000f,
-                    SettingsManager.STARTUP_POSTER_DURATION_MAX_MS / 1_000f
-                ),
-                valueMs = startupPosterDurationMs,
-                minMs = SettingsManager.STARTUP_POSTER_DURATION_MIN_MS,
-                maxMs = SettingsManager.STARTUP_POSTER_DURATION_MAX_MS,
-                onDismissRequest = { showPosterDurationDialog = false },
-                onSave = { durationMs ->
-                    scope.launch { settingsManager.setStartupPosterDurationMs(durationMs) }
-                }
-            )
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_startup_poster_image) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_startup_poster_image),
-                summary = if (startupPosterUri.isBlank()) {
-                    stringResource(R.string.settings_custom_image_not_selected)
-                } else {
-                    stringResource(R.string.settings_custom_image_selected)
-                },
-                onClick = { startupPosterPicker.launch(arrayOf("image/*")) }
-            )
-            } // search-anchor:end
-
-            if (startupPosterUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_custom_image_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_custom_image_remove),
-                    summary = stringResource(R.string.settings_custom_image_remove_summary),
-                    onClick = {
-                        scope.launch {
-                            context.deletePersistedCustomImage(startupPosterUri)
-                            settingsManager.setStartupPosterUri("")
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
         }
     }
 
     if (page == APPEARANCE_PAGE_BACKGROUND) SettingsCardGroup {
         Column {
-            SettingsFocusAnchor(active = highlightKey == "bg_effect_version") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bg_effect_version) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_bg_effect_version),
-                    summary = stringResource(R.string.settings_bg_effect_version_summary),
-                    items = bgEffectEntries,
-                    selectedIndex = selectedBgEffectIndex,
-                    onSelectedIndexChange = { index ->
-                        val version = bgEffectOptions.getOrNull(index)?.first ?: SettingsManager.BG_EFFECT_OS3
-                        scope.launch { settingsManager.setBgEffectVersion(version) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_background) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_player_background),
-                summary = stringResource(R.string.settings_player_background_summary),
-                checked = playerBackgroundEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setPlayerBackgroundEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
-            if (playerBackgroundEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_player_background_image, R.string.settings_custom_image_remove_player, R.string.settings_player_background_opacity, R.string.settings_player_background_dim)) {
-                Column {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_player_background_image) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_player_background_image),
-                        summary = if (playerBackgroundUri.isBlank()) {
-                            stringResource(R.string.settings_custom_image_not_selected)
-                        } else {
-                            stringResource(R.string.settings_custom_image_selected)
-                        },
-                        onClick = { playerBackgroundPicker.launch(arrayOf("image/*")) }
-                    )
-                    } // search-anchor:end
-
-                    if (playerBackgroundUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_player)) {
-                        // search-anchor:start
-                        SettingsSearchAnchor(R.string.settings_custom_image_remove_player) {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_custom_image_remove_player),
-                            summary = stringResource(R.string.settings_custom_image_remove_summary),
-                            onClick = {
-                                scope.launch {
-                                    context.deletePersistedCustomImage(playerBackgroundUri)
-                                    settingsManager.setPlayerBackgroundUri("")
-                                }
-                            }
-                        )
-                        } // search-anchor:end
-
-                    }
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_player_background_opacity) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_player_background_opacity),
-                        summary = stringResource(R.string.settings_player_background_opacity_summary),
-                        value = playerBackgroundOpacity,
-                        valueRange = 20..100,
-                        valueText = "$playerBackgroundOpacity%",
-                        onValueChange = { scope.launch { settingsManager.setPlayerBackgroundOpacity(it) } }
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_player_background_dim) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_player_background_dim),
-                        summary = stringResource(R.string.settings_player_background_dim_summary),
-                        value = playerBackgroundDim,
-                        valueRange = 0..80,
-                        valueText = "$playerBackgroundDim%",
-                        onValueChange = { scope.launch { settingsManager.setPlayerBackgroundDim(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
-            }
             SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_beautiful_lyrics_background) {
@@ -1267,37 +1024,7 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            if (selectedBeautifulLyricsBackground == 0) {
-                SettingsFocusAnchor(active = highlightKey == "player_dynamic_flow") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_player_dynamic_flow) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_player_dynamic_flow),
-                        summary = stringResource(R.string.settings_player_dynamic_flow_summary),
-                        checked = playerDynamicFlowEnabled,
-                        onCheckedChange = {
-                            scope.launch { settingsManager.setPlayerDynamicFlowEnabled(it) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                }
-                SettingsFocusAnchor(active = highlightKey == "apple_flow_speed") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_apple_flow_speed) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_apple_flow_speed),
-                        summary = stringResource(R.string.settings_apple_flow_speed_summary),
-                        value = playerAppleFlowSpeed,
-                        valueRange = 5..60,
-                        valueText = playerAppleFlowSpeed.formatBeautifulLyricsSpeed(),
-                        enabled = playerDynamicFlowEnabled,
-                        onValueChange = { scope.launch { settingsManager.setPlayerAppleFlowSpeed(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
-            } else {
+            if (selectedBeautifulLyricsBackground == 1 /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_beautiful_lyrics_speed, R.string.settings_beautiful_lyrics_blur, R.string.settings_beautiful_lyrics_brightness)) {
                 SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics_speed") {
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_beautiful_lyrics_speed) {
@@ -1652,66 +1379,6 @@ internal fun SettingsAppearanceSection(
 
     if (page == APPEARANCE_PAGE_PLAYER) SettingsCardGroup {
         Column {
-            SettingsFocusAnchor(active = highlightKey == "hi_res_logo") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_hi_res_logo) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_hi_res_logo),
-                    summary = stringResource(R.string.settings_hi_res_logo_summary),
-                    checked = hiResLogoEnabled,
-                    onCheckedChange = {
-                        scope.launch { settingsManager.setHiResLogoEnabled(it) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_hi_res_logo_image) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_hi_res_logo_image),
-                summary = if (hiResLogoUri.isBlank()) {
-                    stringResource(R.string.settings_hi_res_logo_default)
-                } else {
-                    stringResource(R.string.settings_custom_image_selected)
-                },
-                onClick = { hiResLogoPicker.launch(arrayOf("image/*")) }
-            )
-            } // search-anchor:end
-
-            if (hiResLogoUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_custom_image_remove_hires)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_custom_image_remove_hires) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_custom_image_remove_hires),
-                    summary = stringResource(R.string.settings_custom_image_remove_summary),
-                    onClick = {
-                        scope.launch {
-                            context.deletePersistedCustomImage(hiResLogoUri)
-                            settingsManager.setHiResLogoUri("")
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-        }
-    }
-
-    if (page == APPEARANCE_PAGE_PLAYER) SettingsCardGroup {
-        Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_open_player_from_notification) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_open_player_from_notification),
-                summary = stringResource(R.string.settings_open_player_from_notification_summary),
-                checked = openPlayerFromNotification,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setOpenPlayerFromNotification(it) }
-                }
-            )
-            } // search-anchor:end
-
             SettingsFocusAnchor(active = highlightKey == "player_immersive") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_player_immersive_cover) {

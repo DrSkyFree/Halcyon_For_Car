@@ -27,9 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.repository.MusicRepository
-import com.ella.music.data.ai.AiProviderClient
-import com.ella.music.data.ai.OpenAiSongInterpretationConfig
-import com.ella.music.data.ai.resolveAiApiProtocol
 import com.ella.music.ui.components.ellaOverlayCardColor
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixDialog
@@ -60,53 +57,13 @@ internal fun SettingsHomeCustomizeSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    val homeFeatureWallpaperUri by settingsManager.homeFeatureWallpaperUri.collectAsStateSeeded(initial = "")
     val continuePlaybackRowVisible by settingsManager.continuePlaybackRowVisible.collectAsStateSeeded(initial = true)
     val categoryContinuePlaybackRowVisible by settingsManager.categoryContinuePlaybackRowVisible.collectAsStateSeeded(initial = true)
-    val homeFeatureWallpaperPicker = rememberAppearanceImagePicker(
-        currentUri = homeFeatureWallpaperUri,
-        imageName = "home_feature_wallpaper",
-        cropTitle = stringResource(R.string.settings_home_feature_wallpaper),
-        enableCrop = true,
-        defaultRatio = 16f / 9f,
-        onImagePersisted = settingsManager::setHomeFeatureWallpaperUri
-    )
 
     SmallTitle(text = stringResource(R.string.settings_home_customize))
 
     SettingsCardGroup(highlight = highlightKey == "home_customize") {
         Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_home_feature_wallpaper) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_home_feature_wallpaper),
-                summary = stringResource(
-                    if (homeFeatureWallpaperUri.isBlank()) {
-                        R.string.settings_home_feature_wallpaper_summary_empty
-                    } else {
-                        R.string.settings_home_feature_wallpaper_summary_set
-                    }
-                ),
-                onClick = { homeFeatureWallpaperPicker.launch(arrayOf("image/*")) }
-            )
-            } // search-anchor:end
-
-            if (homeFeatureWallpaperUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_home_feature_wallpaper_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_home_feature_wallpaper_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_home_feature_wallpaper_remove),
-                    summary = stringResource(R.string.settings_home_feature_wallpaper_remove_summary),
-                    onClick = {
-                        scope.launch {
-                            context.deletePersistedCustomImage(homeFeatureWallpaperUri)
-                            settingsManager.setHomeFeatureWallpaperUri("")
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_continue_playback_row) {
             SwitchPreference(

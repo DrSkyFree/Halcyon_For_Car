@@ -18,7 +18,6 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.PLAY_NEXT -> R.string.song_more_play_next
     ActionMenuIds.SHARE -> R.string.common_share
     ActionMenuIds.SPECTRUM -> R.string.song_more_view_spectrum
-    ActionMenuIds.AI -> R.string.song_more_ai_title
     ActionMenuIds.INFO -> R.string.song_more_view_song_info
     ActionMenuIds.RATING -> R.string.song_more_set_rating
     ActionMenuIds.EDIT_TAGS -> R.string.song_more_edit_tags_title
@@ -78,7 +77,6 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.QUEUE_SHUFFLE -> R.string.player_randomize_queue
     ActionMenuIds.QUEUE_ADD_PLAYLIST -> R.string.player_add_to_playlist
     ActionMenuIds.QUEUE_LOCATE -> R.string.player_locate_current_song
-    ActionMenuIds.QUEUE_LIBRARY_SOURCE -> R.string.player_queue_source
     ActionMenuIds.QUEUE_CLEAR -> R.string.player_clear_queue
     else -> R.string.player_more_actions
 }

@@ -47,7 +47,6 @@ object ActionMenuIds {
     const val PLAY_NEXT = "play_next"
     const val SHARE = "share"
     const val SPECTRUM = "spectrum"
-    const val AI = "ai"
     const val INFO = "info"
     const val RATING = "rating"
     const val EDIT_TAGS = "edit_tags"
@@ -99,20 +98,20 @@ object ActionMenuIds {
 
     val playerShortcutCatalog = listOf(
         SPEED, EQUALIZER, TIMER, ADD_TO_PLAYLIST, PLAY_NEXT,
-        ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING,
+        ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING,
         AB_REPEAT, LANDSCAPE, LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING,
         DYNAMIC_COVER, VISUALIZER, EDIT_TAGS, LYRIC_TIMING,
         LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
 
     val listDefaults = listOf(
-        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, SPECTRUM, AI, INFO, RATING,
+        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, SPECTRUM, INFO, RATING,
         EDIT_TAGS, LYRIC_TIMING, AUDIO_TOOLS, REMOVE_FROM_PLAYLIST,
         REMOVE_FROM_RECENT_PLAYBACK, DOWNLOAD, DELETE
     )
 
     val playerDefaults = listOf(
-        ADD_TO_QUEUE, SHARE, AI, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
+        ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, REMOTE_QUALITY, LANDSCAPE,
         LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, RATING, DYNAMIC_COVER, VISUALIZER, EDIT_TAGS,
         LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
@@ -163,7 +162,6 @@ object ActionMenuIds {
     const val QUEUE_SHUFFLE = "queue_shuffle"
     const val QUEUE_ADD_PLAYLIST = "queue_add_playlist"
     const val QUEUE_LOCATE = "queue_locate"
-    const val QUEUE_LIBRARY_SOURCE = "queue_library_source"
     const val QUEUE_CLEAR = "queue_clear"
 
     val queueToolbarDefaults = listOf(

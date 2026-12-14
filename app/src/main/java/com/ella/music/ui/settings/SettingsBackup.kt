@@ -197,7 +197,7 @@ fun BackupSettingsScreen(
                 }
                 pendingImportSource = BackupImportSource.LocalFile
                 pendingImportRoot = root
-                importTypeSelection = root.availableBackupTypes(root.hasPortableBackupAssets())
+                importTypeSelection = root.availableBackupTypes()
                 showImportTypeSheet = true
             }.onFailure {
                 Toast.makeText(context, context.getString(R.string.settings_backup_restore_failed), Toast.LENGTH_SHORT).show()
@@ -267,9 +267,6 @@ fun BackupSettingsScreen(
 
 
     // WebDAV backup state
-    val savedWebDavUrl by settingsManager.webDavUrl.collectAsStateSeeded(initial = "")
-    val savedWebDavUser by settingsManager.webDavUsername.collectAsStateSeeded(initial = "")
-    val savedWebDavPassword by settingsManager.webDavPassword.collectAsStateSeeded(initial = "")
     val savedWebDavBackupUrl by settingsManager.webDavBackupUrl.collectAsStateSeeded(initial = "")
     val savedWebDavBackupPath by settingsManager.webDavBackupPath.collectAsStateSeeded(initial = "")
     val savedWebDavBackupUser by settingsManager.webDavBackupUsername.collectAsStateSeeded(initial = "")
@@ -280,8 +277,8 @@ fun BackupSettingsScreen(
     val savedWebDavUploadTypes by settingsManager.webDavUploadTypes.collectAsStateSeeded(initial = "")
     var webDavBackupUrl by remember { mutableStateOf(savedWebDavBackupUrl) }
     var webDavBackupPath by remember { mutableStateOf(savedWebDavBackupPath) }
-    var webDavBackupUser by remember { mutableStateOf(savedWebDavBackupUser.ifBlank { savedWebDavUser }) }
-    var webDavBackupPassword by remember { mutableStateOf(savedWebDavBackupPassword.ifBlank { savedWebDavPassword }) }
+    var webDavBackupUser by remember { mutableStateOf(savedWebDavBackupUser) }
+    var webDavBackupPassword by remember { mutableStateOf(savedWebDavBackupPassword) }
     var webDavUploading by remember { mutableStateOf(false) }
     var webDavDownloading by remember { mutableStateOf(false) }
     var webDavBackupFiles by remember { mutableStateOf<List<com.ella.music.data.webdav.WebDavItem>>(emptyList()) }
@@ -294,16 +291,6 @@ fun BackupSettingsScreen(
     LaunchedEffect(savedWebDavBackupPath) {
         if (savedWebDavBackupPath.isNotBlank() && webDavBackupPath.isBlank()) {
             webDavBackupPath = savedWebDavBackupPath
-        }
-    }
-    LaunchedEffect(savedWebDavUser) {
-        if (savedWebDavBackupUser.isBlank() && savedWebDavUser.isNotBlank() && webDavBackupUser.isBlank()) {
-            webDavBackupUser = savedWebDavUser
-        }
-    }
-    LaunchedEffect(savedWebDavPassword) {
-        if (savedWebDavBackupPassword.isBlank() && savedWebDavPassword.isNotBlank() && webDavBackupPassword.isBlank()) {
-            webDavBackupPassword = savedWebDavPassword
         }
     }
     LaunchedEffect(savedWebDavBackupUser) {
@@ -389,13 +376,13 @@ fun BackupSettingsScreen(
                         enabled = !webDavUploading && !webDavDownloading,
                         onClick = {
                             backupScope.launch {
-                                val effectiveUrl = webDavBackupUrl.trim().ifBlank { savedWebDavUrl }
+                                val effectiveUrl = webDavBackupUrl.trim()
                                 if (effectiveUrl.isBlank()) {
                                     Toast.makeText(context, context.getString(R.string.settings_backup_webdav_not_configured), Toast.LENGTH_SHORT).show()
                                     return@launch
                                 }
-                                val effectiveUser = webDavBackupUser.trim().ifBlank { savedWebDavUser }
-                                val effectivePassword = webDavBackupPassword.ifBlank { savedWebDavPassword }
+                                val effectiveUser = webDavBackupUser.trim()
+                                val effectivePassword = webDavBackupPassword
                                 // Persist the backup URL and path
                                 settingsManager.setWebDavBackupUrl(effectiveUrl)
                                 settingsManager.setWebDavBackupPath(webDavBackupPath)
@@ -406,7 +393,7 @@ fun BackupSettingsScreen(
                                         url = effectiveUrl,
                                         username = effectiveUser,
                                         password = effectivePassword,
-                                        customHeaders = settingsManager.webDavCustomHeaders.first()
+                                        customHeaders = emptyList()
                                     )
                                     val path = webDavBackupPath.trim().ifBlank { "halcyon_backup" }
                                     val fileName = generateBackupFileName("zip")
@@ -438,13 +425,13 @@ fun BackupSettingsScreen(
                         enabled = !webDavUploading && !webDavDownloading,
                         onClick = {
                             backupScope.launch {
-                                val effectiveUrl = webDavBackupUrl.trim().ifBlank { savedWebDavUrl }
+                                val effectiveUrl = webDavBackupUrl.trim()
                                 if (effectiveUrl.isBlank()) {
                                     Toast.makeText(context, context.getString(R.string.settings_backup_webdav_not_configured), Toast.LENGTH_SHORT).show()
                                     return@launch
                                 }
-                                val effectiveUser = webDavBackupUser.trim().ifBlank { savedWebDavUser }
-                                val effectivePassword = webDavBackupPassword.ifBlank { savedWebDavPassword }
+                                val effectiveUser = webDavBackupUser.trim()
+                                val effectivePassword = webDavBackupPassword
                                 // Persist the backup URL and path
                                 settingsManager.setWebDavBackupUrl(effectiveUrl)
                                 settingsManager.setWebDavBackupPath(webDavBackupPath)
@@ -455,7 +442,7 @@ fun BackupSettingsScreen(
                                         url = effectiveUrl,
                                         username = effectiveUser,
                                         password = effectivePassword,
-                                        customHeaders = settingsManager.webDavCustomHeaders.first()
+                                        customHeaders = emptyList()
                                     )
                                     val path = webDavBackupPath.trim().ifBlank { "halcyon_backup" }
                                     val backupDirUrl = "${effectiveUrl.trimEnd('/')}/$path/"
@@ -558,7 +545,7 @@ fun BackupSettingsScreen(
                         checked = webDavAutoBackupEnabled,
                         onCheckedChange = { enabled ->
                             backupScope.launch {
-                                settingsManager.setWebDavBackupUrl(webDavBackupUrl.trim().ifBlank { savedWebDavUrl })
+                                settingsManager.setWebDavBackupUrl(webDavBackupUrl.trim())
                                 settingsManager.setWebDavBackupPath(webDavBackupPath)
                                 settingsManager.setWebDavBackupCredentials(webDavBackupUser, webDavBackupPassword)
                                 settingsManager.setWebDavAutoBackupEnabled(enabled)
@@ -621,7 +608,7 @@ fun BackupSettingsScreen(
                                     tempFile.delete()
                                 }
                             }
-                            val availableTypes = root.availableBackupTypes(root.hasPortableBackupAssets())
+                            val availableTypes = root.availableBackupTypes()
                             val defaults = savedWebDavRestoreDefaultTypes
                                 .toWebDavRestoreTypes()
                                 .intersect(availableTypes)
@@ -673,9 +660,7 @@ fun BackupSettingsScreen(
             pendingImportSource = BackupImportSource.LocalFile
         },
         initialSelected = importTypeSelection,
-        availableTypes = pendingImportRoot?.let { root ->
-            root.availableBackupTypes(root.hasPortableBackupAssets())
-        }.orEmpty(),
+        availableTypes = pendingImportRoot?.availableBackupTypes().orEmpty(),
         onConfirm = { selectedTypes ->
             importTypeSelection = selectedTypes
             val root = pendingImportRoot

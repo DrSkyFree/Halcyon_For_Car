@@ -61,13 +61,6 @@ internal fun LandscapeCoverModeBackground(
     currentPosition: Long,
     duration: Long,
     isPlaying: Boolean,
-    flowEffectMode: Int,
-    dynamicFlowEnabled: Boolean,
-    visualizerEnabled: Boolean,
-    visualizerOpacity: Float = 1f,
-    customBackgroundUri: String,
-    customBackgroundOpacity: Float = 1f,
-    customBackgroundDim: Float = 0.26f,
     beautifulLyricsBackground: Boolean = false,
     videoDimAlpha: Float = 0.24f,
     modifier: Modifier = Modifier
@@ -76,14 +69,7 @@ internal fun LandscapeCoverModeBackground(
     // flow surface, or every track change restarts it on a blank frame.
     val retainedFlowCover = rememberRetainedFlowCover(embeddedCover ?: paletteBitmap)
     Box(modifier = modifier.background(palette.middle)) {
-        if (customBackgroundUri.isNotBlank()) {
-            PlayerCustomBackground(
-                uri = customBackgroundUri,
-                imageAlpha = customBackgroundOpacity,
-                dimAlpha = customBackgroundDim,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else if (beautifulLyricsBackground) {
+        if (beautifulLyricsBackground) {
             BeautifulLyricsDynamicBackground(
                 palette = palette,
                 coverBitmap = retainedFlowCover,
@@ -93,16 +79,15 @@ internal fun LandscapeCoverModeBackground(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            val flowAlpha = if (visualizerEnabled) visualizerOpacity.coerceIn(0f, 1f) else 1f
-            AppleCoverFlowBackground(
-                coverBitmap = retainedFlowCover,
-                backgroundColor = palette.middle,
-                isDark = !palette.isLight,
-                isPlaying = isPlaying,
-                animate = dynamicFlowEnabled && !visualizerEnabled,
+            // 流光背景裁剪后，横屏播放页用调色板渐变兜底。
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = flowAlpha }
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(palette.top, palette.middle, palette.bottom)
+                        )
+                    )
             )
         }
     }

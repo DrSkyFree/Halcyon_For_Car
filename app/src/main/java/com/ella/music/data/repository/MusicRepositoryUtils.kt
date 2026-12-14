@@ -99,18 +99,6 @@ internal fun Song.effectiveLocalPathForMetadataBlocking(
     allowFullDownload: Boolean = false
 ): String = path
 
-
-internal suspend fun loadWebDavConfig(settingsManager: SettingsManager): WebDavConfig? {
-    val url = settingsManager.webDavUrl.first().trim()
-    if (url.isBlank()) return null
-    return WebDavConfig(
-        url = url,
-        username = settingsManager.webDavUsername.first(),
-        password = settingsManager.webDavPassword.first(),
-        customHeaders = settingsManager.webDavCustomHeaders.first()
-    )
-}
-
 internal fun downloadHttpMetadataHeader(song: Song, httpClient: OkHttpClient, cacheDir: File): File? {
     val target = song.webDavHeaderCacheFile(cacheDir)
     if (target.exists() && target.length() > 0L) return target

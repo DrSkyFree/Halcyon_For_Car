@@ -174,7 +174,6 @@ internal fun LibraryScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToAlbum: (Long) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
-    onNavigateToAiChat: () -> Unit = {},
     onNavigateToAnalytics: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {}
 ) {
@@ -268,7 +267,6 @@ internal fun LibraryScreen(
     var createPlaylistSongs by remember { mutableStateOf<List<Song>?>(null) }
     var tagEditorSong by remember { mutableStateOf<Song?>(null) }
     var songInfoSheetSong by remember { mutableStateOf<Song?>(null) }
-    var aiInterpretationSong by remember { mutableStateOf<Song?>(null) }
     var listCoversEnabled by remember { mutableStateOf(false) }
     var pendingConfirmDeleteSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var scrollToTopRequest by remember { mutableStateOf(0) }
@@ -1237,22 +1235,11 @@ internal fun LibraryScreen(
                     song = song,
                     audioInfoLoader = mainViewModel::getAudioInfo,
                     tagInfoLoader = mainViewModel::getSongTagInfo,
-                    onAiInterpret = {
-                        songInfoSheetSong = null
-                        aiInterpretationSong = song
-                    },
                     onDismiss = { songInfoSheetSong = null }
                 )
             }
         }
 
-        aiInterpretationSong?.let { song ->
-            SongAiInterpretationMenu(
-                song = song,
-                mainViewModel = mainViewModel,
-                onDismiss = { aiInterpretationSong = null }
-            )
-        }
     }
 
         Box(
