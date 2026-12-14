@@ -112,9 +112,9 @@ internal fun SettingsLibrarySourceSection(
     // 在线账号（网易云）与脚本插件曲库的入口全部下线。
     SmallTitle(text = stringResource(R.string.settings_library_source))
 
-    SettingsCardGroup(highlight = highlightKey == "library_source") {
+    SettingsCardGroup(highlight = highlightKey == "scan_folders") {
         Column {
-            SettingsFocusAnchor(active = highlightKey == "library_source") {
+            SettingsFocusAnchor(active = highlightKey == "scan_folders") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_scan_folders) {
                 ArrowPreference(

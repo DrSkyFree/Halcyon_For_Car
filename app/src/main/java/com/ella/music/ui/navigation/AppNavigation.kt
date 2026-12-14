@@ -140,7 +140,6 @@ sealed class Screen(val route: String) {
             return "library_analysis_bucket/${if (quality) "quality" else "format"}/$encoded"
         }
     }
-    data object LibraryAnalysisBucket : Screen("library_analysis_bucket/{kind}/{label}")
     data object Settings : Screen("settings?fromDock={fromDock}") {
         const val baseRoute = "settings"
         fun createRoute(fromDock: Boolean = false) = "$baseRoute?fromDock=$fromDock"
@@ -1071,35 +1070,6 @@ internal fun AppNavigation(
 
         navigationPage(Screen.LibraryAnalysis.route) { backStackEntry ->
             mainDestination(Screen.LibraryAnalysis.route, backStackEntry)
-        }
-
-        navigationPage(
-            route = Screen.LibraryAnalysisBucket.route,
-            arguments = listOf(
-                navArgument("kind") { type = NavType.StringType },
-                navArgument("label") { type = NavType.StringType }
-            )
-        ) { entry ->
-            val kind = entry.arguments?.getString("kind").orEmpty()
-            val label = java.net.URLDecoder.decode(
-                entry.arguments?.getString("label").orEmpty(),
-                "UTF-8"
-            )
-            LibraryAnalysisScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                showBackButton = true,
-                onNavigateToPlayer = onNavigateToPlayer,
-                onNavigateToAlbum = { albumId ->
-                    navController.navigate(Screen.AlbumDetail.createRoute(albumId))
-                },
-                onNavigateToArtist = { artistName ->
-                    navController.navigate(Screen.ArtistDetail.createRoute(artistName))
-                },
-                initialQualityBucket = kind == "quality",
-                initialBucketLabel = label
-            )
         }
 
         navigationPage(Screen.About.route) {

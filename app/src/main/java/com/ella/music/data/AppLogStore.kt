@@ -233,7 +233,7 @@ object AppLogStore {
     ) {
         if (!echoToLogcat) return
         val priority = normalizeLevel(level).logPriority()
-        val safeTag = tag.ifBlank { "Halcyon" }.take(23)
+        val safeTag = tag.ifBlank { "RoadTune" }.take(23)
         Log.println(priority, safeTag, message)
         if (!detail.isNullOrBlank()) {
             Log.println(priority, safeTag, detail)

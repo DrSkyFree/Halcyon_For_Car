@@ -67,7 +67,7 @@ internal fun HyperOsNoUpdateView(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Halcyon",
+            text = "RoadTune",
             fontSize = 36.sp,
             fontWeight = FontWeight.Bold,
             color = MiuixTheme.colorScheme.onSurface,
@@ -194,7 +194,7 @@ internal fun HyperOsNewUpdateHeaderCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Halcyon",
+                text = "RoadTune",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface

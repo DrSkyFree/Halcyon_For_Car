@@ -1,6 +1,6 @@
 <!--suppress ALL -->
 
-<h1 align="center">Halcyon</h1>
+<h1 align="center">RoadTune</h1>
 
 <p align="center">
   <b>一款贴近 MIUI / HyperOS 体验的 Android 音乐播放器</b>
@@ -26,7 +26,7 @@
 
 ## ✨ 项目简介
 
-**Halcyon** 是一款基于 **Jetpack Compose、Miuix 和 AndroidX Media3** 构建的 Android 本地音乐播放器。
+**RoadTune** 是一款基于 **Jetpack Compose、Miuix 和 AndroidX Media3** 构建的 Android 本地音乐播放器。
 
 它以本地音乐和歌词体验为核心，提供 MIUI / HyperOS 风格界面、Compose 逐字歌词、状态栏歌词、动态封面、应用内均衡器、Monet 动态取色、U 盘音乐双通道扫描、音乐库统计、完整应用数据备份和高度可定制的播放页体验。
 
@@ -226,7 +226,7 @@
 
 首次使用建议流程：
 
-1. 安装 Halcyon。
+1. 安装 RoadTune。
 2. 授予音乐文件访问权限，并选择扫描模式（媒体库扫描或自定义文件夹扫描）。
 3. 想播放 U 盘里的音乐时，直接插入 U 盘即可；应用会自动识别并扫描。
 4. 扫描完成即可使用。如需在其他页面上显示歌词，请前往设置页面开启。

@@ -25,31 +25,21 @@ class PlaybackSourceRouteTest {
     }
 
     @Test
-    fun analysisBucketMatchesQualityAndFormatRoutes() {
+    fun analysisPageMatchesItsOwnRoute() {
+        // 桶明细已改为页内状态渲染，独立的桶路由已下线：
+        // 只有停在曲库统计页本身时才算命中播放来源页。
         assertTrue(
             isAtPlaybackSourceRoute(
-                destinationRoute = Screen.LibraryAnalysisBucket.route,
-                argument = { name ->
-                    when (name) {
-                        "kind" -> "quality"
-                        "label" -> "LOSSLESS"
-                        else -> null
-                    }
-                },
-                target = Screen.LibraryAnalysis.createBucketRoute(true, "LOSSLESS")
+                destinationRoute = Screen.LibraryAnalysis.route,
+                argument = { null },
+                target = Screen.LibraryAnalysis.route
             )
         )
         assertFalse(
             isAtPlaybackSourceRoute(
-                destinationRoute = Screen.LibraryAnalysisBucket.route,
-                argument = { name ->
-                    when (name) {
-                        "kind" -> "format"
-                        "label" -> "FLAC"
-                        else -> null
-                    }
-                },
-                target = Screen.LibraryAnalysis.createBucketRoute(true, "LOSSLESS")
+                destinationRoute = Screen.LibraryAnalysis.route,
+                argument = { null },
+                target = Screen.Library.route
             )
         )
     }

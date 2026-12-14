@@ -222,14 +222,14 @@ fun UpdateScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Halcyon",
+                                        text = "RoadTune",
                                         fontSize = 28.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MiuixTheme.colorScheme.onSurface
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Halcyon v${BuildConfig.VERSION_NAME} · " + stringResource(R.string.update_already_latest),
+                                        text = "RoadTune v${BuildConfig.VERSION_NAME} · " + stringResource(R.string.update_already_latest),
                                         fontSize = 13.sp,
                                         color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.50f)
                                     )

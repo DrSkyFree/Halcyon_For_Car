@@ -60,8 +60,7 @@ internal const val APPEARANCE_PAGE_DISPLAY_FONT = "display_font"
  */
 internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
-        "", "appearance", "theme_mode", "monet_color", "player_bg_theme", "language",
-        "widget_safe", "desktop_shortcuts" -> APPEARANCE_PAGE_THEME
+        "", "appearance", "theme_mode", "player_bg_theme", "language" -> APPEARANCE_PAGE_THEME
 
         "font_scale", "font_settings", "car_device" -> APPEARANCE_PAGE_DISPLAY_FONT
 

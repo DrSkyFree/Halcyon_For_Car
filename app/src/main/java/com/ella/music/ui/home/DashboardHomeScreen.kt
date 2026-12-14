@@ -25,9 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,14 +104,7 @@ fun HomeScreen(
     com.ella.music.ui.components.RememberPlaybackSourceScreen(CategoryResumeKeys.DASHBOARD)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val hapticFeedback = LocalHapticFeedback.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val librarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
-    var showLibrarySourceMenu by remember { mutableStateOf(false) }
-    // 车机版裁剪（D-02/D-03/D-04）：远程曲库、在线账号与 JS 插件来源下线，只保留本地曲库。
-    val librarySourceOptions = listOf(
-        SettingsManager.LIBRARY_SOURCE_LOCAL to stringResource(R.string.settings_library_source_local)
-    )
     val initialSettings = remember(settingsManager) {
         runBlocking(Dispatchers.IO) {
             HomeInitialSettings(
@@ -206,23 +197,6 @@ fun HomeScreen(
                 enableProgressiveBlur = true,
                 titleStartPadding = 20.dp,
                 titleEndPadding = 128.dp,
-                onTitleLongClick = {
-                    showLibrarySourceMenu = true
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                },
-                titleOverlay = {
-                    HomeLibrarySourceMenu(
-                        show = showLibrarySourceMenu,
-                        options = librarySourceOptions,
-                        selectedSource = librarySource.ifBlank { SettingsManager.LIBRARY_SOURCE_LOCAL },
-                        onDismiss = { showLibrarySourceMenu = false },
-                        onSelect = { source ->
-                            showLibrarySourceMenu = false
-                            if (source == librarySource) return@HomeLibrarySourceMenu
-                            mainViewModel.setLibrarySource(source)
-                        }
-                    )
-                },
                 actions = {
                     val hiddenActions = remember(homeHiddenTopBarActions) {
                         homeHiddenTopBarActions.csvIdSet()

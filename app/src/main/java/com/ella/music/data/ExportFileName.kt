@@ -5,7 +5,7 @@ package com.ella.music.data
  * meaningful punctuation with anonymous underscores.
  */
 fun String.sanitizeExportFileName(
-    fallback: String = "Halcyon",
+    fallback: String = "RoadTune",
     maxLength: Int = 120
 ): String {
     val sanitized = buildString(length) {

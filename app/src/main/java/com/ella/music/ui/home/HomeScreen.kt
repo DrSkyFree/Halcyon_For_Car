@@ -284,14 +284,13 @@ internal fun LibraryScreen(
         listCoversEnabled = true
     }
 
-    val filterLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     val latestFilterSongs = rememberUpdatedState(songs)
     val effectiveRatingFilter = if (libraryShowRatingFilter) ratingFilter else HomeRatingFilterSelection()
     val activeFavoriteSongKeys = if (effectiveRatingFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
     val activeRatingRevision = if (effectiveRatingFilter.hasRatingConstraint()) ratingRevision else 0
     val filteredSongs by produceState(
         initialValue = songs,
-        filterLibrarySource, searchQuery.trim(), effectiveRatingFilter, activeFavoriteSongKeys, activeRatingRevision
+        searchQuery.trim(), effectiveRatingFilter, activeFavoriteSongKeys, activeRatingRevision
     ) {
         val ratingSnapshot = effectiveRatingFilter
         val query = searchQuery.trim()

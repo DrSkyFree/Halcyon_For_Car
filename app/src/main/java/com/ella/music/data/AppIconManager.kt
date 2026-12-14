@@ -30,9 +30,6 @@ object AppIconManager {
         }.onFailure { Log.w(TAG, "Cannot update task icon", it) }
     }
 
-    /** 图标变体机制已拆除：历史值（anime/loli/traditional/black_hair）一律归一为 default。 */
-    fun normalize(style: String?): String = SettingsManager.APP_ICON_STYLE_DEFAULT
-
     internal fun needsAliasStateChange(
         componentState: Int,
         manifestEnabled: Boolean,

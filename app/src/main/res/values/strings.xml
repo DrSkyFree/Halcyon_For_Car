@@ -85,7 +85,7 @@
     <string name="scan_folder_unselected">已取消选择文件夹，可手动扫描更新音乐库</string>
     <string name="scan_folder_removed">已移除扫描目录，可手动扫描更新音乐库</string>
     <string name="local_playlist_scan_title">扫描本地歌单文件</string>
-    <string name="local_playlist_scan_message">是否扫描设备中的 M3U / M3U8 歌单文件并导入到 Halcyon？拒绝后仍可在设置中开启自动扫描。</string>
+    <string name="local_playlist_scan_message">是否扫描设备中的 M3U / M3U8 歌单文件并导入到 RoadTune？拒绝后仍可在设置中开启自动扫描。</string>
     <string name="local_playlist_scan_confirm">扫描歌单</string>
     <string name="local_playlist_scan_skip">暂不扫描</string>
     <string name="local_playlist_scan_none">未找到可导入的本地 M3U / M3U8 歌单</string>
@@ -137,8 +137,6 @@
     <string name="settings_appearance_home_summary">主题与界面、屏幕显示与字体、液态玻璃和首页布局</string>
     <string name="settings_library_scan">音乐库与扫描</string>
     <string name="settings_library_scan_summary">扫描来源、文件夹与文件名分隔符</string>
-    <string name="settings_library_source_summary">歌曲、歌手、专辑、流派、年份等库内容均来自本地存储</string>
-    <string name="settings_library_source_local">本地</string>
     <string name="settings_library_source">本地音乐库</string>
     <string name="settings_scan_folders">扫描文件夹</string>
     <string name="settings_scan_folders_summary">管理本地目录、USB 目录和隐藏文件夹</string>
@@ -171,9 +169,9 @@
     <string name="logs_search_label">搜索日志、Tag、错误信息</string>
     <string name="logs_summary_title">运行日志</string>
     <string name="logs_detail_title">日志详情</string>
-    <string name="logs_share_subject">Halcyon 运行日志</string>
+    <string name="logs_share_subject">RoadTune 运行日志</string>
     <string name="logs_share_chooser_title">分享运行日志</string>
-    <string name="logs_clip_label">Halcyon 日志</string>
+    <string name="logs_clip_label">RoadTune 日志</string>
     <string name="logs_copied">日志已复制</string>
     <string name="logs_cleared">日志已清空</string>
     <string name="logs_summary">共 %1$d 条，当前显示 %2$d 条；错误 %3$d 条，警告 %4$d 条</string>
@@ -359,8 +357,8 @@
     <string name="player_dynamic_cover_download_confirm">下载</string>
 
     <string name="about_project">项目</string>
-    <string name="about_github_project">Halcyon GitHub 项目</string>
-    <string name="about_github_project_summary">打开 Halcyon 官方 GitHub 仓库</string>
+    <string name="about_github_project">RoadTune GitHub 项目</string>
+    <string name="about_github_project_summary">打开 RoadTune 官方 GitHub 仓库</string>
     <string name="about_update">软件更新</string>
     <string name="about_update_summary">检查 GitHub Releases 的最新版本</string>
     <string name="update_checking">正在检查更新</string>
@@ -601,9 +599,9 @@
     <string name="equalizer_peak_limiter_summary">在全部软件音效之后抑制瞬态峰值，避免 PCM 剪切失真</string>
     <string name="equalizer_section_platform_spatial">系统空间音频</string>
     <string name="equalizer_platform_spatial_enable">交由 Android 系统空间音频处理</string>
-    <string name="equalizer_platform_spatial_available">系统检测到可用的耳机空间音频；与 Halcyon 360° 环绕音互斥</string>
+    <string name="equalizer_platform_spatial_available">系统检测到可用的耳机空间音频；与 RoadTune 360° 环绕音互斥</string>
     <string name="equalizer_platform_spatial_unavailable">当前设备、输出设备或系统空间音频状态不支持</string>
-    <string name="equalizer_platform_spatial_custom_active">使用 Halcyon 360° 环绕音时系统空间音频会自动停用</string>
+    <string name="equalizer_platform_spatial_custom_active">使用 RoadTune 360° 环绕音时系统空间音频会自动停用</string>
     <string name="equalizer_section_surround_360">360° 环绕音</string>
     <string name="equalizer_surround_360_enable">启用 360° 环绕音</string>
     <string name="equalizer_surround_360_summary">双耳渲染与自动方位旋转；建议使用耳机</string>
@@ -848,8 +846,8 @@
     <string name="tag_editor_lunabeat_lyric_timing_summary">打开 LunaBeat 的歌词打轴页面</string>
     <string name="tag_editor_music_tag_summary">通过 content Uri 交给音乐标签编辑</string>
     <string name="tag_editor_spotiflac_summary">使用 SpotiFLAC 打开并编辑歌曲元数据</string>
-    <string name="tag_editor_builtin_custom_tag_summary">用 Halcyon 编辑歌曲元数据</string>
-    <string name="tag_editor_builtin_lyric_timing_summary">在 Halcyon 中按播放进度为逐行歌词打轴，并写入歌曲内嵌 LRC</string>
+    <string name="tag_editor_builtin_custom_tag_summary">用 RoadTune 编辑歌曲元数据</string>
+    <string name="tag_editor_builtin_lyric_timing_summary">在 RoadTune 中按播放进度为逐行歌词打轴，并写入歌曲内嵌 LRC</string>
     <string name="lyric_timing_editor_word_grid">逐词时间</string>
     <string name="lyric_timing_editor_mode_line">逐行</string>
     <string name="lyric_timing_editor_mode_word">逐词</string>
@@ -1050,7 +1048,7 @@
     <string name="settings_player_title_position_above_cover">封面上方</string>
     <string name="settings_player_page_style">播放页</string>
     <string name="settings_player_page_style_summary">切换播放页布局</string>
-    <string name="settings_player_page_style_halcyon">Halcyon</string>
+    <string name="settings_player_page_style_halcyon">RoadTune</string>
     <string name="settings_player_page_style_apple_music">Apple Music</string>
     <string name="settings_player_page_style_immersive_lyrics">沉浸歌词</string>
     <string name="settings_player_page_style_vinyl_turntable">黑胶唱机</string>

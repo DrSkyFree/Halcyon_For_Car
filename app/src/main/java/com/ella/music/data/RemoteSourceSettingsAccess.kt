@@ -47,7 +47,6 @@ interface RemoteSourceSettingsAccess {
     val webDavUploadTypes: Flow<String>
     val webDavRestoreLastSeenAt: Flow<Long>
     val librarySource: Flow<String>
-    suspend fun setLibrarySource(source: String)
     suspend fun setWebDavBackupUrl(url: String)
     suspend fun setWebDavBackupPath(path: String)
     suspend fun setWebDavBackupCredentials(username: String, password: String)
@@ -83,12 +82,9 @@ internal class RemoteSourceSettingsAccessImpl(private val context: Context) : Re
         it[KEY_WEBDAV_RESTORE_LAST_SEEN_AT]?.toLongOrNull() ?: 0L
     }
     override val librarySource: Flow<String> = context.dataStore.data.map {
-        it[KEY_LIBRARY_SOURCE] ?: LIBRARY_SOURCE_LOCAL
-    }
-
-    override suspend fun setLibrarySource(source: String) {
-        val normalized = normalizeLibrarySource(source)
-        context.dataStore.edit { it[KEY_LIBRARY_SOURCE] = normalized }
+        // 旧备份可能带着已下线的来源值（netease / navidrome / ...），读取时一律归一为本地，
+        // 否则那些已裁剪的分支会被历史数据重新激活。
+        normalizeLibrarySource(it[KEY_LIBRARY_SOURCE] ?: LIBRARY_SOURCE_LOCAL)
     }
 
     override suspend fun setWebDavBackupUrl(url: String) {

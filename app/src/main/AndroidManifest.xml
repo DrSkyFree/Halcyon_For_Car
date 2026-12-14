@@ -90,12 +90,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="halcyon" android:host="search" />
-                <data android:scheme="halcyon" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="com.halcyon.action.SHORTCUT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
 

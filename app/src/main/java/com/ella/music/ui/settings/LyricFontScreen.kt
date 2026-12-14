@@ -531,8 +531,17 @@ fun LyricFontScreen(
                                     font = font,
                                     currentWeight = lyricFontWeight,
                                     italic = false,
-                                    selected = false,
-                                    onClick = {},
+                                    selected = selectedFontPath == font.path,
+                                    onClick = {
+                                        scope.launch {
+                                            applyFont(font)
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.settings_lyric_font_applied, font.name),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
                                     onDelete = {
                                         scope.launch {
                                             val deleted = withContext(Dispatchers.IO) { deleteImportedFont(font) }

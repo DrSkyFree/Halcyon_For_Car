@@ -325,7 +325,7 @@ private class SongDragShadowBuilder(
 
     override fun onDrawShadow(canvas: Canvas) {
         canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, backgroundPaint)
-        val title = firstTitle.trim().ifBlank { "Halcyon" }.take(22)
+        val title = firstTitle.trim().ifBlank { "RoadTune" }.take(22)
         canvas.drawText(title, 18f * density, 27f * density, titlePaint)
         canvas.drawText("$songCount 首歌曲", 18f * density, 49f * density, countPaint)
     }

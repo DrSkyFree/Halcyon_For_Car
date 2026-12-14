@@ -413,13 +413,7 @@ fun EllaApp(
         mainViewModel.scanSummaryEvents.collect { summary -> latestScanSummary = summary }
     }
 
-    val scanToastLibrarySource by settingsManager.librarySource.collectAsState(initial = "")
     LaunchedEffect(isScanning) {
-        // NetEase syncs favourites rather than scanning files; its refreshes stay silent.
-        if (scanToastLibrarySource == SettingsManager.LIBRARY_SOURCE_NETEASE) {
-            scanBurstActive = false
-            return@LaunchedEffect
-        }
         if (isScanning) {
             if (!scanBurstActive) {
                 scanBurstActive = true
@@ -773,7 +767,6 @@ fun EllaApp(
         BottomBarStyle.Normal -> bottomBarGlassEffect
     }
 
-    val searchLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
     val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)
     // 车机版裁剪：主界面不再按当前歌曲封面取色绘制动态背景。

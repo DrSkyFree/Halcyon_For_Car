@@ -177,21 +177,15 @@ internal fun ArtistBiographyPanel(
     val selectedRegion = normalizeLastFmWikiRegion(regionCode)
     val selectedLanguage = ARTIST_BIO_LANGUAGES.firstOrNull { it.code == selectedRegion }
         ?: ARTIST_BIO_LANGUAGES.first()
-    val librarySource by settingsManager.librarySource.collectAsState(initial = "")
-    val neteaseMode = librarySource == SettingsManager.LIBRARY_SOURCE_NETEASE
     val selectedSource = run {
         val source = normalizeArtistBioSource(bioSourceId)
         val available = artistBioSourcesForLanguage(selectedLanguage.code)
-        when {
-            neteaseMode -> ArtistBioMenuSource.Netease
-            source in available -> source
-            else -> available.first()
-        }
+        if (source in available) source else available.first()
     }
     var languageSheetVisible by remember { mutableStateOf(false) }
     // NetEase mode is already streaming from NetEase, so its biography is fetched like the songs are.
-    val allowed = remember(downloadMode, neteaseMode) {
-        neteaseMode || artistBioDownloadAllowed(downloadMode, isWifiConnected(context))
+    val allowed = remember(downloadMode) {
+        artistBioDownloadAllowed(downloadMode, isWifiConnected(context))
     }
     var wiki by remember(artistName, selectedRegion, selectedSource) { mutableStateOf<LastFmArtistWiki?>(null) }
     var loading by remember(artistName, selectedRegion, selectedSource) { mutableStateOf(allowed) }

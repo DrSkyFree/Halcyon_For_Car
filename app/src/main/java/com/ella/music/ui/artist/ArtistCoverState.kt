@@ -123,18 +123,6 @@ internal fun rememberArtistCoverResolution(
         folderLocation = if (coversEnabled && artistCoverDownloadFolderUri.isNotBlank() && artistCoverDownloadFolderUri != folderLocation) artistCoverDownloadFolderUri else "",
         mainViewModel = mainViewModel
     )
-    val librarySource by settingsManager.librarySource.collectAsState(initial = "")
-    val neteaseArtistImage by produceState<String?>(
-        initialValue = null, artistName, librarySource, networkDownloadAllowed
-    ) {
-        // The NetEase library lookup is still an automatic artist image fetch, so it must
-        // obey the same download-mode switch as the other sources (#753).
-        value = if (librarySource == SettingsManager.LIBRARY_SOURCE_NETEASE && artistName.isNotBlank() && networkDownloadAllowed) {
-            neteaseArtistImageCache[artistName] ?: com.ella.music.data.lastfm.fetchNeteaseArtistImage(artistName)
-                ?.replaceFirst("http://", "https://")
-                ?.also { neteaseArtistImageCache[artistName] = it }
-        } else null
-    }
     val generation by com.ella.music.data.ArtistCoverRepository.getInstance(context).generation.collectAsState()
     val downloadedArtistCover by produceState<ResolvedArtistImage?>(
         initialValue = null,
@@ -172,17 +160,11 @@ internal fun rememberArtistCoverResolution(
     // The order mirrors issue #567: local artist assets, downloaded artist art, then the
     // representative song's carefully ranked embedded/album artwork.
     val libraryArtwork = if (includeLibraryArtwork) artworkState.model else null
-    neteaseArtistImage?.takeIf { customArtistCoverUri == null }?.let { url ->
-        return ArtistCoverResolution(model = url, downloadSource = SettingsManager.ARTIST_IMAGE_SOURCE_NETEASE)
-    }
     return ArtistCoverResolution(
         model = customArtistCoverUri ?: downloadedArtistCover?.uri ?: libraryArtwork,
         downloadSource = downloadedArtistCover?.source?.takeIf { customArtistCoverUri == null }
     )
 }
-
-/** Session cache of NetEase artist picture URLs so list rows don't repeat the search request. */
-private val neteaseArtistImageCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
 @Composable
 internal fun rememberArtistCoverAssets(

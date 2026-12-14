@@ -1,7 +1,8 @@
 # 0.2.20
 
 本版把应用更名为 **RoadTune** 并换上全新图标：teal 渐变背景 + 金色音符的 adaptive icon。
-同时把「应用图标变体」机制整体拆除，桌面只保留唯一入口。
+同时把「应用图标变体」机制整体拆除，桌面只保留唯一入口；并对全 APP 做了一轮功能链
+审查，清理掉已经失效或无入口的死代码。
 
 中文更新日志
 
@@ -21,10 +22,32 @@
   设置页「应用图标」选择器与搜索索引条目整体移除。
 - **保留升级桥**：`DefaultLauncherAlias` 为唯一桌面入口；`BlackHairLauncherAlias`
   继续以禁用状态留在 Manifest 中，让老版本的桌面快捷方式在升级后仍可解析到默认图标。
-- **回归验证**：1058 个单元测试 3 个失败，与既有基线完全一致（卡拉 OK 渲染菜单 2 项、
-  频谱选择器 1 项）；accessors / setters / 字符串 / 资源复扫零未引用；
-  720p 车机 AVD 实测：桌面应用列表显示 RoadTune 名称与新图标、唯一入口，
-  设置页外观各子页无「应用图标」项，升级提示弹窗、主界面、外观设置均正常。
+- **全 APP 功能链审查与清理**：对导航跳转、设置项语义、UI 按钮功能链与残留命名
+四个方向做了逐项审查，并实测评级链路的写入与筛选，清理掉以下失效项：
+  - **曲库来源设置锁死**：`normalizeLibrarySource` 恒归一为「本地」，写入端的
+    `setLibrarySource` 永不可能生效；读取端此前不归一化，旧备份里的 netease 等旧来源值
+    恢复后会真的激活已下线的分支。现在读取时一并归一化，历史值不再复活死分支；
+    随之删除 7 个已下线来源常量、5 处永假的 netease 判断分支、设置页已无入口的
+    「音乐来源」搜索索引条目，以及首页长按标题弹出的单选项来源菜单。
+  - **死路由**：`Screen.LibraryAnalysisBucket`（`library_analysis_bucket/{kind}/{label}`）
+    全工程零入口，桶明细实际走页内状态，路由对象、NavHost 注册与两处匹配分支一并删除。
+  - **遗留 intent-filter**：Manifest 中 `com.halcyon.action.SHORTCUT` 无任何生产者或
+    action 判断（自建快捷方式走 `ACTION_VIEW` + extra），删除该 filter；
+    `halcyon` VIEW filter 中只写 scheme 不带 host 的冗余 `<data>` 一并移除。
+  - **歌词字体导入项无法重新选中**：导入的字体项 `onClick` 为空壳，切到其他字体后
+    永远无法再选中它；补上 `applyFont` 调用与选中态回显。
+  - **无锚点的高亮键**：`monet_color` / `widget_safe` / `desktop_shortcuts`
+    三个搜索高亮键全工程无对应设置项，删除。
+  - **RoadTune 文案收尾**：12 处用户可见的「Halcyon」文案（扫描提示、日志分享、关于页、
+    均衡器、标签编辑器、播放页样式名等）统一改为 RoadTune；关于页与更新页的硬编码标题
+    同步更新；README 双语自称改为 RoadTune（指向上游仓库与致谢的上游名称保留）。
+    磁盘导出目录（`Music/Halcyon`、`Pictures/Halcyon`）保持原样，避免与代码实际
+    写入路径不符、也让老用户已导出的文件继续可见。
+- **回归验证**：单元测试失败数与既有基线完全一致（卡拉 OK 渲染菜单 2 项、频谱选择器 1 项）；
+accessors / setters / 字符串 / 资源复扫零未引用；
+720p 车机 AVD 实测：桌面应用列表显示 RoadTune 名称与新图标、唯一入口，
+设置页外观各子页无「应用图标」项，升级提示弹窗、主界面、外观设置均正常；
+设置搜索「EQ」可命中并跳转均衡器页，评级筛选菜单七项齐全，曲库统计页入口与桶明细正常。
 
 English changelog
 
@@ -47,11 +70,41 @@ English changelog
 - **Upgrade bridge kept**: `DefaultLauncherAlias` is the single launcher entry;
   `BlackHairLauncherAlias` stays disabled in the manifest so shortcuts pinned by older
   releases still resolve to the default icon after an upgrade.
-- **Regression status**: 3 of 1058 unit tests fail, identical to the existing baseline
-  (2 karaoke rendering menu cases, 1 spectrum picker case). Accessor / setter / string /
-  resource scans report zero unused entries. On the 720p car AVD the app list shows the
-  RoadTune name and the new icon as the single entry, no "app icon" row remains in any
-  appearance sub-page, and the upgrade notice, home screen and appearance settings all work.
+- **Full-app feature-chain audit and cleanup**: navigation/routing, setting semantics, UI button
+  chains and residual naming were audited item by item, and the rating write/read/filter chain
+  was verified end to end on a device. The dead parts found and removed:
+  - **Library-source setting was permanently locked**: `normalizeLibrarySource` always returns
+    "local", so the write-side `setLibrarySource` could never take effect; the read side did
+    not normalize either, so legacy backup values such as netease could revive the already
+    removed branches after a restore. Reads now normalize as well, so old values no longer
+    resurrect dead code. Along with that: 7 retired source constants, 5 always-false netease
+    branches, the "music source" search-index entry that no longer had a UI row, and the
+    single-option library-source popup on the home screen title.
+  - **Dead route**: `Screen.LibraryAnalysisBucket` (`library_analysis_bucket/{kind}/{label}`)
+    had zero entry points; bucket details render through in-page state, so the route object,
+    its NavHost registration and two matching branches are gone.
+  - **Legacy intent-filter**: the manifest's `com.halcyon.action.SHORTCUT` filter had no
+    producer and no action check (in-app shortcuts use `ACTION_VIEW` plus an extra), so it
+    was removed, together with the redundant scheme-only `<data>` line in the `halcyon`
+    VIEW filter.
+  - **Imported lyric fonts could not be re-selected**: their `onClick` was an empty shell,
+    so after switching to another font the imported one could never be picked again; it now
+    calls `applyFont` and reflects the selected state.
+  - **Highlight keys without anchors**: `monet_color`, `widget_safe` and `desktop_shortcuts`
+    had no matching settings anywhere and were removed.
+  - **RoadTune copy cleanup**: 12 user-visible "Halcyon" strings (scan prompt, log sharing,
+    about page, equalizer, tag editor, player page style name, ...) now read RoadTune; the
+    hardcoded titles on the about and update pages were updated too, and both READMEs now
+    call the app RoadTune (upstream repository and attribution names are kept). The on-disk
+    export folders (`Music/Halcyon`, `Pictures/Halcyon`) stay as they are so the copy keeps
+    matching the real write paths and previously exported files remain reachable.
+- **Regression status**: unit test failures match the existing baseline exactly (2 karaoke
+  rendering menu cases, 1 spectrum picker case). Accessor / setter / string / resource scans
+  report zero unused entries. On the 720p car AVD the app list shows the RoadTune name and
+  the new icon as the single entry, no "app icon" row remains in any appearance sub-page,
+  and the upgrade notice, home screen and appearance settings all work; searching "EQ" in
+  settings still matches and jumps to the equalizer, the rating filter menu keeps all seven
+  entries, and the library analytics page and its bucket detail still open correctly.
 
 # 0.2.19
 

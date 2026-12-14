@@ -52,18 +52,27 @@ class SettingsDetailNavigationTest {
         SettingsManager::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
         val settings = SettingsManager.getInstance(context)
         val scanFolders = context.getString(R.string.settings_scan_folders)
-        runBlocking { settings.setLibrarySource("local") }
         compose.setContent { MiuixTheme { Column { SettingsLibrarySourceSection(onOpenScanFolders = {}) } } }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(scanFolders).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(scanFolders).assertCountEquals(1)
 
-        // 无论当前来源是什么，都不再出现任何远程曲库入口。
-        for (source in listOf("navidrome", "opensubsonic", "emby", "webdav", "smb", "ftp", "sftp")) {
-            runBlocking { settings.setLibrarySource(source) }
-            compose.waitForIdle()
-            compose.onAllNodesWithText(context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_navidrome))).assertCountEquals(0)
-            compose.onAllNodesWithText(context.getString(R.string.webdav_settings)).assertCountEquals(0)
+        // 远程曲库入口一律不存在。
+        compose.onAllNodesWithText(context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_navidrome))).assertCountEquals(0)
+        compose.onAllNodesWithText(context.getString(R.string.webdav_settings)).assertCountEquals(0)
+    }
+
+    @Test fun legacyLibrarySourceValuesAreNormalizedToLocal() {
+        // 历史备份里残留的远程来源值不得复活已下线的分支：读取时一律归一为本地。
+        val context = RuntimeEnvironment.getApplication()
+        SettingsManager::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
+        val settings = SettingsManager.getInstance(context)
+        for (source in listOf("navidrome", "opensubsonic", "emby", "webdav", "smb", "ftp", "sftp", "netease")) {
+            assertEquals(
+                SettingsManager.LIBRARY_SOURCE_LOCAL,
+                SettingsManager.normalizeLibrarySource(source)
+            )
         }
+        assertEquals(SettingsManager.LIBRARY_SOURCE_LOCAL, SettingsManager.normalizeLibrarySource("local"))
     }
 
     @Test fun spectrumAskEveryTimeCanBeRepeatedAndExternalSheetExcludesBuiltin() {

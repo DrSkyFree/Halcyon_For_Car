@@ -258,13 +258,6 @@ internal fun isAtPlaybackSourceRoute(
             val name = argument("name")?.toString()?.takeIf { it.isNotBlank() } ?: return false
             playbackSourceRoutesMatch(target, Screen.MetadataCategoryDetail.createRoute(type, name))
         }
-        Screen.LibraryAnalysisBucket.route -> {
-            val kind = argument("kind")?.toString()?.takeIf { it.isNotBlank() } ?: return false
-            val label = argument("label")?.toString()?.takeIf { it.isNotBlank() } ?: return false
-            val decoded = decodeNavComponent(label)
-            playbackSourceRoutesMatch(target, Screen.LibraryAnalysis.createBucketRoute(kind == "quality", decoded)) ||
-                playbackSourceRoutesMatch(target, Screen.LibraryAnalysis.createBucketRoute(kind == "quality", label))
-        }
         else -> false
     }
 }
@@ -281,8 +274,6 @@ internal fun navRouteIdentity(
         Screen.PlaylistDetail.route -> argument("playlistId")?.toString().orEmpty()
         Screen.MetadataCategoryDetail.route ->
             listOf(argument("type"), argument("name")).joinToString("/") { it?.toString().orEmpty() }
-        Screen.LibraryAnalysisBucket.route ->
-            listOf(argument("kind"), argument("label")).joinToString("/") { it?.toString().orEmpty() }
         else -> ""
     }.trim().trim('/')
     return if (extras.isBlank()) destinationRoute else "$destinationRoute|$extras"

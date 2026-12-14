@@ -898,14 +898,6 @@ class SettingsManager(private val context: Context) :
         // Music-library source: the whole library (songs/artists/albums/genres/years) is served from
         // local storage, or streamed from a configured Navidrome / Emby / WebDAV server.
         const val LIBRARY_SOURCE_LOCAL = "local"
-        const val LIBRARY_SOURCE_NAVIDROME = "navidrome"
-        const val LIBRARY_SOURCE_NETEASE = "netease"
-        const val LIBRARY_SOURCE_OPENSUBSONIC = "opensubsonic"
-        const val LIBRARY_SOURCE_EMBY = "emby"
-        const val LIBRARY_SOURCE_WEBDAV = "webdav"
-        const val LIBRARY_SOURCE_SMB = "smb"
-        const val LIBRARY_SOURCE_FTP = "ftp"
-        const val LIBRARY_SOURCE_SFTP = "sftp"
 
         // 车机版裁剪（D-02/D-03）：远程曲库（Navidrome / OpenSubsonic / Emby / WebDAV 曲库 /
         // SMB / FTP / SFTP）、在线账号曲库（网易云）与脚本插件曲库全部下线，
@@ -915,7 +907,6 @@ class SettingsManager(private val context: Context) :
 
         // 车机版只随包发布简体中文，其余语种资源已随体积优化移除。
         const val APP_LANGUAGE_ZH_CN = "zh-CN"
-        const val APP_ICON_STYLE_DEFAULT = "default"
         const val BOTTOM_DOCK_ITEM_HOME = "home"
         const val BOTTOM_DOCK_ITEM_LIBRARY = "library"
         const val BOTTOM_DOCK_ITEM_SEARCH = "search"

@@ -250,9 +250,7 @@ fun ArtistScreen(
     val artistBioDownload by mainViewModel.settingsManager.artistBioDownload.collectAsState(
         initial = com.ella.music.data.SettingsManager.DEFAULT_ARTIST_BIO_DOWNLOAD
     )
-    val artistLibrarySource by mainViewModel.settingsManager.librarySource.collectAsState(initial = "")
-    val showBiographyTab = artistBioDownload != com.ella.music.data.SettingsManager.ARTIST_BIO_DOWNLOAD_NEVER ||
-        artistLibrarySource == com.ella.music.data.SettingsManager.LIBRARY_SOURCE_NETEASE
+    val showBiographyTab = artistBioDownload != com.ella.music.data.SettingsManager.ARTIST_BIO_DOWNLOAD_NEVER
     val tabs = remember(showReleaseAlbums, showBiographyTab) {
         buildList {
             add(ArtistTab.Songs)

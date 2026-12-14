@@ -118,7 +118,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
     private var scanJob: Job? = null
     private var cachedLibraryLoadJob: Job? = null
-    private val librarySourceSwitchGeneration = AtomicLong(0L)
     private var searchSnapshotPrewarmJob: Job? = null
     private var autoScanRequested = false
     @Volatile private var usbVolumeRescanJob: Job? = null
@@ -158,9 +157,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 usbVolumeRescanJob?.cancel()
                 usbVolumeRescanJob = viewModelScope.launch {
                     delay(USB_VOLUME_RESCAN_DEBOUNCE_MS)
-                    if (settingsManager.librarySource.first() == SettingsManager.LIBRARY_SOURCE_LOCAL) {
-                        scanMusic(refreshMediaStore = false)
-                    }
+                    scanMusic(refreshMediaStore = false)
                 }
             }
         }
@@ -199,33 +196,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 deepRescan = effectiveDeepRescan,
                 refreshMediaStore = refreshMediaStore
             )
-        }
-    }
-
-    fun setLibrarySource(source: String, forceRefresh: Boolean = false) {
-        val requestedSource = SettingsManager.normalizeLibrarySource(source)
-        val switchGeneration = librarySourceSwitchGeneration.incrementAndGet()
-        scanJob?.cancel()
-        scanJob = null
-        repository.finishScanning()
-        cachedLibraryLoadJob?.cancel()
-        cachedLibraryLoadJob = null
-        // Invalidate any previous remote page callbacks immediately; a cancelled fetch may still
-        // finish an in-flight response while the next DataStore write is being committed.
-        repository.clearInMemoryLibrary()
-        _libraryCacheLoaded.value = false
-        viewModelScope.launch sourceSwitch@{
-            settingsManager.setLibrarySource(requestedSource)
-            if (switchGeneration != librarySourceSwitchGeneration.get()) return@sourceSwitch
-            scanJob = viewModelScope.launch sourceLoad@{
-                if (switchGeneration != librarySourceSwitchGeneration.get()) return@sourceLoad
-                // 车机版裁剪（D-02）：只保留本地曲库
-                repository.loadCachedLibrary()
-                scanFromCurrentSettings(fullRescan = false, deepRescan = false)
-                if (switchGeneration == librarySourceSwitchGeneration.get()) {
-                    _libraryCacheLoaded.value = true
-                }
-            }
         }
     }
 

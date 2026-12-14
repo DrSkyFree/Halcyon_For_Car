@@ -1,6 +1,6 @@
 <!--suppress ALL -->
 
-<h1 align="center">Halcyon</h1>
+<h1 align="center">RoadTune</h1>
 
 <p align="center">
   <b>An Android Music Player Inspired by MIUI / HyperOS</b>
@@ -26,7 +26,7 @@
 
 ## ✨ Overview
 
-**Halcyon** is an Android local music player built with **Jetpack Compose, Miuix, and AndroidX Media3**.
+**RoadTune** is an Android local music player built with **Jetpack Compose, Miuix, and AndroidX Media3**.
 
 It focuses on local music and lyrics, with a MIUI / HyperOS-inspired interface, Compose word-by-word lyrics, status-bar lyrics, dynamic covers, an in-app equalizer, Monet dynamic color, dual-channel USB flash-drive scanning, library analytics, full app-data backup, and a highly customizable player experience.
 
@@ -232,7 +232,7 @@ The car branch ships two ABI packages: `arm64-v8a` (mainstream head units) and `
 
 Recommended first-time setup:
 
-1. Install Halcyon.
+1. Install RoadTune.
 2. Grant music file access permission and choose a scanning mode (media library scanning or custom folder scanning).
 3. To play music from a USB flash drive, simply plug it in; the app detects and scans it automatically.
 4. After scanning completes, the app is ready to use. To display lyrics on other pages, enable the option in the settings page.

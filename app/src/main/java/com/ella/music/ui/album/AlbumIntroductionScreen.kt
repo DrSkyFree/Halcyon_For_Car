@@ -93,23 +93,9 @@ internal fun AlbumIntroductionScreen(
     val settingsManager = remember(context) { com.ella.music.data.SettingsManager.getInstance(context) }
     val albumCaseEnabled by settingsManager.albumCaseEffect.collectAsState(initial = true)
 
-    val librarySource by settingsManager.librarySource.collectAsState(initial = "")
-    LaunchedEffect(contentKey, librarySource) {
+    LaunchedEffect(contentKey) {
         record = withContext(Dispatchers.IO) { store.load(album, songs) }
         draft = record?.text.orEmpty()
-        // NetEase library: show NetEase's own album introduction directly; nothing is written to
-        // the song folder or the local description store unless the user saves an edit.
-        if (librarySource == com.ella.music.data.SettingsManager.LIBRARY_SOURCE_NETEASE && record?.text.isNullOrBlank()) {
-            fetching = true
-            val online = runCatching {
-                com.ella.music.data.ChineseMusicMetadata.album(com.ella.music.data.AlbumInfoSource.Netease, album, songs, neteaseAlbumUrl)
-            }.getOrNull()
-            fetching = false
-            if (!online.isNullOrBlank()) {
-                record = com.ella.music.data.AlbumDescriptionRecord(text = online)
-                draft = online
-            }
-        }
     }
 
     fun leavePage() {

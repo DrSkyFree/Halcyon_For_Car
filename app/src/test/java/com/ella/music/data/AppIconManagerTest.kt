@@ -9,21 +9,6 @@ import java.io.File
 
 class AppIconManagerTest {
     @Test
-    fun `legacy icon styles normalize to the default`() {
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize("traditional"))
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize("anime"))
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize("loli"))
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize(null))
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize("unknown"))
-    }
-
-
-    @Test
-    fun `removed black hair preference migrates to default icon`() {
-        assertEquals(SettingsManager.APP_ICON_STYLE_DEFAULT, AppIconManager.normalize("black_hair"))
-    }
-
-    @Test
     fun `launcher alias stays in source namespace after application id changes`() {
         assertEquals(
             "com.ella.music.DefaultLauncherAlias",

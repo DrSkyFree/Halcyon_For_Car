@@ -14,6 +14,6 @@ class ExportFileNameTest {
 
     @Test
     fun usesFallbackWhenTheSanitizedNameIsBlank() {
-        assertEquals("Halcyon", "\u0000  .".sanitizeExportFileName())
+        assertEquals("RoadTune", "\u0000  .".sanitizeExportFileName())
     }
 }

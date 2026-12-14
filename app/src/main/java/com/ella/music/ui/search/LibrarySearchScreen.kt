@@ -83,16 +83,10 @@ fun LibrarySearchScreen(
     val currentAlbums by mainViewModel.albums.collectAsState()
     val currentPlaylists by mainViewModel.playlists.collectAsState()
     val currentLibraryLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val librarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
-    val useLocalSnapshot = localOnly && librarySource != SettingsManager.LIBRARY_SOURCE_LOCAL
-    val localSnapshot by produceState<Pair<List<Song>, List<com.ella.music.data.model.Album>>?>(null, useLocalSnapshot) {
-        value = if (useLocalSnapshot) mainViewModel.localSearchSnapshot() else null
-    }
-    val localPlaylists by remember(context) { com.ella.music.data.PlaylistStore.getInstance(context).playlists }.collectAsState()
-    val songs = if (useLocalSnapshot) localSnapshot?.first.orEmpty() else currentSongs
-    val albums = if (useLocalSnapshot) localSnapshot?.second.orEmpty() else currentAlbums
-    val playlists = if (useLocalSnapshot) localPlaylists else currentPlaylists
-    val libraryCacheLoaded = if (useLocalSnapshot) localSnapshot != null else currentLibraryLoaded
+    val songs = currentSongs
+    val albums = currentAlbums
+    val playlists = currentPlaylists
+    val libraryCacheLoaded = currentLibraryLoaded
     val currentSong by playerViewModel.currentSong.collectAsState()
     val requestDeleteSongs = rememberSongDeleteRequester(mainViewModel)
     val lyricSourceMode by settingsManager.lyricSourceMode.collectAsState(initial = SettingsManager.LYRIC_SOURCE_AUTO)
@@ -550,7 +544,7 @@ fun LibrarySearchScreen(
     // Any producer still walking the library keeps the pane in its loading state so the
     // "all results loaded" footer only appears once every section has finished.
     val resultsStillLoading = contentFilterPending || contentIndexPending || duplicatesPending ||
-        songSearchPending || facetPending || (useLocalSnapshot && localSnapshot == null)
+        songSearchPending || facetPending
 
     LaunchedEffect(filter, trimmedQuery) {
         selection.finishSelectionMode()
