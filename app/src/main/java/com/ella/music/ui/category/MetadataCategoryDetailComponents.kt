@@ -102,24 +102,6 @@ internal fun MetadataDetailLinkChip(
 }
 
 @Composable
-internal fun CategorySheetItem(
-    text: String,
-    onClick: () -> Unit
-) {
-    Text(
-        text = text,
-        fontSize = 14.sp,
-        color = MiuixTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp)
-    )
-}
-
-@Composable
 internal fun MetadataAlbumRow(
     album: Album,
     duration: Long,

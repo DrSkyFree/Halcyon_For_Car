@@ -302,18 +302,6 @@ class PlaybackStatsStore private constructor(context: Context) {
         return sorted
     }
 
-    suspend fun removeHistoryEntry(entry: PlaybackHistoryEntry) = withContext(Dispatchers.IO) {
-        persistenceMutex.withLock {
-            val updatedHistory = _history.value.filterNot { it.entryId == entry.entryId }
-            if (updatedHistory.size == _history.value.size) return@withLock
-            if (activePlaybackSession?.entryId == entry.entryId) {
-                activePlaybackSession = null
-                saveActivePlaybackSession(null)
-            }
-            publishLocked(_stats.value, updatedHistory)
-        }
-    }
-
     /** Removes a recent-feed row without touching analytics or per-song totals. */
     suspend fun removeRecentHistoryEntry(entry: PlaybackHistoryEntry) = withContext(Dispatchers.IO) {
         if (entry.source == PlaybackHistorySource.LOCAL) {

@@ -160,30 +160,6 @@ internal fun PlaylistDetailTopBar(
 }
 
 @Composable
-internal fun PlaylistDetailSearchSection(
-    visible: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(),
-        exit = shrinkVertically()
-    ) {
-        EllaSearchBar(
-            query = query,
-            onQueryChange = onQueryChange,
-            onSearch = onSearch,
-            placeholder = stringResource(R.string.playlist_search_songs_placeholder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
 internal fun PlaylistDetailNotFoundState() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         EllaEmptyState(

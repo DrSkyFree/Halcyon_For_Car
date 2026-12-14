@@ -236,39 +236,3 @@ internal fun PlayerDetailArtistPickerRow(
             .padding(horizontal = 16.dp, vertical = 14.dp)
     )
 }
-
-@Composable
-internal fun PlayerDetailNeteaseArtistPickerSheet(
-    artists: List<NeteaseArtist>,
-    onDismiss: () -> Unit,
-    onArtistSelected: (String) -> Unit
-) {
-    if (artists.isEmpty()) return
-
-    EllaMiuixBottomSheet(
-        show = true,
-        onDismissRequest = onDismiss
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.player_choose_netease_artist),
-                color = MiuixTheme.colorScheme.onSurface,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-            )
-            artists.forEach { artist ->
-                PlayerDetailArtistPickerRow(
-                    title = artist.name.ifBlank { "ID ${artist.id}" },
-                    onClick = { onArtistSelected(artist.id) }
-                )
-            }
-        }
-    }
-}

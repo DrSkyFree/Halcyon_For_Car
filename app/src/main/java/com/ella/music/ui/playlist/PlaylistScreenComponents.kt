@@ -230,30 +230,6 @@ internal fun PlaylistFloatingSearchBar(
 }
 
 @Composable
-internal fun PlaylistSearchSection(
-    visible: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandVertically(),
-        exit = shrinkVertically()
-    ) {
-        EllaSearchBar(
-            query = query,
-            onQueryChange = onQueryChange,
-            onSearch = onSearch,
-            placeholder = stringResource(R.string.playlist_search_placeholder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
 internal fun PlaylistSortSection(
     visible: Boolean,
     selectedMode: PlaylistSortMode,

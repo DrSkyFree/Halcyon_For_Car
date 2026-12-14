@@ -95,12 +95,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val dailyListenMs: StateFlow<Map<String, Long>> = playbackStatsStore.dailyListenMs
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    suspend fun removePlaybackHistoryEntry(entry: PlaybackHistoryEntry) {
-        if (entry.source == PlaybackHistorySource.LOCAL) {
-            playbackStatsStore.removeHistoryEntry(entry)
-        }
-    }
-
     suspend fun removeRecentPlaybackHistoryEntry(entry: PlaybackHistoryEntry) {
         if (entry.source == PlaybackHistorySource.LOCAL) {
             playbackStatsStore.removeRecentHistoryEntry(entry)

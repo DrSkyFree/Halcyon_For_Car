@@ -346,23 +346,6 @@ fun SelectionCheck(
 }
 
 @Composable
-fun EllaMiuixSurfaceCard(
-    modifier: Modifier = Modifier,
-    color: Color = if (LocalInBottomSheet.current || LocalInDialog.current) ellaOverlayCardColor() else ellaTokens().surface.copy(alpha = 0.82f),
-    shape: Shape = RoundedCornerShape(18.dp),
-    contentPadding: PaddingValues = PaddingValues(14.dp),
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(color)
-            .padding(contentPadding),
-        content = content
-    )
-}
-
-@Composable
 fun EllaMiuixListItem(
     title: String,
     summary: String? = null,
