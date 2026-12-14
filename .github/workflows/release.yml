@@ -255,7 +255,7 @@ jobs:
 
           # 只发布本次真正构建出来的 ABI：车机必需的两种 ARM ABI 缺一即中止。
           for abi in arm64-v8a armeabi-v7a; do
-            f="dist/HalcyonCar-${version}-${abi}.apk"
+            f="dist/RoadTune-${version}-${abi}.apk"
             if [ ! -f "$f" ]; then
               echo "::error::Expected APK is missing: $f"
               exit 1
@@ -319,7 +319,7 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
             # --draft=false 必须显式带上：标签被重推时 GitHub 会把已存在的 Release
             # 降级成草稿，不显式解除的话这次发布就停在草稿状态，用户看不到。
-            gh release edit "$GITHUB_REF_NAME" --title "HalcyonCar $version" --notes "$changelog" --draft=false
+            gh release edit "$GITHUB_REF_NAME" --title "RoadTune $version" --notes "$changelog" --draft=false
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "HalcyonCar $version" --notes "$changelog"
+            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "RoadTune $version" --notes "$changelog"
           fi

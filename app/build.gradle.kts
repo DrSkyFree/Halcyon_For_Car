@@ -101,9 +101,9 @@ abstract class CopyRenamedApksTask : DefaultTask() {
                 // Embed the git short SHA (g<sha>) so every packaged APK self-identifies the exact
                 // commit it was built from.
                 val target = targetDir.resolve(
-                    "Halcyon-$version-$marker-g$git-$hash-$abi-$variant.APK"
+                    "RoadTune-$version-$marker-g$git-$hash-$abi-$variant.APK"
                 )
-                val oldNamePrefix = "Halcyon-$version-"
+                val oldNamePrefix = "RoadTune-$version-"
                 val oldNameSuffix = "-$abi-$variant.APK"
                 targetDir.listFiles()
                     ?.filter { it.isFile && it.name.startsWith(oldNamePrefix) && it.name.endsWith(oldNameSuffix) && it != target }

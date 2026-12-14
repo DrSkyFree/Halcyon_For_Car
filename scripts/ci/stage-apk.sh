@@ -54,6 +54,6 @@ if [ -z "$found" ]; then
   exit 1
 fi
 
-out="dist/HalcyonCar-${version}-${abi}.apk"
+out="dist/RoadTune-${version}-${abi}.apk"
 cp "$found" "$out"
 echo "Staged $out (from $found)"
