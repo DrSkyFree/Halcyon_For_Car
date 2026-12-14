@@ -94,11 +94,6 @@ internal fun bottomDockTabCatalog(): Map<String, BottomDockTab> = linkedMapOf(
         label = stringResource(R.string.category_producer),
         icon = MiuixIcons.Regular.ContactsCircle
     ),
-    SettingsManager.BOTTOM_DOCK_ITEM_ANALYTICS to BottomDockTab(
-        route = Screen.Analytics.route,
-        label = stringResource(R.string.analytics_title),
-        icon = com.ella.music.ui.components.AnalyticsTrendIcon
-    ),
     SettingsManager.BOTTOM_DOCK_ITEM_LIBRARY_ANALYSIS to BottomDockTab(
         route = Screen.LibraryAnalysis.route,
         label = stringResource(R.string.analytics_library_analysis),

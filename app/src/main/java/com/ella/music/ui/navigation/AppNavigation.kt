@@ -25,9 +25,7 @@ import androidx.navigation.navArgument
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.about.AboutScreen
 import com.ella.music.ui.about.UpdateScreen
-import com.ella.music.ui.analytics.AnalyticsScreen
 import com.ella.music.ui.analytics.LibraryAnalysisScreen
-import com.ella.music.ui.analytics.PlaybackHistoryScreen
 import com.ella.music.ui.analytics.RecentPlaybackScreen
 import com.ella.music.ui.album.AlbumDetailLayoutHint
 import com.ella.music.ui.player.hasSearchableDynamicCover
@@ -188,12 +186,6 @@ sealed class Screen(val route: String) {
     data object LyricFont : Screen("lyric_font")
     data object Logs : Screen("logs")
 
-    data object Analytics : Screen("analytics")
-    data object AnalyticsRanking : Screen("analytics_ranking/{kind}") {
-        const val baseRoute = "analytics_ranking"
-        fun createRoute(kind: String): String = "$baseRoute/$kind"
-    }
-    data object PlaybackHistory : Screen("playback_history")
     data object RecentPlayback : Screen("recent_playback?type={type}") {
         const val baseRoute = "recent_playback"
         fun createRoute(type: String = "collection"): String =
@@ -310,7 +302,6 @@ internal fun AppNavigation(
                     onNavigateToAlbum = { navigateRestorableTopLevel(Screen.Album.createRoute()) },
                     onNavigateToFolder = { navigateRestorableTopLevel(Screen.Folder.createRoute()) },
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
-                    onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
                     onNavigateToMetadataCategory = { type -> navigateRestorableTopLevel(Screen.MetadataCategory.createRoute(type)) },
                     onNavigateToPlayer = onNavigateToPlayer,
@@ -334,7 +325,6 @@ internal fun AppNavigation(
                     onNavigateToSearch = { navController.navigate(Screen.LibrarySearch.createRoute()) },
                     onNavigateToAlbum = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
                     onNavigateToArtist = { artistName -> navController.navigate(Screen.ArtistDetail.createRoute(artistName)) },
-                    onNavigateToAnalytics = { navController.navigate(Screen.Analytics.route) },
                     onNavigateToSettings = {
                         if (isDockItem(SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS)) {
                             navigateRestorableTopLevel(Screen.Settings.createRoute(fromDock = true))
@@ -543,20 +533,6 @@ internal fun AppNavigation(
                 )
 
             }
-            Screen.Analytics.route -> {
-                AnalyticsScreen(
-                    mainViewModel = mainViewModel,
-                    playerViewModel = playerViewModel,
-                    onBack = onMainPageBack,
-                    showBackButton = !isDockItem(SettingsManager.BOTTOM_DOCK_ITEM_ANALYTICS),
-                    onNavigateToHistory = { navController.navigate(Screen.PlaybackHistory.route) },
-                    onNavigateToArtist = { navController.navigate(Screen.ArtistDetail.createRoute(it)) },
-                    onNavigateToAlbum = { albumId -> navController.navigate(Screen.AlbumDetail.createRoute(albumId)) },
-                    onNavigateToGenre = { genre -> navController.navigate(Screen.MetadataCategoryDetail.createRoute("genre", genre)) },
-                    onNavigateToRanking = { kind -> navController.navigate(Screen.AnalyticsRanking.createRoute(kind)) }
-                )
-
-            }
             Screen.LibraryAnalysis.route -> {
                 LibraryAnalysisScreen(
                     mainViewModel = mainViewModel,
@@ -627,8 +603,7 @@ internal fun AppNavigation(
                     val destination = when (route.substringBefore('?').substringBefore('/')) {
                         Screen.LibrarySearch.route.substringBefore('?').substringBefore('/') -> Screen.LibrarySearch.route
                         Screen.Album.route.substringBefore('?').substringBefore('/') -> Screen.Album.route
-                        Screen.Analytics.route.substringBefore('?').substringBefore('/') -> Screen.Analytics.route
-                        Screen.Folder.route.substringBefore('?').substringBefore('/') -> Screen.Folder.route
+                                        Screen.Folder.route.substringBefore('?').substringBefore('/') -> Screen.Folder.route
                         Screen.Home.route.substringBefore('?').substringBefore('/') -> Screen.Home.route
                         Screen.LibraryAnalysis.route.substringBefore('?').substringBefore('/') -> Screen.LibraryAnalysis.route
                         Screen.Library.route.substringBefore('?').substringBefore('/') -> Screen.Library.route
@@ -1072,41 +1047,6 @@ internal fun AppNavigation(
             )
         }
 
-        navigationPage(Screen.Analytics.route) { backStackEntry ->
-            mainDestination(Screen.Analytics.route, backStackEntry)
-        }
-
-
-        navigationPage(
-            route = Screen.AnalyticsRanking.route,
-            arguments = listOf(
-                navArgument("kind") {
-                    type = NavType.StringType
-                    defaultValue = "duration"
-                }
-            )
-        ) { entry ->
-            com.ella.music.ui.analytics.AnalyticsRankingScreen(
-                kind = entry.arguments?.getString("kind") ?: "duration",
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() }
-            )
-        }
-
-        navigationPage(Screen.PlaybackHistory.route) {
-            PlaybackHistoryScreen(
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel,
-                onBack = { navController.popBackStack() },
-                onNavigateToAlbum = { albumId ->
-                    navController.navigate(Screen.AlbumDetail.createRoute(albumId))
-                },
-                onNavigateToArtist = { artistName ->
-                    navController.navigate(Screen.ArtistDetail.createRoute(artistName))
-                }
-            )
-        }
 
         navigationPage(
             route = Screen.RecentPlayback.route,

@@ -126,7 +126,6 @@ import com.ella.music.ui.components.rememberSearchListState
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.components.directionalSortDropdownItems
 import com.ella.music.ui.listmodel.SortDirection
-import com.ella.music.ui.search.duplicateTitleAlbumSongs
 import com.ella.music.ui.search.searchPlaybackSelection
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
@@ -174,7 +173,6 @@ internal fun LibraryScreen(
     onNavigateToSearch: () -> Unit,
     onNavigateToAlbum: (Long) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
-    onNavigateToAnalytics: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {}
 ) {
     val songs by mainViewModel.songs.collectAsState()
@@ -296,47 +294,30 @@ internal fun LibraryScreen(
         listCoversEnabled = true
     }
 
-    var audioFiltersExpanded by remember { mutableStateOf(false) }
-    var audioFilter by remember { mutableStateOf(LibraryAudioFilter()) }
-    var duplicatesOnly by remember { mutableStateOf(false) }
     val filterLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     val latestFilterSongs = rememberUpdatedState(songs)
     val effectiveRatingFilter = if (libraryShowRatingFilter) ratingFilter else HomeRatingFilterSelection()
     val activeFavoriteSongKeys = if (effectiveRatingFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
     val activeRatingRevision = if (effectiveRatingFilter.hasRatingConstraint()) ratingRevision else 0
-    val filterProgress by produceState(
-        initialValue = LibraryAudioFilterProgress(songs, songs.size, songs.size, true),
-        filterLibrarySource, searchQuery.trim(), effectiveRatingFilter, activeFavoriteSongKeys, activeRatingRevision, audioFilter, duplicatesOnly
+    val filteredSongs by produceState(
+        initialValue = songs,
+        filterLibrarySource, searchQuery.trim(), effectiveRatingFilter, activeFavoriteSongKeys, activeRatingRevision
     ) {
-        val filterSnapshot = audioFilter
         val ratingSnapshot = effectiveRatingFilter
         val query = searchQuery.trim()
-        val duplicatesSnapshot = duplicatesOnly
-        filterLibrarySnapshots(snapshotFlow { latestFilterSongs.value }) { songs -> kotlinx.coroutines.flow.flow {
-            val source = if (duplicatesSnapshot) {
-                withContext(Dispatchers.IO) { songs.duplicateTitleAlbumSongs() }
-            } else {
-                songs
-            }
-            if (filterSnapshot.isEmpty && ratingSnapshot.isUnfiltered() && query.isBlank() && !duplicatesSnapshot) {
-                emit(LibraryAudioFilterProgress(songs, songs.size, songs.size, true))
-                return@flow
-            }
-            emit(LibraryAudioFilterProgress(emptyList(), 0, source.size, false))
-            val base = withContext(Dispatchers.IO) {
-                if (ratingSnapshot.isUnfiltered()) source else source.filter { song ->
+        snapshotFlow { latestFilterSongs.value }.collect { list ->
+            value = withContext(Dispatchers.IO) {
+                val base = if (ratingSnapshot.isUnfiltered()) list else list.filter { song ->
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     ratingSnapshot.matches(
                         rating = mainViewModel.getSongRating(song),
                         isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys
                     )
                 }
+                if (query.isBlank()) base else mainViewModel.filterSongsBySearchSnapshot(base, query)
             }
-            val searched = if (query.isBlank()) base else mainViewModel.filterSongsBySearchSnapshot(base, query)
-            filterLibraryAudio(searched, filterSnapshot, mainViewModel.audioQualityRevision, mainViewModel::getAudioQualityInfo).collect { emit(it) }
-        }.flowOn(Dispatchers.IO) }.collect { value = it }
+        }
     }
-    val filteredSongs = filterProgress.songs
     val rememberHasUnratedSongs = remember(songs, ratingRevision) {
         songs.any { mainViewModel.getSongRating(it) <= 0 }
     }
@@ -406,12 +387,11 @@ internal fun LibraryScreen(
             .background(libraryPageBackground)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-        BackHandler(enabled = selection.selectionMode || searchExpanded || audioFiltersExpanded) {
+        BackHandler(enabled = selection.selectionMode || searchExpanded) {
             when {
                 selection.selectionMode -> {
                     selection.finishSelectionMode()
                 }
-                audioFiltersExpanded -> { audioFiltersExpanded = false }
                 searchExpanded -> {
                     searchExpanded = false
                     searchQuery = ""
@@ -419,70 +399,7 @@ internal fun LibraryScreen(
             }
         }
 
-        com.ella.music.ui.components.EllaMiuixBottomSheet(
-            show = audioFiltersExpanded,
-            title = stringResource(R.string.library_audio_filter),
-            startAction = {
-                IconButton(onClick = { audioFilter = LibraryAudioFilter(); duplicatesOnly = false }) {
-                    Icon(
-                        imageVector = MiuixIcons.Regular.Undo,
-                        contentDescription = stringResource(R.string.common_reset),
-                        tint = MiuixTheme.colorScheme.onSurface
-                    )
-                }
-            },
-            endAction = {
-                IconButton(onClick = { audioFiltersExpanded = false }) {
-                    Icon(
-                        imageVector = MiuixIcons.Regular.Ok,
-                        contentDescription = stringResource(R.string.common_done),
-                        tint = MiuixTheme.colorScheme.primary
-                    )
-                }
-            },
-            onDismissRequest = { audioFiltersExpanded = false }
-        ) {
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    com.ella.music.ui.components.EllaMiuixChip(
-                        text = stringResource(R.string.library_search_duplicates),
-                        selected = duplicatesOnly,
-                        onClick = { duplicatesOnly = !duplicatesOnly }
-                    )
-                    if (duplicatesOnly && filteredSongs.isNotEmpty()) {
-                        com.ella.music.ui.components.EllaMiuixChip(
-                            text = stringResource(R.string.library_dedupe_action),
-                            selected = false,
-                            onClick = {
-                                val seen = mutableSetOf<String>()
-                                val extras = mutableListOf<Song>()
-                                filteredSongs.forEach { song ->
-                                    val key = "${song.title.trim().lowercase()}|${song.album.trim().lowercase()}"
-                                    if (!seen.add(key)) extras += song
-                                }
-                                if (extras.isNotEmpty()) pendingConfirmDeleteSongs = extras
-                                audioFiltersExpanded = false
-                            }
-                        )
-                    }
-                }
-                LibraryAudioFilterPanel(audioFilter) { audioFilter = it }
-                Text(
-                    text = if (filterProgress.complete) stringResource(R.string.library_audio_filter_count, filteredSongs.size)
-                        else stringResource(R.string.library_audio_filter_progress, filterProgress.checked, filterProgress.total, filteredSongs.size),
-                    fontSize = 13.sp, modifier = Modifier.padding(12.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-            }
-        }
-        if (!filterProgress.complete) Text(
-            stringResource(R.string.library_audio_filter_progress, filterProgress.checked, filterProgress.total, filteredSongs.size),
-            color = MiuixTheme.colorScheme.primary, fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-        )
+
         AnimatedVisibility(
             visible = isScanning && scanProgress > 0,
             enter = expandVertically(),
@@ -523,12 +440,10 @@ internal fun LibraryScreen(
                     }
                 }
             }
-        } else if (filterProgress.complete && filteredSongs.isEmpty()) {
+        } else if (filteredSongs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    stringResource(
-                        if (duplicatesOnly) R.string.library_search_no_duplicates else R.string.library_search_no_results
-                    ),
+                    stringResource(R.string.library_search_no_results),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
@@ -895,7 +810,6 @@ internal fun LibraryScreen(
                                             sortMode.isDescending()
                                         ),
                                         ratingFilter.summaryLabel(context),
-                                        if (duplicatesOnly) stringResource(R.string.library_search_duplicates) else null,
                                 ).joinToString(" · ")
                                 ),
                             leadingContent = {
@@ -1362,16 +1276,6 @@ internal fun LibraryScreen(
                             )
                         }
                     } else {
-                        IconButton(onClick = {
-                            audioFiltersExpanded = true
-                        }) {
-                            Icon(
-                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_audio_filter),
-                                contentDescription = stringResource(R.string.library_audio_filter),
-                                tint = if (audioFiltersExpanded || !audioFilter.isEmpty || duplicatesOnly) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
                         if (isCarProfile) {
                             // 车机形态：顶栏给出带文字的「多选」入口，命中区不小于 48dp；
                             // 长按曲目进入多选的手势同时保留。

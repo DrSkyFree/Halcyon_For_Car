@@ -780,7 +780,6 @@ fun EllaApp(
         BottomBarStyle.Normal -> bottomBarGlassEffect
     }
 
-    val homeSearchPreference by settingsManager.homeSearchTarget.collectAsState(initial = "local")
     val searchLibrarySource by settingsManager.librarySource.collectAsState(initial = SettingsManager.LIBRARY_SOURCE_LOCAL)
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
     val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)
@@ -797,7 +796,7 @@ fun EllaApp(
     // The root TV focus target lives in MainActivity so it can also receive media-key events.
     // Navigation replaces the focused destination, though, and Compose does not automatically
     // transfer focus to the newly composed destination. Re-enter the focus tree after each route
-    // change (and after the startup poster disappears) so a remote never lands on an unfocused
+    // change so a remote never lands on an unfocused
     // screen. The small retry window covers lazy content and the 300 ms NavHost transition.
     LaunchedEffect(
         currentRouteIdentity,

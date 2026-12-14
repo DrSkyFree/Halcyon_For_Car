@@ -101,11 +101,6 @@ fun SettingsDetailScreen(
     val homeTopBarActionItems = listOf(
         HomePreferenceItem("shuffle", stringResource(R.string.home_daily_shuffle), stringResource(R.string.home_daily_shuffle_summary)),
         HomePreferenceItem(
-            "analytics",
-            stringResource(R.string.settings_home_top_action_analytics),
-            stringResource(R.string.settings_home_top_actions_summary)
-        ),
-        HomePreferenceItem(
             "settings",
             stringResource(R.string.settings_home_top_action_settings),
             stringResource(R.string.settings_home_top_actions_summary)

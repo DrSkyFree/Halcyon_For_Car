@@ -102,9 +102,6 @@ class ConeJsonHistoryImportTest {
         assertEquals(total, store.history.value.sumOf { it.listenedMs })
         assertEquals(total, store.stats.value.sumOf { it.listenedMs })
         assertEquals(total, store.dailyListenMs.value.values.sum())
-        val replayNow = java.util.Calendar.getInstance().apply { set(2026, java.util.Calendar.OCTOBER, 6) }
-        assertEquals(setOf(2026, 2025), com.ella.music.ui.analytics.buildReplayYears(
-            store.history.value, store.dailyListenMs.value, replayNow).toSet())
         assertEquals(0, importPlaybackHistoryFromUri(context, Uri.fromFile(file), emptyList(), store).addedCount)
     }
 

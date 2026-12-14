@@ -94,7 +94,6 @@ fun HomeScreen(
     onNavigateToAlbum: () -> Unit,
     onNavigateToFolder: () -> Unit,
     onNavigateToPlaylists: () -> Unit,
-    onNavigateToAnalytics: () -> Unit,
     onNavigateToRecentPlayback: () -> Unit = {},
     onNavigateToMetadataCategory: (String) -> Unit,
     onNavigateToPlayer: () -> Unit,
@@ -256,13 +255,6 @@ fun HomeScreen(
                                     contentDescription = stringResource(R.string.home_play_daily_shuffle),
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            "analytics" -> IconButton(onClick = onNavigateToAnalytics) {
-                                Icon(
-                                    imageVector = com.ella.music.ui.components.AnalyticsTrendIcon,
-                                    contentDescription = stringResource(R.string.analytics_title),
-                                    tint = MiuixTheme.colorScheme.onSurface
                                 )
                             }
                             "settings" -> IconButton(onClick = onNavigateToSettings) {

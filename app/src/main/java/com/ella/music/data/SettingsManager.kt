@@ -112,57 +112,6 @@ class SettingsManager(private val context: Context) :
         }
     }
 
-    private fun analyticsCardField(field: String, default: String): Flow<String> =
-        context.dataStore.data.map { preferences ->
-            preferences[KEY_ANALYTICS_CARD_CONFIG].orEmpty()
-                .parseRecentPlaybackMap()[field] ?: default
-        }
-
-    private suspend fun setAnalyticsCardField(field: String, value: String) {
-        context.dataStore.edit { preferences ->
-            preferences[KEY_ANALYTICS_CARD_CONFIG] = preferences[KEY_ANALYTICS_CARD_CONFIG]
-                .orEmpty()
-                .parseRecentPlaybackMap()
-                .plus(field to value)
-                .entries
-                .joinToString(",") { (key, v) -> "$key=$v" }
-        }
-    }
-
-    /** Rows shown on the "听歌历史" memories card (3–30). */
-    val analyticsHistoryCardCount: Flow<Int> =
-        analyticsCardField("history_count", "20").map { it.toIntOrNull()?.coerceIn(3, 30) ?: 20 }
-
-    suspend fun setAnalyticsHistoryCardCount(count: Int) =
-        setAnalyticsCardField("history_count", count.coerceIn(3, 30).toString())
-
-    /** Time range feeding a ranking card ("duration" or "count"): 7d/1m/3m/6m/1y/all. */
-    fun analyticsRankingRange(kind: String): Flow<String> =
-        analyticsCardField("${kind}_range", "all")
-
-    suspend fun setAnalyticsRankingRange(kind: String, range: String) =
-        setAnalyticsCardField("${kind}_range", range)
-
-    /** Rows shown on a ranking card ("duration" or "count"), 3–30. */
-    fun analyticsRankingCount(kind: String): Flow<Int> =
-        analyticsCardField("${kind}_count", "10").map { it.toIntOrNull()?.coerceIn(3, 30) ?: 10 }
-
-    suspend fun setAnalyticsRankingCount(kind: String, count: Int) =
-        setAnalyticsCardField("${kind}_count", count.coerceIn(3, 30).toString())
-
-    /**
-     * Shared ordering for history-style surfaces (#781): [ANALYTICS_HISTORY_SORT_DEFAULT]
-     * keeps each surface's own default (listening-calendar day detail earliest-first, the
-     * memories 听歌历史 card latest-first); [ANALYTICS_HISTORY_SORT_ASC] and
-     * [ANALYTICS_HISTORY_SORT_DESC] force the same direction on both once the user toggles.
-     */
-    val analyticsHistorySortMode: Flow<Int> =
-        analyticsCardField("history_sort_mode", ANALYTICS_HISTORY_SORT_DEFAULT.toString())
-            .map { it.toIntOrNull()?.coerceIn(ANALYTICS_HISTORY_SORT_DEFAULT, ANALYTICS_HISTORY_SORT_DESC) ?: ANALYTICS_HISTORY_SORT_DEFAULT }
-
-    suspend fun setAnalyticsHistorySortMode(mode: Int) =
-        setAnalyticsCardField("history_sort_mode", mode.coerceIn(ANALYTICS_HISTORY_SORT_DEFAULT, ANALYTICS_HISTORY_SORT_DESC).toString())
-
     suspend fun setRecentPlaybackShowDate(tab: String, show: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[KEY_RECENT_PLAYBACK_SHOW_DATES] = preferences[KEY_RECENT_PLAYBACK_SHOW_DATES]
@@ -202,11 +151,6 @@ class SettingsManager(private val context: Context) :
                 instance ?: SettingsManager(context.applicationContext).also { instance = it }
             }
 
-        /** History ordering (#781): keep each surface's own default until the user toggles. */
-        const val ANALYTICS_HISTORY_SORT_DEFAULT = 0
-        const val ANALYTICS_HISTORY_SORT_ASC = 1
-        const val ANALYTICS_HISTORY_SORT_DESC = 2
-
         /** Cold-start incremental scan for local and remote libraries; default on. */
         val KEY_COLD_START_AUTO_SCAN = booleanPreferencesKey("cold_start_auto_scan")
         const val DEFAULT_COLD_START_AUTO_SCAN = true
@@ -238,7 +182,6 @@ class SettingsManager(private val context: Context) :
             intPreferencesKey("bottom_bar_liquid_chromatic_aberration")
         val KEY_BOTTOM_DOCK_ITEMS = stringPreferencesKey("bottom_dock_items")
         val KEY_BOTTOM_DOCK_STARTUP_ITEM = stringPreferencesKey("bottom_dock_startup_item")
-        val KEY_HOME_SEARCH_TARGET = stringPreferencesKey("home_search_target")
         val KEY_BOTTOM_DOCK_MERGE_SEARCH = booleanPreferencesKey("bottom_dock_merge_search")
         val KEY_MEDIA_NOTIFICATION_BUTTONS = stringPreferencesKey("media_notification_buttons")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
@@ -560,9 +503,6 @@ class SettingsManager(private val context: Context) :
         val KEY_LIBRARY_SONG_TITLE_MARQUEE = booleanPreferencesKey("library_song_title_marquee")
         // 0 = only the on-device log, 1 = only Last.fm, 2 = merge both timelines.
         val KEY_RECENT_PLAYBACK_LIMITS = stringPreferencesKey("recent_playback_limits")
-        // Music-memories cards: history_count + per-ranking-card range/count, e.g.
-        // "history_count=20,duration_range=all,duration_count=10,count_range=all,count_count=10".
-        val KEY_ANALYTICS_CARD_CONFIG = stringPreferencesKey("analytics_card_config")
         val KEY_RECENT_PLAYBACK_SHOW_DATES = stringPreferencesKey("recent_playback_show_dates")
         val KEY_RECENT_PLAYBACK_COLLECTION_TYPES = stringPreferencesKey("recent_playback_collection_types")
         val KEY_RECENT_PLAYBACK_FOLDER_TYPES = stringPreferencesKey("recent_playback_folder_types")
@@ -999,7 +939,6 @@ class SettingsManager(private val context: Context) :
         const val BOTTOM_DOCK_ITEM_ARRANGER = "arranger"
         const val BOTTOM_DOCK_ITEM_LYRICIST = "lyricist"
         const val BOTTOM_DOCK_ITEM_PRODUCER = "producer"
-        const val BOTTOM_DOCK_ITEM_ANALYTICS = "analytics"
         const val BOTTOM_DOCK_ITEM_LIBRARY_ANALYSIS = "library_analysis"
         const val MAX_BOTTOM_DOCK_ITEMS = 4
         const val MAX_BOTTOM_DOCK_ITEMS_WITH_SEARCH = 5
@@ -1041,7 +980,6 @@ class SettingsManager(private val context: Context) :
         const val LYRIC_SECONDARY_PRONUNCIATION = 2
         const val MINI_PLAYER_RIGHT_NEXT = 0
         const val MINI_PLAYER_RIGHT_QUEUE = 1
-        // Keep startup responsive while still allowing the poster to be noticed.
         const val SONG_RATING_DISPLAY_STAR_NUMBER = 0
         const val SONG_RATING_DISPLAY_STARS = 1
         const val LIBRARY_LAYOUT_LIST = 0
@@ -1113,7 +1051,6 @@ class SettingsManager(private val context: Context) :
         const val APP_SHORTCUT_ARRANGERS = "arrangers"
         const val APP_SHORTCUT_LYRICISTS = "lyricists"
         const val APP_SHORTCUT_PRODUCERS = "producers"
-        const val APP_SHORTCUT_ANALYTICS = "analytics"
         const val APP_SHORTCUT_LIBRARY_ANALYSIS = "library_analysis"
         const val APP_SHORTCUT_SCAN_SETTINGS = "scan_settings"
         const val APP_SHORTCUT_SETTINGS = "settings"
@@ -1133,7 +1070,6 @@ class SettingsManager(private val context: Context) :
             APP_SHORTCUT_ARRANGERS,
             APP_SHORTCUT_LYRICISTS,
             APP_SHORTCUT_PRODUCERS,
-            APP_SHORTCUT_ANALYTICS,
             APP_SHORTCUT_LIBRARY_ANALYSIS,
             APP_SHORTCUT_SCAN_SETTINGS,
             APP_SHORTCUT_SETTINGS
@@ -1146,7 +1082,7 @@ class SettingsManager(private val context: Context) :
         )
 
         const val DEFAULT_HOME_SECTION_ORDER = "library,online,recent"
-        const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = "shuffle,analytics,settings"
+        const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = "shuffle,settings"
         const val DEFAULT_RANDOM_SORT_SEED = 0
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
@@ -1184,7 +1120,6 @@ class SettingsManager(private val context: Context) :
             BOTTOM_DOCK_ITEM_ARRANGER,
             BOTTOM_DOCK_ITEM_LYRICIST,
             BOTTOM_DOCK_ITEM_PRODUCER,
-            BOTTOM_DOCK_ITEM_ANALYTICS,
             BOTTOM_DOCK_ITEM_LIBRARY_ANALYSIS
         )
 
@@ -1441,7 +1376,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_REPLAYGAIN_PREAMP_HUNDREDTHS_DB)
             setBoolean(KEY_ALBUM_CASE_EFFECT)
             setString(KEY_ALBUM_MERGE_FIELDS)
-            setString(KEY_ANALYTICS_CARD_CONFIG)
             setInt(KEY_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE)
             setString(KEY_ARTIST_WORDMARK_FOLDER_URI)
             setBoolean(KEY_LOCAL_NETWORK_PERMISSION_PROMPT_HANDLED)
@@ -1509,7 +1443,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_CENTER_TITLE)
             setBoolean(KEY_PLAYER_FAVORITE_HEART_PINK)
             setBoolean(KEY_PLAYER_COVER_CONTENT_COLOR)
-            setString(KEY_HOME_SEARCH_TARGET)
             setBoolean(KEY_BOTTOM_DOCK_MERGE_SEARCH)
             setInt(KEY_SYSTEM_BARS_MODE)
             setInt(KEY_PLAYER_SYSTEM_BARS_MODE)

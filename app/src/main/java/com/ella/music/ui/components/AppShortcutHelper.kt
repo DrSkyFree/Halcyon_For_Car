@@ -150,9 +150,6 @@ private fun Context.appShortcutTarget(
     SettingsManager.APP_SHORTCUT_PRODUCERS -> appRouteShortcut(
         shortcutId, R.string.category_producer, Screen.MetadataCategory.createRoute("producer"), R.drawable.ic_shortcut_producer
     )
-    SettingsManager.APP_SHORTCUT_ANALYTICS -> appRouteShortcut(
-        shortcutId, R.string.settings_library_tile_analytics, Screen.Analytics.route, R.drawable.ic_music_note
-    )
     SettingsManager.APP_SHORTCUT_LIBRARY_ANALYSIS -> appRouteShortcut(
         shortcutId, R.string.analytics_library_analysis, Screen.LibraryAnalysis.route, R.drawable.ic_music_note
     )

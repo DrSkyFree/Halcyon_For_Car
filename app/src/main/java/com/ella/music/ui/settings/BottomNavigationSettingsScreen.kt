@@ -78,7 +78,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
     val storedItems by settingsManager.bottomDockItems.collectAsState(
         initial = SettingsManager.DEFAULT_BOTTOM_DOCK_ITEMS.split(',')
     )
-    val homeSearchTarget by settingsManager.homeSearchTarget.collectAsStateSeeded(initial = "local")
     val mergeSearch by settingsManager.bottomDockMergeSearch.collectAsStateSeeded(initial = true)
     val maxSelectableItems = SettingsManager.maxBottomDockItems(mergeSearch)
     val startupItem by settingsManager.bottomDockStartupItem.collectAsState(
@@ -357,22 +356,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
 
             SmallTitle(text = stringResource(R.string.settings_bottom_dock_selected))
             SettingsCardGroup {
-                SettingsSearchAnchor(R.string.settings_home_search_target) {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_home_search_target) {
-                    EllaSpinnerPreference(
-                        title = stringResource(R.string.settings_home_search_target),
-                        summary = stringResource(R.string.settings_home_search_target_summary),
-                        items = listOf(
-                            stringResource(R.string.settings_home_search_local)
-                        ).map { DropdownItem(title = it) },
-                        selectedIndex = 0,
-                        onSelectedIndexChange = { index ->
-                            scope.launch { settingsManager.setHomeSearchTarget("local") }
-                        }
-                    )
-                    } // search-anchor:end
-                }
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_bottom_dock_merge_search) {
                 SwitchPreference(

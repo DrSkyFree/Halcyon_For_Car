@@ -1,3 +1,70 @@
+# 0.2.18
+
+车机版继续做「无效入口清理」：把「底栏入口」「底栏样式」两个页面逐项复核了一遍，
+裁掉音乐库右上角的「音质与格式筛选」，并把首页右上角的「音乐与回忆」整条功能链连根拔除——
+不留入口、不留死代码、不留失效的设置项与字符串资源。
+
+中文更新日志
+
+### 变更
+
+- **「底栏入口」逐项复核，裁掉唯一无条件失效的「搜索范围」**：该下拉只有「本地」一个选项，
+  读出来之后从未被任何代码使用，属于纯粹摆设。设置项、读取器、存储键、备份恢复项与文案一并移除；
+  同页其余项目（导航栏预览、底栏圆角、液态玻璃参数、底栏启动项、启动时直接打开播放页、
+  合并搜索、底栏入口条目选择）在竖屏底栏与 mini 播放器上都真实生效，全部保留。
+- **「底栏样式」逐项复核，确认四种样式均有实效**：横屏车机始终使用左侧导航栏、底栏根本不渲染；
+  但在竖屏车机与 mini 播放器上，「普通底栏」「iOS 悬浮（高斯模糊）」「iOS 悬浮（液态玻璃）」
+  「HyperOS 4 悬浮」四种样式渲染结果各不相同，液态玻璃参数在 Android 12 及以上才会走 RenderEffect，
+  Android 9 车机统一降级为高斯模糊。据此保留全部样式与参数，不做裁剪。
+- **裁掉音乐库右上角「音质与格式筛选」**：整块筛选面板（重复歌曲开关、音质筹码、格式筹码）移除，
+  筛选管线收敛为「音乐评级筛选 + 搜索」两项；相关模型、图标、四个测试文件一并删除。
+- **首页右上角「音乐与回忆」整链下线**：顶栏入口、回忆总览页、排行榜页、概览与历史卡片全部移除；
+  顺着依赖继续清掉了没有任何入口的「听歌日历」孤儿页面，以及月度播放报告、品味画像、
+  排行榜时间范围与条数设置——连带 analytics_card_config 存储键与备份恢复项一并清理。
+  「音乐库分析」与「最近播放」各有独立入口，属于另外的功能，原样保留。
+- **深度清理，不留残留**：删除 36 个已无引用方的顶层声明、6 个失效测试、84 条字符串资源与
+  18 个无引用图标；设置搜索索引已重新生成，字符串资源复扫为零未引用。
+- **音乐评级筛选复核后确认有效，予以保留**：评级筛选有完整的档位模型与独立菜单组件，
+  真实作用于音乐库列表，播放列表详情页复用同一套逻辑，评分数据落在歌曲标签上并有读写通路与单元测试，
+  音乐库里还配有独立开关——不存在失效问题，因此不做裁剪。
+- **回归验证**：1053 个单元测试中 3 个失败，均为本次改动前就已存在的失败
+  （卡拉 OK 渲染菜单 2 项、频谱选择器 1 项），已用改动前的基线分支逐一比对确认与本次改动无关。
+
+English changelog
+
+### Changes
+
+- **Audited "Bottom bar entries" and removed its only unconditionally dead option, "Search scope"**:
+  the dropdown offered a single "Local" entry that nothing ever read. The setting, its accessor, the
+  storage key, the backup restore entry and the copy are all gone. Every other entry on that page
+  (navigation preview, corner radius, liquid-glass parameters, launch items, open the player on
+  startup, merge search, bottom-bar entry order) really takes effect on the portrait bottom bar and
+  the mini player, so all of them stay.
+- **Audited "Bottom bar style" and confirmed all four styles are meaningful**: a landscape car screen
+  always uses the left navigation rail and the bottom bar is never rendered there; but on a portrait
+  car screen and inside the mini player the four styles (plain, iOS floating blur, iOS floating liquid
+  glass and HyperOS 4 floating) render differently. The liquid-glass parameters only reach RenderEffect
+  on Android 12+, and Android 9 car head units fall back to the blur. Everything is therefore kept.
+- **Removed the "Quality and format" filter from the top-right of the music library**: the whole filter
+  panel (duplicate-songs switch, quality chips and format chips) is removed and the filter pipeline is
+  narrowed down to "rating filter + search". The model, the icon and four test files go with it.
+- **Removed the whole "Music and memories" chain from the top-right of the home screen**: the top-bar
+  entry, the memories overview, the ranking page and the overview/history cards are gone. Following the
+  dependencies, the orphan "listening calendar" screen that had no entry point at all is removed too,
+  together with the monthly listening report, the taste profile, the ranking range and row-count
+  settings, and the analytics_card_config storage key with its backup restore entry. "Library analysis"
+  and "Recently played" have their own entries and stay untouched.
+- **Deep cleanup with nothing left behind**: 36 top-level declarations without any reader, 6 dead
+  tests, 84 string resources and 18 unreferenced icons are removed; the settings search index is
+  regenerated and a rescan finds zero unused strings.
+- **The music rating filter was verified to work and is kept**: it has a complete rating-bucket model
+  and its own menu component, it really filters the library list, the playlist detail screen reuses the
+  same logic, the rating lives in the song tags with a working read/write path and unit tests, and the
+  music library even ships a dedicated switch — so it is not dead and is not removed.
+- **Regression check**: 3 of the 1053 unit tests fail, and all three already failed before this batch
+  (two karaoke render-menu cases, one spectrum picker case). Each was re-run against the pre-change
+  baseline to confirm they are unrelated to this work.
+
 # 0.2.17
 
 车机版做了一次彻底的「设置瘦身」：下线四组已经没有价值的设置项，并对全部设置项做了逐条

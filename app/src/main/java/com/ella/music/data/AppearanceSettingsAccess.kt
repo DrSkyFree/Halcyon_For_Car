@@ -55,7 +55,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * App-wide appearance and home customisation: theme, language, icon style, bottom dock,
- * startup poster, wallpaper, home cards/tiles/sections, Hi-Res logo, launcher shortcuts and artist covers.
+ * wallpaper, home cards/tiles/sections, Hi-Res logo, launcher shortcuts and artist covers.
  *
  * Extracted verbatim from [SettingsManager], which implements this interface via class
  * delegation so every call site keeps using settingsManager.<member> unchanged. All flow
@@ -82,8 +82,6 @@ interface AppearanceSettingsAccess {
     val bottomBarLiquidChromaticAberration: Flow<Int>
     val bottomDockItems: Flow<List<String>>
     val bottomDockStartupItem: Flow<String>
-    val homeSearchTarget: Flow<String>
-    suspend fun setHomeSearchTarget(target: String)
     val bottomDockMergeSearch: Flow<Boolean>
     val artistCoverFolderUri: Flow<String>
     val artistWordmarkFolderUri: Flow<String>
@@ -240,12 +238,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         }
     }
 
-    override val homeSearchTarget: Flow<String> = context.dataStore.data.map {
-        normalizeHomeSearchTarget(it[SettingsManager.KEY_HOME_SEARCH_TARGET].orEmpty())
-    }
-    override suspend fun setHomeSearchTarget(target: String) {
-        context.dataStore.edit { it[SettingsManager.KEY_HOME_SEARCH_TARGET] = normalizeHomeSearchTarget(target) }
-    }
     override val bottomDockMergeSearch: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_BOTTOM_DOCK_MERGE_SEARCH] ?: true }
     override val bottomDockItems: Flow<List<String>> =
@@ -595,9 +587,3 @@ internal fun migratedHomeItems(order: String, hidden: String, shortcuts: Boolean
     return (if (shortcuts) visible.take(shortcutCount) else visible.drop(shortcutCount)).joinToString(",")
 }
 
-internal fun normalizeHomeSearchTarget(value: String): String =
-    value.takeIf { it == "local" } ?: "local"
-
-// 车机版裁剪（D-03/D-04）：在线搜索（网易云 / 脚本插件）下线，只保留本地搜索
-internal fun resolveHomeSearchTarget(librarySource: String, preference: String): String =
-    normalizeHomeSearchTarget(preference)

@@ -49,7 +49,6 @@ private fun Uri.toHalcyonRoute(): String? {
         "home", "main" -> Screen.Home.route
         "player" -> Screen.Player.route
         "shortcut" -> getQueryParameter("route")?.takeIf { it.isNotBlank() }
-        "analytics" -> Screen.Analytics.route
         "recent_play" -> Screen.RecentPlayback.createRoute(getQueryParameter("type") ?: "collection")
         "settings" -> Screen.Settings.createRoute()
         "scan_settings" -> Screen.ScanSettings.createRoute()
@@ -126,7 +125,6 @@ internal fun String?.toCurrentTabRoute(): String? {
         // opened as a secondary page it must not restore the dock state.
         (this.isSettingsGraphRoute() && !this.isSettingsHomeRoute()) || this == Screen.About.route ->
             Screen.Settings.createRoute(fromDock = true)
-        this == Screen.Analytics.route -> Screen.Analytics.route
         this == Screen.LibraryAnalysis.route -> Screen.LibraryAnalysis.route
         this.metadataCategoryType() != null -> Screen.MetadataCategory.createRoute(this.metadataCategoryType().orEmpty(), fromDock = true)
         else -> null
@@ -182,7 +180,6 @@ internal fun String?.isBottomDockRoute(): Boolean {
         this.isTopLevelRoute(Screen.Album.baseRoute) -> true
         this.isDockSettingsRoute() -> true
         this.isDockScanSettingsRoute() -> true
-        this == Screen.Analytics.route -> true
         this == Screen.LibraryAnalysis.route -> true
         this.metadataCategoryType() != null -> true
         else -> false
