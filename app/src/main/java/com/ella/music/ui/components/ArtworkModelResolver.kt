@@ -104,7 +104,11 @@ fun rememberSongArtworkState(
     val cachedModel = remember(cacheKey) {
         cacheKey?.let(ArtworkModelMemoryCache::get)
     }
-    val resolutionGeneration by artworkResolutionGeneration.collectAsState()
+    // Deliberately NOT subscribed to [artworkResolutionGeneration]: that global counter used to
+    // be collected by every visible list row, so clearing the artwork cache (which happens on
+    // every Activity ON_RESUME) recomposed the whole library and re-decoded every visible cover.
+    // Rows keep their already-resolved model instead; rows that scroll in later find the cache
+    // empty and resolve on their own.
     // Song-specific surfaces must not flash a different track's album-level artwork while the
     // embedded picture is being extracted.  Use the shared album URI only after that lookup has
     // completed and confirmed that this song has no readable cover of its own.
@@ -134,8 +138,7 @@ fun rememberSongArtworkState(
             cacheFamily,
             shouldTryEmbedded,
             loadOriginalCoverArt,
-            cacheVariant,
-            resolutionGeneration
+            cacheVariant
         ) {
             val currentSong = song
             value = if (currentSong == null) {
@@ -183,15 +186,14 @@ private object ArtworkModelMemoryCache {
         }
     }
 
-    @Synchronized
+    // LruCache already synchronizes its own access; an extra @Synchronized here only added
+    // lock contention while a list was scrolling.
     fun get(key: String): Any? = cache.get(key)
 
-    @Synchronized
     fun put(key: String, model: Any) {
         cache.put(key, model)
     }
 
-    @Synchronized
     fun clear() {
         cache.evictAll()
     }

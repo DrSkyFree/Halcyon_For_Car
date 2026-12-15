@@ -568,6 +568,8 @@ private fun AppleMusicKaraokeWord(
     val referenceMotion = LocalReferenceLyricMotion.current
     val sustainTailExtended = LocalLyricSustainTailExtended.current
     val word = renderWord.word
+    val currentOnWordClick by rememberUpdatedState(onWordClick)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     var leftRoom by remember { mutableFloatStateOf(0f) }
     var rightRoom by remember { mutableFloatStateOf(0f) }
     // 整句彩虹 is painted from the lyric line's own width, so each unit needs to know where its
@@ -615,10 +617,12 @@ private fun AppleMusicKaraokeWord(
             }
             .then(
                 if (onWordClick != null) {
-                    Modifier.pointerInput(word.startMs, onWordClick, onLongPress) {
+                    // One gesture per word; a callback in the key restarted every word's
+                    // gesture on each animation frame of the karaoke line.
+                    Modifier.pointerInput(word.startMs) {
                         detectTapGestures(
-                            onTap = { onWordClick(word.startMs) },
-                            onLongPress = onLongPress?.let { press -> { press() } }
+                            onTap = { currentOnWordClick?.invoke(word.startMs) },
+                            onLongPress = currentOnLongPress?.let { press -> { press() } }
                         )
                     }
                 } else Modifier

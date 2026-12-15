@@ -1054,24 +1054,29 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_library_song_grid_columns_tablet) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_library_song_grid_columns_tablet),
-                summary = stringResource(
-                    R.string.settings_library_song_grid_columns_summary,
-                    librarySongGridColumnsTablet
-                ),
-                items = tabletSongGridEntries,
-                selectedIndex = (librarySongGridColumnsTablet - tabletSongGridRange.first)
-                    .coerceIn(tabletSongGridEntries.indices),
-                onSelectedIndexChange = { index ->
-                    scope.launch {
-                        settingsManager.setLibrarySongGridColumnsTablet(tabletSongGridRange.first + index)
+            // The landscape car profile fixes the library to the three-column multi-row layout,
+            // so the cover-grid column count can never take effect there. Only offer it where
+            // the grid layout is actually reachable.
+            if (!landscapeCarProfile /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_library_song_grid_columns_tablet)) {
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_library_song_grid_columns_tablet) {
+                EllaSpinnerPreference(
+                    title = stringResource(R.string.settings_library_song_grid_columns_tablet),
+                    summary = stringResource(
+                        R.string.settings_library_song_grid_columns_summary,
+                        librarySongGridColumnsTablet
+                    ),
+                    items = tabletSongGridEntries,
+                    selectedIndex = (librarySongGridColumnsTablet - tabletSongGridRange.first)
+                        .coerceIn(tabletSongGridEntries.indices),
+                    onSelectedIndexChange = { index ->
+                        scope.launch {
+                            settingsManager.setLibrarySongGridColumnsTablet(tabletSongGridRange.first + index)
+                        }
                     }
-                }
-            )
-            } // search-anchor:end
+                )
+                } // search-anchor:end
+            }
 
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_library_song_title_marquee) {

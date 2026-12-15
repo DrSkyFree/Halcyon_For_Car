@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -534,6 +535,8 @@ private fun TvNavigableHomeTile(
     content: @Composable () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
     Box(
         modifier = modifier
             .onFocusChanged { focused = it.hasFocus }
@@ -560,10 +563,11 @@ private fun TvNavigableHomeTile(
                 }
             }
             .focusable()
-            .pointerInput(onClick, onLongClick) {
+            // Stable key: a fresh lambda on every recomposition cancelled the pending tap.
+            .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onClick() },
-                    onLongPress = { onLongClick?.invoke() }
+                    onTap = { currentOnClick() },
+                    onLongPress = { currentOnLongClick?.invoke() }
                 )
             }
     ) {

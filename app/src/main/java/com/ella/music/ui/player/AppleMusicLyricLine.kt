@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -627,6 +628,13 @@ internal fun Modifier.appleMusicTouchRipple(
     val progress = remember(key, feedbackEnabled) { androidx.compose.animation.core.Animatable(1f) }
     var origin by remember(key, feedbackEnabled) { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
+    // Only stable values may key the gesture: the callbacks are recreated on every
+    // recomposition and would restart an in-flight tap or drag on each lyric frame.
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnDragFraction by rememberUpdatedState(onDragFraction)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     return drawWithContent {
         val animatedProgress = progress.value
         if (feedbackEnabled && animatedProgress < 1f) {
@@ -643,7 +651,7 @@ internal fun Modifier.appleMusicTouchRipple(
             }
         }
         drawContent()
-    }.pointerInput(key, feedbackEnabled, onTap, onDragFraction, onDragEnd, onDoubleTap, onLongPress) {
+    }.pointerInput(key, feedbackEnabled) {
         if (onDragFraction == null) {
             detectTapGestures(
                 onPress = { offset ->
@@ -660,9 +668,9 @@ internal fun Modifier.appleMusicTouchRipple(
                     }
                     tryAwaitRelease()
                 },
-                onTap = { offset -> onTap(offset, size.width.toFloat()) },
-                onDoubleTap = onDoubleTap?.let { callback -> { callback() } },
-                onLongPress = onLongPress?.let { callback -> { callback() } }
+                onTap = { offset -> currentOnTap(offset, size.width.toFloat()) },
+                onDoubleTap = currentOnDoubleTap?.let { callback -> { callback() } },
+                onLongPress = currentOnLongPress?.let { callback -> { callback() } }
             )
             return@pointerInput
         }

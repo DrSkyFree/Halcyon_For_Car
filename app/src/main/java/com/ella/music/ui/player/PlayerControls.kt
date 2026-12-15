@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -409,13 +410,17 @@ private fun PlayerQualityInfoChip(
     } else {
         Modifier
     }
+    // Stable key: the callbacks change on every recomposition, and using them as the
+    // pointerInput key cancelled the gesture while the chip was animating.
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     Row(
         modifier = Modifier
             .then(outline)
-            .pointerInput(onTap, onLongPress) {
+            .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onTap() },
-                    onLongPress = { onLongPress() }
+                    onTap = { currentOnTap() },
+                    onLongPress = { currentOnLongPress() }
                 )
             }
             .padding(

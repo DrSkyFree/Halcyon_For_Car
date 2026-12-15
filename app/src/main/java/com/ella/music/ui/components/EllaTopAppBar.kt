@@ -43,6 +43,7 @@ import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.data.SettingsManager
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -273,12 +274,17 @@ fun EllaSmallTopAppBar(
     // Double-tap-to-top convention: with a visible title only the title area reacts,
     // so the gesture never competes with navigation/action buttons; a title-less bar
     // listens on its whole surface (buttons still win because they consume the tap).
+    // The lambdas must stay out of the pointerInput key: a new lambda instance on every
+    // recomposition restarts the gesture, so a double tap or long press is dropped exactly
+    // when the bar animates. rememberUpdatedState keeps the newest callback instead.
+    val currentDoubleTapTitle by rememberUpdatedState(onDoubleTapTitle)
+    val currentTitleLongClick by rememberUpdatedState(onTitleLongClick)
     fun Modifier.doubleTapTitle(): Modifier =
         if (onDoubleTapTitle != null || onTitleLongClick != null) {
-            pointerInput(onDoubleTapTitle, onTitleLongClick) {
+            pointerInput(Unit) {
                 detectTapGestures(
-                    onDoubleTap = { onDoubleTapTitle?.invoke() },
-                    onLongPress = { onTitleLongClick?.invoke() }
+                    onDoubleTap = { currentDoubleTapTitle?.invoke() },
+                    onLongPress = { currentTitleLongClick?.invoke() }
                 )
             }
         } else {

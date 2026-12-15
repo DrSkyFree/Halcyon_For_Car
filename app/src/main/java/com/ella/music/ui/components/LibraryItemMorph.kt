@@ -4,7 +4,6 @@ package com.ella.music.ui.components
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,7 +20,9 @@ import androidx.compose.ui.unit.toSize
 internal data class LibraryMorphKey(val layout: Int, val song: String, val part: String, val laneId: Boolean)
 internal data class LibraryArtworkKey(val laneId: Boolean, val song: String)
 internal class LibraryMorphEntry(val layer: GraphicsLayer) {
-    var bounds by mutableStateOf(Rect.Zero)
+    // Plain fields: these are only read from the draw phase, and writing them as observable
+    // state made every position change notify subscribers, which recomposed the whole list.
+    var bounds: Rect = Rect.Zero
     var recorded by mutableStateOf(false)
     var hasArtwork by mutableStateOf(false)
     var coordinates: LayoutCoordinates? = null
@@ -34,8 +35,28 @@ internal class LibraryMorphScene(
     val progress: () -> Float,
     val settledLane: () -> Boolean,
 ) {
-    val entries = mutableStateMapOf<LibraryMorphKey, LibraryMorphEntry>()
+    // Plain map plus an explicit version counter. A snapshot-state map would invalidate every
+    // composition scope that reads it, so scrolling a row in or out of the viewport (which adds
+    // or removes entries) recomposed the whole library on every frame.
+    private val entriesByKey = LinkedHashMap<LibraryMorphKey, LibraryMorphEntry>()
+    val entriesVersion = mutableIntStateOf(0)
     val artworkReady = mutableStateMapOf<LibraryArtworkKey, Boolean>()
+
+    val entries: Map<LibraryMorphKey, LibraryMorphEntry> get() = entriesByKey
+
+    fun putEntry(key: LibraryMorphKey, entry: LibraryMorphEntry) {
+        if (entriesByKey[key] !== entry) {
+            entriesByKey[key] = entry
+            entriesVersion.value++
+        }
+    }
+
+    fun removeEntry(key: LibraryMorphKey, entry: LibraryMorphEntry) {
+        if (entriesByKey[key] === entry) {
+            entriesByKey.remove(key)
+            entriesVersion.value++
+        }
+    }
     var prepared by mutableStateOf(false)
     fun active(): Boolean = requested() && prepared
     fun hasPreparedPair(): Boolean = entries.any { (key, entry) ->
@@ -62,21 +83,40 @@ internal class LibraryMorphScene(
 internal data class LibraryMorphLane(val scene: LibraryMorphScene, val layout: Int, val id: Boolean)
 internal val LocalLibraryMorphLane = staticCompositionLocalOf<LibraryMorphLane?> { null }
 
-/** Only library endpoints capture; SongItem elsewhere pays no layer/recording cost. */
-internal fun Modifier.libraryMorphPart(song: String, part: String): Modifier = composed {
-    val lane = LocalLibraryMorphLane.current
-    if (lane == null) this else {
-        val layer = rememberGraphicsLayer()
-        val entry = remember(layer) { LibraryMorphEntry(layer) }
-        val key = LibraryMorphKey(lane.layout, song, part, lane.id)
-        DisposableEffect(lane.scene, key, entry) {
-            lane.scene.entries[key] = entry
-            onDispose { if (lane.scene.entries[key] === entry) lane.scene.entries.remove(key) }
-        }
-        onGloballyPositioned {
+/**
+ * Only library endpoints capture; SongItem elsewhere pays no layer/recording cost.
+ *
+ * This must stay a plain @Composable extension instead of Modifier.composed: composed re-runs its
+ * block on every recomposition and rebuilds the whole modifier chain, which a scrolling list pays
+ * for on every visible row (three calls per song row). As a composable function the call can be
+ * skipped while its inputs are unchanged, and the remembered key avoids re-allocating the map key.
+ */
+@Composable
+internal fun Modifier.libraryMorphPart(song: String, part: String): Modifier {
+    val lane = LocalLibraryMorphLane.current ?: return this
+    val layer = rememberGraphicsLayer()
+    val entry = remember(layer) { LibraryMorphEntry(layer) }
+    val key = remember(lane.layout, song, part, lane.id) {
+        LibraryMorphKey(lane.layout, song, part, lane.id)
+    }
+    DisposableEffect(lane.scene, key, entry) {
+        lane.scene.putEntry(key, entry)
+        onDispose { lane.scene.removeEntry(key, entry) }
+    }
+    return this
+        .onGloballyPositioned {
             entry.coordinates = it
             entry.bounds = Rect(it.positionInRoot(), it.size.toSize())
-        }.drawWithContent {
+        }
+        .drawWithContent {
+            // Outside a pinch transition this row is the only visible lane, so recording an
+            // offscreen layer and re-drawing it doubled the rendering cost of the whole
+            // library on every frame. Draw straight to the canvas instead; the morph
+            // transition still records the layer because it needs the frozen snapshot.
+            if (!lane.scene.requested()) {
+                drawContent()
+                return@drawWithContent
+            }
             val ready = lane.scene.artworkReady[LibraryArtworkKey(lane.id, song)] == true
             // A pending replacement cannot clear pixels already admitted for this holder.
             if ((!lane.scene.requested() || !entry.recorded || (part == "cover" && ready && !entry.hasArtwork)) &&
@@ -95,7 +135,6 @@ internal fun Modifier.libraryMorphPart(song: String, part: String): Modifier = c
                 }
             }
         }
-    }
 }
 
 internal fun libraryMorphRect(a: Rect, b: Rect, progress: Float): Rect {

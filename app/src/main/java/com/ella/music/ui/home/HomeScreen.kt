@@ -482,11 +482,22 @@ internal fun LibraryScreen(
                 )
             }
             val settledLayout = libraryPinch.currentLayout
-            val morphPrepared = libraryMorph.hasPreparedPair()
-            val needsArtworkFallback = libraryMorph.entries.any { (key, entry) ->
-                key.laneId == settledListStateUsesA && key.part == "cover" &&
-                    !entry.hasArtwork && libraryMorph.previousArtwork(key) != null
-            }
+            // Both of these only matter while a pinch transition is running. Outside a
+            // transition the second lane is not composed, so its entries are gone and the
+            // fallback can never resolve — reading the entry map here would still subscribe
+            // the whole screen to every row entering or leaving the viewport.
+            val morphPrepared = if (libraryPinch.isTransitioning) {
+                // Subscribe to the version counter so a newly recorded holder is picked up.
+                libraryMorph.entriesVersion.value
+                libraryMorph.hasPreparedPair()
+            } else false
+            val needsArtworkFallback = if (libraryPinch.isTransitioning) {
+                libraryMorph.entriesVersion.value
+                libraryMorph.entries.any { (key, entry) ->
+                    key.laneId == settledListStateUsesA && key.part == "cover" &&
+                        !entry.hasArtwork && libraryMorph.previousArtwork(key) != null
+                }
+            } else false
             val libraryLanes = remember { LibraryPresentationLanes(librarySongLayout) }
             // Keep the inactive lane's previous contents alive as an artwork fallback.
             // Only rebind it when preparing the next transition.
@@ -938,7 +949,10 @@ internal fun LibraryScreen(
                                     mainViewModel = mainViewModel,
                                     contentPadding = pinchListContentPadding,
                                     headerContent = libraryListHeaderContent,
-                                    userScrollEnabled = isSettledLane && !pinchTransitionActive && !libraryPinch.isPinching,
+                                    // While selecting, the drag-select gesture owns the pointer: leaving
+                                    // scrolling enabled makes the two compete and the list stutters.
+                                    userScrollEnabled = isSettledLane && !pinchTransitionActive &&
+                                        !libraryPinch.isPinching && !selection.selectionMode,
                                     // Pre-record target holders before transferring draw ownership.
                                     alpha = if (isSettledLane) pinchSourceAlpha else if (libraryMorph.active()) pinchProgress else if (pinchTransitionActive) 0.001f else 0f,
                                     scale = 1f,
@@ -1370,6 +1384,9 @@ private fun LibrarySongsList(
     val detailed = layout == SettingsManager.LIBRARY_LAYOUT_DETAILS
     val dragColumns = if (grid || multiRow) libraryLayoutColumnCount(multiRow, grid, libraryLandscape, gridColumns) else 1
     val dragIds = remember(songs) { songs.map { it.id } }
+    // playlistIdentityKey() builds a fresh string on every call. Resolving the whole list once
+    // keeps the per-frame cost of a scrolling list to zero allocations instead of one per row.
+    val songIdentityKeys = remember(songs) { songs.map { it.playlistIdentityKey() } }
     val dragKeys = remember(songs, dragColumns) {
         songs.chunked(dragColumns).associate { (it.first().playlistIdentityKey() as Any) to it.map { song -> song.id } }
     }
@@ -1413,6 +1430,7 @@ private fun LibrarySongsList(
                 ) {
                     rowSongs.forEachIndexed { columnIndex, song ->
                         val index = rowIndex * columnCount + columnIndex
+                        val identityKey = songIdentityKeys[index]
                         val selected = song.id in selection.selectedIds
                         val albumArtUri = remember(listCoversEnabled, song.albumId) {
                             song.albumId
@@ -1423,12 +1441,14 @@ private fun LibrarySongsList(
                             SongItem(
                                 song = song,
                                 titleOverride = sortMode.songDisplaySpec().displayTitleFor(song),
-                                isCurrent = song.playlistIdentityKey() == currentSongKey,
+                                isCurrent = identityKey == currentSongKey,
                                 albumArtUri = albumArtUri,
                                 loadCoverArt = mainViewModel::getCoverArtBitmap,
-                                loadAudioInfo = mainViewModel::getAudioInfo,
+                                // The list only renders the quality tag, so skip the ReplayGain
+                                // probe that getAudioInfo would run for every visible row.
+                                loadAudioInfo = mainViewModel::getAudioQualityInfo,
                                 loadSongTagInfo = mainViewModel::getSongTagInfo,
-                                isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
+                                isFavorite = identityKey in favoriteSongKeys,
                                 loadSongRating = mainViewModel::getSongRating,
                                 ratingDisplayMode = ratingDisplayMode,
                                 titleMarqueeEnabledOverride = titleMarqueeEnabled,
@@ -1455,8 +1475,8 @@ private fun LibrarySongsList(
                                 title = sortMode.songDisplaySpec().displayTitleFor(song),
                                 albumArtUri = albumArtUri,
                                 loadCoverArt = mainViewModel::getAlbumCoverArtBitmap,
-                                current = song.playlistIdentityKey() == currentSongKey,
-                                isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
+                                current = identityKey == currentSongKey,
+                                isFavorite = identityKey in favoriteSongKeys,
                                 loadSongRating = mainViewModel::getSongRating,
                                 ratingRevision = ratingRevision,
                                 selectionMode = selection.selectionMode,
@@ -1480,8 +1500,9 @@ private fun LibrarySongsList(
         } else {
             itemsIndexed(
                 items = songs,
-                key = { _, song -> song.playlistIdentityKey() }
+                key = { index, _ -> songIdentityKeys[index] }
             ) { index, song ->
+                val identityKey = songIdentityKeys[index]
                 val selected = song.id in selection.selectedIds
                 val albumArtUri = remember(listCoversEnabled, song.albumId) {
                     song.albumId
@@ -1495,12 +1516,13 @@ private fun LibrarySongsList(
                     compactMultiRow = detailed,
                     showAlbumInSubtitle = !detailed,
                     titleOverride = sortMode.songDisplaySpec().displayTitleFor(song),
-                    isCurrent = song.playlistIdentityKey() == currentSongKey,
+                    isCurrent = identityKey == currentSongKey,
                     albumArtUri = albumArtUri,
                     loadCoverArt = mainViewModel::getCoverArtBitmap,
-                    loadAudioInfo = mainViewModel::getAudioInfo,
+                    // The list only renders the quality tag, so skip the ReplayGain probe.
+                    loadAudioInfo = mainViewModel::getAudioQualityInfo,
                     loadSongTagInfo = mainViewModel::getSongTagInfo,
-                    isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
+                    isFavorite = identityKey in favoriteSongKeys,
                     loadSongRating = mainViewModel::getSongRating,
                     ratingDisplayMode = ratingDisplayMode,
                     titleMarqueeEnabledOverride = titleMarqueeEnabled,
@@ -1551,6 +1573,16 @@ private fun LibrarySongGridCard(
         usage = ArtworkUsage.LibraryGrid,
         showDefaultWhenMissing = false
     )
+    val identityKey = remember(
+        song.id,
+        song.path,
+        song.title,
+        song.artist,
+        song.album,
+        song.duration,
+        song.onlineSource,
+        song.onlineId
+    ) { song.playlistIdentityKey() }
     val rating by produceState<Int>(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
         value = withContext(Dispatchers.IO) { loadSongRating?.invoke(song) ?: 0 }
     }
@@ -1564,7 +1596,7 @@ private fun LibrarySongGridCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .libraryMorphPart(song.playlistIdentityKey(), "cover")
+                .libraryMorphPart(identityKey, "cover")
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
                 .background(
                     if (current) MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -1574,7 +1606,7 @@ private fun LibrarySongGridCard(
             if (coverState.model != null) {
                 SafeCoverImage(
                     model = coverState.model,
-                    artworkIdentity = song.playlistIdentityKey(),
+                    artworkIdentity = identityKey,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
                     sizePx = 420,
@@ -1652,7 +1684,7 @@ private fun LibrarySongGridCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 7.dp, start = 2.dp, end = 2.dp)
-                .libraryMorphPart(song.playlistIdentityKey(), "title")
+                .libraryMorphPart(identityKey, "title")
         )
         Text(
             text = listOf(song.artist, song.album)
@@ -1663,7 +1695,7 @@ private fun LibrarySongGridCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp)
-                .libraryMorphPart(song.playlistIdentityKey(), "subtitle")
+                .libraryMorphPart(identityKey, "subtitle")
         )
     }
 }

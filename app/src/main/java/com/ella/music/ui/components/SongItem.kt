@@ -66,6 +66,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** Lazily loaded per-row extras (audio quality + rating) resolved in a single IO pass. */
+internal data class RowExtras(
+    val audioInfo: AudioInfo? = null,
+    val rating: Int = 0
+)
+
 @Composable
 fun SongItem(
     song: Song,
@@ -126,14 +132,35 @@ fun SongItem(
         showDefaultWhenMissing = false,
         loadOriginalCoverArt = if (detailed) loadOriginalCoverArt else null
     )
-    val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, loadAudioInfo) {
-        value = withContext(Dispatchers.IO) { loadAudioInfo?.invoke(song) }
+    // One loader instead of two: every visible row used to start two coroutines, so a scrolling
+    // library kept dozens of short-lived IO jobs alive at the same time.
+    val rowExtras by produceState<RowExtras>(initialValue = RowExtras(), song.id, song.dateModified, ratingRevision, loadAudioInfo, loadSongRating) {
+        value = withContext(Dispatchers.IO) {
+            RowDataLimiter.run {
+                RowExtras(
+                    audioInfo = loadAudioInfo?.invoke(song),
+                    rating = loadSongRating?.invoke(song) ?: 0
+                )
+            }
+        }
     }
+    val audioInfo = rowExtras.audioInfo
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
-    val rating by produceState<Int>(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
-        value = withContext(Dispatchers.IO) { loadSongRating?.invoke(song) ?: 0 }
-    }
+    val rating = rowExtras.rating
     val coverModel = coverState.model
+    // playlistIdentityKey() allocates a fresh string on every call (path trim + lowercase).
+    // A visible list holds dozens of rows and each row used it five times, so scrolling
+    // allocated hundreds of identical strings per frame. Resolve it once per song instead.
+    val identityKey = remember(
+        song.id,
+        song.path,
+        song.title,
+        song.artist,
+        song.album,
+        song.duration,
+        song.onlineSource,
+        song.onlineId
+    ) { song.playlistIdentityKey() }
     var focused by remember { mutableStateOf(false) }
     val itemShape = remember { RoundedCornerShape(14.dp) }
     // 车机形态：封面、行高与字号整体放大（曲库行高基线 84dp），
@@ -217,7 +244,7 @@ fun SongItem(
         Box(
             modifier = Modifier
                 .size(coverSize)
-                .libraryMorphPart(song.playlistIdentityKey(), "cover")
+                .libraryMorphPart(identityKey, "cover")
                 .clip(RoundedCornerShape(8.dp))
                 .background(MiuixTheme.colorScheme.surfaceContainer),
             contentAlignment = Alignment.Center
@@ -225,7 +252,7 @@ fun SongItem(
             if (coverModel != null) {
                 SafeCoverImage(
                     model = coverModel,
-                    artworkIdentity = song.playlistIdentityKey(),
+                    artworkIdentity = identityKey,
                     contentDescription = null,
                     modifier = Modifier.size(coverSize),
                     contentScale = ContentScale.Crop,
@@ -255,7 +282,7 @@ fun SongItem(
 
         Column(modifier = Modifier.weight(1f)) {
             Row(
-                modifier = Modifier.fillMaxWidth().libraryMorphPart(song.playlistIdentityKey(), "title"),
+                modifier = Modifier.fillMaxWidth().libraryMorphPart(identityKey, "title"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ExplicitSongTitle(
@@ -269,8 +296,11 @@ fun SongItem(
                     softWrap = false,
                     modifier = Modifier.weight(1f),
                     titleModifier = if (compactTitleMarquee) {
+                        // A bounded number of loops instead of Int.MAX_VALUE: an endless marquee
+                        // keeps a per-row animation alive forever, so every visible row repaints
+                        // itself on every frame even while the list is idle.
                         Modifier.basicMarquee(
-                            iterations = Int.MAX_VALUE,
+                            iterations = 20,
                             animationMode = MarqueeAnimationMode.Immediately
                         )
                     } else {
@@ -297,7 +327,7 @@ fun SongItem(
             }
             Spacer(modifier = Modifier.height(2.dp))
             Row(
-                modifier = Modifier.fillMaxWidth().libraryMorphPart(song.playlistIdentityKey(), "subtitle"),
+                modifier = Modifier.fillMaxWidth().libraryMorphPart(identityKey, "subtitle"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (qualityTag != null) {
@@ -321,8 +351,10 @@ fun SongItem(
                         .weight(1f)
                         .then(
                             if (compactTitleMarquee) {
+                                // Bounded loops: an endless marquee keeps a per-row animation
+                                // running forever, so every visible row repaints every frame.
                                 Modifier.basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = 20,
                                     animationMode = MarqueeAnimationMode.Immediately
                                 )
                             } else {

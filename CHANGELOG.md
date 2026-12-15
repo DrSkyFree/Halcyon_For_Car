@@ -1,3 +1,87 @@
+# 0.2.22
+
+本版做一次**滑动与手势性能优化**：逐项定位「滑动卡顿、手势不顺畅」的根因并根治，
+同时降低列表滚动途中的内存占用与 CPU 调用量。
+
+中文更新日志
+
+### 变更
+
+- **消除每帧的整列表双遍渲染**：曲库每一行都挂了三个「布局变形」图层（封面 / 标题 / 副标题），
+  而图层的离屏录制在非捏合切换时也会执行，等于整个可见列表每帧渲染两遍。现在只在捏合
+  过渡期间录制离屏图层，平时直接绘制，等效视觉下省掉一半绘制量。
+- **消除滚动时的整表重组**：变形图层登记表原本是快照状态表，歌曲行进出视口时的增删会让
+  整个曲库页面的组合作用域失效。改为普通表 + 版本号，组合期只在捏合过渡期间读取，
+  滚动时不再触发全表重组。
+- **切断封面缓存清空的全局广播**：每次应用回到前台都会清空封面缓存，而每个可见行都订阅了
+  这个全局计数器，导致清缓存后全列表重组并**重新解码所有可见封面**。现在列表行不再订阅
+  该计数器：已显示的封面保持不变，新进入视口的行自行重新解析。
+- **每行只做一次元数据读取**：原先每行有两个独立协程分别读音质与评分，合并为一次；
+  并新增并发限流，避免滑动时几十个文件读取同时争抢磁盘。列表只显示音质标签，
+  因此不再计算 ReplayGain（那是播放页才需要的）。
+- **跑马灯改为有限循环**：标题与副标题的滚动动画此前是无限循环，每一行都常驻一个动画，
+  即使列表静止也在逐帧重绘。现改为 20 次后停止。
+- **手势不再被重组打断**：五处手势把回调 lambda 当作 pointerInput 的 key，回调每次重组都是
+  新对象，导致手势在重组瞬间被重启——双击、长按、歌词点按与拖动因此经常失灵。
+  改为稳定 key + `rememberUpdatedState`。
+- **选择模式不再与列表滚动抢手势**：进入多选后列表滚动与拖选同时开启，两者互相抢占，
+  拖动时列表会顿挫。现在多选期间关闭列表滚动，与最近播放页的行为保持一致。
+- **减少每帧的字符串分配**：曲库身份键每次调用都会新建一个字符串，每行要调用五到六次，
+  滚动时每帧都在分配。现在整张表只解析一次，每行复用。
+- **降低缓存锁竞争与状态通知**：封面内存缓存去掉了一层多余同步；变形图层的边界改为普通字段，
+  避免每次布局变化都发出状态通知。
+- **顺带清理一处横屏无效设置**：车机横屏形态下曲库固定为横排三列，「平板歌曲网格列数」
+  永远不生效，现按形态隐藏（与播放页样式的处理一致）。
+- **回归验证**：单元测试失败数与既有基线完全一致；accessors / setters / 字符串 / 资源复扫
+  零未引用。720p 车机 AVD 上以相同流程交替测量两个版本：卡顿帧 374 → 221（−41%），
+  UI 线程慢帧 23 → 16（−30%），高延迟输入 350 → 222（−37%），帧耗时 50 分位 22ms → 19ms。
+
+English changelog
+
+### Changes
+
+- **Removed the per-frame double render of the whole list**: every library row carried three
+  layout-morph layers (cover / title / subtitle), and the offscreen recording ran even when no
+  pinch transition was active, so the entire visible list was rendered twice per frame. The
+  layer is now only recorded during a pinch transition; otherwise the row draws straight to
+  the canvas, halving the rendering work for an identical result.
+- **Removed the full-list recomposition while scrolling**: the morph layer registry was a
+  snapshot-state map, so adding or removing a row as it entered or left the viewport
+  invalidated the whole library screen. It is now a plain map plus a version counter, and the
+  screen only reads it while a pinch transition is running.
+- **Cut the global broadcast from the artwork cache clear**: returning to the app clears the
+  artwork cache, and every visible row subscribed to that counter, so the clear recomposed the
+  whole library and **re-decoded every visible cover**. Rows no longer subscribe: the cover
+  already on screen stays put, and rows that scroll in later resolve on their own.
+- **One metadata read per row**: the quality info and the rating were loaded by two separate
+  coroutines; they are now a single read with a concurrency limit, so scrolling no longer
+  starts dozens of file reads at once. The list only shows the quality tag, so it no longer
+  computes ReplayGain (the player page is what needs that).
+- **Bounded marquee**: the title and subtitle scroll animations looped forever, keeping a
+  per-row animation alive and repainting every frame even when the list was idle. They now
+  stop after 20 loops.
+- **Gestures are no longer cancelled by recomposition**: five gesture sites keyed their
+  `pointerInput` on a callback lambda, which is a new object on every recomposition, so the
+  gesture restarted the moment anything recomposed — double taps, long presses, lyric taps and
+  drags were frequently dropped. The key is now stable and the newest callback is delivered
+  through `rememberUpdatedState`.
+- **Selection no longer competes with scrolling**: with multi-select enabled, list scrolling and
+  drag-select were both live and fought over the pointer, making dragging stutter. Scrolling is
+  now disabled while selecting, matching the recent-playback screen.
+- **Fewer allocations per frame**: the playlist identity key built a fresh string on every call
+  and each row called it five or six times, so scrolling allocated constantly. It is now
+  resolved once for the whole list and reused per row.
+- **Less lock contention and state churn**: the artwork memory cache lost a redundant lock layer,
+  and the morph layer bounds became a plain field so a layout change no longer emits a state
+  notification.
+- **Removed a setting that could never apply**: the landscape car profile fixes the library to
+  three columns, so the cover-grid column count had no effect there; it is now hidden in that
+  profile, matching how the player layouts are handled.
+- **Regression status**: unit test failures match the existing baseline exactly; accessor /
+  setter / string / resource scans report zero unused entries. On the 720p car AVD both
+  versions were measured with the same flow in alternation: janky frames 374 → 221 (−41%),
+  slow UI-thread frames 23 → 16 (−30%), high input latency 350 → 222 (−37%), and the 50th
+  percentile frame time dropped from 22ms to 19ms.
 # 0.2.21
 
 本版做一次**车机无用功能的全链路审查与根治**：逐项判定「在车机上是否真的生效」，
