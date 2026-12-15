@@ -135,7 +135,6 @@ fun AlbumDetailScreen(
     com.ella.music.ui.components.RememberPlaybackSourceScreen(
         com.ella.music.data.CategoryResumeKeys.album(albumId)
     )
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val openPlayerOnPlay by mainViewModel.settingsManager.openPlayerOnPlay.collectAsState(initial = false)
     val sortIndex by mainViewModel.settingsManager.albumDetailSongSortIndex.collectAsState(initial = LibrarySortUiState.albumDetailSongSortIndex)
     val showPlayNextInLists by mainViewModel.settingsManager.showPlayNextInLists.collectAsState(initial = false)
@@ -716,7 +715,6 @@ fun AlbumDetailScreen(
                             isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
                             showTrackNumber = true,
                             mainViewModel = mainViewModel,
-                            ratingRevision = ratingRevision,
                             playerViewModel = playerViewModel,
                             openPlayerOnPlay = openPlayerOnPlay,
                             onNavigateToPlayer = onNavigateToPlayer,
@@ -751,7 +749,6 @@ fun AlbumDetailScreen(
                         isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
                         showTrackNumber = sortMode == AlbumDetailSongSortMode.Track,
                         mainViewModel = mainViewModel,
-                        ratingRevision = ratingRevision,
                         playerViewModel = playerViewModel,
                         openPlayerOnPlay = openPlayerOnPlay,
                         onNavigateToPlayer = onNavigateToPlayer,
@@ -1102,8 +1099,6 @@ fun AlbumDetailScreen(
                 )
             }
         }
-
-        com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,

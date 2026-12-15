@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersionName = "0.2.23"
+val appVersionName = "0.2.24"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 // 默认只构建车机真正需要的两种 ARM ABI：x86_64 / x86 只用于模拟器测试，
@@ -163,8 +163,10 @@ android {
         // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
         minSdk = 28
         targetSdk = 37
-        versionCode = 66
+        versionCode = 67
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
+        // 车机版只发布简体中文：仅保留中英资源，剔除依赖库内置的其余语言包，减小体积。
+        resourceConfigurations += listOf("zh", "en")
         // 只有需要现场编译时才配置原生构建：预编译产物覆盖的架构不碰 NDK。
         if (appBuildNative) {
             externalNativeBuild {
@@ -266,6 +268,18 @@ android {
     }
 
     packaging {
+        // 精简打包元数据：剔除各依赖库重复的授权/版本说明，进一步减小 APK。
+        resources {
+            excludes += setOf(
+                "META-INF/*.version",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/*.md"
+            )
+        }
         jniLibs {
             useLegacyPackaging = true
             // FFmpegKit and the app's native audio path both use the shared C++ runtime.

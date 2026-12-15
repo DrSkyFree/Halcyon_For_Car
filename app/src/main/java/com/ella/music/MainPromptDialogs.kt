@@ -69,24 +69,3 @@ internal fun WebDavCloudRestorePromptDialog(
         )
     }
 }
-
-@Composable
-internal fun ShuffleAllShortcutConfirmationDialog(
-    show: Boolean,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    EllaMiuixDialog(
-        show = show,
-        title = stringResource(R.string.shortcut_shuffle_all_confirm_title),
-        summary = stringResource(R.string.shortcut_shuffle_all_confirm_message),
-        onDismissRequest = onDismiss
-    ) {
-        EllaMiuixDialogActions(
-            cancelText = stringResource(R.string.common_cancel),
-            confirmText = stringResource(R.string.shortcut_shuffle_all_confirm),
-            onCancel = onDismiss,
-            onConfirm = onConfirm
-        )
-    }
-}

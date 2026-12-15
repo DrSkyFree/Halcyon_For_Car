@@ -13,7 +13,6 @@ import com.ella.music.data.model.UserPlaylist
 import com.ella.music.ui.components.ArtistPickerContent
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.SongInfoSheet
-import com.ella.music.ui.components.SongMoreTagActionSheets
 import com.ella.music.ui.components.TagEditorOptionKind
 import com.ella.music.ui.components.openSongWithMediaInfo
 import com.ella.music.viewmodel.MainViewModel
@@ -123,24 +122,6 @@ internal fun PlayerScreenSheetHost(
         onWritePermissionRequired = onWritePermissionRequired
     )
 
-    SongMoreTagActionSheets(
-        context = context,
-        scope = scope,
-        mainViewModel = mainViewModel,
-        playerViewModel = playerViewModel,
-        tagEditorSong = tagEditorSong,
-        onTagEditorSongChange = onTagEditorSongChange,
-        tagEditorKind = tagEditorKind,
-        metadataEditorId = metadataEditorId,
-        lyricTimingEditorId = lyricTimingEditorId,
-        editTagTitle = stringResource(R.string.song_more_edit_tags_title),
-        lyricTimingTitle = stringResource(R.string.song_more_lyric_timing),
-        metadataEditorSong = metadataEditorSong,
-        onMetadataEditorSongChange = onMetadataEditorSongChange,
-        lyricTimingEditorSong = lyricTimingEditorSong,
-        onLyricTimingEditorSongChange = onLyricTimingEditorSongChange,
-        onWritePermissionRequired = onWritePermissionRequired
-    )
 
 
 

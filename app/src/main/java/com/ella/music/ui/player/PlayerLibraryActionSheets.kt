@@ -9,7 +9,6 @@ import com.ella.music.data.exception.WritePermissionRequiredException
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.EllaMiuixBottomSheet
-import com.ella.music.ui.components.RatingSheet
 import com.ella.music.viewmodel.MainViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -25,51 +24,6 @@ internal fun PlayerLibraryActionSheets(
     onDeleteConfirmSongChange: (Song?) -> Unit,
     onWritePermissionRequired: (WritePermissionRequiredException, suspend () -> Unit) -> Unit
 ) {
-    ratingSheetSong?.let { currentSong ->
-        EllaMiuixBottomSheet(
-            show = true,
-            enableNestedScroll = false,
-            title = stringResource(R.string.song_more_rating_title),
-            onDismissRequest = { onRatingSheetSongChange(null) }
-        ) {
-            RatingSheet(
-                currentRating = mainViewModel.getSongRating(currentSong),
-                onRatingSelected = { rating ->
-                    // The save button commits the staged star selection before closing the sheet.
-                    onRatingSheetSongChange(null)
-                    scope.launch {
-                        val result = mainViewModel.writeSongRating(currentSong, rating)
-                        if (result.isSuccess) {
-                            Toast.makeText(context, context.getString(R.string.song_more_rating_saved), Toast.LENGTH_SHORT).show()
-                        } else {
-                            val error = result.exceptionOrNull()
-                            if (error is WritePermissionRequiredException) {
-                                onWritePermissionRequired(error) {
-                                    val retryResult = mainViewModel.writeSongRating(currentSong, rating)
-                                    if (retryResult.isSuccess) {
-                                        Toast.makeText(context, context.getString(R.string.song_more_rating_saved), Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            retryResult.exceptionOrNull()?.localizedMessage
-                                                ?: context.getString(R.string.song_more_rating_failed),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    error?.localizedMessage ?: context.getString(R.string.song_more_rating_failed),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                }
-            )
-        }
-    }
 
     ConfirmDangerDialog(
         show = deleteConfirmSong != null,

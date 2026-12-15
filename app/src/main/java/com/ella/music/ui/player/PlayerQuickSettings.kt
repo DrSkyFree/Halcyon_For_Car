@@ -19,7 +19,6 @@ import com.ella.music.data.SettingsManager
 import com.ella.music.ui.components.EllaCheckOptionGroup
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.EllaMiuixSheetColumn
-import com.ella.music.ui.components.SpectrumViewerLauncher
 import com.ella.music.ui.components.TagEditorOptionIds
 import com.ella.music.ui.settings.ActionMenuReorderableSheet
 import com.ella.music.ui.settings.NameSplitSettingsSheet
@@ -49,9 +48,9 @@ internal data class PlayerQuickGestures(
 
 internal val LocalPlayerQuickGestures = staticCompositionLocalOf { PlayerQuickGestures() }
 
-private val QUICK_ACTION_SETTINGS = setOf(ActionMenuIds.INFO, ActionMenuIds.SPECTRUM, ActionMenuIds.EDIT_TAGS, ActionMenuIds.LYRIC_TIMING)
+private val QUICK_ACTION_SETTINGS = setOf(ActionMenuIds.INFO, ActionMenuIds.LYRIC_TIMING)
 
-private enum class PlayerQuickSetting { PlaybackMode, Previous, Pause, VerticalMenu, SongInfoLayout, Spectrum, MetadataEditor, LyricTimingEditor, ArtistSeparators }
+private enum class PlayerQuickSetting { PlaybackMode, Previous, Pause, VerticalMenu, SongInfoLayout, MetadataEditor, LyricTimingEditor, ArtistSeparators }
 
 @Composable
 internal fun PlayerQuickGestureHost(
@@ -81,8 +80,6 @@ internal fun PlayerQuickGestureHost(
             quickAction = { id ->
                 sheet = when (id) {
                     ActionMenuIds.INFO -> PlayerQuickSetting.SongInfoLayout
-                    ActionMenuIds.SPECTRUM -> PlayerQuickSetting.Spectrum
-                    ActionMenuIds.EDIT_TAGS -> PlayerQuickSetting.MetadataEditor
                     ActionMenuIds.LYRIC_TIMING -> PlayerQuickSetting.LyricTimingEditor
                     else -> null
                 }
@@ -170,12 +167,6 @@ internal fun PlayerQuickGestureHost(
                 onSave = { value -> scope.launch { settings.setSongInfoLayout(value); sheet = null } }
             )
         }
-        PlayerQuickSetting.Spectrum -> {
-            val selected by settings.spectrumViewerId.collectAsState(initial = SpectrumViewerLauncher.BUILTIN)
-            OptionSheet(stringResource(R.string.settings_spectrum_viewer), spectrumViewerOptions(), selected, dismiss) {
-                scope.launch { settings.setSpectrumViewerId(it) }
-            }
-        }
         PlayerQuickSetting.MetadataEditor -> {
             val selected by settings.metadataEditorId.collectAsState(initial = TagEditorOptionIds.ASK_EACH_TIME)
             OptionSheet(stringResource(R.string.settings_metadata_editor), metadataEditorOptions(), selected, dismiss) {
@@ -241,11 +232,3 @@ internal fun lyricTimingEditorOptions(): List<Pair<String, String>> = listOf(
     TagEditorOptionIds.LUNABEAT_LYRIC_TIMING to stringResource(R.string.settings_editor_lunabeat_lyric_timing)
 )
 
-@Composable
-internal fun spectrumViewerOptions(): List<Pair<String, String>> = listOf(
-    SpectrumViewerLauncher.ASK_EACH_TIME to stringResource(R.string.settings_editor_ask_every_time),
-    SpectrumViewerLauncher.BUILTIN to stringResource(R.string.settings_spectrum_builtin),
-    SpectrumViewerLauncher.ASPECT_PRO to stringResource(R.string.settings_spectrum_aspect_pro),
-    SpectrumViewerLauncher.KASPEK to stringResource(R.string.settings_spectrum_kaspek),
-    SpectrumViewerLauncher.SALT to stringResource(R.string.settings_spectrum_salt)
-)

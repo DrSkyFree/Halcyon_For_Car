@@ -77,7 +77,6 @@ import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.rememberSongDeleteResultHandler
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.components.toFastIndexSection
 import com.ella.music.ui.navigation.Screen
@@ -682,7 +681,6 @@ fun FolderDetailScreen(
                                 loadSongTagInfo = mainViewModel::getSongTagInfo,
                                 showPlayNextInLists = showPlayNextInLists,
                                 isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                                loadSongRating = mainViewModel::getSongRating,
                                 selectionMode = selection.selectionMode,
                                 selected = selected,
                                 dragSelectedSongs = selectedSongsForDrag,
@@ -798,21 +796,6 @@ fun FolderDetailScreen(
                     Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
                     folderMenuTarget = null
                 },
-                onAddShortcut = {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "folder_${folder.path.tagIdentityKey()}",
-                        label = folder.name,
-                        route = Screen.FolderDetail.createRoute(folder.path)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, folder.name)
-                        else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    folderMenuTarget = null
-                },
                 onBlock = {
                     folderToBlock = folder.path
                     folderMenuTarget = null
@@ -844,8 +827,6 @@ fun FolderDetailScreen(
             onNavigateToAlbum = onNavigateToAlbum,
             onNavigateToArtist = onNavigateToArtist
         )
-
-        com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,

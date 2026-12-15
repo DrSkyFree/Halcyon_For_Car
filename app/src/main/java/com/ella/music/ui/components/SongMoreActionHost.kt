@@ -94,7 +94,6 @@ fun SongMoreActionHost(
     val scope = rememberCoroutineScope()
     var playlistSong by remember { mutableStateOf<Song?>(null) }
     var createPlaylistSong by remember { mutableStateOf<Song?>(null) }
-    var spectrumSong by remember { mutableStateOf<Song?>(null) }
     var tagEditorSong by remember { mutableStateOf<Song?>(null) }
     var tagEditorKind by remember { mutableStateOf(TagEditorOptionKind.Metadata) }
     var metadataEditorSong by remember { mutableStateOf<Song?>(null) }
@@ -246,10 +245,6 @@ fun SongMoreActionHost(
                         closeAction()
                     }
                 },
-                onSpectrum = {
-                    scope.launch { SpectrumViewerLauncher.openSelected(context, song) { spectrumSong = it } }
-                    closeAction()
-                },
                 onInfo = {
                     infoSong = song
                     closeAction()
@@ -361,7 +356,6 @@ fun SongMoreActionHost(
                 } else null,
                 onDeleteSingleRecentPlayback = onDeleteSingleRecentPlayback,
                 onClearRecentPlayback = onClearRecentPlayback,
-                showSpectrum = showLocalFileActions,
                 showAddToQueue = showAddToQueue
             )
         }
@@ -399,17 +393,6 @@ fun SongMoreActionHost(
         }
     }
 
-    spectrumSong?.let { song ->
-        SpectrumViewerChoiceSheet(
-            show = true,
-            onDismiss = { spectrumSong = null },
-            onSelect = { viewerId ->
-                spectrumSong = null
-                SpectrumViewerLauncher.open(context, song, viewerId)
-            }
-        )
-    }
-
     SongMorePlaylistActionSheets(
         context = context,
         mainViewModel = mainViewModel,
@@ -421,29 +404,6 @@ fun SongMoreActionHost(
         addToPlaylistTitle = addToPlaylistTitle
     )
 
-    SongMoreTagActionSheets(
-        context = context,
-        scope = scope,
-        mainViewModel = mainViewModel,
-        playerViewModel = playerViewModel,
-        tagEditorSong = tagEditorSong,
-        onTagEditorSongChange = { tagEditorSong = it },
-        tagEditorKind = tagEditorKind,
-        metadataEditorId = metadataEditorId,
-        lyricTimingEditorId = lyricTimingEditorId,
-        editTagTitle = editTagTitle,
-        lyricTimingTitle = lyricTimingTitle,
-        metadataEditorSong = metadataEditorSong,
-        onMetadataEditorSongChange = { metadataEditorSong = it },
-        lyricTimingEditorSong = lyricTimingEditorSong,
-        onLyricTimingEditorSongChange = { lyricTimingEditorSong = it },
-        onWritePermissionRequired = { error, retry ->
-            pendingWriteRetry = retry
-            writePermissionLauncher.launch(
-                IntentSenderRequest.Builder(error.intentSender).build()
-            )
-        }
-    )
 
     audioToolsSong?.let { song ->
         SongAudioToolsSheet(

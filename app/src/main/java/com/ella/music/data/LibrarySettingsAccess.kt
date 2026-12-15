@@ -38,7 +38,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_GENRE_SEPARATORS
 import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TIMING_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_METADATA_EDITOR_ID
-import com.ella.music.data.SettingsManager.Companion.KEY_SPECTRUM_VIEWER_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_MIN_DURATION
 import com.ella.music.data.SettingsManager.Companion.KEY_ALL_FILES_ACCESS_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED
@@ -119,7 +118,6 @@ interface LibrarySettingsAccess {
     val artistImageRegion: Flow<String>
     val metadataEditorId: Flow<String>
     val lyricTimingEditorId: Flow<String>
-    val spectrumViewerId: Flow<String>
     val scanIncludeFolders: Flow<String>
     val scanExcludeFolders: Flow<String>
     val usbFolderUris: Flow<String>
@@ -173,7 +171,6 @@ interface LibrarySettingsAccess {
     suspend fun setArtistImageRegion(region: String)
     suspend fun setMetadataEditorId(id: String)
     suspend fun setLyricTimingEditorId(id: String)
-    suspend fun setSpectrumViewerId(id: String)
     suspend fun setPlaylistCustomOrder(ids: List<String>)
     fun refreshPinnedStateAfterRestore(preferences: androidx.datastore.preferences.core.Preferences, keyNames: Set<String>)
     fun pinnedKeysFlow(namespace: String): Flow<List<String>>
@@ -315,8 +312,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map { it[KEY_METADATA_EDITOR_ID] ?: "" }
     override val lyricTimingEditorId: Flow<String> =
         context.dataStore.data.map { it[KEY_LYRIC_TIMING_EDITOR_ID] ?: "" }
-    override val spectrumViewerId: Flow<String> =
-        context.dataStore.data.map { it[KEY_SPECTRUM_VIEWER_ID] ?: "builtin" }
 
     override val scanIncludeFolders: Flow<String> = context.dataStore.data.map { it[KEY_SCAN_INCLUDE_FOLDERS] ?: "" }
     override val scanExcludeFolders: Flow<String> = context.dataStore.data.map { it[KEY_SCAN_EXCLUDE_FOLDERS] ?: "" }
@@ -524,12 +519,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit {
             val safeId = id.trim()
             if (safeId.isBlank()) it.remove(KEY_LYRIC_TIMING_EDITOR_ID) else it[KEY_LYRIC_TIMING_EDITOR_ID] = safeId
-        }
-    }
-
-    override suspend fun setSpectrumViewerId(id: String) {
-        context.dataStore.edit {
-            it[KEY_SPECTRUM_VIEWER_ID] = id.trim().ifBlank { "builtin" }
         }
     }
 

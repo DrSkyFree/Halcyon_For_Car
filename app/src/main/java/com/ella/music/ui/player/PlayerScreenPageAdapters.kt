@@ -23,7 +23,6 @@ import com.ella.music.data.model.SongTagInfo
 import com.ella.music.data.model.albumIdentityId
 import com.ella.music.data.repository.MusicRepository
 import com.ella.music.ui.components.TagEditorOptionKind
-import com.ella.music.ui.components.SpectrumViewerLauncher
 import com.ella.music.ui.components.shareLocalSong
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
@@ -106,7 +105,6 @@ internal fun CoverPageContent(
     librarySongs: List<Song> = emptyList(),
     favoriteSongKeys: Set<String> = emptySet(),
     loadSongRating: (Song) -> Int = { 0 },
-    ratingRevision: Int = 0,
     sleepTimerEndRealtimeMs: Long?,
     stopAfterCurrentEnabled: Boolean,
     sleepTimerCustomMinutes: Int,
@@ -146,17 +144,6 @@ internal fun CoverPageContent(
     modifier: Modifier = Modifier
 ) {
     val seekPreviewState = LocalPlayerSeekPreviewOverride.current
-    var spectrumSong by remember { mutableStateOf<Song?>(null) }
-    spectrumSong?.let { selected ->
-        com.ella.music.ui.components.SpectrumViewerChoiceSheet(
-            show = true,
-            onDismiss = { spectrumSong = null },
-            onSelect = { viewerId ->
-                spectrumSong = null
-                SpectrumViewerLauncher.open(context, selected, viewerId)
-            }
-        )
-    }
     var actionMenuInitialPage by remember { mutableStateOf(PlayerActionSheetPage.Main) }
     val abRepeatState by playerViewModel.abRepeatState.collectAsState()
     val currentQueueIndex by playerViewModel.currentQueueIndex.collectAsState()
@@ -247,8 +234,6 @@ internal fun CoverPageContent(
             librarySongs = librarySongs,
             currentQueueIndexHint = currentQueueIndex,
             favoriteSongKeys = favoriteSongKeys,
-            loadSongRating = loadSongRating,
-            ratingRevision = ratingRevision,
             sleepTimerEndRealtimeMs = sleepTimerEndRealtimeMs,
             stopAfterCurrentEnabled = stopAfterCurrentEnabled,
             sleepTimerCustomMinutes = sleepTimerCustomMinutes,
@@ -425,15 +410,6 @@ internal fun CoverPageContent(
                 if (current != null) {
                     onMenuExpandedChange(false)
                     onRatingSheetSongChange(current)
-                } else {
-                    Toast.makeText(context, context.getString(R.string.player_no_song_playing), Toast.LENGTH_SHORT).show()
-                }
-            },
-            onSpectrum = {
-                val current = song
-                if (current != null) {
-                    onMenuExpandedChange(false)
-                    scope.launch { SpectrumViewerLauncher.openSelected(context, current) { spectrumSong = it } }
                 } else {
                     Toast.makeText(context, context.getString(R.string.player_no_song_playing), Toast.LENGTH_SHORT).show()
                 }

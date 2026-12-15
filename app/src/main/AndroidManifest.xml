@@ -127,27 +127,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".SpectrumViewerActivity"
-            android:label="@string/song_more_view_spectrum"
-            android:exported="true"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
-            android:theme="@style/Theme.Ella">
-            <intent-filter>
-                <action android:name="com.ella.music.action.VIEW_SPECTRUM" />
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="halcyon" android:host="spectrum" />
-            </intent-filter>
-        </activity>
-
         <activity-alias
             android:name="com.ella.music.DefaultLauncherAlias"
             android:enabled="true"
@@ -179,48 +158,6 @@
             </intent-filter>
         </activity-alias>
 
-        <activity
-            android:name=".ExternalPlaybackActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@style/Theme.Ella.ExternalPlayback">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="content" android:mimeType="audio/*" />
-                <data android:scheme="file" android:mimeType="audio/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
-        </activity>
-
         <service
             android:name=".player.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
@@ -231,32 +168,6 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
-
-        <receiver
-            android:name=".player.PlaybackCompactWidgetProvider"
-            android:exported="false"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_APPWIDGET">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_playback_compact_info" />
-        </receiver>
-
-        <receiver
-            android:name=".player.PlaybackExpandedWidgetProvider"
-            android:exported="false"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_APPWIDGET">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_playback_expanded_info" />
-        </receiver>
 
         <!-- U 盘热插拔：静态注册，进程被杀时也能感知卷挂载变化；
              MEDIA_MOUNTED 是系统保护广播，普通应用无法伪造。 -->

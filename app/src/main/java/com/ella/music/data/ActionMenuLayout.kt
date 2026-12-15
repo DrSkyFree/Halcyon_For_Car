@@ -46,9 +46,7 @@ object ActionMenuIds {
     const val ADD_TO_QUEUE = "add_to_queue"
     const val PLAY_NEXT = "play_next"
     const val SHARE = "share"
-    const val SPECTRUM = "spectrum"
     const val INFO = "info"
-    const val EDIT_TAGS = "edit_tags"
     const val LYRIC_TIMING = "lyric_timing"
     const val AUDIO_TOOLS = "audio_tools"
     const val REMOVE_FROM_PLAYLIST = "remove_from_playlist"
@@ -82,7 +80,7 @@ object ActionMenuIds {
 
     /** Actions that need a local audio file; hidden for NetEase streams ([Song.isNeteaseStream]). */
     val localFileOnlyActions = setOf(
-        DYNAMIC_COVER, LYRIC_TIMING, EDIT_TAGS, SPECTRUM
+        DYNAMIC_COVER, LYRIC_TIMING
     )
 
     /** Whether [id] can act on [song]; a null song keeps every action (nothing to gate on). */
@@ -96,20 +94,20 @@ object ActionMenuIds {
     val playerShortcutCatalog = listOf(
         SPEED, EQUALIZER, TIMER, ADD_TO_PLAYLIST, PLAY_NEXT,
         ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING,
-        AB_REPEAT, LANDSCAPE, LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM,
-        DYNAMIC_COVER, VISUALIZER, EDIT_TAGS, LYRIC_TIMING,
+        AB_REPEAT, LANDSCAPE, LYRICS_DISPLAY, MINI_LYRICS_STYLE,
+        DYNAMIC_COVER, VISUALIZER, LYRIC_TIMING,
         LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
 
     val listDefaults = listOf(
-        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, SPECTRUM, INFO,
-        EDIT_TAGS, LYRIC_TIMING, AUDIO_TOOLS, REMOVE_FROM_PLAYLIST,
+        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, SHARE, INFO,
+        LYRIC_TIMING, AUDIO_TOOLS, REMOVE_FROM_PLAYLIST,
         REMOVE_FROM_RECENT_PLAYBACK, DOWNLOAD, DELETE
     )
 
     val playerDefaults = listOf(
         ADD_TO_QUEUE, SHARE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT, LANDSCAPE,
-        LYRICS_DISPLAY, MINI_LYRICS_STYLE, SPECTRUM, DYNAMIC_COVER, VISUALIZER, EDIT_TAGS,
+        LYRICS_DISPLAY, MINI_LYRICS_STYLE, DYNAMIC_COVER, VISUALIZER,
         LYRIC_TIMING, LYRIC_OFFSET, KEEP_SCREEN_ON, DOWNLOAD, DELETE, LYRIC_THEATER
     )
 

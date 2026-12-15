@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.map
  * 保证旧版本升级后设置页不会崩溃。
  */
 data class DisplaySettings(
-    val deviceProfile: DeviceProfile = DeviceProfile.CAR_PORTRAIT,
+    val deviceProfile: DeviceProfile = DeviceProfile.CAR_LANDSCAPE,
     /** 封面尺寸系数，大于 1 时封面更大、每行列数更少。 */
     val coverScale: Float = 1.00f,
     /** 上边距，按屏高百分比，0-30。 */
@@ -160,9 +160,8 @@ class DisplaySettingsStore(private val context: Context) {
          * 横屏车机的「字号放大 + 封面缩小 + 顶部留 7%」直接沿用
          * abts_car 真机验证过的数值，不要自行修改。
          */
-        fun presetFor(profile: DeviceProfile): DisplaySettings = when (profile) {
-            DeviceProfile.CAR_PORTRAIT -> DisplaySettings(deviceProfile = profile)
-            DeviceProfile.CAR_LANDSCAPE -> DisplaySettings(
+        fun presetFor(profile: DeviceProfile): DisplaySettings =
+            DisplaySettings(
                 deviceProfile = profile,
                 coverScale = 0.85f,
                 marginTopPercent = 7,
@@ -171,7 +170,6 @@ class DisplaySettingsStore(private val context: Context) {
                 marginRightPercent = 0,
                 fullscreen = false
             )
-        }
 
         /**
          * 形态预设对应的界面缩放 / 字号缩放百分比。

@@ -103,7 +103,6 @@ import com.ella.music.ui.components.LocalBackdrop
 import com.ella.music.ui.components.SafeCoverImage
 import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import com.ella.music.ui.components.TagEditorEditTracker
-import com.ella.music.ui.components.updateEllaDynamicShortcuts
 import com.ella.music.ui.navigation.AppNavigation
 import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ROUTE
 import com.ella.music.ui.navigation.LocalAppNavigator
@@ -111,9 +110,6 @@ import com.ella.music.ui.navigation.LocalNavigationPageBackground
 import com.ella.music.ui.navigation.rememberNavigationPageBackground
 import com.ella.music.ui.navigation.recordNavigationPageBackground
 import com.ella.music.ui.navigation.Screen
-import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ACTION
-import com.ella.music.ui.navigation.SHORTCUT_ACTION_PLAY
-import com.ella.music.ui.navigation.SHORTCUT_ACTION_SHUFFLE_ALL
 import com.ella.music.ui.player.PlayerScreen
 import com.ella.music.ui.settings.BackupType
 import com.ella.music.ui.settings.WebDavCloudRestoreCoordinator
@@ -196,7 +192,6 @@ fun EllaApp(
     val mainActivity = context as? MainActivity
     val launchIntent = remember { activity?.intent }
     val currentProcessingIntent = remember { mutableStateOf(launchIntent) }
-    var pendingShuffleAllConfirmation by remember { mutableStateOf(false) }
     DisposableEffect(mainActivity) {
         mainActivity?.onNewIntentCallback = { intent -> currentProcessingIntent.value = intent }
         onDispose { mainActivity?.onNewIntentCallback = null }
@@ -446,26 +441,6 @@ fun EllaApp(
             navController.navigateBottomDockRoute(Screen.Home.route, currentRoute)
             currentProcessingIntent.value?.action = null
         }
-        val shortcutAction = currentProcessingIntent.value?.resolveShortcutAction().orEmpty()
-        when (shortcutAction) {
-            SHORTCUT_ACTION_PLAY -> {
-                when {
-                    playerViewModel.currentSong.value != null || playerViewModel.hasSavedPlaybackQueue() -> {
-                        playerViewModel.playRestoredQueue()
-                    }
-                    else -> {
-                        val songs = mainViewModel.songs.first { it.isNotEmpty() }
-                        playerViewModel.setPlaylist(songs, 0)
-                    }
-                }
-                playerOpenRequestedAt = android.os.SystemClock.uptimeMillis()
-                showPlayerOverlay = true
-            }
-            SHORTCUT_ACTION_SHUFFLE_ALL -> {
-                pendingShuffleAllConfirmation = true
-            }
-        }
-
         val handoffUri = currentProcessingIntent.value?.data
             ?.takeIf { it.scheme == "halcyon" && it.host == "player" }
         if (handoffUri != null) {
@@ -501,23 +476,11 @@ fun EllaApp(
                 }
             }
         }
-        currentProcessingIntent.value?.removeExtra(EXTRA_SHORTCUT_ACTION)
         currentProcessingIntent.value?.removeExtra(EXTRA_SHORTCUT_ROUTE)
         if (currentProcessingIntent.value?.action == MainActivity.ACTION_MEDIA_NOTIFICATION_CLICK) {
             currentProcessingIntent.value?.action = null
         }
         currentProcessingIntent.value?.setData(null)
-    }
-
-    // 车机版裁剪：桌面快捷方式的顺序与名称不再可配置，固定使用默认集合。
-    LaunchedEffect(Unit) {
-        updateEllaDynamicShortcuts(
-            context = context,
-            shortcutIds = SettingsManager.DEFAULT_APP_SHORTCUT_ORDER,
-            libraryLabel = SettingsManager.DEFAULT_SHORTCUT_LIBRARY_LABEL,
-            searchLabel = SettingsManager.DEFAULT_SHORTCUT_PLAYLISTS_LABEL,
-            shuffleLabel = SettingsManager.DEFAULT_SHORTCUT_FOLDER_LABEL
-        )
     }
 
     val displaySettings = LocalDisplaySettings.current
@@ -646,6 +609,7 @@ fun EllaApp(
     }
 
     val nextLyricLine = lyrics.getOrNull(currentLyricIndex + 1)
+    val prevLyricLine = if (currentLyricIndex > 0) lyrics.getOrNull(currentLyricIndex - 1) else null
     val miniPlayerLyricTiming = if (isPlaying && miniPlayerLyricsVisible && currentLyricLine != null) {
         val lineStartMs = currentLyricLine.timeMs
         MiniPlayerLyricTiming(
@@ -731,7 +695,6 @@ fun EllaApp(
         BottomBarStyle.Floating -> BottomBarGlassEffect.Blur
         BottomBarStyle.LiquidGlass -> BottomBarGlassEffect.LiquidGlass
         BottomBarStyle.FloatingPill -> BottomBarGlassEffect.Blur
-        BottomBarStyle.Normal -> bottomBarGlassEffect
     }
 
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
@@ -890,6 +853,7 @@ fun EllaApp(
                     lyricText = miniPlayerLyricText,
                     lyricTranslation = miniPlayerLyricSecondaryText,
                     lyricNextText = nextLyricLine?.text?.takeIf { it.isNotBlank() },
+                    lyricPrevText = prevLyricLine?.text?.takeIf { it.isNotBlank() },
                     lyricProgress = miniPlayerLyricProgress,
                     lyricPositionMs = currentPosition,
                     lyricTiming = miniPlayerLyricTiming,
@@ -948,7 +912,7 @@ fun EllaApp(
                         }
                     },
                     mergeSearch = bottomDockMergeSearch,
-                    modifier = (if (effectiveBottomBarStyle == BottomBarStyle.Normal) {
+                    modifier = (if (false) {
                         Modifier
                             .fillMaxWidth()
                             .align(androidx.compose.ui.Alignment.BottomCenter)
@@ -971,7 +935,7 @@ fun EllaApp(
                         .graphicsLayer {
                             translationY = if (playerMorph.progress <= 0f) size.height else 0f
                         }
-                        .playerMorphSurface(playerMorph, effectiveBottomBarStyle != BottomBarStyle.Normal,
+                        .playerMorphSurface(playerMorph, true,
                             // A direct lyric entry must not replay the resident cover layer over
                             // the lyric page. Read the request before asynchronous flow collection.
                             replayArtwork = { !playerViewModel.showLyrics.value })
@@ -1079,18 +1043,6 @@ fun EllaApp(
                             Toast.makeText(context, R.string.settings_backup_restore_failed, Toast.LENGTH_LONG).show()
                         }
                         webDavRestoreBusy = false
-                    }
-                }
-            )
-            ShuffleAllShortcutConfirmationDialog(
-                show = pendingShuffleAllConfirmation,
-                onDismiss = { pendingShuffleAllConfirmation = false },
-                onConfirm = {
-                    pendingShuffleAllConfirmation = false
-                    scope.launch {
-                        val songs = mainViewModel.songs.first { it.isNotEmpty() }
-                        playerViewModel.setShuffledPlaylist(songs, 0)
-                        showPlayerOverlay = true
                     }
                 }
             )

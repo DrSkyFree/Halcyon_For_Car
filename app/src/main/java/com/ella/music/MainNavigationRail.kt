@@ -35,7 +35,14 @@ internal fun railSearchInsertIndex(tabRoutes: List<String>, mergeSearch: Boolean
     return if (settingsIndex >= 0) settingsIndex else tabRoutes.size
 }
 
-/** Adapted from KnSQL's App.kt SectionRail and ui/Adaptive.kt wide-screen layout. */
+/**
+ * 是否使用左侧导航栏。
+ *
+ * 本应用只面向横屏车机：窗口宽度大于高度就用左侧导航栏，不再看底栏样式，
+ * 也不再为竖屏/窄窗口保留底部导航分支。
+ * 保留 [style] 与 [tablet] 形参是为了不牵动调用点，它们在横屏判定里已无意义。
+ */
+@Suppress("UNUSED_PARAMETER")
 internal fun useNavigationRail(
     style: BottomBarStyle,
     windowWidthDp: Float,
@@ -43,10 +50,7 @@ internal fun useNavigationRail(
     tablet: Boolean
 ): Boolean {
     if (windowWidthDp <= 0f || windowHeightDp <= 0f) return false
-    // Landscape navigation follows the window, regardless of the portrait dock preference.
-    if (windowWidthDp > windowHeightDp) return true
-    return style == BottomBarStyle.Normal && windowWidthDp >= 600f &&
-        (tablet || windowWidthDp >= 840f || windowHeightDp / windowWidthDp < 1.2f)
+    return windowWidthDp > windowHeightDp
 }
 
 @Composable

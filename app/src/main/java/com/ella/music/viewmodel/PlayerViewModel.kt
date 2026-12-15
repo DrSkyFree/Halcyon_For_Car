@@ -25,7 +25,6 @@ import com.ella.music.data.repository.isFileLibraryRemoteSong
 import com.ella.music.player.ExoPlayerManager
 import com.ella.music.player.MediaNotificationLyricPatchPolicy
 import com.ella.music.player.PlaybackService
-import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.player.adjacentPlaylistIndex
 import com.ella.music.player.isSamePlaybackIdentity
 import androidx.media3.common.Player
@@ -598,7 +597,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     cachedVisibleLyricIndices = IntArray(0)
                     _currentLyricOffsetMs.value = 0L
                     _currentLyricIndex.value = -1
-                    PlaybackWidgetUpdater.clearLyrics(getApplication<Application>())
                     return@collectLatest
                 }
                 // Playlist records created before WebDAV metadata hydration may still contain
@@ -799,36 +797,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 sendBluetoothLyric(index, currentLyrics)
             }
 
-            // 小组件歌词只在歌词行变化时刷新。原来放在 10 Hz 的位置循环里，
-            // 没有挂载小组件时也要构造签名并读写 SharedPreferences，持续吃 CPU 与 IO。
-            PlaybackWidgetUpdater.updateLyrics(
-                context = getApplication<Application>(),
-                song = currentSong.value,
-                line = loadedLyricsForCurrentSong().getOrNull(index),
-                positionMs = playerManager.currentPosition.value,
-                isPlaying = isPlaying.value
-            )
-        }
-        if (index >= 0 && index < currentLyrics.size) {
-            // Word-timed lyrics can change while the line index remains stable. The widget
-            // highlights the word being sung, so refresh it when the word index changes
-            // instead of on every 10 Hz position tick.
-            val activeLine = loadedLyricsForCurrentSong().getOrNull(index)
-            val wordIndex = activeLine?.let {
-                PlaybackWidgetUpdater.activeLyricWordIndex(it, effectivePosition)
-            } ?: -1
-            if (wordIndex != lastWidgetLyricWordIndex) {
-                lastWidgetLyricWordIndex = wordIndex
-                PlaybackWidgetUpdater.updateLyrics(
-                    context = getApplication<Application>(),
-                    song = currentSong.value,
-                    line = activeLine,
-                    positionMs = playerManager.currentPosition.value,
-                    isPlaying = isPlaying.value
-                )
-            }
-        } else {
-            lastWidgetLyricWordIndex = -1
         }
         lastLyricPositionSongKey = songKey
         lastLyricPositionMs = effectivePosition

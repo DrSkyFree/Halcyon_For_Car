@@ -15,7 +15,6 @@ import com.ella.music.R
 import com.ella.music.data.BottomBarStyle
 import com.ella.music.data.ActionMenuIds
 import com.ella.music.data.SettingsManager
-import com.ella.music.player.PlaybackWidgetUpdater
 import com.ella.music.ui.player.WaveformProgressTuning
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -64,7 +63,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
     return when (highlight.orEmpty()) {
         "", "appearance", "theme_mode", "player_bg_theme", "language" -> APPEARANCE_PAGE_THEME
 
-        "font_scale", "font_settings", "car_device" -> APPEARANCE_PAGE_DISPLAY_FONT
+        "font_scale", "font_settings" -> APPEARANCE_PAGE_DISPLAY_FONT
 
         "display_scale", "cover_scale", "margin_top", "margin_bottom", "margin_left",
         "margin_right" -> APPEARANCE_PAGE_CAR_DISPLAY
@@ -589,7 +588,6 @@ internal fun SettingsAppearanceSection(
     val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
     val bottomBarStyles = remember {
         listOf(
-            BottomBarStyle.Normal,
             BottomBarStyle.Floating,
             BottomBarStyle.LiquidGlass,
             BottomBarStyle.FloatingPill
@@ -615,7 +613,6 @@ internal fun SettingsAppearanceSection(
     val selectedBottomBarStyleIndex =
         bottomBarStyles.indexOf(bottomBarStyle).takeIf { it >= 0 } ?: 0
     val bottomBarStyleSummary = when (bottomBarStyle) {
-        BottomBarStyle.Normal -> stringResource(R.string.settings_bottom_bar_style_summary_normal)
         BottomBarStyle.Floating -> stringResource(R.string.settings_bottom_bar_style_summary_floating)
         BottomBarStyle.LiquidGlass -> stringResource(R.string.settings_bottom_bar_style_summary_liquid)
         BottomBarStyle.FloatingPill -> stringResource(R.string.settings_bottom_bar_style_summary_floating_pill)
@@ -801,11 +798,6 @@ internal fun SettingsAppearanceSection(
                     onClick = onNavigateToLyricFont
                 )
                 } // search-anchor:end
-
-                // 使用设备（自「外观与主页」移入）
-                SettingsFocusAnchor(active = highlightKey == "car_device") {
-                    CarDeviceProfilePreference()
-                }
 
                 // 屏幕缩放与边距调整（自「外观与主页」移入，界面缩放也已并入该页）
                 // search-anchor:start

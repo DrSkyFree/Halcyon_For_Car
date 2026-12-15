@@ -101,7 +101,6 @@ import com.ella.music.ui.components.actionMenuIcon
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberSongDeleteRequester
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.playlist.CreatePlaylistDialog
@@ -690,7 +689,6 @@ fun RecentPlaybackScreen(
                                         loadSongTagInfo = mainViewModel::getSongTagInfo,
                                         showPlayNextInLists = showPlayNextInLists,
                                         isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                                        loadSongRating = mainViewModel::getSongRating,
                                         selectionMode = selectionMode,
                                         selected = selected,
                                         onLongClick = {
@@ -892,21 +890,6 @@ fun RecentPlaybackScreen(
                     playlistPendingDelete = playlist
                     entityMenuRow = null
                 },
-                onDesktopShortcut = { id, label, route ->
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = id,
-                        label = label,
-                        route = route
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, label)
-                        else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    entityMenuRow = null
-                }
             )
         )
     }
@@ -1691,7 +1674,6 @@ private fun buildRecentEntityActions(
     onExportPlaylist: (UserPlaylist) -> Unit,
     onRenamePlaylist: (UserPlaylist) -> Unit,
     onDeletePlaylist: (UserPlaylist) -> Unit,
-    onDesktopShortcut: (id: String, label: String, route: String) -> Unit
 ): List<LibraryEntityAction> {
     val removeRecent = LibraryEntityAction(
         title = stringResource(R.string.recent_playback_remove_from_recent),
@@ -1721,45 +1703,6 @@ private fun buildRecentEntityActions(
 
     val playlist = playlists.find { it.id == row.entityId }
 
-    val playlistShortcut = if (playlist != null) {
-        LibraryEntityActions.desktopShortcut {
-            onDesktopShortcut(
-                "playlist_${playlist.id}",
-                playlist.name,
-                Screen.PlaylistDetail.createRoute(playlist.id)
-            )
-        }
-    } else null
-    val artistShortcut = LibraryEntityActions.desktopShortcut {
-        onDesktopShortcut(
-            "artist_${row.entityId.tagIdentityKey()}",
-            displayName,
-            Screen.ArtistDetail.createRoute(row.entityId)
-        )
-    }
-    val albumShortcut = if (row.albumId > 0L) {
-        LibraryEntityActions.desktopShortcut {
-            onDesktopShortcut(
-                "album_${row.albumId}",
-                displayName,
-                Screen.AlbumDetail.createRoute(row.albumId)
-            )
-        }
-    } else null
-    val folderShortcut = LibraryEntityActions.desktopShortcut {
-        onDesktopShortcut(
-            "folder_${row.entityId.tagIdentityKey()}",
-            displayName.ifBlank { row.entityId.substringAfterLast('/') },
-            recentPlaybackRowRoute(row) ?: Screen.FolderDetail.createRoute(row.entityId)
-        )
-    }
-    val categoryShortcut = LibraryEntityActions.desktopShortcut {
-        onDesktopShortcut(
-            "category_${row.kind.routeValue}_${row.entityId.tagIdentityKey()}",
-            displayName,
-            Screen.MetadataCategoryDetail.createRoute(row.kind.routeValue, row.entityId)
-        )
-    }
     return when (row.kind) {
         RecentPlaybackTab.Playlist -> listOfNotNull(
             exportAction.takeIf { playlist != null },
@@ -1768,7 +1711,6 @@ private fun buildRecentEntityActions(
             addQueue,
             playNext,
             renameAction.takeIf { playlist != null },
-            playlistShortcut,
             removeRecent,
             deletePlaylistAction.takeIf { playlist != null }
         )
@@ -1778,16 +1720,15 @@ private fun buildRecentEntityActions(
             addPlaylist,
             addQueue,
             playNext,
-            folderShortcut,
             removeRecent,
             deleteEntity.takeIf { resolvedSongs.isNotEmpty() }
         )
         RecentPlaybackTab.Artist -> listOfNotNull(
-            share, addPlaylist, addQueue, playNext, artistShortcut, removeRecent,
+            share, addPlaylist, addQueue, playNext, removeRecent,
             deleteSongs.takeIf { resolvedSongs.isNotEmpty() }
         )
         RecentPlaybackTab.Album -> listOfNotNull(
-            share, addPlaylist, addQueue, playNext, albumShortcut, removeRecent,
+            share, addPlaylist, addQueue, playNext, removeRecent,
             deleteSongs.takeIf { resolvedSongs.isNotEmpty() }
         )
         RecentPlaybackTab.Year,
@@ -1795,7 +1736,7 @@ private fun buildRecentEntityActions(
         RecentPlaybackTab.Composer,
         RecentPlaybackTab.Arranger,
         RecentPlaybackTab.Lyricist -> listOfNotNull(
-            share, addPlaylist, addQueue, playNext, categoryShortcut, removeRecent,
+            share, addPlaylist, addQueue, playNext, removeRecent,
             deleteSongs.takeIf { resolvedSongs.isNotEmpty() }
         )
         else -> listOfNotNull(

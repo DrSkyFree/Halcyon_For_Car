@@ -94,32 +94,16 @@ fun PlaylistDetailScreen(
     )
     val librarySongs by mainViewModel.songs.collectAsState()
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val openPlayerOnPlay by mainViewModel.settingsManager.openPlayerOnPlay.collectAsState(initial = false)
     val showPlayNextInLists by mainViewModel.settingsManager.showPlayNextInLists.collectAsState(initial = false)
     val showRemoveFromPlaylistButton by mainViewModel.settingsManager.showRemoveFromPlaylistButton.collectAsState(initial = true)
-    val showRatingFilter by mainViewModel.settingsManager.playlistShowRatingFilter.collectAsState(initial = false)
     val showFavoriteFilter by mainViewModel.settingsManager.playlistShowFavoriteFilter.collectAsState(initial = false)
-    val isFiveStarPlaylist = playlistId == FIVE_STAR_PLAYLIST_ID
-    val storedPlaylist = playlists.firstOrNull { it.id == playlistId || it.name == playlistId }
-    val fiveStarSongs by produceState(initialValue = emptyList(), isFiveStarPlaylist, librarySongs, ratingRevision) {
-        value = if (isFiveStarPlaylist) mainViewModel.getFiveStarSongs() else emptyList()
-    }
-    val playlist = if (isFiveStarPlaylist) {
-        UserPlaylist(
-            id = FIVE_STAR_PLAYLIST_ID,
-            name = stringResource(R.string.playlist_five_star_name),
-            createdAt = 0L,
-            updatedAt = 0L
-        )
-    } else {
-        storedPlaylist
-    }
+    val playlist = playlists.firstOrNull { it.id == playlistId || it.name == playlistId }
     val isRemotePlaylist = playlist?.isRemote == true
     val isRemoteReadOnly = isRemotePlaylist && !playlist.remoteWritable
-    val songs = remember(playlist, librarySongs, fiveStarSongs, isFiveStarPlaylist) {
-        if (isFiveStarPlaylist) fiveStarSongs else playlist?.let(mainViewModel::playlistSongs).orEmpty()
+    val songs = remember(playlist, librarySongs) {
+        playlist?.let(mainViewModel::playlistSongs).orEmpty()
     }
     val listState = com.ella.music.ui.components.rememberDetailListState(playlistId)
     val scope = rememberCoroutineScope()
@@ -144,20 +128,15 @@ fun PlaylistDetailScreen(
     var draggedSongKey by remember { mutableStateOf<String?>(null) }
     var pressedDragHandleSongKey by remember { mutableStateOf<String?>(null) }
     val activeFavoriteSongKeys = if (ratingFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
-    val activeRatingRevision = if (ratingFilter.hasRatingConstraint()) ratingRevision else 0
     val ratingFilteredSongs by produceState(
         initialValue = songs,
         songs,
         ratingFilter,
-        activeFavoriteSongKeys,
-        activeRatingRevision
+        activeFavoriteSongKeys
     ) {
         value = if (ratingFilter.isUnfiltered()) songs else withContext(Dispatchers.IO) {
             songs.filter { song ->
-                ratingFilter.matches(
-                    rating = mainViewModel.getSongRating(song),
-                    isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys
-                )
+                ratingFilter.matches(isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys)
             }
         }
     }
@@ -177,12 +156,11 @@ fun PlaylistDetailScreen(
         pressedDragHandleSongKey = null
     }
     val reorderEnabled = !isRemoteReadOnly &&
-        playlist?.isFiveStarRating != true &&
         sortMode == PlaylistSongSortMode.Custom &&
         searchQuery.isBlank()
     val reorderHandlesVisible = selection.selectionMode && reorderEnabled
     val baseSongs = if (reorderEnabled) manualOrder else sortedSongs
-    val displayedSongs by produceState(initialValue = baseSongs, baseSongs, searchQuery, ratingRevision) {
+    val displayedSongs by produceState(initialValue = baseSongs, baseSongs, searchQuery) {
         val query = searchQuery.trim()
         value = if (query.isBlank()) {
             baseSongs
@@ -367,13 +345,9 @@ fun PlaylistDetailScreen(
                 else -> stringResource(R.string.playlist_title)
             },
             selectionMode = selection.selectionMode,
-            showRemoveSelected = !isFiveStarPlaylist && !isRemoteReadOnly,
-            showExport = playlist != null && !isFiveStarPlaylist,
-            showRatingFilter = showRatingFilter,
+            showRemoveSelected = !isRemoteReadOnly,
+            showExport = playlist != null,
             showFavoriteFilter = showFavoriteFilter,
-            hasUnratedSongs = remember(songs, ratingRevision) {
-                songs.any { mainViewModel.getSongRating(it) <= 0 }
-            },
             ratingFilter = ratingFilter,
             onRatingFilterChange = {
                 ratingFilter = it
@@ -660,8 +634,6 @@ fun PlaylistDetailScreen(
                             selected = song.playlistIdentityKey() in selection.selectedIds,
                             dragSelectedSongs = selectedSongsForDrag,
                             isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                            loadSongRating = mainViewModel::getSongRating,
-                            ratingRevision = ratingRevision,
                             showPlayNextInLists = showPlayNextInLists,
                             onClick = {
                                 if (selection.selectionMode) {
@@ -692,7 +664,6 @@ fun PlaylistDetailScreen(
                             },
                             onPlayNext = { playerViewModel.playNext(song) },
                             onRemove = if (
-                                playlist.isFiveStarRating ||
                                 isRemoteReadOnly ||
                                 !showRemoveFromPlaylistButton
                             ) null else {
@@ -779,13 +750,9 @@ fun PlaylistDetailScreen(
                 else -> stringResource(R.string.playlist_title)
             },
             selectionMode = selection.selectionMode,
-            showRemoveSelected = !isFiveStarPlaylist && !isRemoteReadOnly,
-            showExport = playlist != null && !isFiveStarPlaylist,
-            showRatingFilter = showRatingFilter,
+            showRemoveSelected = !isRemoteReadOnly,
+            showExport = playlist != null,
             showFavoriteFilter = showFavoriteFilter,
-            hasUnratedSongs = remember(songs, ratingRevision) {
-                songs.any { mainViewModel.getSongRating(it) <= 0 }
-            },
             ratingFilter = ratingFilter,
             onRatingFilterChange = {
                 ratingFilter = it
@@ -862,10 +829,7 @@ fun PlaylistDetailScreen(
                 onDismissAction = { actionSong = null },
                 onNavigateToAlbum = onNavigateToAlbum,
                 onNavigateToArtist = onNavigateToArtist,
-                onSongRemovedFromPlaylist = if (
-                    playlist.isFiveStarRating ||
-                    isRemoteReadOnly
-                ) null else {
+                onSongRemovedFromPlaylist = if (isRemoteReadOnly) null else {
                     { song -> removeFromPlaylistSong = song }
                 }
             )
@@ -901,8 +865,6 @@ fun PlaylistDetailScreen(
                     }
                 )
             }
-
-            com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
             playlistPickerSongs?.let { songsToAdd ->
                 EllaMiuixBottomSheet(
                     show = true,

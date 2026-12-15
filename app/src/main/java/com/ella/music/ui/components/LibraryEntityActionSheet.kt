@@ -73,13 +73,6 @@ object LibraryEntityActions {
     )
 
     @Composable
-    fun desktopShortcut(onClick: () -> Unit) = LibraryEntityAction(
-        title = stringResource(R.string.common_add_desktop_shortcut),
-        icon = ActionMenuCommonIcons.home,
-        onClick = onClick
-    )
-
-    @Composable
     fun deletePermanently(onClick: () -> Unit) = LibraryEntityAction(
         title = stringResource(R.string.song_more_delete_permanently),
         icon = ActionMenuCommonIcons.delete,

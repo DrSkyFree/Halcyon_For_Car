@@ -113,7 +113,7 @@ fun LibrarySearchScreen(
         initial = BottomBarStyle.Floating
     )
     val mergeSearch by settingsManager.bottomDockMergeSearch.collectAsState(initial = true)
-    val useTopSearchBar = !useDockSearchBar || bottomBarStyle == BottomBarStyle.Normal || mergeSearch
+    val useTopSearchBar = !useDockSearchBar || mergeSearch
     var localQuery by rememberSaveable(initialQuery) { mutableStateOf(initialQuery.orEmpty()) }
     val query = if (searchDock != null) searchDock.query else localQuery
     fun updateQuery(value: String) {
@@ -823,8 +823,6 @@ fun LibrarySearchScreen(
             onNavigateToPlayer = onNavigateToPlayer
         )
     }
-
-    com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
     LibrarySearchAuxiliarySurfaces(
         mainViewModel = mainViewModel,
         playerViewModel = playerViewModel,

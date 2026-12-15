@@ -51,9 +51,7 @@ internal fun PlaylistDetailTopBar(
     selectionMode: Boolean,
     showRemoveSelected: Boolean,
     showExport: Boolean,
-    showRatingFilter: Boolean,
     showFavoriteFilter: Boolean,
-    hasUnratedSongs: Boolean = true,
     ratingFilter: com.ella.music.ui.home.HomeRatingFilterSelection,
     onRatingFilterChange: (com.ella.music.ui.home.HomeRatingFilterSelection) -> Unit,
     onNavigationClick: () -> Unit,
@@ -79,7 +77,7 @@ internal fun PlaylistDetailTopBar(
         } else {
             (24 + 48 * (
                 2 + (if (showExport) 1 else 0) +
-                    (if (showRatingFilter || showFavoriteFilter) 1 else 0)
+                    (if (showFavoriteFilter) 1 else 0)
                 )).dp
         },
         onDoubleTapTitle = onDoubleTapTitle,

@@ -21,7 +21,6 @@ import com.ella.music.ui.components.LibraryEntityActionSheet
 import com.ella.music.ui.components.LibraryEntityActions
 import com.ella.music.ui.components.SongMoreActionHost
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
@@ -63,12 +62,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
                 target.item.name.takeIf { target.type in com.ella.music.ui.category.ARTIST_IMAGE_CATEGORY_TYPES }
             else -> null
         }
-        val batchSpecs = when (target) {
-            is SearchActionTarget.AlbumTarget -> com.ella.music.ui.category.ALBUM_BATCH_FIELD_SPECS
-            is SearchActionTarget.ArtistTarget -> com.ella.music.ui.category.ARTIST_BATCH_FIELD_SPECS
-            is SearchActionTarget.CategoryTarget -> com.ella.music.ui.category.batchFieldSpecs(target.type, target.item.name)
-            else -> emptyList()
-        }
         LibraryEntityActionSheet(
             title = target.title,
             onDismissRequest = { onActionTargetChange(null) },
@@ -91,37 +84,11 @@ internal fun LibrarySearchAuxiliarySurfaces(
                     Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
                     onActionTargetChange(null)
                 },
-                LibraryEntityActions.desktopShortcut {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = shortcutIdForActionTarget(target),
-                        label = target.title,
-                        route = shortcutRouteForActionTarget(target)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, target.title) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    onActionTargetChange(null)
-                },
                 imageSearchName?.let { name ->
                     LibraryEntityActions.searchImage {
                         com.ella.music.ArtistImageSearchActivity.open(context, name)
                         onActionTargetChange(null)
                     }
-                },
-                if (batchSpecs.isNotEmpty()) {
-                    LibraryEntityAction(
-                        title = stringResource(R.string.category_batch_edit),
-                        icon = ActionMenuCommonIcons.edit,
-                        onClick = {
-                            batchEditTarget = target
-                            onActionTargetChange(null)
-                        }
-                    )
-                } else {
-                    null
                 },
                 LibraryEntityActions.deletePermanently {
                     onPendingDeleteSongsChange(songsForActionTarget(target))
@@ -131,30 +98,6 @@ internal fun LibrarySearchAuxiliarySurfaces(
         )
     }
 
-    batchEditTarget?.let { batchTarget ->
-        val specs = when (batchTarget) {
-            is SearchActionTarget.AlbumTarget -> com.ella.music.ui.category.ALBUM_BATCH_FIELD_SPECS
-            is SearchActionTarget.ArtistTarget -> com.ella.music.ui.category.ARTIST_BATCH_FIELD_SPECS
-            is SearchActionTarget.CategoryTarget -> com.ella.music.ui.category.batchFieldSpecs(batchTarget.type, batchTarget.item.name)
-            else -> emptyList()
-        }
-        val batchType = when (batchTarget) {
-            is SearchActionTarget.AlbumTarget -> "album"
-            is SearchActionTarget.ArtistTarget -> "artist"
-            is SearchActionTarget.CategoryTarget -> batchTarget.type
-            else -> "search"
-        }
-        if (specs.isNotEmpty()) {
-            com.ella.music.ui.category.BatchTagEditSheet(
-                type = batchType,
-                category = batchTarget.title,
-                songs = songsForActionTarget(batchTarget),
-                specs = specs,
-                mainViewModel = mainViewModel,
-                onDismiss = { batchEditTarget = null }
-            )
-        }
-    }
 
     playlistPickerSongs?.let { songsToAdd ->
         EllaMiuixBottomSheet(

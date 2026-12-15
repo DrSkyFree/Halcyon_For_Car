@@ -93,7 +93,6 @@ fun SettingsDetailScreen(
         initial = SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
     )
     val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsStateSeeded(initial = "")
-    val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsStateSeeded(initial = false)
     val homeSectionItems = listOf(
         HomePreferenceItem("library", stringResource(R.string.settings_home_section_library), stringResource(R.string.settings_home_section_library_summary)),
         HomePreferenceItem("recent", stringResource(R.string.settings_home_section_recent), stringResource(R.string.settings_home_section_recent_summary))
@@ -220,7 +219,6 @@ fun SettingsDetailScreen(
                     hiddenTopBarActions = homeHiddenTopBarActions,
                     tileItems = homeLibraryTileItems,
 
-                    tilePinButtonsVisible = homeTilePinButtonsVisible,
                     highlightKey = highlightKey,
                     onHiddenSectionsChange = { value ->
                         scope.launch { settingsManager.setHomeHiddenSections(value) }
@@ -239,9 +237,6 @@ fun SettingsDetailScreen(
                         scope.launch { settingsManager.setHomeRecentSectionMode(value) }
                     },
 
-                    onTilePinButtonsVisibleChange = { value ->
-                        scope.launch { settingsManager.setHomeTilePinButtonsVisible(value) }
-                    },
                 )
                 Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
                 return@Column

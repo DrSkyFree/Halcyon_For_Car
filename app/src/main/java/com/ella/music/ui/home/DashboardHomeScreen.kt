@@ -116,7 +116,6 @@ fun HomeScreen(
                 homeHiddenSections = settingsManager.homeHiddenSections.first(),
                 homeTopBarActionOrder = settingsManager.homeTopBarActionOrder.first(),
                 homeHiddenTopBarActions = settingsManager.homeHiddenTopBarActions.first(),
-                homeTilePinButtonsVisible = settingsManager.homeTilePinButtonsVisible.first(),
             )
         }
     }
@@ -133,7 +132,6 @@ fun HomeScreen(
     val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsState(
         initial = initialSettings.homeHiddenTopBarActions
     )
-    val homeTilePinButtonsVisible by settingsManager.homeTilePinButtonsVisible.collectAsState(initial = initialSettings.homeTilePinButtonsVisible)
     val tokens = ellaTokens()
     val pageBackground = ellaPageBackground()
     val cardText = tokens.textPrimary
@@ -368,7 +366,6 @@ fun HomeScreen(
                         stringResource(R.string.home_library),
                         libraryTiles,
                         context,
-                        homeTilePinButtonsVisible,
                         cardColor = homeTileCardColor
                     )
                     // 车机版裁剪（D-02/D-03/D-04）：在线音乐来源区块整体下线。
@@ -466,5 +463,4 @@ private data class HomeInitialSettings(
     val homeHiddenSections: String,
     val homeTopBarActionOrder: String,
     val homeHiddenTopBarActions: String,
-    val homeTilePinButtonsVisible: Boolean,
 )

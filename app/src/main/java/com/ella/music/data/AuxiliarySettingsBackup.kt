@@ -56,7 +56,6 @@ internal object AuxiliarySettingsBackup {
             if (restored) {
                 editor.apply()
                 if (store.name == "folder_display") com.ella.music.ui.folder.FolderDisplayStore.refresh(context)
-                if (store.name == "playback_widget") com.ella.music.player.PlaybackWidgetUpdater.updateAll(context)
             }
         }
     }

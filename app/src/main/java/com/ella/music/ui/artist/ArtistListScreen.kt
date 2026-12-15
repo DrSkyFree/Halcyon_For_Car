@@ -65,7 +65,6 @@ import com.ella.music.ui.components.EllaEmptyState
 import com.ella.music.ui.components.EllaEmptyStateIcons
 import com.ella.music.ui.theme.ellaTokens
 import com.ella.music.ui.components.rememberSongDeleteRequester
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.components.EllaSearchBar
@@ -743,8 +742,6 @@ fun ArtistListScreen(
         }
         }
     }
-
-    com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
     playlistPickerSongs?.let { songsToAdd ->
         EllaMiuixBottomSheet(
             show = true,
@@ -818,20 +815,6 @@ fun ArtistListScreen(
                     Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
                     artistMenuTarget = null
                 },
-                com.ella.music.ui.components.LibraryEntityActions.desktopShortcut {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "artist_${artistKey}",
-                        label = artist.name,
-                        route = Screen.ArtistDetail.createRoute(artist.name)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, artist.name) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    artistMenuTarget = null
-                },
                 com.ella.music.ui.components.LibraryEntityActions.searchImage {
                     com.ella.music.ArtistImageSearchActivity.open(context, artist.name)
                     artistMenuTarget = null
@@ -846,17 +829,6 @@ fun ArtistListScreen(
                     artistMenuTarget = null
                 }
             )
-        )
-    }
-
-    batchArtistTarget?.let { batchArtist ->
-        com.ella.music.ui.category.BatchTagEditSheet(
-            type = "artist",
-            category = batchArtist.name,
-            songs = remember(batchArtist.name) { mainViewModel.getSongsForArtist(batchArtist.name) },
-            specs = com.ella.music.ui.category.ARTIST_BATCH_FIELD_SPECS,
-            mainViewModel = mainViewModel,
-            onDismiss = { batchArtistTarget = null }
         )
     }
 

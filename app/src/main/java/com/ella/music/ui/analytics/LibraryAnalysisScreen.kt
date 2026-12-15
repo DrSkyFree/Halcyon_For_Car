@@ -50,7 +50,6 @@ import com.ella.music.ui.components.LibraryEntityActionSheet
 import com.ella.music.ui.components.LibraryEntityActions
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.rememberSongDeleteResultHandler
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
@@ -429,15 +428,6 @@ fun LibraryAnalysisScreen(
                     },
                     LibraryEntityActions.playNext {
                         playerViewModel.playNext(bucketSongs)
-                        actionBucket = null
-                    },
-                    LibraryEntityActions.desktopShortcut {
-                        requestPinnedEllaShortcut(
-                            context,
-                            "analysis_${if (dimension == AnalysisDimension.QUALITY) "quality" else "format"}_$label",
-                            label,
-                            Screen.LibraryAnalysis.createBucketRoute(dimension == AnalysisDimension.QUALITY, label)
-                        )
                         actionBucket = null
                     },
                     LibraryEntityActions.deletePermanently {

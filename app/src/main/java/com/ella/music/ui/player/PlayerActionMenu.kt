@@ -85,7 +85,6 @@ internal fun PlayerActionMenu(
     onPlayNext: () -> Unit,
     onShare: () -> Unit,
     onSetRating: () -> Unit,
-    onSpectrum: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
@@ -217,10 +216,8 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
                                     ActionMenuIds.LYRICS_DISPLAY -> if (showLyricsDisplayEntry) setPage(PlayerActionSheetPage.LyricDisplay)
                                     ActionMenuIds.MINI_LYRICS_STYLE -> setPage(PlayerActionSheetPage.MiniLyricStyle)
-                                    ActionMenuIds.SPECTRUM -> onSpectrum()
                                     ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
                                     ActionMenuIds.VISUALIZER -> if (visualizerAvailable) setPage(PlayerActionSheetPage.Visualizer)
-                                    ActionMenuIds.EDIT_TAGS -> onEditMetadata()
                                     ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
                                     ActionMenuIds.LYRIC_OFFSET -> setPage(PlayerActionSheetPage.LyricOffset)
                                     ActionMenuIds.KEEP_SCREEN_ON -> if (showPlayerKeepScreenOnAction) onPlayerKeepScreenOnChange(!playerKeepScreenOn)
@@ -310,11 +307,6 @@ internal fun PlayerActionMenu(
                                 text = stringResource(R.string.player_mini_lyrics_style),
                                 onClick = { setPage(PlayerActionSheetPage.MiniLyricStyle) }
                             )
-                            ActionMenuIds.SPECTRUM -> PlayerActionMenuItem(
-                                stringResource(R.string.song_more_view_spectrum),
-                                onSpectrum,
-                                icon = icon
-                            )
                             ActionMenuIds.DYNAMIC_COVER -> PlayerActionMenuItem(
                                 stringResource(R.string.player_match_dynamic_cover),
                                 onMatchDynamicCover,
@@ -327,11 +319,6 @@ internal fun PlayerActionMenu(
                                     icon = icon
                                 )
                             }
-                            ActionMenuIds.EDIT_TAGS -> PlayerActionMenuItem(
-                                stringResource(R.string.player_edit_metadata),
-                                onEditMetadata,
-                                icon = icon
-                            )
                             ActionMenuIds.LYRIC_TIMING -> PlayerActionMenuItem(
                                 stringResource(R.string.player_lyric_timing),
                                 onLyricTiming,

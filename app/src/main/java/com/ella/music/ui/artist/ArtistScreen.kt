@@ -663,7 +663,6 @@ fun ArtistScreen(
                             loadAudioInfo = mainViewModel::getAudioInfo,
                             loadSongTagInfo = mainViewModel::getSongTagInfo,
                             isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                            loadSongRating = mainViewModel::getSongRating,
                             showPlayNextInLists = showPlayNextInLists,
                             selectionMode = selection.selectionMode,
                             selected = selected,
@@ -1097,8 +1096,6 @@ fun ArtistScreen(
                 .align(Alignment.BottomEnd)
                 .padding(end = LibraryFloatingControlsEndPadding, bottom = LibraryFloatingControlsBottomPadding)
         )
-
-        com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
         ArtistScreenSurfaces(
             context = context,
             mainViewModel = mainViewModel,

@@ -40,7 +40,6 @@ object DisplayCompatibility {
     } else {
         when (profile) {
             DeviceProfile.CAR_LANDSCAPE -> ResolutionAdaptPreset.CAR_LANDSCAPE
-            DeviceProfile.CAR_PORTRAIT -> ResolutionAdaptPreset.CAR_PORTRAIT
         }
     }
 

@@ -93,8 +93,6 @@ fun SongItem(
     leadingLabelBeforeCover: Boolean = false,
     showAlbumInSubtitle: Boolean = true,
     isFavorite: Boolean = false,
-    loadSongRating: ((Song) -> Int)? = null,
-    ratingRevision: Int = 0,
     ratingDisplayMode: Int? = null,
     titleMarqueeEnabledOverride: Boolean? = null,
     showPlayNextInLists: Boolean = false,
@@ -134,19 +132,12 @@ fun SongItem(
     )
     // One loader instead of two: every visible row used to start two coroutines, so a scrolling
     // library kept dozens of short-lived IO jobs alive at the same time.
-    val rowExtras by produceState<RowExtras>(initialValue = RowExtras(), song.id, song.dateModified, ratingRevision, loadAudioInfo, loadSongRating) {
+    val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, loadAudioInfo) {
         value = withContext(Dispatchers.IO) {
-            RowDataLimiter.run {
-                RowExtras(
-                    audioInfo = loadAudioInfo?.invoke(song),
-                    rating = loadSongRating?.invoke(song) ?: 0
-                )
-            }
+            RowDataLimiter.run { loadAudioInfo?.invoke(song) }
         }
     }
-    val audioInfo = rowExtras.audioInfo
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
-    val rating = rowExtras.rating
     val coverModel = coverState.model
     // playlistIdentityKey() allocates a fresh string on every call (path trim + lowercase).
     // A visible list holds dozens of rows and each row used it five times, so scrolling

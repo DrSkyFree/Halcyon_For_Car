@@ -7,8 +7,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import com.ella.music.ui.navigation.EXTRA_SHORTCUT_ROUTE
 import com.ella.music.ui.navigation.Screen
-import com.ella.music.ui.navigation.SHORTCUT_ACTION_PLAY
-import com.ella.music.ui.navigation.SHORTCUT_ACTION_SHUFFLE_ALL
 import java.net.URLDecoder
 
 internal fun Intent.resolveShortcutRoute(): String {
@@ -20,17 +18,6 @@ internal fun Intent.resolveShortcutRoute(): String {
             ?.let { return it }
     }
     return getStringExtra(EXTRA_SHORTCUT_ROUTE)
-        ?: ""
-}
-
-internal fun Intent.resolveShortcutAction(): String {
-    data?.takeIf { it.scheme == "halcyon" }?.let { uri ->
-        when (uri.host.orEmpty()) {
-            "play" -> return SHORTCUT_ACTION_PLAY
-            "shuffle_all" -> return SHORTCUT_ACTION_SHUFFLE_ALL
-        }
-    }
-    return getStringExtra(com.ella.music.ui.navigation.EXTRA_SHORTCUT_ACTION)
         ?: ""
 }
 

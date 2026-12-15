@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -39,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -80,6 +82,7 @@ fun MiniPlayer(
     lyricText: String? = null,
     lyricTranslation: String? = null,
     lyricNextText: String? = null,
+    lyricPrevText: String? = null,
     lyricProgress: Float = 0f,
     lyricPositionMs: Long = 0L,
     lyricTiming: MiniPlayerLyricTiming? = null,
@@ -112,7 +115,7 @@ fun MiniPlayer(
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
     val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
-    val lyricTextState = rememberMiniPlayerLyricTextState(song, lyricText, lyricNextText)
+    val lyricTextState = rememberMiniPlayerLyricTextState(song, lyricText, lyricNextText, lyricPrevText)
     val resolvedCornerRadiusDp = (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current)
         .coerceIn(0f, 32f)
     val liquidConfig = liquidGlassConfig ?: LocalBottomBarLiquidGlassConfig.current
@@ -203,7 +206,8 @@ fun MiniPlayer(
         containerColor = carSurfaceColor,
         // 车机形态：浮条必须明显浮在页面之上，阴影与描边都比手机形态更实，
         // 否则浅色页面上浮条几乎没有投影，看起来接近透明。
-        shadowRadius = 22.dp,
+        // 车机：投影半径拉到 30dp，配更强的投影强度，浮条四周才有柔和的层次感。
+        shadowRadius = 30.dp,
         shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
@@ -434,6 +438,7 @@ fun MiniPlayer(
                     MiniPlayerCarDualText(
                     songInfoState = songInfoTextState,
                     lyricState = lyricTextState,
+                    previousLyric = lyricPrevText,
                     transitionDirection = transitionDirection,
                     lyricProgress = lyricProgress,
                     lyricPositionMs = lyricPositionMs,
@@ -492,6 +497,7 @@ fun CompactMiniPlayer(
     lyricText: String? = null,
     lyricTranslation: String? = null,
     lyricNextText: String? = null,
+    lyricPrevText: String? = null,
     lyricProgress: Float = 0f,
     lyricPositionMs: Long = 0L,
     lyricTiming: MiniPlayerLyricTiming? = null,
@@ -833,8 +839,9 @@ private fun MiniPlayerTransportControls(
     onNext: () -> Unit
 ) {
     val buttonSize = 68.dp
-    val playIconSize = 40.dp
-    val stepIconSize = 34.dp
+    // 车机：播放/暂停是最高频操作，图标与底圆都要明显大于左右两侧的切歌按钮。
+    val playIconSize = 52.dp
+    val stepIconSize = 30.dp
     val gap = 16.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
@@ -848,12 +855,20 @@ private fun MiniPlayerTransportControls(
         Spacer(modifier = Modifier.width(gap))
     }
     IconButton(onClick = onPlayPause, modifier = Modifier.size(buttonSize)) {
-        Icon(
-            painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
-            contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
-            tint = MiuixTheme.colorScheme.primary,
-            modifier = Modifier.size(playIconSize)
-        )
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
+                contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(playIconSize)
+            )
+        }
     }
     Spacer(modifier = Modifier.width(gap))
     IconButton(onClick = onNext, modifier = Modifier.size(buttonSize)) {

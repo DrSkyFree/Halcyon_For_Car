@@ -356,7 +356,6 @@ internal fun PlayerShortcutItemIcon(
     when (id) {
         ActionMenuIds.INFO -> QuickActionIcon(PlayerQuickActionKind.Info, color = tint, modifier = modifier)
         ActionMenuIds.SHARE -> QuickActionIcon(PlayerQuickActionKind.Share, color = tint, modifier = modifier)
-        ActionMenuIds.EDIT_TAGS -> QuickActionIcon(PlayerQuickActionKind.Edit, color = tint, modifier = modifier)
         ActionMenuIds.SPEED -> QuickActionIcon(PlayerQuickActionKind.Speed, color = tint, modifier = modifier)
         ActionMenuIds.EQUALIZER -> QuickActionIcon(PlayerQuickActionKind.Equalizer, color = tint, modifier = modifier)
         ActionMenuIds.TIMER -> Icon(
@@ -396,10 +395,8 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.LYRIC_THEATER -> stringResource(R.string.poster_lyric_theater_fullscreen)
     ActionMenuIds.LYRICS_DISPLAY -> stringResource(R.string.player_lyrics_display)
     ActionMenuIds.MINI_LYRICS_STYLE -> stringResource(R.string.player_mini_lyrics_style)
-    ActionMenuIds.SPECTRUM -> stringResource(R.string.song_more_view_spectrum)
     ActionMenuIds.DYNAMIC_COVER -> stringResource(R.string.player_match_dynamic_cover)
     ActionMenuIds.VISUALIZER -> stringResource(R.string.player_visualizer_settings)
-    ActionMenuIds.EDIT_TAGS -> stringResource(R.string.player_edit_metadata)
     ActionMenuIds.LYRIC_TIMING -> stringResource(R.string.player_lyric_timing)
     ActionMenuIds.LYRIC_OFFSET -> stringResource(R.string.player_lyric_offset)
     ActionMenuIds.KEEP_SCREEN_ON -> stringResource(R.string.settings_action_menu_keep_screen_on)

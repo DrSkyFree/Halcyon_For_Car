@@ -66,7 +66,6 @@ import com.ella.music.ui.components.DirectionalSortModeField
 import com.ella.music.ui.components.directionalSortModeDropdownItems
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.rememberLibrarySelectionState
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.toFastIndexSection
@@ -95,7 +94,6 @@ fun PlaylistScreen(
     val librarySongs by mainViewModel.songs.collectAsState()
     val playbackStats by mainViewModel.playbackStats.collectAsState()
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val showPlayNextInLists by mainViewModel.settingsManager.showPlayNextInLists.collectAsState(initial = false)
     var showCreateDialog by remember { mutableStateOf(false) }
     var sortExpanded by remember { mutableStateOf(false) }
@@ -240,17 +238,6 @@ fun PlaylistScreen(
         specialPlaylistEntriesVisible &&
             favorites != null &&
             (searchQuery.isBlank() || favorites.matchesPlaylistSearch(searchQuery.trim()))
-    }
-    val fiveStarName = stringResource(R.string.playlist_five_star_name)
-    val showFiveStar = remember(searchQuery, fiveStarName, specialPlaylistEntriesVisible, neteaseLibrary) {
-        !neteaseLibrary && specialPlaylistEntriesVisible &&
-            (searchQuery.isBlank() || fiveStarName.contains(searchQuery.trim(), ignoreCase = true))
-    }
-    val fiveStarSongs by produceState(initialValue = emptyList(), librarySongs, ratingRevision) {
-        value = mainViewModel.getFiveStarSongs()
-    }
-    val fiveStarCoverModel = remember(fiveStarSongs) {
-        fiveStarSongs.firstOrNull().playlistCoverModel()
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -444,7 +431,7 @@ fun PlaylistScreen(
         manualCustomOrderDirty = true
         mainViewModel.reorderPlaylists(ids)
     }
-    val playlistListHeaderCount = (if (showFavorites) 1 else 0) + (if (showFiveStar) 1 else 0) + 1
+    val playlistListHeaderCount = (if (showFavorites) 1 else 0) + 1
     val reorderableLazyListState = rememberEllaReorderableLazyListState(
         lazyListState = activeListState,
         onMove = { from, to ->
@@ -919,20 +906,6 @@ fun PlaylistScreen(
                 },
                 com.ella.music.ui.components.LibraryEntityActions.rename {
                     playlistToRename = playlist
-                    playlistMenuTarget = null
-                },
-                com.ella.music.ui.components.LibraryEntityActions.desktopShortcut {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "playlist_${playlist.id}",
-                        label = playlist.name,
-                        route = Screen.PlaylistDetail.createRoute(playlist.id)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, playlist.name) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
                     playlistMenuTarget = null
                 },
                 com.ella.music.ui.components.LibraryEntityActions.delete {

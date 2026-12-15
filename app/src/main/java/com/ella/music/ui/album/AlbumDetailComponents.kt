@@ -347,7 +347,6 @@ internal fun AlbumSongRow(
     isFavorite: Boolean,
     showTrackNumber: Boolean,
     mainViewModel: MainViewModel,
-    ratingRevision: Int,
     playerViewModel: PlayerViewModel,
     openPlayerOnPlay: Boolean,
     onNavigateToPlayer: () -> Unit,
@@ -366,8 +365,6 @@ internal fun AlbumSongRow(
         isCurrent = currentSongId == song.id,
         loadAudioInfo = mainViewModel::getAudioInfo,
         isFavorite = isFavorite,
-        loadSongRating = mainViewModel::getSongRating,
-        ratingRevision = ratingRevision,
         leadingLabel = if (showTrackNumber) song.displayTrackNumber() else null,
         selectionMode = selectionMode,
         selected = selected,
@@ -412,8 +409,6 @@ private fun AlbumTrackRow(
     isCurrent: Boolean,
     loadAudioInfo: (Song) -> AudioInfo,
     isFavorite: Boolean,
-    loadSongRating: (Song) -> Int,
-    ratingRevision: Int,
     leadingLabel: String?,
     selectionMode: Boolean,
     selected: Boolean,
@@ -427,9 +422,6 @@ private fun AlbumTrackRow(
 ) {
     val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, song.dateModified, loadAudioInfo) {
         value = withContext(Dispatchers.IO) { loadAudioInfo(song) }
-    }
-    val rating by produceState(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
-        value = withContext(Dispatchers.IO) { loadSongRating(song) }
     }
     val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val context = LocalContext.current
@@ -480,16 +472,6 @@ private fun AlbumTrackRow(
                 if (isFavorite) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(text = "♥", fontSize = 12.sp, color = Color(0xFFFF4D6D))
-                }
-                if (rating > 0) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    RatingStarIcon(
-                        filled = true,
-                        tint = Color(0xFFFFB703),
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(text = rating.toString(), fontSize = 11.sp, color = Color(0xFFFFB703))
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))

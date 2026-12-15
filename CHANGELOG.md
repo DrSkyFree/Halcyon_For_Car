@@ -1,3 +1,60 @@
+# 0.2.24
+
+本版是「车机专版」的又一次深度收敛：下线标签编辑器与桌面/外联模块，全面聚焦横屏车机，
+并继续打磨 mini 播放器与列表交互，同时压缩安装包体积。
+
+中文更新日志
+
+### 变更
+
+- **标签编辑器彻底下线**：内置标签编辑、自定义标签、批量标签编辑与「编辑歌曲标签信息」入口全部移除；
+  评级相关的标签读取链路也整体删除，曲库不再解析内部评分标签。
+- **桌面与外联模块裁减**：桌面小组件（紧凑/扩展）、自建桌面快捷方式、频谱可视化独立页、
+  以及「接收其它应用分享/打开的音频文件直接播放」全部移除，清单、资源、字符串与依赖一并清理。
+- **只面向横屏车机**：移除「使用设备」选择器，设备形态固定为车机横屏；竖屏专属布局、设置项、
+  参数与资源继续清理。
+- **底栏样式收敛**：默认「HyperOS 4 悬浮」底栏，裁掉「普通底栏」分支。
+- **mini 播放器增强**：加强立体投影与柔和光晕、优化日夜对比，播放键加大更易点按；
+  歌词改为「上一句 / 当前 / 下一句」三行左对齐上滚，整体左移更贴车机视线。
+- **音乐库筛选与排序**：右上角图标入口 + 列表头带文字大按钮双入口，远距离也点得中。
+
+### 优化
+
+- **体积压缩**：发行包限定中英资源并精简打包元数据，剔除依赖库冗余语言与授权文件。
+- **交互性能**：延续既有的列表离屏图层、手势稳定 key、后台排序等优化，滚动与切换更顺滑。
+
+### 回归验证
+
+- 编译与单元测试通过；单测失败仅为既有基线 2 例（与本次改动无关）。
+
+English changelog
+
+### Changes
+
+- **Tag editor retired entirely**: built-in/custom tag editing, batch tag editing and the
+  "edit song tag info" entry are gone; the rating tag-read chain is removed too.
+- **Desktop & external modules trimmed**: home-screen widgets (compact/expanded), self-built
+  desktop shortcuts, the standalone spectrum page and "open/share an audio file from another app"
+  are all removed, with manifest, resources, strings and dependencies cleaned up.
+- **Landscape-car only**: the device-profile selector is gone and the profile is fixed to car
+  landscape; portrait-only layouts, settings, parameters and resources continue to be removed.
+- **Bottom bar simplified**: the default is the HyperOS 4 floating bar; the plain bar is dropped.
+- **Mini player polish**: stronger depth/shadow and soft glow, better day/night contrast, a larger
+  play button; lyrics now use three left-aligned lines (previous / current / next) scrolling up,
+  shifted left for the car viewing distance.
+- **Library filter & sort**: both a top-bar icon and a large labelled list-header button.
+
+### Optimization
+
+- **Smaller package**: release build limited to Chinese/English resources with trimmed packaging
+  metadata to drop redundant dependency locales and license files.
+- **Interaction performance**: existing list off-screen layers, stable gesture keys and
+  background sorting continue to keep scrolling smooth.
+
+### Regression
+
+- Compile and unit tests pass; only the 2 pre-existing baseline failures remain.
+
 # 0.2.23
 
 本版围绕「车机专版」定位收敛体验：修掉关于页闪退、去掉启动打扰、恢复音乐库筛选与排序，

@@ -61,7 +61,6 @@ import com.ella.music.ui.components.LocalSettingsCardFrosting
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.ui.components.frostedCardModifier
 import com.ella.music.ui.components.rememberSongArtworkState
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.viewmodel.MainViewModel
 import coil3.compose.AsyncImage
 import top.yukonga.miuix.kmp.basic.Card
@@ -88,7 +87,6 @@ internal fun HomeTileSection(
     title: String,
     tiles: List<HomeTileSpec>,
     context: Context,
-    showPinButtons: Boolean,
     cardColor: Color = MiuixTheme.colorScheme.surfaceContainer
 ) {
     if (tiles.isEmpty()) return
@@ -128,7 +126,6 @@ internal fun HomeTileSection(
             HomeShortcutRow(
                 tiles = row,
                 context = context,
-                showPinButtons = showPinButtons,
                 shortcutColumns = shortcutColumns
             )
         }
@@ -139,7 +136,6 @@ internal fun HomeTileSection(
     HomeTileGrid(
         tiles = featureTiles,
         context = context,
-        showPinButtons = showPinButtons,
         cardColor = cardColor
     )
 }
@@ -148,7 +144,6 @@ internal fun HomeTileSection(
 private fun HomeShortcutRow(
     tiles: List<HomeTileSpec>,
     context: Context,
-    showPinButtons: Boolean,
     shortcutColumns: Int
 ) {
     Row(
@@ -157,17 +152,7 @@ private fun HomeShortcutRow(
         verticalAlignment = Alignment.Top
     ) {
         tiles.forEachIndexed { index, tile ->
-            val onPinClick = if (showPinButtons) {
-                {
-                    val ok = requestPinnedEllaShortcut(context, "home_${tile.id}", tile.title, tile.route)
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, tile.title)
-                        else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } else null
+            val onPinClick: (() -> Unit)? = null
             HomeShortcutTile(
                 tile = tile,
                 accentIndex = index,
@@ -185,7 +170,6 @@ private fun HomeShortcutRow(
 internal fun HomeTileGrid(
     tiles: List<HomeTileSpec>,
     context: Context,
-    showPinButtons: Boolean,
     cardColor: Color = MiuixTheme.colorScheme.surfaceContainer
 ) {
     val featureSettings = remember(context) { SettingsManager.getInstance(context) }
@@ -221,16 +205,7 @@ internal fun HomeTileGrid(
                 val nextRowIndex = (nextRowStart + column)
                     .takeIf { nextRowStart < tiles.size && it < tiles.size }
                     ?: (nextRowStart.takeIf { it < tiles.size })
-                val onPinClick = if (showPinButtons) {
-                    {
-                        val ok = requestPinnedEllaShortcut(context, "home_${tile.id}", tile.title, tile.route)
-                        Toast.makeText(
-                            context,
-                            if (ok) context.getString(R.string.playlist_shortcut_requested, tile.title) else context.getString(R.string.playlist_shortcut_unsupported),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } else null
+                val onPinClick: (() -> Unit)? = null
                 val tileModifier = Modifier
                         .weight(1f)
                         .focusRequester(focusRequesters[tileIndex])

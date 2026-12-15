@@ -68,7 +68,6 @@ import com.ella.music.ui.components.EllaEmptyState
 import com.ella.music.ui.components.EllaEmptyStateIcons
 import com.ella.music.ui.theme.ellaTokens
 import com.ella.music.ui.components.rememberSongDeleteRequester
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.components.EllaSearchBar
@@ -604,8 +603,6 @@ fun AlbumScreen(
         }
         }
     }
-
-    com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
     playlistPickerSongs?.let { songsToAdd ->
         EllaMiuixBottomSheet(
             show = true,
@@ -680,20 +677,6 @@ fun AlbumScreen(
                     Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
                     albumMenuTarget = null
                 },
-                com.ella.music.ui.components.LibraryEntityActions.desktopShortcut {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "album_${album.id}",
-                        label = album.name,
-                        route = Screen.AlbumDetail.createRoute(album.id)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, album.name) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    albumMenuTarget = null
-                },
                 com.ella.music.ui.components.LibraryEntityAction(
                     title = stringResource(R.string.category_batch_edit),
                     icon = com.ella.music.ui.components.ActionMenuCommonIcons.edit,
@@ -704,17 +687,6 @@ fun AlbumScreen(
                     albumMenuTarget = null
                 }
             )
-        )
-    }
-
-    batchAlbumTarget?.let { batchAlbum ->
-        com.ella.music.ui.category.BatchTagEditSheet(
-            type = "album",
-            category = batchAlbum.name,
-            songs = remember(batchAlbum.id) { mainViewModel.getSongsForAlbum(batchAlbum.id) },
-            specs = com.ella.music.ui.category.ALBUM_BATCH_FIELD_SPECS,
-            mainViewModel = mainViewModel,
-            onDismiss = { batchAlbumTarget = null }
         )
     }
 

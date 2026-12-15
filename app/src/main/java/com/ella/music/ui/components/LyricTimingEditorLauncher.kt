@@ -19,7 +19,7 @@ internal object LyricTimingEditorLauncher {
 
     fun songFrom(context: Context, intent: Intent): Song? = runCatching {
         intent.getStringExtra(EXTRA_SONG)?.let(::JSONObject)?.toSong()
-    }.getOrNull() ?: context.songFromExternalAudioToolIntent(intent)
+    }.getOrNull()
 
     fun isExternalLaunch(intent: Intent): Boolean = !intent.hasExtra(EXTRA_SONG)
 

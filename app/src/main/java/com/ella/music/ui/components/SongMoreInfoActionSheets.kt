@@ -22,51 +22,6 @@ internal fun SongMoreInfoActionSheets(
     onInfoSongChange: (Song?) -> Unit,
     onWritePermissionRequired: (WritePermissionRequiredException, suspend () -> Unit) -> Unit
 ) {
-    ratingSong?.let { song ->
-        EllaMiuixBottomSheet(
-            show = true,
-            enableNestedScroll = false,
-            title = stringResource(R.string.song_more_rating_title),
-            onDismissRequest = { onRatingSongChange(null) }
-        ) {
-            RatingSheet(
-                currentRating = mainViewModel.getSongRating(song),
-                onRatingSelected = { rating ->
-                    scope.launch {
-                        val result = mainViewModel.writeSongRating(song, rating)
-                        if (result.isSuccess) {
-                            Toast.makeText(context, context.getString(R.string.song_more_rating_saved), Toast.LENGTH_SHORT).show()
-                            onRatingSongChange(null)
-                        } else {
-                            val error = result.exceptionOrNull()
-                            if (error is WritePermissionRequiredException) {
-                                onWritePermissionRequired(error) {
-                                    val retryResult = mainViewModel.writeSongRating(song, rating)
-                                    if (retryResult.isSuccess) {
-                                        Toast.makeText(context, context.getString(R.string.song_more_rating_saved), Toast.LENGTH_SHORT).show()
-                                        onRatingSongChange(null)
-                                    } else {
-                                        Toast.makeText(
-                                            context,
-                                            retryResult.exceptionOrNull()?.localizedMessage
-                                                ?: context.getString(R.string.song_more_rating_failed),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    error?.localizedMessage ?: context.getString(R.string.song_more_rating_failed),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                }
-            )
-        }
-    }
 
     infoSong?.let { song ->
         val pickerTitle = androidx.compose.runtime.remember(song.id) { androidx.compose.runtime.mutableStateOf<String?>(null) }

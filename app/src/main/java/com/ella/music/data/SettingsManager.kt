@@ -45,7 +45,6 @@ enum class BottomBarGlassEffect {
  * kept separately for backwards compatibility with older backups.
  */
 enum class BottomBarStyle {
-    Normal,
     Floating,
     LiquidGlass,
     FloatingPill
@@ -408,7 +407,6 @@ class SettingsManager(private val context: Context) :
         val KEY_METADATA_EDITOR_ID = stringPreferencesKey("metadata_editor_id")
         val KEY_METADATA_EDITOR_KEEP_MODIFIED_TIME = booleanPreferencesKey("metadata_editor_keep_modified_time")
         val KEY_LYRIC_TIMING_EDITOR_ID = stringPreferencesKey("lyric_timing_editor_id")
-        val KEY_SPECTRUM_VIEWER_ID = stringPreferencesKey("spectrum_viewer_id")
         const val SLEEP_TIMER_MAX_HOURS = 6
         const val SLEEP_TIMER_MIN_MINUTES = 1
         const val SLEEP_TIMER_MAX_MINUTES = SLEEP_TIMER_MAX_HOURS * 60 + 59
@@ -530,7 +528,6 @@ class SettingsManager(private val context: Context) :
         // Highest PosterLyricStyle ordinal (Orbit..Flow = 0..5). Bumping the enum without
         // raising this bound silently clamps newly added styles back to Sonnet (#781).
         const val POSTER_LYRIC_THEATER_STYLE_MAX = 5
-        val KEY_HOME_TILE_PIN_BUTTONS_VISIBLE = booleanPreferencesKey("home_tile_pin_buttons_visible")
         val KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("notification_permission_prompt_handled")
         val KEY_ALL_FILES_ACCESS_PROMPT_HANDLED = booleanPreferencesKey("all_files_access_prompt_handled")
 
@@ -1002,56 +999,6 @@ class SettingsManager(private val context: Context) :
                 else -> smallestScreenWidthDp >= 600
             }
 
-        const val DEFAULT_SHORTCUT_LIBRARY_LABEL = "音乐库"
-        const val DEFAULT_SHORTCUT_PLAYLISTS_LABEL = "歌单"
-        const val DEFAULT_SHORTCUT_FOLDER_LABEL = "文件夹"
-
-        // Android 7.1+ dynamic shortcuts. Keep the identifiers independent from the screen
-        // routes so an existing launcher shortcut does not change identity when a route evolves.
-        const val APP_SHORTCUT_LIBRARY = "library"
-        const val APP_SHORTCUT_SEARCH = "search"
-        const val APP_SHORTCUT_PLAY = "play"
-        const val APP_SHORTCUT_SHUFFLE_ALL = "shuffle_all"
-        const val APP_SHORTCUT_PLAYLISTS = "playlists"
-        const val APP_SHORTCUT_FOLDER_TREE = "folder_tree"
-        const val APP_SHORTCUT_ALBUMS = "albums"
-        const val APP_SHORTCUT_ARTISTS = "artists"
-        const val APP_SHORTCUT_GENRES = "genres"
-        const val APP_SHORTCUT_YEARS = "years"
-        const val APP_SHORTCUT_COMPOSERS = "composers"
-        const val APP_SHORTCUT_ARRANGERS = "arrangers"
-        const val APP_SHORTCUT_LYRICISTS = "lyricists"
-        const val APP_SHORTCUT_PRODUCERS = "producers"
-        const val APP_SHORTCUT_LIBRARY_ANALYSIS = "library_analysis"
-        const val APP_SHORTCUT_SCAN_SETTINGS = "scan_settings"
-        const val APP_SHORTCUT_SETTINGS = "settings"
-        const val MAX_APP_SHORTCUTS = 5
-        val APP_SHORTCUT_IDS = listOf(
-            APP_SHORTCUT_LIBRARY,
-            APP_SHORTCUT_SEARCH,
-            APP_SHORTCUT_PLAY,
-            APP_SHORTCUT_SHUFFLE_ALL,
-            APP_SHORTCUT_PLAYLISTS,
-            APP_SHORTCUT_FOLDER_TREE,
-            APP_SHORTCUT_ALBUMS,
-            APP_SHORTCUT_ARTISTS,
-            APP_SHORTCUT_GENRES,
-            APP_SHORTCUT_YEARS,
-            APP_SHORTCUT_COMPOSERS,
-            APP_SHORTCUT_ARRANGERS,
-            APP_SHORTCUT_LYRICISTS,
-            APP_SHORTCUT_PRODUCERS,
-            APP_SHORTCUT_LIBRARY_ANALYSIS,
-            APP_SHORTCUT_SCAN_SETTINGS,
-            APP_SHORTCUT_SETTINGS
-        )
-        val DEFAULT_APP_SHORTCUT_ORDER = listOf(
-            APP_SHORTCUT_LIBRARY,
-            APP_SHORTCUT_SEARCH,
-            APP_SHORTCUT_PLAY,
-            APP_SHORTCUT_SHUFFLE_ALL
-        )
-
         const val DEFAULT_HOME_SECTION_ORDER = "library,online,recent"
         const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = "shuffle,settings"
         const val DEFAULT_RANDOM_SORT_SEED = 0
@@ -1178,15 +1125,6 @@ class SettingsManager(private val context: Context) :
                 ?: DEFAULT_BOTTOM_DOCK_STARTUP_ITEM
         }
 
-        fun normalizeAppShortcutOrder(value: String): List<String> =
-            value
-                .split(',', '，', ';', '；', '\n')
-                .asSequence()
-                .map { it.trim().lowercase(Locale.ROOT) }
-                .filter { it in APP_SHORTCUT_IDS }
-                .distinct()
-                .take(MAX_APP_SHORTCUTS)
-                .toList()
     }
 
     val metadataEditorKeepModifiedTime: Flow<Boolean> =
@@ -1442,7 +1380,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_ARTIST_IMAGE_DOWNLOAD)
             setString(KEY_ARTIST_IMAGE_SOURCES)
             setString(KEY_ARTIST_IMAGE_REGION)
-            setBoolean(KEY_HOME_TILE_PIN_BUTTONS_VISIBLE)
             setBoolean(KEY_USE_ANDROID_MEDIA_LIBRARY)
             setBoolean(KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED)
             setBoolean(KEY_LOG_CAPTURE_ENABLED)
@@ -1677,7 +1614,6 @@ class SettingsManager(private val context: Context) :
                 prefs.remove(KEY_SEARCH_ALL_CATEGORY_TYPES_VERSION)
             }
             setString(KEY_SEARCH_ALL_SONG_MATCH_TYPES)
-            setString(KEY_SPECTRUM_VIEWER_ID)
 
         }
     }

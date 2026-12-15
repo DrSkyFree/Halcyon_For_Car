@@ -840,7 +840,6 @@ fun MetadataCategoryDetailScreen(
                             loadSongTagInfo = mainViewModel::getSongTagInfo,
                             showPlayNextInLists = showPlayNextInLists,
                             isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                            loadSongRating = mainViewModel::getSongRating,
                             selectionMode = selection.selectionMode,
                             selected = selected,
                             dragSelectedSongs = selectedSongsForDrag,
@@ -931,8 +930,6 @@ fun MetadataCategoryDetailScreen(
                     .align(Alignment.BottomEnd)
                     .padding(end = LibraryFloatingControlsEndPadding, bottom = LibraryFloatingControlsBottomPadding)
             )
-
-            SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
             MetadataCategoryDetailScreenSurfaces(
                 context = context,
                 mainViewModel = mainViewModel,

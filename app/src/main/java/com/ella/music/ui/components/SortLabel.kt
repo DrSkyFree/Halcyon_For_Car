@@ -18,6 +18,13 @@ import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.home.HomeDailyShuffleIcon
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -64,6 +71,50 @@ internal fun ShuffleAllSummaryButton(
             contentDescription = stringResource(R.string.shuffle),
             tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.size(touchTargetSize(24.dp, 28.dp))
+        )
+    }
+}
+
+/**
+ * 车机用的「筛选」按钮：带文字、命中区不小于 48dp。
+ *
+ * 12–16 寸屏远距离观看时，纯图标的小按钮很难点中，也不易辨认，
+ * 因此列表头一律用图标 + 文字的形式给出筛选入口。
+ */
+@Composable
+internal fun LibraryFilterChip(
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(
+                if (active) MiuixTheme.colorScheme.primary.copy(alpha = 0.18f)
+                else MiuixTheme.colorScheme.surfaceContainer
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            painter = painterResource(
+                if (active) R.drawable.ic_notification_favorite_filled
+                else R.drawable.ic_notification_favorite
+            ),
+            contentDescription = null,
+            tint = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = if (active) stringResource(R.string.library_filter_active) else stringResource(R.string.library_filter_title),
+            fontSize = 15.sp,
+            fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+            color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
         )
     }
 }

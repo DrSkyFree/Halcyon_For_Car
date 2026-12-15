@@ -50,14 +50,12 @@ internal fun HomeDisplaySettingsPage(
     topBarActionOrder: String,
     hiddenTopBarActions: String,
     tileItems: List<HomePreferenceItem>,
-    tilePinButtonsVisible: Boolean,
     highlightKey: String? = null,
     onHiddenSectionsChange: (String) -> Unit,
     onSectionOrderChange: (String) -> Unit,
     onRecentSectionModeChange: (Int) -> Unit,
     onTopBarActionOrderChange: (String) -> Unit,
     onHiddenTopBarActionsChange: (String) -> Unit,
-    onTilePinButtonsVisibleChange: (Boolean) -> Unit,
 ) {
     val styleContext = androidx.compose.ui.platform.LocalContext.current
     val styleSettings = remember(styleContext) { SettingsManager.getInstance(styleContext) }
@@ -153,18 +151,6 @@ internal fun HomeDisplaySettingsPage(
     CustomCategorySettings(styleSettings)
     HomeTileEditors(tileItems + customCategories.map { HomePreferenceItem(it.type, it.name, it.tagKey) }, highlightKey)
 
-    SettingsCardGroup(highlight = highlightKey == "home_tile_pin_buttons") {
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_home_tile_pin_buttons) {
-        SwitchPreference(
-            title = stringResource(R.string.settings_home_tile_pin_buttons),
-            summary = stringResource(R.string.settings_home_tile_pin_buttons_summary),
-            checked = tilePinButtonsVisible,
-            onCheckedChange = onTilePinButtonsVisibleChange
-        )
-        } // search-anchor:end
-
-    }
 
     val sectionSelectionItems = remember(orderedSections, hiddenSectionIds) {
         orderedSections.map {

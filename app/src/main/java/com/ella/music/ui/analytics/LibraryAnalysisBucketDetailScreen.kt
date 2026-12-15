@@ -457,7 +457,6 @@ internal fun LibraryAnalysisBucketDetailScreen(
                                     loadSongTagInfo = mainViewModel::getSongTagInfo,
                                     showPlayNextInLists = showPlayNextInLists,
                                     isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
-                                    loadSongRating = mainViewModel::getSongRating,
                                     selectionMode = selection.selectionMode,
                                     selected = selected,
                                     dragSelectedSongs = selectedSongsForDrag,
@@ -531,8 +530,6 @@ internal fun LibraryAnalysisBucketDetailScreen(
             onNavigateToAlbum = onNavigateToAlbum,
             onNavigateToArtist = onNavigateToArtist
         )
-
-        com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,

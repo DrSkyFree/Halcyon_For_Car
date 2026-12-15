@@ -62,7 +62,6 @@ import com.ella.music.ui.components.SortDropdownMenu
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
 import com.ella.music.ui.components.directionalSortDropdownItems
 import com.ella.music.ui.components.ellaPageBackground
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.listmodel.SortDirection
 import com.ella.music.ui.navigation.Screen
@@ -345,20 +344,6 @@ fun FolderScreen(
                 onPlayNext = {
                     playerViewModel.playNext(songsForFolder(folder))
                     Toast.makeText(context, context.getString(R.string.song_more_added_to_play_next), Toast.LENGTH_SHORT).show()
-                    folderMenuTarget = null
-                },
-                onAddShortcut = {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "folder_${folder.path.tagIdentityKey()}",
-                        label = folder.name,
-                        route = Screen.FolderDetail.createRoute(folder.path)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, folder.name) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
                     folderMenuTarget = null
                 },
                 onBlock = {

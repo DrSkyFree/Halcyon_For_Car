@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -793,11 +795,12 @@ internal fun rememberMiniPlayerSongInfoTextState(song: Song): MiniPlayerTextStat
 internal fun rememberMiniPlayerLyricTextState(
     song: Song,
     lyricText: String?,
-    lyricNextText: String?
+    lyricNextText: String?,
+    lyricPrevText: String? = null
 ): MiniPlayerTextState {
     val songTitle = song.title.toSongTitlePresentation()
     val hasLyric = !lyricText.isNullOrBlank()
-    return remember(song.id, songTitle.text, song.artist, lyricText, lyricNextText) {
+    return remember(song.id, songTitle.text, song.artist, lyricText, lyricNextText, lyricPrevText) {
         MiniPlayerTextState(
             songId = song.id,
             primary = if (hasLyric) lyricText.orEmpty() else "${songTitle.text} - ${song.artist}",
@@ -821,6 +824,7 @@ internal fun rememberMiniPlayerLyricTextState(
 internal fun MiniPlayerCarDualText(
     songInfoState: MiniPlayerTextState,
     lyricState: MiniPlayerTextState,
+    previousLyric: String? = null,
     transitionDirection: Int,
     lyricProgress: Float,
     lyricPositionMs: Long,
@@ -872,18 +876,39 @@ internal fun MiniPlayerCarDualText(
                     wordTiming = emptyList<LyricWord>()
                 )
             }
-            // 右半区：歌词两行，右对齐，随歌曲切换滑动。
+            // 右半区：三行歌词（上一句 / 当前句 / 下一句），左对齐整体上滚，
+            // 当前句垂直居中并高亮，上下两句弱化。右缘留出 24dp 呼吸空间——
+            // 车机横屏下文字贴边会让远距离阅读非常吃力。
             AnimatedContent(
                 targetState = lyricState,
                 transitionSpec = { miniPlayerTextTransition(transitionDirection) },
                 label = "MiniPlayerCarLyric"
             ) { state ->
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(end = 24.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    MiniPlayerTextRow(
+                        text = previousLyric.orEmpty(),
+                        explicit = false,
+                        fontSize = 13,
+                        fontWeight = FontWeight.Normal,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                        enabled = false,
+                        highlightWithProgress = false,
+                        fallbackProgress = 0f,
+                        smoothedPositionMs = smoothedPositionMs,
+                        lyricTiming = null,
+                        wordTiming = emptyList<LyricWord>(),
+                        alignEnd = false
+                    )
                     MiniPlayerTextRow(
                         text = state.primary,
                         explicit = false,
-                        fontSize = 15,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 17,
+                        fontWeight = FontWeight.SemiBold,
                         color = if (state.showingLyric) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                         enabled = state.showingLyric,
                         highlightWithProgress = state.showingLyric,
@@ -891,21 +916,21 @@ internal fun MiniPlayerCarDualText(
                         smoothedPositionMs = smoothedPositionMs,
                         lyricTiming = lyricTiming,
                         wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
-                        alignEnd = true
+                        alignEnd = false
                     )
                     MiniPlayerTextRow(
                         text = state.secondary,
                         explicit = false,
                         fontSize = 13,
                         fontWeight = FontWeight.Normal,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        enabled = state.showingLyric,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                        enabled = false,
                         highlightWithProgress = false,
-                        fallbackProgress = lyricProgress,
+                        fallbackProgress = 0f,
                         smoothedPositionMs = smoothedPositionMs,
-                        lyricTiming = lyricTiming,
+                        lyricTiming = null,
                         wordTiming = emptyList<LyricWord>(),
-                        alignEnd = true
+                        alignEnd = false
                     )
                 }
             }

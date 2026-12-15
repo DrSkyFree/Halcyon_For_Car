@@ -211,7 +211,6 @@ internal fun CoverPlayerPage(
     currentQueueIndexHint: Int = -1,
     favoriteSongKeys: Set<String> = emptySet(),
     loadSongRating: (Song) -> Int = { 0 },
-    ratingRevision: Int = 0,
     sleepTimerEndRealtimeMs: Long?,
     stopAfterCurrentEnabled: Boolean,
     sleepTimerCustomMinutes: Int,
@@ -278,7 +277,6 @@ internal fun CoverPlayerPage(
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onSetRating: () -> Unit,
-    onSpectrum: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
@@ -425,10 +423,8 @@ internal fun CoverPlayerPage(
             ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
             ActionMenuIds.LYRICS_DISPLAY -> localActionMenuPage = PlayerActionSheetPage.LyricDisplay
             ActionMenuIds.MINI_LYRICS_STYLE -> localActionMenuPage = PlayerActionSheetPage.MiniLyricStyle
-            ActionMenuIds.SPECTRUM -> onSpectrum()
             ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
             ActionMenuIds.VISUALIZER -> localActionMenuPage = PlayerActionSheetPage.Visualizer
-            ActionMenuIds.EDIT_TAGS -> onOpenMetadataEditor()
             ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
             ActionMenuIds.LYRIC_OFFSET -> localActionMenuPage = PlayerActionSheetPage.LyricOffset
             ActionMenuIds.KEEP_SCREEN_ON -> if (showPlayerKeepScreenOnAction) onPlayerKeepScreenOnChange(!playerKeepScreenOn)
@@ -741,8 +737,6 @@ internal fun CoverPlayerPage(
                         repeatMode = repeatMode,
                         queueLocked = queueLocked,
                         favoriteSongKeys = favoriteSongKeys,
-                        loadSongRating = loadSongRating,
-                        ratingRevision = ratingRevision,
                         onCyclePlaybackMode = onCyclePlaybackMode,
                         onToggleQueueLock = playerViewModel::toggleQueueLock,
                         onDismiss = onDismissQueue,
@@ -1788,8 +1782,6 @@ internal fun CoverPlayerPage(
                     playlist = playlist,
                     currentQueueIndexHint = currentQueueIndexHint,
                     favoriteSongKeys = favoriteSongKeys,
-                    loadSongRating = loadSongRating,
-                    ratingRevision = ratingRevision,
                     currentSongKey = song?.playlistIdentityKey(),
                     queueLocked = queueLocked,
                     onCyclePlaybackMode = onCyclePlaybackMode,
@@ -2075,8 +2067,6 @@ internal fun CoverPlayerPage(
                     playlist = playlist,
                     currentQueueIndexHint = currentQueueIndexHint,
                     favoriteSongKeys = favoriteSongKeys,
-                    loadSongRating = loadSongRating,
-                    ratingRevision = ratingRevision,
                     currentSongKey = song?.playlistIdentityKey(),
                     queueLocked = queueLocked,
                     onCyclePlaybackMode = onCyclePlaybackMode,
@@ -2370,8 +2360,6 @@ internal fun CoverPlayerPage(
                     playlist = playlist,
                     currentQueueIndexHint = currentQueueIndexHint,
                     favoriteSongKeys = favoriteSongKeys,
-                    loadSongRating = loadSongRating,
-                    ratingRevision = ratingRevision,
                     currentSongKey = song?.playlistIdentityKey(),
                     queueLocked = queueLocked,
                     onCyclePlaybackMode = onCyclePlaybackMode,
@@ -2648,8 +2636,6 @@ internal fun CoverPlayerPage(
                     playlist = playlist,
                     currentQueueIndexHint = currentQueueIndexHint,
                     favoriteSongKeys = favoriteSongKeys,
-                    loadSongRating = loadSongRating,
-                    ratingRevision = ratingRevision,
                     currentSongKey = song?.playlistIdentityKey(),
                     queueLocked = queueLocked,
                     onCyclePlaybackMode = onCyclePlaybackMode,
@@ -2911,8 +2897,6 @@ internal fun CoverPlayerPage(
                     playlist = playlist,
                     currentQueueIndexHint = currentQueueIndexHint,
                     favoriteSongKeys = favoriteSongKeys,
-                    loadSongRating = loadSongRating,
-                    ratingRevision = ratingRevision,
                     currentSongKey = song?.playlistIdentityKey(),
                     queueLocked = queueLocked,
                     onCyclePlaybackMode = onCyclePlaybackMode,
@@ -3317,8 +3301,6 @@ internal fun CoverPlayerPage(
                 currentQueueIndexHint = currentQueueIndexHint,
                 queueLocked = queueLocked,
                 favoriteSongKeys = favoriteSongKeys,
-                loadSongRating = loadSongRating,
-                ratingRevision = ratingRevision,
                 audioSessionId = audioSessionId,
                 onDynamicCoverFailed = onDynamicCoverFailed,
                 isFavorite = isFavorite,
@@ -3639,8 +3621,6 @@ internal fun CoverPlayerPage(
                             playlist = playlist,
                             currentQueueIndexHint = currentQueueIndexHint,
                             favoriteSongKeys = favoriteSongKeys,
-                            loadSongRating = loadSongRating,
-                            ratingRevision = ratingRevision,
                             currentSongKey = song?.playlistIdentityKey(),
                             queueLocked = queueLocked,
                             onCyclePlaybackMode = onCyclePlaybackMode,
@@ -3879,8 +3859,6 @@ internal fun CoverPlayerPage(
                             playlist = playlist,
                             currentQueueIndexHint = currentQueueIndexHint,
                             favoriteSongKeys = favoriteSongKeys,
-                            loadSongRating = loadSongRating,
-                            ratingRevision = ratingRevision,
                             currentSongKey = song?.playlistIdentityKey(),
                             queueLocked = queueLocked,
                             onCyclePlaybackMode = onCyclePlaybackMode,
@@ -3964,7 +3942,6 @@ internal fun CoverPlayerPage(
             onPlayNext = onPlayNext,
             onShareSong = onShareSong,
             onSetRating = onSetRating,
-            onSpectrum = onSpectrum,
             onOpenEqualizer = onOpenEqualizer,
             onDeleteSong = onDeleteSong,
             onEditMetadata = onEditMetadata,

@@ -6,16 +6,11 @@ import androidx.datastore.preferences.core.Preferences
 import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_CN
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_APP_SHORTCUT_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.HOME_RECENT_SECTION_MODE_ADDED
 import com.ella.music.data.SettingsManager.Companion.HOME_RECENT_SECTION_MODE_PLAYED
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_FOLDER_LABEL
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_LIBRARY_LABEL
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_SHORTCUT_PLAYLISTS_LABEL
-import com.ella.music.data.SettingsManager.Companion.normalizeAppShortcutOrder
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockItems
 import com.ella.music.data.SettingsManager.Companion.normalizeBottomDockStartupItem
 import com.ella.music.data.SettingsManager.Companion.visibleBottomDockItems
@@ -46,7 +41,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_CONTINUE_PLAYBACK_ROW_V
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_SECTIONS
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_SECTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_RECENT_SECTION_MODE
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TILE_PIN_BUTTONS_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_SETTINGS_SEARCH_HISTORY
 import com.ella.music.data.SettingsManager.Companion.KEY_THEME_MODE
 import kotlinx.coroutines.flow.Flow
@@ -103,7 +97,6 @@ interface AppearanceSettingsAccess {
     suspend fun setPosterLyricTheaterStyle(style: Int)
     suspend fun setHomeShortcutItems(value: String)
     suspend fun setHomeFeatureItems(value: String)
-    val homeTilePinButtonsVisible: Flow<Boolean>
     val homeTopBarActionOrder: Flow<String>
     val homeHiddenTopBarActions: Flow<String>
     suspend fun setHomeTopBarActionOrder(order: String)
@@ -132,7 +125,6 @@ interface AppearanceSettingsAccess {
     suspend fun setHomeRecentSectionMode(mode: Int)
     suspend fun setHomeSectionOrder(order: String)
     suspend fun setHomeHiddenSections(hidden: String)
-    suspend fun setHomeTilePinButtonsVisible(visible: Boolean)
 }
 
 internal class AppearanceSettingsAccessImpl(private val context: Context) : AppearanceSettingsAccess {
@@ -322,8 +314,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
             it[SettingsManager.KEY_HOME_FEATURE_ITEMS] = value
         }
     }
-    override val homeTilePinButtonsVisible: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] ?: false }
     override val homeTopBarActionOrder: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_TOP_BAR_ACTION_ORDER] ?: DEFAULT_HOME_TOP_BAR_ACTION_ORDER }
     override val homeHiddenTopBarActions: Flow<String> =
@@ -381,7 +371,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 BottomBarStyle.Floating -> preferences[KEY_BOTTOM_BAR_GLASS_EFFECT] = BottomBarGlassEffect.Blur.name
                 BottomBarStyle.LiquidGlass -> preferences[KEY_BOTTOM_BAR_GLASS_EFFECT] = BottomBarGlassEffect.LiquidGlass.name
                 BottomBarStyle.FloatingPill -> preferences[KEY_BOTTOM_BAR_GLASS_EFFECT] = BottomBarGlassEffect.Blur.name
-                BottomBarStyle.Normal -> Unit
             }
         }
     }
@@ -565,9 +554,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.edit { it[KEY_HOME_HIDDEN_SECTIONS] = hidden.trim() }
     }
 
-    override suspend fun setHomeTilePinButtonsVisible(visible: Boolean) {
-        context.dataStore.edit { it[KEY_HOME_TILE_PIN_BUTTONS_VISIBLE] = visible }
-    }
 }
 
 internal fun defaultHomeShortcutCount(smallestScreenWidthDp: Int): Int = if (smallestScreenWidthDp >= 600) 8 else 4

@@ -37,7 +37,6 @@ data class AudioTagInfo(
     val songwriters: String? = null,
     val copyright: String? = null,
     val neteaseKey: String? = null,
-    val rating: Int? = null,
     val replayGainTrackGain: String? = null,
     val replayGainTrackPeak: String? = null,
     val replayGainAlbumGain: String? = null,
@@ -269,7 +268,6 @@ class AudioTagRepository(
             .any { !it.isNullOrBlank() } ||
             trackNumber != null ||
             discNumber != null ||
-            rating != null ||
             durationMs > 0L ||
             customTags.isNotEmpty()
 
@@ -395,7 +393,6 @@ class LyricoAudioTagReaderWriter(context: Context? = null) : AudioTagReader, Aud
             language = data.language,
             producer = resolvedProducer,
             neteaseKey = resolvedNeteaseKey,
-            rating = data.rating,
             replayGainTrackGain = data.replayGainTrackGain,
             replayGainTrackPeak = data.replayGainTrackPeak,
             replayGainAlbumGain = data.replayGainAlbumGain,
@@ -510,16 +507,10 @@ class LyricoAudioTagReaderWriter(context: Context? = null) : AudioTagReader, Aud
         comment?.let { put("COMMENT", it) }
         lyrics?.let { put("LYRICS", it) }
         ttmlLyrics?.let { put("TTMLLYRIC", it) }
-        rating?.let { put("RATING", it.toStandardTagRatingValue().toString()) }
         customTags.forEach { (key, values) ->
             if (key.isNotBlank() && values.isNotEmpty()) put(key, values.joinToString("; "))
         }
     }
-}
-
-private fun Int.toStandardTagRatingValue(): Int {
-    val safe = coerceIn(0, 5)
-    return if (safe <= 0) 0 else safe * 20
 }
 
 private fun Map<String, List<String>>.bestTtmlLyrics(): String? =

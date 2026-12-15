@@ -177,56 +177,6 @@ internal fun CarDisplayTuningScreen(
     }
 }
 
-/**
- * 「使用设备」单选分组，写在外观设置页内。
- */
-@Composable
-internal fun CarDeviceProfilePreference(
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val store = remember(context) { DisplaySettingsStore(context) }
-    val settings by store.settings.collectAsState(initial = DisplaySettings())
-
-    val profiles = listOf(
-        DeviceProfile.CAR_PORTRAIT to R.string.car_device_portrait,
-        DeviceProfile.CAR_LANDSCAPE to R.string.car_device_landscape
-    )
-
-    // search-anchor:start
-    SettingsSearchAnchor(R.string.car_device_title) {
-    EllaSpinnerPreference(
-        modifier = modifier,
-        items = profiles.map { (profile, labelRes) ->
-            DropdownItem(
-                text = stringResource(labelRes),
-                onClick = {
-                    scope.launch {
-                        store.setDeviceProfile(profile)
-                        // 换形态等于换了一套基准尺寸参数：字体大小回到 100%，
-                        // 否则 130% 的旧值叠在新形态上会直接把界面撑出屏。
-                        SettingsManager.getInstance(context).setAppFontScalePercent(
-                            SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
-                        )
-                    }
-                }
-            )
-        },
-        selectedIndex = profiles.indexOfFirst { it.first == settings.deviceProfile }.coerceAtLeast(0),
-        title = stringResource(R.string.car_device_title),
-        summary = stringResource(R.string.car_device_summary),
-        onSelectedIndexChange = { index ->
-            scope.launch {
-                store.setDeviceProfile(profiles[index].first)
-                SettingsManager.getInstance(context).setAppFontScalePercent(
-                    SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
-                )
-            }
-        }
-    )
-    } // search-anchor:end
-}
 
 /** 缩放档位数据。 */
 private data class CarScaleItem(val value: Float, val percent: Int, val label: String)

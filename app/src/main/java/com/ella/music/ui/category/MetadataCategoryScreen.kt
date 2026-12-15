@@ -103,7 +103,6 @@ import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.CreatePlaylistAndAddSheet
 import com.ella.music.ui.components.EllaMiuixBottomSheet
 import com.ella.music.ui.components.createPlaylistOrShowDuplicateToast
-import com.ella.music.ui.components.requestPinnedEllaShortcut
 import com.ella.music.ui.components.shareLocalSongs
 import com.ella.music.ui.folder.FolderActionSheet
 import com.ella.music.ui.folder.FolderBlockDialog
@@ -625,20 +624,6 @@ fun MetadataCategoryScreen(
                     }
                     categoryMenuItem = null
                 },
-                onAddShortcut = {
-                    val ok = requestPinnedEllaShortcut(
-                        context = context,
-                        id = "folder_${item.name.tagIdentityKey()}",
-                        label = folderTitle,
-                        route = Screen.FolderDetail.createRoute(item.name)
-                    )
-                    Toast.makeText(
-                        context,
-                        if (ok) context.getString(R.string.playlist_shortcut_requested, folderTitle) else context.getString(R.string.playlist_shortcut_unsupported),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    categoryMenuItem = null
-                },
                 onBlock = {
                     folderToBlock = item.name.normalizeFolderPath()
                     categoryMenuItem = null
@@ -693,20 +678,6 @@ fun MetadataCategoryScreen(
                         }
                         categoryMenuItem = null
                     },
-                    com.ella.music.ui.components.LibraryEntityActions.desktopShortcut {
-                        val ok = requestPinnedEllaShortcut(
-                            context = context,
-                            id = "category_${type}_${item.name.tagIdentityKey()}",
-                            label = item.name,
-                            route = Screen.MetadataCategoryDetail.createRoute(type, item.name)
-                        )
-                        Toast.makeText(
-                            context,
-                            if (ok) context.getString(R.string.playlist_shortcut_requested, item.name) else context.getString(R.string.playlist_shortcut_unsupported),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        categoryMenuItem = null
-                    },
                     // #725 §3: search-image and batch-edit sit above permanent delete.
                     * (if (type in ARTIST_IMAGE_CATEGORY_TYPES) listOf(
                         com.ella.music.ui.components.LibraryEntityActions.searchImage {
@@ -714,13 +685,6 @@ fun MetadataCategoryScreen(
                             categoryMenuItem = null
                         }
                     ) else emptyList()).toTypedArray(),
-                    * if (batchFieldSpecs(type).isNotEmpty()) listOf(
-                        com.ella.music.ui.components.LibraryEntityAction(
-                            title = stringResource(R.string.category_batch_edit),
-                            icon = com.ella.music.ui.components.ActionMenuCommonIcons.edit,
-                            onClick = { batchCategory = item.name; categoryMenuItem = null }
-                        )
-                    ).toTypedArray() else emptyArray(),
                     com.ella.music.ui.components.LibraryEntityActions.deletePermanently {
                         pendingDeleteSongs = mainViewModel.getSongsForMetadataCategory(type, item.name)
                         categoryMenuItem = null
@@ -728,10 +692,6 @@ fun MetadataCategoryScreen(
                 )
             )
         }
-    }
-
-    if (com.ella.music.data.metadataCategoryEditKey(type) != null) {
-        MetadataCategoryBatchSheet(type, batchCategory, mainViewModel) { batchCategory = null }
     }
 
     folderToBlock?.let { folderPath ->
@@ -752,8 +712,6 @@ fun MetadataCategoryScreen(
             }
         )
     }
-
-    SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
     playlistPickerSongs?.let { songs ->
         EllaMiuixBottomSheet(
             show = true,

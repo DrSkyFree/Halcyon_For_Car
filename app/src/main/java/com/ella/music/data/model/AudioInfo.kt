@@ -34,7 +34,6 @@ data class SongTagInfo(
     val lyrics: String = "",
     val ttmlLyrics: String = "",
     val songwriters: String = "",
-    val rating: Int = 0,
     val customTagText: String = "",
     /** Keeps individual metadata keys available to search UI and content filters. */
     val customTags: Map<String, List<String>> = emptyMap(),
@@ -91,7 +90,6 @@ fun Song.searchableTagValues(tagInfo: SongTagInfo = SongTagInfo()): Sequence<Str
     yieldNonBlank(tagInfo.displayComment)
     yieldNonBlank(tagInfo.copyright)
     yieldNonBlank(tagInfo.customTagText)
-    yieldRatingValues(tagInfo.rating)
 
     decodeNeteaseKey(tagInfo.neteaseKey)?.let { key ->
         yieldNonBlank(key.musicId)
@@ -133,21 +131,6 @@ private fun String.normalizeMetadataTagKey(): String =
 
 private suspend fun SequenceScope<String>.yieldNonBlank(value: String?) {
     value?.trim()?.takeIf { it.isNotBlank() }?.let { yield(it) }
-}
-
-private suspend fun SequenceScope<String>.yieldRatingValues(rating: Int) {
-    val safeRating = rating.coerceIn(0, 5)
-    if (safeRating <= 0) return
-    yield(safeRating.toString())
-    yield("${safeRating}星")
-    yield("★".repeat(safeRating))
-    when (safeRating) {
-        1 -> yield("一星")
-        2 -> yield("二星")
-        3 -> yield("三星")
-        4 -> yield("四星")
-        5 -> yield("五星")
-    }
 }
 
 fun String.looksLikeNeteaseKey(): Boolean {

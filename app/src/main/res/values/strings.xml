@@ -41,14 +41,6 @@
     <string name="about_device_screen">屏幕</string>
     <string name="about_device_ram">内存</string>
     <string name="about_device_cpu">架构</string>
-    <string name="shortcut_library_short">音乐库</string>
-    <string name="shortcut_library_long">音乐库</string>
-    <string name="shortcut_search_short">搜索</string>
-    <string name="shortcut_search_long">搜索</string>
-    <string name="shortcut_play_short">播放</string>
-    <string name="shortcut_play_long">播放</string>
-    <string name="shortcut_shuffle_all_short">随机全部</string>
-    <string name="shortcut_shuffle_all_long">随机全部</string>
 
     <string name="common_back">返回</string>
     <string name="common_cancel">取消</string>
@@ -77,7 +69,6 @@
     <string name="common_add_to_queue">添加到队列</string>
     <string name="common_pin_to_top">置顶</string>
     <string name="common_unpin">取消置顶</string>
-    <string name="common_add_desktop_shortcut">添加桌面快捷方式</string>
     <string name="common_exit_selection">退出多选</string>
     <string name="common_multi_select">多选</string>
     <string name="common_deselect_all">取消全选</string>
@@ -173,6 +164,13 @@
     <string name="logs_share_chooser_title">分享运行日志</string>
     <string name="logs_clip_label">RoadTune 日志</string>
     <string name="logs_collector_enabled">日志抓取</string>
+    <string name="library_filter_title">筛选</string>
+    <string name="library_filter_active">筛选·红心</string>
+    <string name="song_more_metadata_save_failed">元数据保存失败</string>
+    <string name="song_more_metadata_write_permission_needed">需要写入权限才能保存</string>
+    <string name="song_more_metadata_copyright">版权</string>
+    <string name="song_more_metadata_cover_ratio">裁剪比例</string>
+    <string name="song_more_metadata_cover_ratio_free">自由</string>
     <string name="logs_collector_running">抓取中 · 实时写入</string>
     <string name="logs_collector_starting">正在启动抓取…</string>
     <string name="logs_collector_stopped">已停止 · 不占用后台资源</string>
@@ -204,7 +202,6 @@
     <string name="logs_type_database">数据</string>
     <string name="logs_type_crash">崩溃</string>
     <string name="settings_bottom_bar_style">底栏样式</string>
-    <string name="settings_bottom_bar_style_summary_normal">普通非悬浮底栏</string>
     <string name="settings_bottom_bar_style_summary_floating">高斯模糊悬浮底栏</string>
     <string name="settings_bottom_bar_style_summary_liquid">液态玻璃悬浮底栏</string>
     <string name="bottom_bar_style_normal">普通底栏</string>
@@ -306,11 +303,6 @@
     <string name="aspect_pro_open_failed">未能打开 Aspect Pro，请确认已安装</string>
     <string name="kaspek_open_failed">未能打开 Kaspek，请确认已安装</string>
     <string name="media_info_open_failed">未能打开 MediaInfo，请确认已安装</string>
-    <string name="spectrum_open_external">调用其他应用</string>
-    <string name="spectrum_scanning">正在扫描音频并生成声谱图…</string>
-    <string name="spectrum_rescan">重新扫描</string>
-    <string name="spectrum_scan_failed">无法生成声谱图，请确认音频文件仍可访问。</string>
-    <string name="spectrum_frequency_unknown">自适应</string>
 
     <string name="player_need_record_audio_permission">需要录音权限才能开启音频可视化</string>
     <string name="player_no_artist_jump">这首歌没有可跳转的歌手信息</string>
@@ -327,7 +319,6 @@
     <string name="player_lyrics_display">歌词显示</string>
     <string name="player_accompaniment">伴奏</string>
     <string name="player_landscape_lyrics">横屏播放</string>
-    <string name="player_edit_metadata">编辑元数据</string>
     <string name="player_lyric_timing">歌词打轴</string>
     <string name="player_lyric_offset">歌词偏移</string>
     <string name="player_lyric_offset_summary">调整当前歌曲歌词时间轴；正数让歌词更晚出现，负数让歌词提前出现</string>
@@ -486,13 +477,10 @@
     <string name="folder_detail_current_summary">%1$d 个子目录 · %2$d 首当前目录歌曲 · %3$s</string>
     <string name="folder_detail_search_summary">%1$d 首匹配歌曲 · 含子目录 · %2$s</string>
     <string name="folder_child_summary">%1$d 首歌曲 · %2$s</string>
-    <string name="webdav_settings">WebDAV 设置</string>
     <string name="webdav_load_failed">WebDAV 加载失败</string>
     <string name="webdav_connection_failed">WebDAV 连接失败</string>
     <string name="webdav_please_enter_address">请先输入 WebDAV 地址</string>
     <string name="webdav_connection_succeeded">WebDAV 连接成功</string>
-    <string name="remote_source_navidrome">远程音乐库</string>
-    <string name="remote_server_manage_title">%1$s 配置</string>
     <string name="webdav_file_download_failed">WebDAV 文件下载失败</string>
     <string name="webdav_http_400">HTTP 400：WebDAV 请求格式被服务器拒绝，请确认地址指向 WebDAV 根目录或子目录</string>
     <string name="webdav_http_401">HTTP 401：用户名或密码错误</string>
@@ -741,8 +729,6 @@
     <string name="settings_library_tile_folder_tree_summary">按嵌套目录浏览</string>
     <string name="settings_library_tile_playlist">歌单</string>
     <string name="settings_library_tile_playlist_summary">收藏与自建歌单</string>
-    <string name="settings_home_tile_pin_buttons">显示首页快捷方式按钮</string>
-    <string name="settings_home_tile_pin_buttons_summary">在首页分类卡片右上角显示用于添加桌面快捷方式的 + 按钮</string>
     <string name="settings_playback_section">播放</string>
     <string name="settings_system_section">系统</string>
     <string name="settings_karaoke_accompaniment">人声减弱 / 伴奏</string>
@@ -840,8 +826,6 @@
     <string name="tag_editor_lunabeat_lyric_timing_summary">打开 LunaBeat 的歌词打轴页面</string>
     <string name="tag_editor_music_tag_summary">通过 content Uri 交给音乐标签编辑</string>
     <string name="tag_editor_spotiflac_summary">使用 SpotiFLAC 打开并编辑歌曲元数据</string>
-    <string name="tag_editor_builtin_custom_tag_summary">用 RoadTune 编辑歌曲元数据</string>
-    <string name="tag_editor_builtin_lyric_timing_summary">在 RoadTune 中按播放进度为逐行歌词打轴，并写入歌曲内嵌 LRC</string>
     <string name="lyric_timing_editor_word_grid">逐词时间</string>
     <string name="lyric_timing_editor_mode_line">逐行</string>
     <string name="lyric_timing_editor_mode_word">逐词</string>
@@ -893,50 +877,6 @@
     <string name="player_music_visualizer">音乐可视化 (Visualizer)</string>
     <string name="player_external_editor_not_supported_for_remote">非本地歌曲暂不支持外部编辑</string>
     <string name="player_no_metadata_editor_found">未找到 Lyrico、LunaBeat 或音乐标签，请先安装后再试</string>
-    <string name="song_more_rating_title">歌曲评分</string>
-    <string name="song_more_rating_saved">已写入评分</string>
-    <string name="song_more_rating_failed">评分写入失败</string>
-    <string name="song_more_custom_tag_name">标签名</string>
-    <string name="song_more_custom_tag_value">标签值</string>
-    <string name="song_more_metadata_editor_title">编辑歌曲元数据</string>
-    <string name="song_more_metadata_saved">已保存歌曲元数据</string>
-    <string name="song_more_metadata_save_failed">元数据保存失败</string>
-    <string name="song_more_metadata_section_cover">歌曲封面</string>
-    <string name="song_more_metadata_cover_empty">暂无封面</string>
-    <string name="song_more_metadata_cover_choose">选择</string>
-    <string name="song_more_metadata_cover_crop">裁剪</string>
-    <string name="song_more_metadata_cover_crop_title">裁剪封面</string>
-    <string name="song_more_metadata_cover_crop_failed">无法读取封面图片</string>
-    <string name="song_more_metadata_cover_ratio">裁剪比例</string>
-    <string name="song_more_metadata_cover_ratio_free">自由</string>
-    <string name="song_more_metadata_cover_remove">移除</string>
-    <string name="song_more_metadata_cover_remove_pending">保存后将移除内嵌封面</string>
-    <string name="song_more_metadata_section_basic">基本信息</string>
-    <string name="song_more_metadata_section_track">音轨信息</string>
-    <string name="song_more_metadata_section_credits">创作信息</string>
-    <string name="song_more_metadata_section_rating">评分</string>
-    <string name="song_more_metadata_section_lyrics">歌词</string>
-    <string name="song_more_metadata_lyrics">内嵌歌词</string>
-    <string name="song_more_metadata_no_lyrics">无内嵌歌词</string>
-    <string name="song_more_metadata_ttml_lyrics">TTML 歌词</string>
-    <string name="song_more_metadata_no_ttml_lyrics">无 TTML 歌词</string>
-    <string name="song_more_metadata_section_custom_tags">自定义标签</string>
-    <string name="song_more_metadata_add_custom_tag">添加自定义标签</string>
-    <string name="song_more_metadata_disc_number">碟片号</string>
-    <string name="song_more_metadata_write_permission_needed">需要写入权限才能保存</string>
-    <string name="song_more_metadata_title">标题</string>
-    <string name="song_more_metadata_artist">艺术家</string>
-    <string name="song_more_metadata_album">专辑</string>
-    <string name="song_more_metadata_album_artist">专辑艺术家</string>
-    <string name="song_more_metadata_genre">流派</string>
-    <string name="song_more_metadata_year">发行时间</string>
-    <string name="song_more_metadata_track_number">音轨号</string>
-    <string name="song_more_metadata_composer">作曲家</string>
-    <string name="song_more_metadata_arranger">编曲家</string>
-    <string name="song_more_metadata_lyricist">作词家</string>
-    <string name="song_more_metadata_songwriters">词曲作者</string>
-    <string name="song_more_metadata_copyright">版权</string>
-    <string name="song_more_metadata_comment">备注</string>
     <string name="category_genre">流派</string>
     <string name="category_year">年份</string>
     <string name="category_composer">作曲家</string>
@@ -995,9 +935,6 @@
     <string name="library_search_filter_no_lyrics">无歌词</string>
     <string name="library_search_filter_ttml_lyrics">TTML歌词</string>
     <string name="library_search_filter_dynamic_cover">动态封面</string>
-    <string name="rating_filter_rated">全部星级</string>
-    <string name="rating_filter_unrated">未评级</string>
-    <string name="rating_filter_star">%1$d 星</string>
     <string name="rating_filter_hearted_songs">红心歌曲</string>
     <string name="library_select_songs_first">请先选择歌曲</string>
 
@@ -1105,10 +1042,6 @@
     <string name="settings_lyric_font_apply_to_page_summary">开启后播放页与歌词页的歌曲名称、艺术家名称、注释跟随自定义字体；关闭则使用全局字体</string>
     <string name="settings_metadata_editor">元数据编辑软件</string>
     <string name="settings_lyric_timing_editor">歌词打轴软件</string>
-    <string name="settings_spectrum_viewer">查看频谱软件</string>
-    <string name="settings_spectrum_builtin">内置频谱</string>
-    <string name="settings_spectrum_aspect_pro">Aspect Pro</string>
-    <string name="settings_spectrum_kaspek">Kaspek</string>
     <string name="settings_scan">扫描</string>
     <string name="settings_auto_scan_local_playlists">自动扫描本地歌单文件</string>
     <string name="settings_auto_scan_local_playlists_summary">启动后扫描设备中的 M3U / M3U8 文件，并合并到本地歌单</string>
@@ -1246,12 +1179,9 @@
     <string name="playlist_export_all_title">导出全部歌单</string>
     <string name="playlist_search_placeholder">搜索歌单</string>
     <string name="playlist_search_songs_placeholder">搜索歌单内歌曲</string>
-    <string name="playlist_five_star_name">五星歌曲</string>
     <string name="playlist_list_summary">%1$d 个歌单 · %2$s</string>
     <string name="playlist_empty_custom">还没有自定义歌单</string>
     <string name="playlist_empty_search">没有匹配的歌单</string>
-    <string name="playlist_shortcut_requested">已请求创建「%1$s」快捷方式</string>
-    <string name="playlist_shortcut_unsupported">当前桌面不支持创建快捷方式</string>
     <string name="playlist_delete_title">删除歌单</string>
     <string name="playlist_delete_message">确定要删除歌单「%1$s」吗？歌单内歌曲不会从本地删除。</string>
     <string name="playlist_delete_multiple_message">确定要删除这 %1$d 个歌单吗？歌单内歌曲不会从本地删除。</string>
@@ -1340,8 +1270,6 @@
     <string name="song_more_add_position_start">加到开头</string>
     <string name="song_more_add_position_end">加到末尾</string>
     <string name="song_more_play_next">下一首播放</string>
-    <string name="song_more_view_spectrum">查看频谱</string>
-    <string name="rotate_screen">旋转屏幕</string>
     <string name="song_more_view_song_info">歌曲信息</string>
     <string name="song_more_open_media_info">使用 MediaInfo 查看</string>
     <string name="song_more_create_playlist">新建歌单</string>
@@ -1551,9 +1479,6 @@
     <string name="playlist_import_default_name">导入歌单</string>
 
     <!-- MCP Server -->
-    <string name="shortcut_shuffle_all_confirm_title">随机播放全部歌曲？</string>
-    <string name="shortcut_shuffle_all_confirm_message">此快捷方式会替换当前播放队列并开始随机播放。</string>
-    <string name="shortcut_shuffle_all_confirm">开始随机播放</string>
 
     <!-- Lyrico plugin lyric matching -->
     <string name="settings_ignore_lyric_header_tags">不将头部标签作为歌词内容</string>
@@ -1602,9 +1527,6 @@
     <!-- Last.fm listening history -->
 
     <!-- Shown by MIUI/HyperOS in the uninstall confirmation dialog. -->
-    <string name="widget_tap_to_play">点击播放以继续聆听</string>
-    <string name="widget_album_cover">专辑封面</string>
-    <string name="widget_zero_time" translatable="false">0:00</string>
     <string name="album_introduction_entry">介绍</string>
     <string name="album_introduction_title">专辑介绍</string>
     <string name="album_introduction_edit">编辑专辑介绍</string>
@@ -1639,7 +1561,6 @@
     <string name="artist_introduction_fetch_empty">未找到该艺术家的传记内容</string>
     <string name="artist_introduction_fetch_failed">获取传记失败，请检查网络</string>
     <string name="settings_xiaomi_super_island_custom">超级岛自定义设置</string>
-    <string name="settings_spectrum_salt">Salt Audio Analyzer</string>
     <string name="salt_open_failed">无法打开 Salt Audio Analyzer</string>
     <string name="settings_lyric_opening_template">开头空白显示歌词</string>
     <string name="settings_lyric_opening_template_summary">关闭；填写模板后，在第一句歌词前显示歌曲信息</string>
@@ -1831,12 +1752,6 @@
     <string name="custom_category_album_tab_summary">开启后可在歌曲和专辑之间切换</string>
     <string name="custom_category_count">%1$d 首</string>
     <string name="category_batch_edit">批量修改</string>
-    <string name="category_batch_value">修改为</string>
-    <string name="category_batch_description">将此分类下的 %1$d 首歌曲的 %2$s 标签统一修改</string>
-    <string name="category_batch_write_hint">写入歌曲文件，只修改这个标签。</string>
-    <string name="category_batch_placeholder_hint">可用 &lt;TAG&gt; 引用其他标签，例如 &lt;ARTIST&gt; 会写入每首歌的艺术家。</string>
-    <string name="category_batch_progress">正在修改 %1$d / %2$d</string>
-    <string name="category_batch_result">成功 %1$d 首，失败 %2$d 首，无法写入 %3$d 首</string>
     <string name="artist_bio_match_rules">艺术家传记匹配替换规则</string>
     <string name="artist_bio_match_rules_summary">按数据源使用别名匹配；失败后依次尝试原名和繁转简名称</string>
     <string name="artist_bio_match_all_sources">未选择数据源时对全部数据源生效</string>
@@ -1879,21 +1794,8 @@
     <string name="settings_album_case_effect_summary">专辑介绍页封面显示为可开合的实体 CD 盒，点击翻开盒盖查看碟片，长按查看大图</string>
     <string name="bottom_bar_style_floating_pill">HyperOS 4 悬浮</string>
     <string name="settings_bottom_bar_style_summary_floating_pill">图标+文字的玻璃胶囊底栏，搜索为右侧独立圆钮</string>
-    <string name="batch_keep_modified_time">保持修改时间</string>
-    <string name="metadata_field_undo">撤回</string>
-    <string name="metadata_field_redo">反撤回</string>
-    <string name="batch_partial_replace">部分替换模式</string>
-    <string name="batch_match_label">匹配</string>
-    <string name="batch_replace_label">替换</string>
-    <string name="batch_pick_from_songs">选择已有值</string>
-    <string name="batch_custom_tag_name">标签名</string>
-    <string name="batch_add_custom_tag">添加自定义标签</string>
 
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
-    <string name="car_device_title">使用设备</string>
-    <string name="car_device_summary">选择当前使用的设备形态，切换后自动套用该形态的显示预设与分辨率基准</string>
-    <string name="car_device_portrait">车机（竖屏）</string>
-    <string name="car_device_landscape">车机（横屏）</string>
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>
     <string name="car_display_tuning_summary">界面缩放、封面尺寸与四边边距</string>
     <string name="car_display_zoom_group">整体缩放</string>
@@ -1915,4 +1817,7 @@
     <string name="car_display_fullscreen">强制全屏</string>
     <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
+    <string name="webdav_settings">WebDAV 设置</string>
+    <string name="remote_source_navidrome">远程音乐库</string>
+    <string name="remote_server_manage_title">%1$s 配置</string>
 </resources>

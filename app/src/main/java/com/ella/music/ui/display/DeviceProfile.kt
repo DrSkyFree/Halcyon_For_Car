@@ -5,24 +5,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 车机设备形态枚举（手机形态已裁剪，仅保留车机两档）。
+ * 车机设备形态。
  *
- * 形态只决定「基准尺寸参数」，用户还可以叠加独立的缩放倍率，
- * 因此形态本身不存储任何用户偏好，只作为参数表的查询键。
+ * 本应用已收敛为**纯横屏车机**：12–16 寸中控横屏是唯一目标形态，
+ * 竖屏专属的布局、参数与设置项全部移除，因此这里只剩一档。
+ * 保留枚举而不是换成常量，是为了让设置页与参数表继续以「形态」为查询键，
+ * 将来若要支持竖屏只需加回一个成员。
  */
 enum class DeviceProfile {
-    /** 车机竖屏：大屏手机布局，全宽列表 + 底部大按钮导航。 */
-    CAR_PORTRAIT,
-
     /** 车机横屏：宽屏侧栏布局，左主视觉 38% + 右列表 62%。 */
     CAR_LANDSCAPE;
 
     companion object {
-        /** 持久化键使用的字符串标识，顺序稳定，禁止重排。 */
-        fun fromKey(key: String?): DeviceProfile = when (key) {
-            CAR_LANDSCAPE.key -> CAR_LANDSCAPE
-            else -> CAR_PORTRAIT
-        }
+        /** 持久化键使用的字符串标识；历史值（含旧竖屏）一律归一到横屏。 */
+        fun fromKey(key: String?): DeviceProfile = CAR_LANDSCAPE
     }
 
     /** 持久化用的稳定字符串标识。 */
@@ -63,23 +59,6 @@ data class DeviceProfileMetrics(
  */
 object DeviceProfileTable {
 
-    /** 车机竖屏基准参数。 */
-    val CAR_PORTRAIT = DeviceProfileMetrics(
-        topBarHeight = 72,
-        topBarTitle = 28,
-        listPrimaryText = 26,
-        listSecondaryText = 22,
-        labelText = 20,
-        listRowHeight = 84,
-        primaryControl = 96,
-        secondaryControl = 72,
-        iconButton = 64,
-        playerCover = 480,
-        controlSpacing = 24,
-        screenPadding = 24,
-        albumGridColumns = 4
-    )
-
     /** 车机横屏基准参数。 */
     val CAR_LANDSCAPE = DeviceProfileMetrics(
         topBarHeight = 72,
@@ -98,10 +77,7 @@ object DeviceProfileTable {
     )
 
     /** 查询指定形态的基准参数。 */
-    fun of(profile: DeviceProfile): DeviceProfileMetrics = when (profile) {
-        DeviceProfile.CAR_PORTRAIT -> CAR_PORTRAIT
-        DeviceProfile.CAR_LANDSCAPE -> CAR_LANDSCAPE
-    }
+    fun of(profile: DeviceProfile): DeviceProfileMetrics = CAR_LANDSCAPE
 }
 
 /**

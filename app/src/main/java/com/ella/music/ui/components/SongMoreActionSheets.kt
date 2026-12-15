@@ -23,7 +23,6 @@ internal fun SongMoreActionSheet(
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onShare: () -> Unit,
-    onSpectrum: () -> Unit,
     onInfo: () -> Unit,
     onRating: () -> Unit,
     onArtist: () -> Unit,
@@ -35,7 +34,6 @@ internal fun SongMoreActionSheet(
     onDelete: (() -> Unit)?,
     onDeleteSingleRecentPlayback: (() -> Unit)? = null,
     onClearRecentPlayback: (() -> Unit)? = null,
-    showSpectrum: Boolean,
     showAddToQueue: Boolean
 ) {
     val context = LocalContext.current
@@ -97,25 +95,11 @@ internal fun SongMoreActionSheet(
                     onShare,
                     icon = actionMenuIcon(actionId)
                 )
-                ActionMenuIds.SPECTRUM -> if (showSpectrum) {
-                    SongMenuItem(
-                        stringResource(R.string.song_more_view_spectrum),
-                        onSpectrum,
-                        icon = actionMenuIcon(actionId)
-                    )
-                }
                 ActionMenuIds.INFO -> SongMenuItem(
                     stringResource(R.string.song_more_view_song_info),
                     onInfo,
                     icon = actionMenuIcon(actionId)
                 )
-                ActionMenuIds.EDIT_TAGS -> onEditTag?.let {
-                    SongMenuItem(
-                        stringResource(R.string.song_more_edit_tags_title),
-                        it,
-                        icon = actionMenuIcon(actionId)
-                    )
-                }
                 ActionMenuIds.LYRIC_TIMING -> onLyricTiming?.let {
                     SongMenuItem(
                         stringResource(R.string.song_more_lyric_timing),

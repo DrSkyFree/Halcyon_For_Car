@@ -261,7 +261,6 @@ internal fun AudioTagInfo.toSongTagInfo(): com.ella.music.data.model.SongTagInfo
         lyrics = lyrics.orEmpty(),
         ttmlLyrics = ttmlLyrics.orEmpty().ifBlank { customTags.firstMatchingTagValue("TTMLLYRIC") ?: "" },
         songwriters = songwriters.orEmpty().ifBlank { customTags.firstMatchingTagValue("SONGWRITERS") ?: customTags.firstMatchingTagValue("SONGWRITER").orEmpty() },
-        rating = rating.normalizeTagRatingToStars(),
         customTagText = customTags.flattenForSearch(),
         customTags = customTags,
         durationMs = durationMs

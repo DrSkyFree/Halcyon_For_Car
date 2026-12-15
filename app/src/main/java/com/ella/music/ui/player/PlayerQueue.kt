@@ -148,8 +148,6 @@ internal fun PlayerQueueMenu(
     repeatMode: Int,
     queueLocked: Boolean,
     favoriteSongKeys: Set<String> = emptySet(),
-    loadSongRating: (Song) -> Int = { 0 },
-    ratingRevision: Int = 0,
     onCyclePlaybackMode: () -> Unit,
     onToggleQueueLock: () -> Unit,
     onSongClick: (Int) -> Unit,
@@ -489,16 +487,6 @@ internal fun PlayerQueueMenu(
                                     com.ella.music.data.PlaybackSourceNavigation.isNavigableSourceKey(effectiveCurrentSourceKey))
                             )
                         val isFavorite = queueSong.playlistIdentityKey() in favoriteSongKeys
-                        val rating by androidx.compose.runtime.produceState(
-                            initialValue = 0,
-                            queueSong.id,
-                            queueSong.dateModified,
-                            ratingRevision
-                        ) {
-                            value = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                loadSongRating(queueSong).coerceIn(0, 5)
-                            }
-                        }
                         val audioInfo by androidx.compose.runtime.produceState<AudioInfo?>(
                             initialValue = null,
                             queueSong.id,
@@ -571,13 +559,6 @@ internal fun PlayerQueueMenu(
                                             color = Color(0xFFFF4D6D),
                                             filled = true,
                                             modifier = Modifier.size(13.dp)
-                                        )
-                                    }
-                                    if (rating > 0) {
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        SongRatingIndicator(
-                                            rating = rating,
-                                            displayMode = ratingDisplayMode
                                         )
                                     }
                                 }

@@ -42,7 +42,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_display_font_page, R.string.settings_display_font_page_summary, "屏幕 显示 字体 字号 font display", SettingsSearchTarget.AppearancePage("display_font")),
     SettingsSearchDefinition(R.string.settings_app_font_scale, R.string.settings_app_font_scale_summary, "字体 字号 大小 缩放 font scale", SettingsSearchTarget.AppearancePage("display_font")),
     SettingsSearchDefinition(R.string.settings_font_settings, R.string.settings_lyric_font, "字体 歌词字体 导入 font", SettingsSearchTarget.LyricFont),
-    SettingsSearchDefinition(R.string.car_device_title, R.string.car_device_summary, "设备 形态 车机 横屏 竖屏 手机 device profile", SettingsSearchTarget.Appearance("car_device")),
     SettingsSearchDefinition(R.string.car_display_tuning_title, R.string.car_display_tuning_summary, "缩放 边距 封面 界面缩放 display scale margin", SettingsSearchTarget.AppearancePage("car_display")),
     SettingsSearchDefinition(R.string.settings_app_display_scale, R.string.settings_app_display_scale_summary, "界面缩放 放大 缩小 整体 display zoom", SettingsSearchTarget.AppearancePage("car_display")),
     SettingsSearchDefinition(R.string.settings_resolution_adapt_page, R.string.settings_resolution_adapt_page_summary, "分辨率 适配 密度 屏幕 resolution", SettingsSearchTarget.AppearancePage("resolution")),

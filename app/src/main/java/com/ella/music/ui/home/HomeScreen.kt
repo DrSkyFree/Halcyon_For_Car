@@ -205,7 +205,6 @@ internal fun LibraryScreen(
         }
         libraryRefreshing = false
     }
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val context = LocalContext.current
     val libraryFocusManager = LocalFocusManager.current
     val libraryKeyboardController = LocalSoftwareKeyboardController.current
@@ -231,7 +230,6 @@ internal fun LibraryScreen(
         initial = SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
     )
     val librarySongTitleMarqueeEnabled by settingsManager.librarySongTitleMarquee.collectAsState(initial = true)
-    val libraryShowRatingFilter by settingsManager.libraryShowRatingFilter.collectAsState(initial = true)
     val librarySongGrid = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_GRID
     val librarySongMultiRow = librarySongLayout == SettingsManager.LIBRARY_LAYOUT_MULTI_ROW
     val pageBackground = ellaPageBackground()
@@ -285,30 +283,26 @@ internal fun LibraryScreen(
     }
 
     val latestFilterSongs = rememberUpdatedState(songs)
-    val effectiveRatingFilter = if (libraryShowRatingFilter) ratingFilter else HomeRatingFilterSelection()
-    val activeFavoriteSongKeys = if (effectiveRatingFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
-    val activeRatingRevision = if (effectiveRatingFilter.hasRatingConstraint()) ratingRevision else 0
+    // 车机版只保留红心筛选：评级维度已整体下线。
+    val effectiveFavoriteFilter = ratingFilter
+    val activeFavoriteSongKeys = if (effectiveFavoriteFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
     val filteredSongs by produceState(
         initialValue = songs,
-        searchQuery.trim(), effectiveRatingFilter, activeFavoriteSongKeys, activeRatingRevision
+        searchQuery.trim(), effectiveFavoriteFilter, activeFavoriteSongKeys
     ) {
-        val ratingSnapshot = effectiveRatingFilter
+        val favoriteSnapshot = effectiveFavoriteFilter
         val query = searchQuery.trim()
         snapshotFlow { latestFilterSongs.value }.collect { list ->
             value = withContext(Dispatchers.IO) {
-                val base = if (ratingSnapshot.isUnfiltered()) list else list.filter { song ->
+                val base = if (favoriteSnapshot.isUnfiltered()) list else list.filter { song ->
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    ratingSnapshot.matches(
-                        rating = mainViewModel.getSongRating(song),
+                    favoriteSnapshot.matches(
                         isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys
                     )
                 }
                 if (query.isBlank()) base else mainViewModel.filterSongsBySearchSnapshot(base, query)
             }
         }
-    }
-    val rememberHasUnratedSongs = remember(songs, ratingRevision) {
-        songs.any { mainViewModel.getSongRating(it) <= 0 }
     }
     // Keep initialValue O(1) and avoid rendering the full unsorted list before the background
     // sort completes. Large libraries can otherwise allocate several 60k-entry helper
@@ -810,7 +804,7 @@ internal fun LibraryScreen(
                                             sortMode.sortField().labelRes,
                                             sortMode.isDescending()
                                         ),
-                                        ratingFilter.summaryLabel(context),
+                                        ratingFilter.summaryLabel(),
                                 ).joinToString(" · ")
                                 ),
                             leadingContent = {
@@ -820,6 +814,43 @@ internal fun LibraryScreen(
                                 )
                             },
                             trailingContent = {
+                                // 车机：筛选与排序都做成带文字的大命中区按钮，远距离也点得中。
+                                com.ella.music.ui.components.LibraryFilterChip(
+                                    active = ratingFilter.hasFavoriteFilter(),
+                                    onClick = {
+                                        val next = ratingFilter.toggleFavoriteFilter()
+                                        ratingFilter = next
+                                        HomeRatingFilterUiState.selection = next
+                                    }
+                                )
+                                SortDropdownMenu(
+                                    items = directionalSortDropdownItems(
+                                        fields = HomeSortField.entries.filter { it != HomeSortField.Random }.map { field ->
+                                            DirectionalSortField(
+                                                field = field,
+                                                text = stringResource(field.labelRes),
+                                                defaultDirection = when (field) {
+                                                    HomeSortField.DateAdded,
+                                                    HomeSortField.DateModified,
+                                                    HomeSortField.Duration,
+                                                    HomeSortField.FileSize -> SortDirection.Descending
+                                                    else -> SortDirection.Ascending
+                                                }
+                                            )
+                                        },
+                                        selectedField = sortMode.sortField(),
+                                        selectedDirection = if (sortMode.isDescending()) SortDirection.Descending else SortDirection.Ascending,
+                                        ascendingSummary = stringResource(R.string.common_sort_ascending),
+                                        descendingSummary = stringResource(R.string.common_sort_descending)
+                                    ) { field, direction ->
+                                        applyHomeSortMode(field.toMode(direction == SortDirection.Descending))
+                                    } + listOf(
+                                        com.ella.music.ui.components.randomSortDropdownItem(
+                                            selected = sortMode == HomeSortMode.Random,
+                                            onSelect = { applyHomeSortMode(HomeSortMode.Random) }
+                                        )
+                                    )
+                                )
                                 // 车机横屏的曲库布局固定为横排 3 列，不提供布局切换按钮。
                                 if (!carLandscapeLayout) IconButton(
                                     onClick = {
@@ -944,7 +975,6 @@ internal fun LibraryScreen(
                                     libraryLandscape = libraryLandscape,
                                     gridColumns = librarySongGridColumns,
                                     ratingDisplayMode = librarySongRatingDisplayMode,
-                                    ratingRevision = ratingRevision,
                                     titleMarqueeEnabled = librarySongTitleMarqueeEnabled && !pinchTransitionActive,
                                     mainViewModel = mainViewModel,
                                     contentPadding = pinchListContentPadding,
@@ -1053,8 +1083,6 @@ internal fun LibraryScreen(
                 )
             }
         }
-
-        com.ella.music.ui.category.SongBatchEditSheetHost(batchEditSongs, mainViewModel) { batchEditSongs = null }
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,
@@ -1171,11 +1199,7 @@ internal fun LibraryScreen(
             }).onSizeChanged { libraryTopBarHeightPx = it.height }
         ) {
             EllaSmallTopAppBar(
-                title = if (!selection.selectionMode && !libraryShowRatingFilter) {
-                    stringResource(R.string.tab_library)
-                } else {
-                    ""
-                },
+                title = stringResource(R.string.tab_library),
                 backdrop = libraryBackdrop,
                 color = libraryPageBackground,
                 titleStartPadding = 20.dp,
@@ -1286,7 +1310,7 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        // 车机版只保留红心筛选：评级筛选已整体移除。
+                        // 车机版只保留红心筛选：顶栏图标按钮 + 列表头带文字按钮双入口。
                         FavoriteFilterToggle(
                             active = ratingFilter.hasFavoriteFilter(),
                             onToggle = {
@@ -1360,7 +1384,6 @@ private fun LibrarySongsList(
     libraryLandscape: Boolean,
     gridColumns: Int,
     ratingDisplayMode: Int,
-    ratingRevision: Int = 0,
     titleMarqueeEnabled: Boolean,
     mainViewModel: MainViewModel,
     contentPadding: PaddingValues,
@@ -1446,7 +1469,6 @@ private fun LibrarySongsList(
                                 loadAudioInfo = mainViewModel::getAudioQualityInfo,
                                 loadSongTagInfo = mainViewModel::getSongTagInfo,
                                 isFavorite = identityKey in favoriteSongKeys,
-                                loadSongRating = mainViewModel::getSongRating,
                                 ratingDisplayMode = ratingDisplayMode,
                                 titleMarqueeEnabledOverride = titleMarqueeEnabled,
                                 showPlayNextInLists = showPlayNextInLists,
@@ -1474,8 +1496,6 @@ private fun LibrarySongsList(
                                 loadCoverArt = mainViewModel::getAlbumCoverArtBitmap,
                                 current = identityKey == currentSongKey,
                                 isFavorite = identityKey in favoriteSongKeys,
-                                loadSongRating = mainViewModel::getSongRating,
-                                ratingRevision = ratingRevision,
                                 selectionMode = selection.selectionMode,
                                 selected = selected,
                                 onLongClick = { onSongLongClick(song) },
@@ -1520,7 +1540,6 @@ private fun LibrarySongsList(
                     loadAudioInfo = mainViewModel::getAudioQualityInfo,
                     loadSongTagInfo = mainViewModel::getSongTagInfo,
                     isFavorite = identityKey in favoriteSongKeys,
-                    loadSongRating = mainViewModel::getSongRating,
                     ratingDisplayMode = ratingDisplayMode,
                     titleMarqueeEnabledOverride = titleMarqueeEnabled,
                     showPlayNextInLists = showPlayNextInLists,
@@ -1554,8 +1573,6 @@ private fun LibrarySongGridCard(
     loadCoverArt: (Song) -> Bitmap?,
     current: Boolean,
     isFavorite: Boolean = false,
-    loadSongRating: ((Song) -> Int)? = null,
-    ratingRevision: Int = 0,
     selectionMode: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
@@ -1580,9 +1597,6 @@ private fun LibrarySongGridCard(
         song.onlineSource,
         song.onlineId
     ) { song.playlistIdentityKey() }
-    val rating by produceState<Int>(initialValue = 0, song.id, song.dateModified, ratingRevision, loadSongRating) {
-        value = withContext(Dispatchers.IO) { loadSongRating?.invoke(song) ?: 0 }
-    }
     val unknown = stringResource(R.string.common_unknown)
     Column(
         modifier = modifier
@@ -1642,9 +1656,8 @@ private fun LibrarySongGridCard(
                     )
                 }
             }
-            // Rating stars + favorite heart pinned to the cover's bottom-right corner in a
-            // fixed-size shadowed pill, readable over any artwork like the Hi-Res badge.
-            if (!selectionMode && (isFavorite || rating > 0)) {
+            // 车机版只保留红心角标：评级星级已下线。
+            if (!selectionMode && isFavorite) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -1661,14 +1674,6 @@ private fun LibrarySongGridCard(
                             contentDescription = stringResource(R.string.common_favorite),
                             tint = Color(0xFFFF4D6D),
                             modifier = Modifier.size(12.dp)
-                        )
-                    }
-                    if (rating > 0) {
-                        if (isFavorite) Spacer(modifier = Modifier.width(3.dp))
-                        SongRatingIndicator(
-                            rating = rating,
-                            displayMode = SettingsManager.SONG_RATING_DISPLAY_STARS,
-                            iconSize = 11.dp
                         )
                     }
                 }

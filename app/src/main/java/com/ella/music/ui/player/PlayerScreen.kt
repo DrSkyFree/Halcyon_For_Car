@@ -193,7 +193,6 @@ fun PlayerScreen(
     val lyricPerspectiveYAngle = playerSettings.lyricPerspectiveYAngle
     val playerLyricTextAlign = playerSettings.playerLyricTextAlign
     val favoriteSongKeys by playerViewModel.favoriteSongKeys.collectAsState()
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val sleepTimerEndRealtimeMs by playerViewModel.sleepTimerEndRealtimeMs.collectAsState()
     val stopAfterCurrentEnabled by playerViewModel.stopAfterCurrentEnabled.collectAsState()
     val currentLyricLine = lyrics.getOrNull(currentLyricIndex)
@@ -573,8 +572,6 @@ fun PlayerScreen(
                         playlist = playlist,
                         librarySongs = librarySongs,
                         favoriteSongKeys = favoriteSongKeys,
-                        loadSongRating = mainViewModel::getSongRating,
-                        ratingRevision = ratingRevision,
                         sleepTimerEndRealtimeMs = sleepTimerEndRealtimeMs,
                         stopAfterCurrentEnabled = stopAfterCurrentEnabled,
                         sleepTimerCustomMinutes = sleepTimerCustomMinutes,

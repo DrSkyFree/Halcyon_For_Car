@@ -51,7 +51,6 @@ class AppearanceSettingsStructureTest {
         // 已移走的条目不能留在主页
         assertEquals(0, count(R.string.settings_app_font_scale))
         assertEquals(0, count(R.string.settings_font_settings))
-        assertEquals(0, count(R.string.car_device_title))
         assertEquals(0, count(R.string.car_display_tuning_title))
         assertEquals(0, count(R.string.settings_resolution_adapt_page))
         assertEquals(0, count(R.string.settings_appearance_system_bars_page))
@@ -64,7 +63,6 @@ class AppearanceSettingsStructureTest {
 
         assertEquals(1, count(R.string.settings_app_font_scale))
         assertEquals(1, count(R.string.settings_font_settings))
-        assertEquals(1, count(R.string.car_device_title))
         assertEquals(1, count(R.string.car_display_tuning_title))
         assertEquals(1, count(R.string.settings_resolution_adapt_page))
     }

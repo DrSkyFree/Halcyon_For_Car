@@ -98,39 +98,6 @@ internal fun String.parseR128Gain(): Float? {
     return raw / 256f
 }
 
-internal fun ratingStarsFromTagValues(vararg values: String?): Int {
-    return values
-        .flatMap { value -> value.orEmpty().split(';', '\n') }
-        .mapNotNull { it.parseRatingStars() }
-        .maxOrNull()
-        ?.coerceIn(0, 5)
-        ?: 0
-}
-
-internal fun String.parseRatingStars(): Int? {
-    val text = cleanTagText()
-    if (text.isBlank()) return null
-
-    val filledStars = text.count { it == '★' || it == '⭐' }
-    if (filledStars > 0) return filledStars.coerceIn(0, 5)
-
-    val numeric = Regex("""([0-9]+(?:\.[0-9]+)?)""")
-        .find(text)
-        ?.groupValues
-        ?.getOrNull(1)
-        ?.toFloatOrNull()
-        ?: return null
-
-    return when {
-        numeric <= 0f -> 0
-        numeric <= 1f -> kotlin.math.round(numeric * 5f).toInt()
-        numeric <= 5f -> kotlin.math.round(numeric).toInt()
-        numeric <= 100f -> kotlin.math.round(numeric / 20f).toInt()
-        numeric <= 255f -> kotlin.math.round(numeric / 255f * 5f).toInt()
-        else -> null
-    }?.coerceIn(0, 5)
-}
-
 internal fun String.isUsableSynchronizedLyrics(): Boolean {
     if (isBlank()) return false
     return LrcParser.parse(this).lyrics.any { it.text.trim().isNotBlank() }

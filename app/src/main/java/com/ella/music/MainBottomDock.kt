@@ -128,6 +128,7 @@ internal fun FloatingBottomControls(
     lyricText: String?,
     lyricTranslation: String?,
     lyricNextText: String? = null,
+    lyricPrevText: String? = null,
     lyricProgress: Float,
     lyricPositionMs: Long,
     lyricTiming: MiniPlayerLyricTiming?,
@@ -172,11 +173,10 @@ internal fun FloatingBottomControls(
     val nextSong by playerViewModel.nextSong.collectAsState()
     val userPlaylists by mainViewModel.playlists.collectAsState()
     val favoriteSongKeys by playerViewModel.favoriteSongKeys.collectAsState()
-    val ratingRevision by mainViewModel.ratingRevision.collectAsState()
     val miniPlayerLongPressSource by SettingsManager.getInstance(context)
         .miniPlayerLongPressSource.collectAsState(initial = false)
     val currentSongKey = currentSong?.playlistIdentityKey()
-    val effectiveMode = if (bottomBarStyle == BottomBarStyle.Normal) {
+    val effectiveMode = if (false) {
         BottomDockMode.Expanded
     } else if (showMiniPlayer && canCompact) {
         bottomDockMode
@@ -194,7 +194,7 @@ internal fun FloatingBottomControls(
     val inSearchDock = usesSearchBottomDock(
         currentRoute = currentRoute,
         mergeSearch = mergeSearch,
-        floatingBottomBar = bottomBarStyle != BottomBarStyle.Normal
+        floatingBottomBar = true
     )
     var lastTabRoute by rememberSaveable { mutableStateOf<String?>(null) }
     // Mid-swipe the pager reports the destination page before the route settles; the
@@ -208,7 +208,7 @@ internal fun FloatingBottomControls(
     val searchReturnTab = tabs.firstOrNull { tab ->
         (searchReturnRoute ?: searchDockReturnTabRoute(currentRoute, currentTabRoute, lastTabRoute)).matchesRoute(tab.route)
     }
-    val floatingBottomBar = bottomBarStyle != BottomBarStyle.Normal
+    val floatingBottomBar = true
     // Normal mode intentionally keeps the same Miuix surface for both the mini-player and
     // the navigation bar. Artwork colours belong to the immersive player background only.
     val normalDockSurfaceColor = MiuixTheme.colorScheme.surfaceContainer
@@ -300,6 +300,7 @@ internal fun FloatingBottomControls(
                 lyricText = lyricText,
                 lyricTranslation = lyricTranslation,
                 lyricNextText = lyricNextText,
+                lyricPrevText = lyricPrevText,
                 lyricProgress = lyricProgress,
                 lyricPositionMs = lyricPositionMs,
                 lyricTiming = lyricTiming,
@@ -334,6 +335,7 @@ internal fun FloatingBottomControls(
                 lyricText = lyricText,
                 lyricTranslation = lyricTranslation,
                 lyricNextText = lyricNextText,
+                lyricPrevText = lyricPrevText,
                 lyricProgress = lyricProgress,
                 lyricPositionMs = lyricPositionMs,
                 lyricTiming = lyricTiming,
@@ -377,6 +379,7 @@ internal fun FloatingBottomControls(
                                 lyricText = lyricText,
                                 lyricTranslation = lyricTranslation,
                                 lyricNextText = lyricNextText,
+                                lyricPrevText = lyricPrevText,
                                 albumArtUri = mainViewModel.getAlbumArtUri(song.albumId),
                                 loadCoverArt = mainViewModel::getMiniPlayerCoverArtBitmap,
                                 backdrop = dockBackdrop,
@@ -574,8 +577,6 @@ internal fun FloatingBottomControls(
                 repeatMode = repeatMode,
                 queueLocked = queueLocked,
                 favoriteSongKeys = favoriteSongKeys,
-                loadSongRating = mainViewModel::getSongRating,
-                ratingRevision = ratingRevision,
                 onCyclePlaybackMode = { playerViewModel.cyclePlaybackMode() },
                 onToggleQueueLock = { playerViewModel.toggleQueueLock() },
                 onSongClick = { index ->
@@ -727,6 +728,7 @@ private fun SearchBottomDock(
     lyricText: String?,
     lyricTranslation: String?,
     lyricNextText: String? = null,
+    lyricPrevText: String? = null,
     lyricProgress: Float,
     lyricPositionMs: Long,
     lyricTiming: MiniPlayerLyricTiming?,
@@ -772,6 +774,7 @@ private fun SearchBottomDock(
                     lyricText = lyricText,
                     lyricTranslation = lyricTranslation,
                     lyricNextText = lyricNextText,
+                    lyricPrevText = lyricPrevText,
                     albumArtUri = albumArtUri,
                     loadCoverArt = loadCoverArt,
                     backdrop = backdrop,
@@ -854,6 +857,7 @@ private fun CompactBottomDock(
     lyricText: String?,
     lyricTranslation: String?,
     lyricNextText: String? = null,
+    lyricPrevText: String? = null,
     lyricProgress: Float,
     lyricPositionMs: Long,
     lyricTiming: MiniPlayerLyricTiming?,
@@ -923,6 +927,7 @@ private fun CompactBottomDock(
                 lyricText = if (showCompactLyrics) lyricText else null,
                 lyricTranslation = if (showCompactLyrics) lyricTranslation else null,
                 lyricNextText = if (showCompactLyrics) lyricNextText else null,
+                lyricPrevText = if (showCompactLyrics) lyricPrevText else null,
                 lyricProgress = if (showCompactLyrics) lyricProgress else 0f,
                 lyricPositionMs = lyricPositionMs,
                 lyricTiming = if (showCompactLyrics) lyricTiming else null,

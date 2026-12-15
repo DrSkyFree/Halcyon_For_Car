@@ -385,9 +385,7 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.ADD_TO_QUEUE -> MiuixIcons.Regular.Playlist
     ActionMenuIds.PLAY_NEXT -> PlayNextListIcon
     ActionMenuIds.SHARE -> MiuixIcons.Regular.Share
-    ActionMenuIds.SPECTRUM -> MiuixIcons.Regular.Tune
     ActionMenuIds.INFO -> MiuixIcons.Regular.Info
-    ActionMenuIds.EDIT_TAGS -> MiuixIcons.Regular.Edit
     ActionMenuIds.LYRIC_TIMING -> MiuixIcons.Regular.Notes
     ActionMenuIds.AUDIO_TOOLS -> MenuAudioToolsIcon
     ActionMenuIds.REMOVE_FROM_PLAYLIST -> MiuixIcons.Regular.Remove

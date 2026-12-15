@@ -23,7 +23,6 @@ data class AudioTagData(
     val comment: String? = null,
     val lyrics: String? = null,
     val copyright: String? = null,
-    val rating: Int? = null,
     val replayGainTrackGain: String? = null,
     val replayGainTrackPeak: String? = null,
     val replayGainAlbumGain: String? = null,

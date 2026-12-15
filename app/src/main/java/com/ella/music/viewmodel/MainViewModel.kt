@@ -111,8 +111,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, playlistStore.playlists.value)
     private val _libraryCacheLoaded = MutableStateFlow(false)
     val libraryCacheLoaded: StateFlow<Boolean> = _libraryCacheLoaded.asStateFlow()
-    private val _ratingRevision = MutableStateFlow(0)
-    val ratingRevision: StateFlow<Int> = _ratingRevision.asStateFlow()
 
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
@@ -409,7 +407,6 @@ summary
             // Prewarm a cheap base snapshot immediately so the first search can hit cached
             // normalized song fields. Deeper tag fields are enriched in a second pass.
             repository.preloadLibrarySearchSnapshot(currentSongs)
-            repository.preloadSongRatings(currentSongs)
             if (settingsManager.fullTagSearchEnabled.first()) {
                 repository.preloadSongTagInfos(currentSongs)
                 repository.preloadLibrarySearchSnapshot(currentSongs, refreshExisting = true)
@@ -528,32 +525,13 @@ summary
         return artistCoverRepository.getArtistCoverAssets(artistName, folderLocation)
     }
 
-    suspend fun getFiveStarSongs(): List<Song> = withContext(Dispatchers.IO) {
-        songs.value.filter { repository.getSongRating(it) >= 5 }
-    }
-
-    fun getSongRating(song: Song): Int = repository.getSongRating(song)
-
-    suspend fun writeSongRating(song: Song, rating: Int): Result<Song?> {
-        val result = repository.writeSongRating(song, rating)
-        if (result.isSuccess) {
-            _ratingRevision.value += 1
-        }
-        return result
-    }
-
     suspend fun writeSongCustomTag(song: Song, key: String, value: String): Result<Song?> =
         repository.writeSongCustomTag(song, key, value)
 
     suspend fun keepSongModifiedTime(song: Song) = repository.keepSongModifiedTime(song)
 
-    suspend fun writeSongMetadata(song: Song, tags: AudioTagInfo): Result<Song?> {
-        val result = repository.writeSongMetadata(song, tags)
-        if (result.isSuccess && tags.rating != null) {
-            _ratingRevision.value += 1
-        }
-        return result
-    }
+    suspend fun writeSongMetadata(song: Song, tags: AudioTagInfo): Result<Song?> =
+        repository.writeSongMetadata(song, tags)
 
     suspend fun writeSongEmbeddedCover(song: Song, cover: AudioCoverInfo?): Result<Song?> =
         repository.writeSongEmbeddedCover(song, cover)

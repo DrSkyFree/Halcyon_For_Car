@@ -18,13 +18,6 @@ class DisplayCompatibilityTest {
                 DeviceProfile.CAR_LANDSCAPE
             )
         )
-        assertEquals(
-            ResolutionAdaptPreset.CAR_PORTRAIT,
-            DisplayCompatibility.resolvePreset(
-                ResolutionAdaptPreset.DEFAULT,
-                DeviceProfile.CAR_PORTRAIT
-            )
-        )
     }
 
     @Test

@@ -166,7 +166,6 @@ internal fun FolderActionSheet(
     onAddToPlaylist: () -> Unit,
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
-    onAddShortcut: () -> Unit,
     onBlock: () -> Unit
 ) {
     com.ella.music.ui.components.LibraryEntityActionSheet(
@@ -179,7 +178,6 @@ internal fun FolderActionSheet(
             com.ella.music.ui.components.LibraryEntityActions.addToPlaylist(onClick = onAddToPlaylist),
             com.ella.music.ui.components.LibraryEntityActions.addToQueue(onClick = onAddToQueue),
             com.ella.music.ui.components.LibraryEntityActions.playNext(onClick = onPlayNext),
-            com.ella.music.ui.components.LibraryEntityActions.desktopShortcut(onClick = onAddShortcut),
             com.ella.music.ui.components.LibraryEntityActions.block(onClick = onBlock)
         )
     )

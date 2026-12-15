@@ -355,7 +355,6 @@ class PlaybackService : MediaLibraryService() {
                             sessionPresentationPlayer?.clearCrossfadePresentation()
                             val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                             publishExternalPlaybackSnapshot(publishedPlayer)
-                            PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
                             Log.d(
                                 TIMING_TAG,
                                 "crossfade presentation committed mediaId=$promotedMediaId"
@@ -516,7 +515,6 @@ class PlaybackService : MediaLibraryService() {
                 }
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
-                PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -530,10 +528,6 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 updateMediaButtonPreferences()
-                PlaybackWidgetUpdater.updateFromPlayer(
-                    this@PlaybackService,
-                    sessionPresentationPlayer ?: sessionPlayer
-                )
                 scheduleLegacyArtworkCompat(mediaMetadata)
             }
 
@@ -552,7 +546,6 @@ class PlaybackService : MediaLibraryService() {
                 updateMediaButtonPreferences()
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
-                PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -586,7 +579,6 @@ class PlaybackService : MediaLibraryService() {
                 }
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
-                PlaybackWidgetUpdater.updateFromPlayer(this@PlaybackService, publishedPlayer)
             }
 
             override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
@@ -751,7 +743,6 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_WIDGET_NEXT,
                 ACTION_SKIP_NEXT -> player.seekToNextMediaItem()
             }
-            PlaybackWidgetUpdater.updateFromPlayer(this, player)
         }
         // Media playback must remain restartable after the system reclaims a background process.
         // Media3 rebuilds the session from the saved queue when the service is recreated.
@@ -775,7 +766,6 @@ class PlaybackService : MediaLibraryService() {
         }
         legacyArtworkPublishSequence++
         LegacyArtworkCompat.clear()
-        PlaybackWidgetUpdater.onPlayerSessionEnded(this)
         bluetoothReceiver?.let {
             runCatching { unregisterReceiver(it) }
             bluetoothReceiver = null

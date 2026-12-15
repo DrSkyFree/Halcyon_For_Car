@@ -198,8 +198,7 @@ class MusicRepository(private val context: Context) {
     private val lyricsManager = MusicLyricsManager(context, settingsManager, audioTagRepository, httpClient, remoteAudioCacheDir, remoteMetadataHeaderCacheDir)
     private val coverArtManager = MusicCoverArtManager(context, audioTagRepository, settingsManager, httpClient, remoteAudioCacheDir, remoteMetadataHeaderCacheDir)
     private val snapshotManager: MusicSnapshotManager = MusicSnapshotManager(
-        File(context.filesDir, "library_search_snapshot.json"),
-        File(context.filesDir, "library_rating_snapshot.json")
+        File(context.filesDir, "library_search_snapshot.json")
     ) { song -> searchCoordinator.buildSongSearchSnapshotText(song, includeCachedTagInfo = true) }
     private val searchCoordinator: MusicLibrarySearchCoordinator =
         MusicLibrarySearchCoordinator(snapshotManager) { song -> getCachedSongTagInfo(song) }
@@ -323,8 +322,7 @@ class MusicRepository(private val context: Context) {
                     }
                     val albums = resolvedSongs.toAlbums()
                     if (!publishLibrarySnapshot(generation, resolvedSongs)) return@collect
-                    val clearedRatingSnapshots = snapshotManager.clearMissingFileSnapshots(resolvedSongs.map { it.path }.toSet())
-                    libraryCacheStore.saveLibraryCacheTo(
+                                libraryCacheStore.saveLibraryCacheTo(
                         libraryCacheStore.libraryCacheFile,
                         resolvedSongs,
                         albums
@@ -341,7 +339,7 @@ class MusicRepository(private val context: Context) {
                     AppLogStore.info(
                         context,
                         "MusicScanner",
-                        "Scan finished mode=$mode songs=${resolvedSongs.size} albums=${albums.size} added=${summary.added} removed=${summary.deleted} updated=${summary.updated} ratingSnapshotsCleared=$clearedRatingSnapshots preservedPrevious=$preservePreviousLibrary totalTime=${event.totalTimeMs}ms cacheHits=${event.cacheHits} enriched=${event.enrichedCount}",
+                        "Scan finished mode=$mode songs=${resolvedSongs.size} albums=${albums.size} added=${summary.added} removed=${summary.deleted} updated=${summary.updated} preservedPrevious=$preservePreviousLibrary totalTime=${event.totalTimeMs}ms cacheHits=${event.cacheHits} enriched=${event.enrichedCount}",
                         AppLogType.LIBRARY
                     )
                 }
@@ -427,7 +425,6 @@ class MusicRepository(private val context: Context) {
             merged.addAll(newPathSongs)
         }
 
-        val clearedRatingSnapshots = snapshotManager.clearMissingFileSnapshots(merged.map { it.path }.toSet())
         val normalizedFolderFilters = normalizedFolders.mapNotNull { it.normalizedLocalFolderPath() }
         val previousFolderSongs = previousSummarySongs.filter { song ->
             song.path.isAllowedByLocalFolderFilters(normalizedFolderFilters, excludeFolders = emptyList())
@@ -638,13 +635,6 @@ class MusicRepository(private val context: Context) {
     fun getCachedSongTagInfo(song: Song): SongTagInfo? =
         tagInfoCache[song.metadataCacheKey()]
 
-    private fun resolveSongRatingFromTags(song: Song): Int =
-        runCatching { getSongTagInfo(song).rating.coerceIn(0, 5) }
-            .getOrElse {
-                Log.w("MusicRepo", "Failed to resolve rating for ${song.path}", it)
-                0
-            }
-
     suspend fun songMatchesSearchSnapshot(
         song: Song,
         query: String,
@@ -671,41 +661,6 @@ class MusicRepository(private val context: Context) {
 
     suspend fun clearLibrarySnapshotCache() = withContext(Dispatchers.IO) {
         snapshotManager.clearLibraryCache()
-    }
-
-    fun getSongRating(song: Song): Int {
-        snapshotManager.getFreshSongRating(song)?.let { return it }
-        val resolved = resolveSongRatingFromTags(song)
-        snapshotManager.updateRatingSnapshot(song, resolved, trustedLocalWrite = false)
-        return resolved
-    }
-
-    suspend fun preloadSongRatings(songs: List<Song>) = withContext(Dispatchers.IO) {
-        snapshotManager.preloadSongRatings(songs, ::resolveSongRatingFromTags)
-        snapshotManager.saveAll()
-    }
-
-    suspend fun writeSongRating(song: Song, rating: Int): Result<Song?> = withContext(Dispatchers.IO) {
-        val safeRating = rating.coerceIn(0, 5)
-        val result = try {
-            tagWriter.writeSongTags(
-                song,
-                AudioTagInfo(rating = safeRating)
-            )
-        } catch (e: SecurityException) {
-            val sender = tagWriter.createWritePermissionIntentSender(song)
-                ?: return@withContext Result.failure(e)
-            return@withContext Result.failure(WritePermissionRequiredException(sender))
-        }
-        tagWriter.writePermissionRequestIfNeeded(result, song)?.let { return@withContext it }
-        result.map {
-            val immediate = updateSongAfterLocalTagWrite(song)
-            snapshotManager.updateRatingSnapshot(immediate, safeRating)
-            val refreshed = refreshSongAfterExternalEdit(immediate) ?: immediate
-            snapshotManager.updateRatingSnapshot(refreshed, safeRating)
-            snapshotManager.saveAll()
-            refreshed
-        }
     }
 
     suspend fun writeCategoryTagForBatch(song: Song, values: Map<String, String>): Result<Song> = withContext(Dispatchers.IO) {
@@ -807,12 +762,7 @@ class MusicRepository(private val context: Context) {
         tagWriter.writePermissionRequestIfNeeded(result, song)?.let { return@withContext it }
         result.map {
             val immediate = updateSongAfterLocalTagWrite(song)
-            val refreshed = refreshSongAfterExternalEdit(immediate) ?: immediate
-            tags.rating?.let { rating ->
-                snapshotManager.updateRatingSnapshot(refreshed, rating.coerceIn(0, 5))
-                snapshotManager.saveAll()
-            }
-            refreshed
+            refreshSongAfterExternalEdit(immediate) ?: immediate
         }
     }
 
