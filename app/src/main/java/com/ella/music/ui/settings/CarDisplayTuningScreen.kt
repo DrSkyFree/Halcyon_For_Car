@@ -201,14 +201,28 @@ internal fun CarDeviceProfilePreference(
         items = profiles.map { (profile, labelRes) ->
             DropdownItem(
                 text = stringResource(labelRes),
-                onClick = { scope.launch { store.setDeviceProfile(profile) } }
+                onClick = {
+                    scope.launch {
+                        store.setDeviceProfile(profile)
+                        // 换形态等于换了一套基准尺寸参数：字体大小回到 100%，
+                        // 否则 130% 的旧值叠在新形态上会直接把界面撑出屏。
+                        SettingsManager.getInstance(context).setAppFontScalePercent(
+                            SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
+                        )
+                    }
+                }
             )
         },
         selectedIndex = profiles.indexOfFirst { it.first == settings.deviceProfile }.coerceAtLeast(0),
         title = stringResource(R.string.car_device_title),
         summary = stringResource(R.string.car_device_summary),
         onSelectedIndexChange = { index ->
-            scope.launch { store.setDeviceProfile(profiles[index].first) }
+            scope.launch {
+                store.setDeviceProfile(profiles[index].first)
+                SettingsManager.getInstance(context).setAppFontScalePercent(
+                    SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
+                )
+            }
         }
     )
     } // search-anchor:end

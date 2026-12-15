@@ -387,7 +387,6 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.SHARE -> MiuixIcons.Regular.Share
     ActionMenuIds.SPECTRUM -> MiuixIcons.Regular.Tune
     ActionMenuIds.INFO -> MiuixIcons.Regular.Info
-    ActionMenuIds.RATING -> MenuRatingStarIcon
     ActionMenuIds.EDIT_TAGS -> MiuixIcons.Regular.Edit
     ActionMenuIds.LYRIC_TIMING -> MiuixIcons.Regular.Notes
     ActionMenuIds.AUDIO_TOOLS -> MenuAudioToolsIcon

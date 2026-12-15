@@ -26,169 +26,33 @@ import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.ella.music.ui.components.EllaGlassListPopup
 
+/**
+ * 车机版只保留「红心」这一档筛选：点一下按红心过滤，再点一下取消。
+ * 原来的评级分档（未评级 / 全部星级 / 1-5 星）已随评级功能整体移除。
+ */
 @Composable
-internal fun RatingFilterMenu(
-    selection: HomeRatingFilterSelection,
-    onSelectionChange: (HomeRatingFilterSelection) -> Unit,
-    showFavorite: Boolean = true,
-    showRating: Boolean = true,
-    hasUnrated: Boolean = true,
+internal fun FavoriteFilterToggle(
+    active: Boolean,
+    onToggle: () -> Unit,
     tint: Color = MiuixTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier
 ) {
-    if (!showFavorite && !showRating) return
-    var menuVisible by remember { mutableStateOf(false) }
-    val active = selection.hasAnyFilter() || menuVisible
-    val favoriteLabel = stringResource(R.string.rating_filter_hearted_songs)
-    val allRatingsLabel = stringResource(R.string.rating_filter_all)
-    val allStarsLabel = stringResource(R.string.rating_filter_rated)
-    val starLabels = List(5) { index ->
-        stringResource(R.string.rating_filter_star, index + 1)
-    }
-    val latestSelection by rememberUpdatedState(selection)
-    val latestOnSelectionChange by rememberUpdatedState(onSelectionChange)
-    val groups = remember(
-        selection,
-        showFavorite,
-        showRating,
-        hasUnrated,
-        favoriteLabel,
-        allRatingsLabel,
-        allStarsLabel,
-        starLabels
+    val haptic = LocalHapticFeedback.current
+    IconButton(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onToggle()
+        },
+        modifier = modifier
     ) {
-        buildRatingFilterGroups(
-            selection = selection,
-            showFavorite = showFavorite,
-            showRating = showRating,
-            hasUnrated = hasUnrated,
-            favoriteLabel = favoriteLabel,
-            allRatingsLabel = allRatingsLabel,
-            allStarsLabel = allStarsLabel,
-            starLabel = { starLabels[it - 1] }
+        Icon(
+            painter = androidx.compose.ui.res.painterResource(
+                if (active) com.ella.music.R.drawable.ic_notification_favorite_filled
+                else com.ella.music.R.drawable.ic_notification_favorite
+            ),
+            contentDescription = stringResource(R.string.rating_filter_hearted_songs),
+            tint = if (active) MiuixTheme.colorScheme.primary else tint,
+            modifier = Modifier.size(24.dp)
         )
-    }
-    val entries = groups.map { group ->
-        DropdownEntry(
-            items = group.rows.map { row ->
-                DropdownItem(
-                    text = row.text,
-                    selected = row.selected,
-                    onClick = { latestOnSelectionChange(row.apply(latestSelection)) }
-                )
-            }
-        )
-    }
-    val hapticFeedback = LocalHapticFeedback.current
-    val maxDropdownHeight = com.ella.music.ui.components.rememberDropdownMaxHeight()
-    val currentHapticFeedback by rememberUpdatedState(hapticFeedback)
-    var isHoldDown by remember { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        IconButton(
-            onClick = {
-                val next = !menuVisible
-                menuVisible = next
-                if (next) {
-                    isHoldDown = true
-                    currentHapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                }
-            },
-            holdDownState = isHoldDown,
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Regular.Filter,
-                contentDescription = stringResource(R.string.rating_filter_menu),
-                tint = if (active) MiuixTheme.colorScheme.primary else tint,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        if (entries.any { it.items.isNotEmpty() }) {
-            EllaGlassListPopup(
-                show = menuVisible,
-                maxHeight = maxDropdownHeight,
-                onDismissRequest = { menuVisible = false },
-                onDismissFinished = { isHoldDown = false }
-            ) {
-                entries.forEachIndexed { entryIdx, entry ->
-                    entry.items.forEachIndexed { itemIdx, option ->
-                        key(entryIdx, itemIdx) {
-                            GlassPopupItem(
-                                text = option.text,
-                                selected = option.selected,
-                                enabled = entry.enabled && option.enabled,
-                                onClick = {
-                                    currentHapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    option.onClick?.invoke()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-internal data class RatingFilterMenuRow(
-    val text: String,
-    val selected: Boolean,
-    val apply: (HomeRatingFilterSelection) -> HomeRatingFilterSelection
-)
-
-internal data class RatingFilterMenuGroup(
-    val rows: List<RatingFilterMenuRow>
-)
-
-internal fun buildRatingFilterGroups(
-    selection: HomeRatingFilterSelection,
-    showFavorite: Boolean,
-    showRating: Boolean,
-    hasUnrated: Boolean,
-    favoriteLabel: String,
-    allRatingsLabel: String,
-    allStarsLabel: String,
-    starLabel: (Int) -> String
-): List<RatingFilterMenuGroup> = buildList {
-    val rows = buildList {
-        if (showFavorite) {
-            add(
-                RatingFilterMenuRow(
-                    text = favoriteLabel,
-                    selected = selection.hasFavoriteFilter(),
-                    apply = { it.toggleFavoriteFilter() }
-                )
-            )
-        }
-        if (showRating) {
-            if (hasUnrated) {
-                add(
-                    RatingFilterMenuRow(
-                        text = allRatingsLabel,
-                        selected = selection.isUnratedIncluded(),
-                        apply = { it.toggleUnrated() }
-                    )
-                )
-            }
-            add(
-                RatingFilterMenuRow(
-                    text = allStarsLabel,
-                    selected = selection.areAllStarsIncluded(),
-                    apply = { it.toggleAllStars() }
-                )
-            )
-            (1..5).forEach { rating ->
-                add(
-                    RatingFilterMenuRow(
-                        text = starLabel(rating),
-                        selected = selection.isRatingIncluded(rating),
-                        apply = { it.toggleStar(rating) }
-                    )
-                )
-            }
-        }
-    }
-    if (rows.isNotEmpty()) {
-        add(RatingFilterMenuGroup(rows = rows))
     }
 }

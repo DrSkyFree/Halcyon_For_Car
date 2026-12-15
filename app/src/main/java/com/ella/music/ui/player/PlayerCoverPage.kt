@@ -426,7 +426,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.LYRICS_DISPLAY -> localActionMenuPage = PlayerActionSheetPage.LyricDisplay
             ActionMenuIds.MINI_LYRICS_STYLE -> localActionMenuPage = PlayerActionSheetPage.MiniLyricStyle
             ActionMenuIds.SPECTRUM -> onSpectrum()
-            ActionMenuIds.RATING -> onSetRating()
             ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
             ActionMenuIds.VISUALIZER -> localActionMenuPage = PlayerActionSheetPage.Visualizer
             ActionMenuIds.EDIT_TAGS -> onOpenMetadataEditor()

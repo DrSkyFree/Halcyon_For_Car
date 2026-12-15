@@ -362,13 +362,7 @@ internal fun SettingsAppearanceSection(
         "searchClickPlaybackMode",
         SettingsManager.DEFAULT_SEARCH_CLICK_PLAYBACK_MODE
     )
-    val playlistShowRatingFilter by settingsManager.playlistShowRatingFilter.collectCachedAsState("playlistShowRatingFilter", false)
     val playlistShowFavoriteFilter by settingsManager.playlistShowFavoriteFilter.collectCachedAsState("playlistShowFavoriteFilter", false)
-    val libraryShowRatingFilter by settingsManager.libraryShowRatingFilter.collectCachedAsState("libraryShowRatingFilter", true)
-    val songRatingDisplayMode by settingsManager.songRatingDisplayMode.collectCachedAsState(
-        "songRatingDisplayMode",
-        SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
-    )
     val autoShowSearchKeyboard by settingsManager.autoShowSearchKeyboard.collectCachedAsState("autoShowSearchKeyboard", true)
     val searchReopenBehavior by settingsManager.searchReopenBehavior.collectCachedAsState(
         "searchReopenBehavior",
@@ -387,7 +381,7 @@ internal fun SettingsAppearanceSection(
     )
     val playerBgTheme by settingsManager.playerBackgroundTheme.collectCachedAsState(
         "playerBgTheme",
-        SettingsManager.PLAYER_BG_THEME_DARK
+        SettingsManager.PLAYER_BG_THEME_FOLLOW_SYSTEM
     )
     val beautifulLyricsBackgroundLabels = listOf(
         stringResource(R.string.settings_beautiful_lyrics_background_static),
@@ -728,7 +722,14 @@ internal fun SettingsAppearanceSection(
                         summary = stringResource(R.string.settings_resolution_adapt_enabled_summary),
                         checked = resolutionAdaptEnabled,
                         onCheckedChange = { enabled ->
-                            scope.launch { settingsManager.setResolutionAdaptEnabled(enabled) }
+                            scope.launch {
+                                settingsManager.setResolutionAdaptEnabled(enabled)
+                                // 智能适配会重算界面密度，等于换了一套基准；字体大小必须回到
+                                // 100%，否则旧的放大比例叠在新密度上会溢出屏幕。
+                                settingsManager.setAppFontScalePercent(
+                                    SettingsManager.DEFAULT_APP_FONT_SCALE_PERCENT
+                                )
+                            }
                         }
                     )
                     } // search-anchor:end
@@ -1248,60 +1249,6 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            SettingsFocusAnchor(active = highlightKey == "playlist_show_rating_filter") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_playlist_show_rating_filter) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_playlist_show_rating_filter),
-                    checked = playlistShowRatingFilter || playlistShowFavoriteFilter,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            settingsManager.setPlaylistShowRatingFilter(enabled)
-                            settingsManager.setPlaylistShowFavoriteFilter(enabled)
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "library_show_rating_filter") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_library_show_rating_filter) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_library_show_rating_filter),
-                    checked = libraryShowRatingFilter,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            settingsManager.setLibraryShowRatingFilter(enabled)
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "song_rating_display_stars") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_song_rating_display_stars) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_song_rating_display_stars),
-                    summary = if (songRatingDisplayMode == SettingsManager.SONG_RATING_DISPLAY_STARS) {
-                        stringResource(R.string.settings_song_rating_display_stars_summary)
-                    } else {
-                        stringResource(R.string.settings_song_rating_display_number_summary)
-                    },
-                    checked = songRatingDisplayMode == SettingsManager.SONG_RATING_DISPLAY_STARS,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            settingsManager.setSongRatingDisplayMode(
-                                if (enabled) SettingsManager.SONG_RATING_DISPLAY_STARS
-                                else SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
-                            )
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_mini_player_long_press_source) {
             SwitchPreference(

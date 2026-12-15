@@ -119,13 +119,11 @@ internal fun PlaylistDetailTopBar(
                     }
                 }
             } else {
-                if (showRatingFilter || showFavoriteFilter) {
-                    com.ella.music.ui.home.RatingFilterMenu(
-                        selection = ratingFilter,
-                        onSelectionChange = onRatingFilterChange,
-                        showFavorite = showFavoriteFilter,
-                        showRating = showRatingFilter,
-                        hasUnrated = hasUnratedSongs
+                // 车机版只保留红心筛选：评级分档已整体移除。
+                if (showFavoriteFilter) {
+                    com.ella.music.ui.home.FavoriteFilterToggle(
+                        active = ratingFilter.hasFavoriteFilter(),
+                        onToggle = { onRatingFilterChange(ratingFilter.toggleFavoriteFilter()) }
                     )
                 }
                 IconButton(onClick = onSelectionModeClick) {

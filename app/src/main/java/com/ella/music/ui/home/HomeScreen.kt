@@ -407,7 +407,7 @@ internal fun LibraryScreen(
         } else if (songs.isEmpty() && !isScanning) {
             PullToRefresh(
                 isRefreshing = libraryRefreshing,
-                onRefresh = { libraryRefreshing = true; mainViewModel.scanMusic() },
+                onRefresh = { libraryRefreshing = true; mainViewModel.rescanUsbLibrary() },
                 pullToRefreshState = libraryPullToRefreshState,
                 color = MiuixTheme.colorScheme.onSurface,
                 refreshTexts = listOf(
@@ -891,7 +891,7 @@ internal fun LibraryScreen(
                         isRefreshing = libraryRefreshing,
                         onRefresh = {
                             libraryRefreshing = true
-                            mainViewModel.scanMusic()
+                            mainViewModel.rescanUsbLibrary()
                         },
                         pullToRefreshState = libraryPullToRefreshState,
                         color = MiuixTheme.colorScheme.onSurface,
@@ -1178,22 +1178,10 @@ internal fun LibraryScreen(
                 },
                 backdrop = libraryBackdrop,
                 color = libraryPageBackground,
-                titleStartPadding = if (!selection.selectionMode && libraryShowRatingFilter && songs.isNotEmpty()) 108.dp else 20.dp,
+                titleStartPadding = 20.dp,
                 // Selection mode adds a download action on the left of the row. The old 144dp
                 // inset left that button under the double-tap overlay, so taps never arrived (#657).
                 titleEndPadding = if (selection.selectionMode) 264.dp else 192.dp,
-                navigationIcon = {
-                    if (!selection.selectionMode && libraryShowRatingFilter && songs.isNotEmpty()) {
-                        RatingFilterMenu(
-                            selection = ratingFilter,
-                            onSelectionChange = {
-                                ratingFilter = it
-                                HomeRatingFilterUiState.selection = it
-                            },
-                            hasUnrated = rememberHasUnratedSongs
-                        )
-                    }
-                },
                 bottomContent = {
                     if (searchExpanded) {
                         Row(
@@ -1298,6 +1286,15 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
+                        // 车机版只保留红心筛选：评级筛选已整体移除。
+                        FavoriteFilterToggle(
+                            active = ratingFilter.hasFavoriteFilter(),
+                            onToggle = {
+                                val next = ratingFilter.toggleFavoriteFilter()
+                                ratingFilter = next
+                                HomeRatingFilterUiState.selection = next
+                            }
+                        )
                         SortDropdownMenu(
                             items = directionalSortDropdownItems(
                                 fields = HomeSortField.entries.filter { it != HomeSortField.Random }.map { field ->

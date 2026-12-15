@@ -141,12 +141,9 @@ internal fun SettingsScanSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    val autoScanLocalPlaylists by settingsManager.autoScanLocalPlaylists.collectAsStateSeeded(initial = false)
-    val coldStartAutoScan by settingsManager.coldStartAutoScan.collectAsStateSeeded(initial = SettingsManager.DEFAULT_COLD_START_AUTO_SCAN)
     val minDurationSec by settingsManager.minDurationSec.collectAsStateSeeded(initial = 15)
     val filterVideoFiles by settingsManager.filterVideoFiles.collectAsStateSeeded(initial = true)
     val folderNameAsAlbumWhenMissing by settingsManager.folderNameAsAlbumWhenMissing.collectAsStateSeeded(initial = true)
-    var confirmAutoPlaylistScan by remember { mutableStateOf(false) }
     val artistSeparators by settingsManager.artistSeparators.collectAsState(
         initial = SettingsManager.DEFAULT_ARTIST_SEPARATORS
     )
@@ -188,34 +185,6 @@ internal fun SettingsScanSection(
     // search scope and storage pickers are secondary settings and live in focused sheets below.
     SettingsCardGroup(highlight = highlightKey == "scan") {
         Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_cold_start_auto_scan) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_cold_start_auto_scan),
-                summary = stringResource(R.string.settings_cold_start_auto_scan_summary),
-                checked = coldStartAutoScan,
-                onCheckedChange = { enabled -> scope.launch { settingsManager.setColdStartAutoScan(enabled) } }
-            )
-            } // search-anchor:end
-
-            SettingsFocusAnchor(active = highlightKey == "auto_scan_local_playlists") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_auto_scan_local_playlists) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_auto_scan_local_playlists),
-                    summary = stringResource(R.string.settings_auto_scan_local_playlists_summary),
-                    checked = autoScanLocalPlaylists,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            confirmAutoPlaylistScan = true
-                        } else {
-                            scope.launch { settingsManager.setAutoScanLocalPlaylists(false) }
-                        }
-                    }
-                )
-                } // search-anchor:end
-
-            }
             SettingsFocusAnchor(active = highlightKey == "min_duration_filter") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_min_duration_filter) {
@@ -332,26 +301,6 @@ internal fun SettingsScanSection(
             }
             ArtistBiographyRuleSettings(settingsManager)
         }
-    }
-
-    EllaMiuixDialog(
-        show = confirmAutoPlaylistScan,
-        title = stringResource(R.string.settings_auto_scan_local_playlists_confirm_title),
-        summary = stringResource(R.string.settings_auto_scan_local_playlists_confirm_summary),
-        onDismissRequest = { confirmAutoPlaylistScan = false }
-    ) {
-        EllaMiuixDialogActions(
-            cancelText = stringResource(R.string.common_cancel),
-            confirmText = stringResource(R.string.common_confirm),
-            onCancel = { confirmAutoPlaylistScan = false },
-            onConfirm = {
-                confirmAutoPlaylistScan = false
-                scope.launch {
-                    settingsManager.setAutoScanLocalPlaylists(true)
-                    settingsManager.setLocalPlaylistScanPromptHandled(true)
-                }
-            }
-        )
     }
 
     SettingsCardGroup {

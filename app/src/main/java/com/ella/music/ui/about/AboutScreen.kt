@@ -1,51 +1,34 @@
 package com.ella.music.ui.about
 
+import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import com.ella.music.BuildConfig
 import com.ella.music.R
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Button
+import com.ella.music.ui.components.EllaSmallTopAppBar
+import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -53,73 +36,37 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import com.ella.music.ui.components.EllaSmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import com.ella.music.ui.components.GlassChevronBackwardIcon
-import top.yukonga.miuix.kmp.material.isRenderEffectSupported
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 
+/**
+ * 关于页：只保留 APP 名称、版本号与本机硬件信息。
+ *
+ * 车机版刻意去掉了联网检查更新、开源许可清单、致谢列表与 GPU 着色器磨砂效果：
+ * 这些内容在车机上既无用，又是闪退风险点（部分车机 GPU 不支持 RuntimeShader，
+ * 联网检查在无网络或响应异常时也会抛出）。
+ */
 @Composable
 fun AboutScreen(
     onBack: () -> Unit,
     onNavigateToUpdate: () -> Unit = {},
 ) {
+    @Suppress("UNUSED_PARAMETER") val unusedNavigate = onNavigateToUpdate
     val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
-    var logoHeightPx by remember { mutableIntStateOf(0) }
-    val isDark = colorScheme.background.luminance() < 0.5f
-    var updateState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Loading) }
+    val configuration = LocalConfiguration.current
+    val hardware = remember(context) { collectHardwareFacts(context, configuration) }
 
-    val scrollProgress by remember {
-        derivedStateOf {
-            if (logoHeightPx <= 0) 0f
-            else {
-                val index = lazyListState.firstVisibleItemIndex
-                val offset = lazyListState.firstVisibleItemScrollOffset
-                if (index > 0) 1f else (offset.toFloat() / logoHeightPx).coerceIn(0f, 1f)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        updateState = withContext(Dispatchers.IO) {
-            runCatching { fetchLatestRelease(includePrereleases = UpdateChannelPreferences.includesPrereleases(context)) }
-                .fold(
-                    onSuccess = { release ->
-                        UpdateUiState.Ready(
-                            release = release,
-                            hasUpdate = compareVersionNames(release.versionName, BuildConfig.VERSION_NAME) > 0
-                        )
-                    },
-                    onFailure = { UpdateUiState.Error(it.localizedMessage.orEmpty()) }
-                )
-        }
-    }
-
-    val topBarBackdrop = rememberLayerBackdrop()
     Scaffold(
         containerColor = colorScheme.surface,
         topBar = {
             EllaSmallTopAppBar(
-                enableProgressiveBlur = true,
-                backdrop = topBarBackdrop,
                 title = stringResource(R.string.about),
                 scrollBehavior = scrollBehavior,
-                color = colorScheme.surface.copy(alpha = scrollProgress.coerceIn(0f, 1f)),
-                titleColor = colorScheme.onSurface.copy(alpha = scrollProgress),
+                color = colorScheme.surface,
                 defaultWindowInsetsPadding = true,
                 centeredTitle = true,
                 navigationIcon = {
@@ -134,295 +81,125 @@ fun AboutScreen(
             )
         },
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().layerBackdrop(topBarBackdrop)) {
-            AboutContent(
-                padding = innerPadding,
-                scrollBehavior = scrollBehavior,
-                scrollProgress = scrollProgress,
-                lazyListState = lazyListState,
-                onLogoHeightChanged = { logoHeightPx = it },
-                updateState = updateState,
-                onNavigateToUpdate = onNavigateToUpdate,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AboutContent(
-    padding: PaddingValues,
-    scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
-    scrollProgress: Float,
-    lazyListState: androidx.compose.foundation.lazy.LazyListState,
-    onLogoHeightChanged: (Int) -> Unit,
-    updateState: UpdateUiState,
-    onNavigateToUpdate: () -> Unit,
-) {
-    val backdrop = rememberLayerBackdrop()
-    val isDark = colorScheme.background.luminance() < 0.5f
-    val blurEnable by remember { mutableStateOf(isRenderEffectSupported()) }
-    val shaderSupported = remember { isRuntimeShaderSupported() }
-    val uriHandler = LocalUriHandler.current
-
-    val layoutDirection = LocalLayoutDirection.current
-    val density = LocalDensity.current
-    var logoHeightDp by remember { mutableStateOf(300.dp) }
-    val logoLiftPx = with(density) { 96.dp.toPx() }
-    val heroTopPadding = 148.dp
-    val heroBottomPadding = 112.dp
-
-    val titleBlend = remember(isDark) { aboutTitleBlendColors(isDark) }
-
-    val effectiveBlurEnable = blurEnable
-    val cardBlendColors = remember(isDark) { aboutCardBlendColors(isDark) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(if (isDark) Color.Black else Color(0xFFF7F7F7))
-            .layerBackdrop(backdrop)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    alpha = (1f - scrollProgress * 1.35f).coerceIn(0f, 1f)
-                    translationY = -logoLiftPx * scrollProgress
-                }
-                .padding(
-                    start = padding.calculateStartPadding(layoutDirection),
-                    end = padding.calculateEndPadding(layoutDirection),
-                    top = padding.calculateTopPadding() + heroTopPadding
-                )
-                .onSizeChanged { size -> with(density) { logoHeightDp = size.height.toDp() } },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_about_hero),
-                contentDescription = null,
-                modifier = Modifier.size(128.dp)
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(
-                modifier = Modifier
-                    .padding(top = 0.dp, bottom = 5.dp)
-                    .then(
-                        if (effectiveBlurEnable) Modifier.textureBlur(
-                            backdrop = backdrop,
-                            shape = RoundedCornerShape(16.dp),
-                            blurRadius = 150f,
-                            noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                            colors = BlurColors(blendColors = titleBlend),
-                            contentBlendMode = BlendMode.DstIn,
-                            enabled = true,
-                        ) else Modifier
-                    ),
-                text = stringResource(R.string.about_app_name),
-                color = colorScheme.onBackground,
-                fontWeight = FontWeight.Bold,
-                fontSize = 35.sp,
-            )
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                color = colorScheme.onSurfaceVariantSummary,
-                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = padding,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = innerPadding,
             overscrollEffect = null,
         ) {
-            item(key = "logoSpacer") {
-                Box(
-                    Modifier
+            item(key = "hero") {
+                Column(
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .height(logoHeightDp + heroTopPadding + padding.calculateTopPadding() + heroBottomPadding)
-                        .onSizeChanged { size -> onLogoHeightChanged(size.height) },
-                )
+                        .padding(top = 48.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(96.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.about_app_name),
+                        color = colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 32.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        color = colorScheme.onSurfaceVariantSummary,
+                        fontSize = 16.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-
-            item {
-                SmallTitle(text = stringResource(R.string.about_project))
-                FrostedCard(backdrop = backdrop, blurEnable = effectiveBlurEnable, cardBlendColors = cardBlendColors, scrollProgress = scrollProgress) {
-                    BasicComponent(
-                        title = stringResource(R.string.about_github_project),
-                        summary = stringResource(R.string.about_github_project_summary),
-                        onClick = { uriHandler.openUri("https://github.com/Kifranei/Halcyon") },
-                    )
-                    BasicComponent(
-                        title = when {
-                            updateState is UpdateUiState.Ready && updateState.hasUpdate ->
-                                stringResource(R.string.update_new_version_found)
-                            else -> stringResource(R.string.about_update)
-                        },
-                        summary = when (updateState) {
-                            UpdateUiState.Loading -> stringResource(R.string.update_fetching_latest)
-                            is UpdateUiState.Ready -> if (updateState.hasUpdate) {
-                                stringResource(R.string.update_found_version, updateState.release.tagName)
-                            } else {
-                                stringResource(R.string.about_update_summary)
-                            }
-                            is UpdateUiState.Error -> stringResource(R.string.about_update_summary)
-                        },
-                        onClick = onNavigateToUpdate,
-                    )
-                    if (updateState is UpdateUiState.Ready && updateState.hasUpdate) {
-                        Button(
-                            onClick = onNavigateToUpdate,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
-                            Text(text = stringResource(R.string.update_download))
-                        }
+            item(key = "hardware") {
+                SmallTitle(text = stringResource(R.string.about_device_info))
+                InfoCard {
+                    hardware.forEach { (label, value) ->
+                        InfoRow(label = label, value = value)
                     }
-                    BasicComponent(
-                        title = stringResource(R.string.about_open_source),
-                        summary = "Apache-2.0",
-                        onClick = { uriHandler.openUri("https://www.apache.org/licenses/LICENSE-2.0") },
-                    )
                 }
             }
-
-            item {
-                SmallTitle(text = stringResource(R.string.about_acknowledgements))
-                FrostedCard(backdrop = backdrop, blurEnable = effectiveBlurEnable, cardBlendColors = cardBlendColors, scrollProgress = scrollProgress) {
-                    BasicComponent(
-                        title = "BetterLyrics",
-                        summary = stringResource(R.string.about_summary_betterlyrics),
-                        onClick = { uriHandler.openUri("https://github.com/jayfunc/BetterLyrics") },
-                    )
-                    BasicComponent(
-                        title = "Beautiful Lyrics",
-                        summary = stringResource(R.string.about_summary_beautiful_lyrics),
-                        onClick = { uriHandler.openUri("https://github.com/surfbryce/beautiful-lyrics") },
-                    )
-                    BasicComponent(
-                        title = "LySy",
-                        summary = stringResource(R.string.about_summary_lysy),
-                        onClick = { uriHandler.openUri("https://github.com/pxeemo/LySy") },
-                    )
-                    BasicComponent(
-                        title = "LunaBeat",
-                        summary = stringResource(R.string.about_summary_lunabeat),
-                        onClick = { uriHandler.openUri("https://github.com/2755337087/LunaBeat") },
-                    )
-                    BasicComponent(
-                        title = stringResource(R.string.about_title_lightcone),
-                        summary = stringResource(R.string.about_summary_lightcone),
-                        onClick = { uriHandler.openUri("https://coneplayer.trantor.ink/") },
-                    )
-                }
-            }
-
-            item {
-                SmallTitle(text = stringResource(R.string.about_open_source_projects))
-                FrostedCard(backdrop = backdrop, blurEnable = effectiveBlurEnable, cardBlendColors = cardBlendColors, scrollProgress = scrollProgress) {
-                    BasicComponent(
-                        title = "Miuix",
-                        summary = stringResource(R.string.about_summary_miuix),
-                        onClick = { uriHandler.openUri("https://github.com/compose-miuix-ui/miuix") },
-                    )
-                    BasicComponent(
-                        title = "AndroidX Media3",
-                        summary = stringResource(R.string.about_summary_media3),
-                        onClick = { uriHandler.openUri("https://github.com/androidx/media") },
-                    )
-                    BasicComponent(
-                        title = "FFmpeg",
-                        summary = stringResource(R.string.about_summary_ffmpeg),
-                        onClick = { uriHandler.openUri("https://ffmpeg.org") },
-                    )
-                    BasicComponent(
-                        title = "FFmpegKit",
-                        summary = stringResource(R.string.about_summary_ffmpegkit),
-                        onClick = { uriHandler.openUri("https://github.com/arthenica/ffmpeg-kit") },
-                    )
-                    BasicComponent(
-                        title = "Lyrico",
-                        summary = stringResource(R.string.about_summary_lyrico),
-                        onClick = { uriHandler.openUri("https://github.com/Replica0110/Lyrico") },
-                    )
-                    BasicComponent(
-                        title = "163KeyDecrypter",
-                        summary = stringResource(R.string.about_summary_163keydecrypter),
-                        onClick = { uriHandler.openUri("https://github.com/lycode404/163KeyDecrypter") },
-                    )
-                    BasicComponent(
-                        title = "Coil",
-                        summary = stringResource(R.string.about_summary_coil),
-                        onClick = { uriHandler.openUri("https://github.com/coil-kt/coil") },
-                    )
-                    BasicComponent(
-                        title = "Reorderable",
-                        summary = stringResource(R.string.about_summary_reorderable),
-                        onClick = { uriHandler.openUri("https://github.com/Calvin-LL/Reorderable") },
-                    )
-                    BasicComponent(
-                        title = "RawS Music",
-                        summary = stringResource(R.string.about_summary_raws_music),
-                        onClick = { uriHandler.openUri("https://github.com/QFDY-GZC/RawS-Music") },
-                    )
-                    BasicComponent(
-                        title = "CatClawMusic · NetEase Plugin",
-                        summary = "MIT · kankejiang",
-                        onClick = { uriHandler.openUri("https://github.com/kankejiang/CatClawMusic.Plugins.Netease") },
-                    )
-                }
-            }
-
-            item {
-                Spacer(
-                    Modifier
-                        .height(32.dp)
-                )
-            }
+            item(key = "bottomSpacer") { Spacer(Modifier.height(32.dp)) }
         }
     }
 }
 
+/** 屏幕 / 内存 / 系统 / 硬件标识，全部取自本机，不做任何联网。 */
+private fun collectHardwareFacts(
+    context: android.content.Context,
+    configuration: android.content.res.Configuration,
+): List<Pair<String, String>> {
+    val metrics = context.resources.displayMetrics
+    val density = metrics.density.takeIf { it > 0f } ?: 1f
+    val widthDp = (metrics.widthPixels / density).toInt()
+    val heightDp = (metrics.heightPixels / density).toInt()
+    val smallerDp = minOf(widthDp, heightDp)
+    val sizeClass = when {
+        smallerDp >= 960 -> "超大屏"
+        smallerDp >= 600 -> "大屏"
+        else -> "常规"
+    }
+    val activity = android.app.ActivityManager.MemoryInfo().also { info ->
+        (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)
+            ?.getMemoryInfo(info)
+    }
+    val totalRamMb = activity.totalMem / (1024L * 1024L)
+    val orientation = if (configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+        "横屏" else "竖屏"
+    return listOf(
+        context.getString(R.string.about_device_model) to
+            "${Build.MANUFACTURER.orEmpty().trim()} ${Build.MODEL.orEmpty().trim()}".trim(),
+        context.getString(R.string.about_device_android) to
+            "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+        context.getString(R.string.about_device_screen) to
+            "${metrics.widthPixels} × ${metrics.heightPixels} · ${density}x · ${sizeClass} · $orientation",
+        context.getString(R.string.about_device_ram) to "$totalRamMb MB",
+        context.getString(R.string.about_device_cpu) to
+            "${Build.SUPPORTED_ABIS.firstOrNull().orEmpty()} · ${Build.SUPPORTED_ABIS.size} ABI",
+    )
+}
+
 @Composable
-private fun FrostedCard(
-    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop,
-    blurEnable: Boolean,
-    cardBlendColors: List<BlendColorEntry>,
-    scrollProgress: Float,
-    content: @Composable () -> Unit,
-) {
-    val isDark = colorScheme.background.luminance() < 0.5f
+private fun InfoCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp)
-            .then(
-                if (blurEnable) Modifier.textureBlur(
-                    backdrop = backdrop,
-                    shape = RoundedCornerShape(16.dp),
-                    blurRadius = if (isDark) 72f else 64f,
-                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                    colors = BlurColors(blendColors = cardBlendColors),
-                    enabled = true,
-                ) else Modifier
-            ),
+            .padding(bottom = 12.dp),
         colors = CardDefaults.defaultColors(
-            color = if (blurEnable) {
-                Color.Transparent
-            } else {
-                colorScheme.surfaceContainer
-            },
+            color = colorScheme.surfaceContainer,
             contentColor = colorScheme.onSurface,
         ),
     ) {
-        content()
+        Column { content() }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = colorScheme.onSurface,
+            fontSize = 17.sp,
+        )
+        Spacer(Modifier.fillMaxWidth(0.04f))
+        Text(
+            text = value,
+            color = colorScheme.onSurfaceVariantSummary,
+            fontSize = 15.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

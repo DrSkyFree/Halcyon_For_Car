@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlinx.coroutines.flow.first
 
 /**
  * Reads this process's logcat buffer the same way `adb logcat --pid` does.
@@ -21,6 +22,36 @@ object AppLogcatCollector {
 
     /** 采集器是否在运行（按需启动，可反复启停）。 */
     @Volatile private var running = false
+
+    /**
+     * 全局日志抓取开关。用户在设置里显式开启后才常驻采集，
+     * 关闭时立即回收 logcat 子进程——车机内存紧张，不能长期挂一个读日志线程。
+     */
+    private val _enabled = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val enabled: kotlinx.coroutines.flow.StateFlow<Boolean> = _enabled
+
+    /** 当前是否真的有一条 logcat 读取在跑（供 UI 展示实时状态）。 */
+    val isRunning: Boolean get() = running
+
+    /** 用户开启/关闭日志抓取。 */
+    fun setEnabled(context: Context, on: Boolean) {
+        _enabled.value = on
+        if (on) start(context) else stop()
+    }
+
+    /** 进程启动时按持久化开关恢复抓取，避免用户每次开机都要重新打开。 */
+    fun restorePersistedState(context: Context) {
+        runCatching {
+            val enabled = kotlinx.coroutines.runBlocking {
+                com.ella.music.data.SettingsManager.getInstance(context)
+                    .logCaptureEnabled
+                    .first()
+                    ?: false
+            }
+            _enabled.value = enabled
+            if (enabled) start(context) else stop()
+        }
+    }
     private val lock = Any()
     private val entries = BoundedAppLogBuffer()
     private val executor = Executors.newSingleThreadExecutor { runnable ->

@@ -26,6 +26,8 @@ class EllaApp : Application() {
         runCatching { UsbMountWatcher.start(this) }
             .onFailure { AppLogStore.warn(this, "EllaApp", "UsbMountWatcher start failed", it) }
         AppLogStore.install(this)
+        // 日志抓取是用户显式开关的：只在开启时才常驻一个 logcat 读取。
+        runCatching { com.ella.music.data.AppLogcatCollector.restorePersistedState(this) }
         // 实时 logcat 采集改为按需启停（见 LogScreen）：常驻采集会在整个进程生命周期里
         // 多出一个 logcat 子进程、一条读日志的常驻线程和一份环形缓冲。
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()

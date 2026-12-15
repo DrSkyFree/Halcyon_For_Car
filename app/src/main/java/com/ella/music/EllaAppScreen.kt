@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -392,13 +393,7 @@ fun EllaApp(
     }
 
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
-    val localPlaylistScanPromptHandled by settingsManager.localPlaylistScanPromptHandled.collectAsState(initial = true)
-    val allFilesAccessPromptHandled by settingsManager.allFilesAccessPromptHandled.collectAsState(initial = true)
-    val autoScanLocalPlaylists by settingsManager.autoScanLocalPlaylists.collectAsState(initial = false)
     val isScanning by mainViewModel.isScanning.collectAsState()
-    var showLocalPlaylistScanPrompt by remember { mutableStateOf(false) }
-    var showAllFilesAccessPrompt by remember { mutableStateOf(false) }
-    var localPlaylistAutoScanHandled by rememberSaveable { mutableStateOf(false) }
 
     // #200: a single scan — or a burst of quick back-to-back scans (e.g. after toggling several
     // folders) — should show the "scanning" / "scan finished" toasts at most once each, not once per
@@ -574,34 +569,6 @@ fun EllaApp(
             if (AllFilesAccess.isGranted(context)) {
                 mainViewModel.scanMusic()
             }
-        }
-    }
-
-    LaunchedEffect(
-        libraryCacheLoaded,
-        allFilesAccessPromptHandled,
-        showLocalPlaylistScanPrompt
-    ) {
-        if (!libraryCacheLoaded) return@LaunchedEffect
-        if (allFilesAccessPromptHandled || AllFilesAccess.isGranted(context)) return@LaunchedEffect
-        if (showLocalPlaylistScanPrompt) return@LaunchedEffect
-        showAllFilesAccessPrompt = true
-    }
-
-    LaunchedEffect(
-        libraryCacheLoaded,
-        localPlaylistScanPromptHandled,
-        autoScanLocalPlaylists,
-        librarySongs
-    ) {
-        if (!libraryCacheLoaded || librarySongs.isEmpty()) return@LaunchedEffect
-        if (!localPlaylistScanPromptHandled) {
-            showLocalPlaylistScanPrompt = true
-            return@LaunchedEffect
-        }
-        if (autoScanLocalPlaylists && !localPlaylistAutoScanHandled) {
-            localPlaylistAutoScanHandled = true
-            mainViewModel.scanLocalPlaylistFiles()
         }
     }
 
@@ -1055,74 +1022,23 @@ fun EllaApp(
                 }
             }
 
-            AllFilesAccessPromptDialog(
-                show = showAllFilesAccessPrompt,
-                onDismiss = {
-                    showAllFilesAccessPrompt = false
-                    scope.launch { settingsManager.setAllFilesAccessPromptHandled(true) }
-                },
-                onConfirm = {
-                    showAllFilesAccessPrompt = false
-                    scope.launch { settingsManager.setAllFilesAccessPromptHandled(true) }
-                    runCatching {
-                        allFilesAccessLauncher.launch(AllFilesAccess.settingsIntent(context))
-                    }
+            // 全局日志抓取指示：开启时窗口左下角常驻一行小字，提醒用户 logcat 正在被读取。
+            val logCollectorEnabled by com.ella.music.data.AppLogcatCollector.enabled.collectAsState()
+            if (logCollectorEnabled) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 12.dp, bottom = 8.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.BottomStart
+                ) {
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = androidx.compose.ui.res.stringResource(R.string.logs_collecting_badge),
+                        color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
+                        fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    )
                 }
-            )
-
-            LocalPlaylistScanPromptDialog(
-                show = showLocalPlaylistScanPrompt,
-                onDismiss = {
-                    showLocalPlaylistScanPrompt = false
-                    scope.launch {
-                        settingsManager.setLocalPlaylistScanPromptHandled(true)
-                        settingsManager.setAutoScanLocalPlaylists(false)
-                    }
-                },
-                onScan = {
-                    showLocalPlaylistScanPrompt = false
-                    scope.launch {
-                        settingsManager.setLocalPlaylistScanPromptHandled(true)
-                        settingsManager.setAutoScanLocalPlaylists(true)
-                    }
-                    mainViewModel.scanLocalPlaylistFiles { result ->
-                        result
-                            .onSuccess { importResult ->
-                                val message = if (importResult.importedPlaylists == 0) {
-                                    context.getString(R.string.local_playlist_scan_none)
-                                } else {
-                                    context.getString(
-                                        R.string.playlist_import_result,
-                                        context.getString(
-                                            R.string.playlist_import_playlist_prefix,
-                                            importResult.importedPlaylists
-                                        ),
-                                        importResult.importedCount,
-                                        importResult.matchedCount,
-                                        if (importResult.missingCount > 0) {
-                                            context.getString(R.string.playlist_import_missing_paths, importResult.missingCount)
-                                        } else {
-                                            ""
-                                        },
-                                        if (importResult.duplicateCount > 0) {
-                                            context.getString(R.string.playlist_import_duplicates, importResult.duplicateCount)
-                                        } else {
-                                            ""
-                                        }
-                                    )
-                                }
-                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                            }
-                            .onFailure {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.playlist_import_failed, it.message.orEmpty()),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                    }
-                }
-            )
+            }
 
             val appUpgradeNotice = pendingAppUpgradeNotice
             AppUpgradeNoticeDialog(

@@ -1,3 +1,90 @@
+# 0.2.23
+
+本版围绕「车机专版」定位收敛体验：修掉关于页闪退、去掉启动打扰、恢复音乐库筛选与排序，
+并把评级功能整体下线。
+
+中文更新日志
+
+### 修复
+
+- **关于页闪退已根治**：原页面用了 GPU 运行时着色器做磨砂玻璃、开页即联网检查更新、
+  并长列表罗列开源许可。部分车机 GPU 不支持 RuntimeShader，联网在无网络时会抛异常，
+  两者都会让关于页直接崩溃。现在关于页只保留三样东西：APP 名称、版本号、本机硬件信息
+  （设备型号 / 系统版本 / 屏幕分辨率与密度 / 内存 / ABI），全部读自本机，不联网、
+  不使用任何着色器。
+- **启动不再弹窗**：移除了启动时「是否扫描本地歌单文件」与「授予所有文件访问权限」两个
+  对话框及其触发逻辑。车机上车即用，不该被设置类弹窗拦住。
+
+### 变更
+
+- **音乐库筛选与排序归位**：右上角提供「红心筛选」与「排序」两个按钮。红心筛选点一下按
+  收藏过滤、再点取消；排序保留完整的字段与升降序选择。左上角原来的评级筛选入口已移除。
+- **评级功能整体下线**：播放页与列表页的「设置评分」菜单项、列表行内的星级显示、
+  「评分显示为星星数」「歌单页显示星级筛选」「音乐库页显示星级筛选」三个设置项、
+  五星歌曲歌单入口、评级筛选菜单与相关字符串资源全部清除。文件内的评级标签仍会被读取
+  但不再有任何 UI 呈现，不影响已有曲库文件与旧备份。
+- **下拉刷新改为只扫 U 盘**：在音乐库下拉刷新时，只重扫当前已挂载的 U 盘 / SD 卡；
+  未插 U 盘时退回一次本地曲库增量核对。这贴合车机「插上 U 盘 → 下拉 → 立刻能播」的实际
+  用法，也避免每次刷新都整机重扫。
+- **启动不再自动扫描**：裁剪「冷启动自动扫描新增歌曲」与「自动扫描本地歌单文件」两个
+  开关及配套确认弹窗。应用启动只从缓存载入曲库，扫描由下拉刷新或 U 盘插拔触发。
+- **换形态或开智能适配时字体回到 100%**：切换「车机（横屏）/ 车机（竖屏）」或开启
+  「分辨率智能适配」都会重算基准尺寸，此时字体大小自动重置为 100%，避免旧的放大比例
+  叠在新基准上把界面撑出屏。
+- **播放页背景默认跟随系统**：「播放页背景」的默认值从「深色」改为「跟随系统」，
+  新安装与恢复出厂设置后不再强制深色。
+- **日志功能补全**：日志页新增「日志抓取」开关与实时状态（抓取中 / 正在启动 / 已停止），
+  开关状态持久化，开机自动恢复；开启时主界面左下角常驻一行小字「日志抓取中」，
+  提醒用户当前 logcat 正被读取。日志页不再因为只是「进去看看」就常驻拉起采集进程。
+- **竖屏专属标注**：播放页样式下拉的说明标注了「竖屏专属」——横屏车机只有 RoadTune 与
+  Apple Music 两套布局真正生效，其余样式在横屏选了也看不到变化。
+- **回归验证**：单元测试失败数与既有基线完全一致；字符串 1858 条、资源、accessors、
+  setters 复扫全部零未引用；设置搜索索引重新生成（256 项）。720p 车机 AVD 实测启动无弹窗、
+  logcat 无 FATAL 异常记录。
+
+English changelog
+
+### Fixes
+
+- **About page crash fixed at the root**: the old screen drew a GPU runtime-shader frosted
+  glass, fetched the latest release over the network on open, and listed every open-source
+  license. Some head-unit GPUs do not support RuntimeShader, and the network call throws when
+  the car has no connectivity — either one crashed the screen. The page now shows only the app
+  name, the version and this device's hardware facts (model / Android version / resolution and
+  density / RAM / ABI), all read locally with no network and no shaders.
+- **No launch dialogs**: the "scan local playlist files?" and "grant all-files access" prompts
+  and their triggers are gone. A car app should be usable the moment it starts.
+
+### Changes
+
+- **Library filter and sort restored**: the top-right corner now offers a heart filter (tap to
+  show favourites, tap again to clear) and a sort menu with the full field and direction
+  selection. The rating filter that used to sit at the top left is removed.
+- **Rating feature retired**: the "set rating" menu entries in the player and lists, the star
+  indicator inside list rows, the three rating-related settings, the five-star playlist entry,
+  the rating filter menu and its strings are all gone. Rating tags inside files are still read
+  but no longer surface anywhere in the UI, so existing libraries and old backups are unaffected.
+- **Pull-to-refresh rescans only the USB drive**: pulling down in the library rescans just the
+  mounted USB / SD volumes, falling back to an incremental local check when no drive is present.
+  That matches the "plug in a drive, pull down, play" flow and avoids a full device scan.
+- **No automatic scan at startup**: the "scan new songs on cold start" and "auto-scan local
+  playlist files" switches and their confirmation dialog are removed. Startup only restores the
+  cached library; scanning is triggered by pull-to-refresh or a USB mount.
+- **Font scale resets to 100% when the profile or smart adaptation changes**: switching between
+  car landscape / portrait or enabling resolution adaptation recomputes the base metrics, so the
+  font scale returns to 100% instead of stacking an old zoom on the new baseline.
+- **Player background now follows the system by default**: the default changed from dark to
+  follow-system, so a fresh install or factory reset no longer forces the dark player page.
+- **Logging completed**: the log screen gained a capture switch with a live state readout
+  (capturing / starting / stopped). The switch persists and is restored on boot; while it is on,
+  a small "logging" line stays in the bottom-left corner of the main UI. Opening the log screen
+  no longer starts a resident collector by itself.
+- **Portrait-only annotation**: the player layout picker now says it is portrait-only — in a
+  landscape head unit only RoadTune and Apple Music actually render.
+- **Regression status**: unit test failures match the existing baseline; string (1858 entries),
+  resource, accessor and setter scans report zero unused entries; the settings search index was
+  regenerated (256 destinations). On the 720p car AVD the app starts with no dialog and logcat
+  records no FATAL exception.
 # 0.2.22
 
 本版做一次**滑动与手势性能优化**：逐项定位「滑动卡顿、手势不顺畅」的根因并根治，

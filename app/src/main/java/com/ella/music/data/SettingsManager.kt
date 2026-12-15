@@ -470,6 +470,8 @@ class SettingsManager(private val context: Context) :
         val KEY_SEARCH_ALL_SONG_MATCH_TYPES = stringPreferencesKey("search_all_song_match_types")
         val KEY_SONG_RATING_DISPLAY_MODE = intPreferencesKey("song_rating_display_mode")
         val KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED = booleanPreferencesKey("local_playlist_scan_prompt_handled")
+        /** 全局日志抓取开关：开启后常驻读取本进程 logcat，供日志页与导出使用。 */
+        val KEY_LOG_CAPTURE_ENABLED = booleanPreferencesKey("log_capture_enabled")
         val KEY_ARTIST_SEPARATORS = stringPreferencesKey("artist_separators")
         val KEY_ARTIST_PROTECTED_NAMES = stringPreferencesKey("artist_protected_names")
         val KEY_PARSE_FEATURED_ARTISTS = booleanPreferencesKey("parse_featured_artists")
@@ -1443,6 +1445,7 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_HOME_TILE_PIN_BUTTONS_VISIBLE)
             setBoolean(KEY_USE_ANDROID_MEDIA_LIBRARY)
             setBoolean(KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED)
+            setBoolean(KEY_LOG_CAPTURE_ENABLED)
             setBoolean(KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED)
             setBoolean(KEY_ALL_FILES_ACCESS_PROMPT_HANDLED)
             setBoolean(KEY_TAG_IGNORE_CASE)

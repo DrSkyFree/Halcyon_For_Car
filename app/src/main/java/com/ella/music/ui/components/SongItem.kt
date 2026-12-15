@@ -317,13 +317,6 @@ fun SongItem(
                         modifier = Modifier.size(13.dp)
                     )
                 }
-                if (rating > 0) {
-                    Spacer(modifier = Modifier.width(5.dp))
-                    SongRatingIndicator(
-                        rating = rating,
-                        displayMode = effectiveRatingDisplayMode
-                    )
-                }
             }
             Spacer(modifier = Modifier.height(2.dp))
             Row(

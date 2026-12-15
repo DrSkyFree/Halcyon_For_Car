@@ -546,22 +546,6 @@ fun PlaylistScreen(
                 }
             }
 
-            if (showFiveStar) item(key = FIVE_STAR_PLAYLIST_ID) {
-                PlaylistRow(
-                    playlist = UserPlaylist(
-                        id = FIVE_STAR_PLAYLIST_ID,
-                        name = stringResource(R.string.playlist_five_star_name),
-                        createdAt = 0L,
-                        updatedAt = 0L
-                    ),
-                    coverModel = fiveStarCoverModel,
-                    countOverride = fiveStarSongs.size,
-                    durationOverride = fiveStarSongs.sumOf { it.duration },
-                    accent = true,
-                    onClick = { onPlaylistClick(FIVE_STAR_PLAYLIST_ID) }
-                )
-            }
-
             item {
                 PlaylistListSummaryRow(
                     onlineReadOnly = neteaseLibrary,

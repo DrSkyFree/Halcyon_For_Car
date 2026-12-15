@@ -8,6 +8,7 @@ import com.ella.music.data.SettingsManager.Companion.LYRIC_SECONDARY_TRANSLATION
 import com.ella.music.data.SettingsManager.Companion.MINI_PLAYER_RIGHT_NEXT
 import com.ella.music.data.SettingsManager.Companion.MINI_PLAYER_RIGHT_QUEUE
 import com.ella.music.data.SettingsManager.Companion.PLAYER_BG_THEME_DARK
+import com.ella.music.data.SettingsManager.Companion.PLAYER_BG_THEME_FOLLOW_SYSTEM
 import com.ella.music.data.SettingsManager.Companion.PLAYER_TITLE_POSITION_ABOVE_COVER
 import com.ella.music.data.SettingsManager.Companion.PLAYER_TITLE_POSITION_BELOW_COVER
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_VISUALIZER_ENABLED
@@ -231,7 +232,7 @@ interface PlayerUiSettingsAccess {
 internal class PlayerUiSettingsAccessImpl(private val context: Context) : PlayerUiSettingsAccess {
 
     override val playerBackgroundTheme: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_THEME] ?: PLAYER_BG_THEME_DARK }
+        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_THEME] ?: PLAYER_BG_THEME_FOLLOW_SYSTEM }
 
     override val miniPlayerLyricSecondary: Flow<Int> = context.dataStore.data.map {
         (it[KEY_MINI_PLAYER_LYRIC_SECONDARY]

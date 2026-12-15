@@ -218,7 +218,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.LYRICS_DISPLAY -> if (showLyricsDisplayEntry) setPage(PlayerActionSheetPage.LyricDisplay)
                                     ActionMenuIds.MINI_LYRICS_STYLE -> setPage(PlayerActionSheetPage.MiniLyricStyle)
                                     ActionMenuIds.SPECTRUM -> onSpectrum()
-                                    ActionMenuIds.RATING -> onSetRating()
                                     ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
                                     ActionMenuIds.VISUALIZER -> if (visualizerAvailable) setPage(PlayerActionSheetPage.Visualizer)
                                     ActionMenuIds.EDIT_TAGS -> onEditMetadata()
@@ -314,11 +313,6 @@ internal fun PlayerActionMenu(
                             ActionMenuIds.SPECTRUM -> PlayerActionMenuItem(
                                 stringResource(R.string.song_more_view_spectrum),
                                 onSpectrum,
-                                icon = icon
-                            )
-                            ActionMenuIds.RATING -> PlayerActionMenuItem(
-                                stringResource(R.string.song_more_set_rating),
-                                onSetRating,
                                 icon = icon
                             )
                             ActionMenuIds.DYNAMIC_COVER -> PlayerActionMenuItem(

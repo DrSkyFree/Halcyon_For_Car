@@ -35,7 +35,12 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="about_app_name">RoadTune</string>
-    <string name="about_open_source">开源许可</string>
+    <string name="about_device_info">本机信息</string>
+    <string name="about_device_model">设备</string>
+    <string name="about_device_android">系统</string>
+    <string name="about_device_screen">屏幕</string>
+    <string name="about_device_ram">内存</string>
+    <string name="about_device_cpu">架构</string>
     <string name="shortcut_library_short">音乐库</string>
     <string name="shortcut_library_long">音乐库</string>
     <string name="shortcut_search_short">搜索</string>
@@ -84,7 +89,6 @@
     <string name="local_playlist_scan_message">是否扫描设备中的 M3U / M3U8 歌单文件并导入到 RoadTune？拒绝后仍可在设置中开启自动扫描。</string>
     <string name="local_playlist_scan_confirm">扫描歌单</string>
     <string name="local_playlist_scan_skip">暂不扫描</string>
-    <string name="local_playlist_scan_none">未找到可导入的本地 M3U / M3U8 歌单</string>
 
     <string name="notification_action_shuffle">随机播放</string>
     <string name="notification_action_repeat_one">单曲循环</string>
@@ -168,6 +172,11 @@
     <string name="logs_share_subject">RoadTune 运行日志</string>
     <string name="logs_share_chooser_title">分享运行日志</string>
     <string name="logs_clip_label">RoadTune 日志</string>
+    <string name="logs_collector_enabled">日志抓取</string>
+    <string name="logs_collector_running">抓取中 · 实时写入</string>
+    <string name="logs_collector_starting">正在启动抓取…</string>
+    <string name="logs_collector_stopped">已停止 · 不占用后台资源</string>
+    <string name="logs_collecting_badge">日志抓取中</string>
     <string name="logs_copied">日志已复制</string>
     <string name="logs_cleared">日志已清空</string>
     <string name="logs_summary">共 %1$d 条，当前显示 %2$d 条；错误 %3$d 条，警告 %4$d 条</string>
@@ -283,8 +292,6 @@
     <string name="settings_search_click_append">追加到队尾并播放</string>
     <string name="settings_search_click_replace">替换播放队列并播放</string>
     <string name="settings_search_click_playback_mode_summary">选择点击搜索结果后如何加入播放队列</string>
-    <string name="settings_playlist_show_rating_filter">歌单页显示星级筛选</string>
-    <string name="settings_library_show_rating_filter">音乐库页显示星级筛选</string>
     <string name="settings_auto_show_search_keyboard">进入搜索页自动弹出输入法</string>
     <string name="settings_auto_show_search_keyboard_summary">仅在搜索页自动聚焦；关闭后需点击输入框才弹出键盘</string>
     <string name="settings_search_reopen_behavior">再次进入搜索</string>
@@ -352,18 +359,12 @@
     <string name="player_dynamic_cover_download_confirm_message">页面请求下载以下地址的视频。确认后才会保存：\n%1$s</string>
     <string name="player_dynamic_cover_download_confirm">下载</string>
 
-    <string name="about_project">项目</string>
-    <string name="about_github_project">RoadTune GitHub 项目</string>
-    <string name="about_github_project_summary">打开 RoadTune 官方 GitHub 仓库</string>
     <string name="about_update">软件更新</string>
-    <string name="about_update_summary">检查 GitHub Releases 的最新版本</string>
     <string name="update_checking">正在检查更新</string>
-    <string name="update_fetching_latest">正在从 GitHub Releases 获取最新版本</string>
     <string name="update_check_failed">检查更新失败</string>
     <string name="update_new_version_found">发现新版本</string>
     <string name="update_already_latest">已是最新版本</string>
     <string name="update_empty_changelog">此版本没有填写更新日志。</string>
-    <string name="update_found_version">发现 %1$s</string>
     <string name="update_download">下载更新</string>
     <string name="update_install">点击安装</string>
     <string name="update_download_retry">下载失败，点击重试</string>
@@ -371,8 +372,6 @@
     <string name="update_check_button">检查更新</string>
     <string name="update_view_changelog">更新日志</string>
     <string name="update_collapse_changelog">收起更新日志</string>
-    <string name="about_acknowledgements">致谢</string>
-    <string name="about_open_source_projects">开源项目</string>
     <string name="home_title">听音乐</string>
     <string name="home_library">音乐库</string>
     <string name="home_recent_played">最近听过</string>
@@ -455,7 +454,6 @@
     <string name="settings_search_all_song_match_types_summary">控制“所有”标签页内按歌名、别名、注释、文件名、歌词等分类显示的歌曲结果；不影响“歌曲”或其它独立标签页。</string>
     <string name="settings_song_rating_display_stars">列表评分显示为星星数</string>
     <string name="settings_song_rating_display_stars_summary">显示与喜欢图标等高的多颗星星</string>
-    <string name="settings_song_rating_display_number_summary">显示一颗星星和较大的评分数字</string>
     <string name="folder_sort_album_count">专辑数</string>
     <string name="folder_unknown_modified_time">未知修改时间</string>
     <string name="folder_library_analysis_summary">总览、音频格式和音质统计</string>
@@ -895,7 +893,6 @@
     <string name="player_music_visualizer">音乐可视化 (Visualizer)</string>
     <string name="player_external_editor_not_supported_for_remote">非本地歌曲暂不支持外部编辑</string>
     <string name="player_no_metadata_editor_found">未找到 Lyrico、LunaBeat 或音乐标签，请先安装后再试</string>
-    <string name="song_more_set_rating">设置评分</string>
     <string name="song_more_rating_title">歌曲评分</string>
     <string name="song_more_rating_saved">已写入评分</string>
     <string name="song_more_rating_failed">评分写入失败</string>
@@ -998,12 +995,10 @@
     <string name="library_search_filter_no_lyrics">无歌词</string>
     <string name="library_search_filter_ttml_lyrics">TTML歌词</string>
     <string name="library_search_filter_dynamic_cover">动态封面</string>
-    <string name="rating_filter_all">未评级</string>
     <string name="rating_filter_rated">全部星级</string>
     <string name="rating_filter_unrated">未评级</string>
     <string name="rating_filter_star">%1$d 星</string>
     <string name="rating_filter_hearted_songs">红心歌曲</string>
-    <string name="rating_filter_menu">筛选</string>
     <string name="library_select_songs_first">请先选择歌曲</string>
 
     <string name="settings_home_display">首页显示</string>
@@ -1043,7 +1038,7 @@
     <string name="settings_player_title_position_below_cover">封面下方</string>
     <string name="settings_player_title_position_above_cover">封面上方</string>
     <string name="settings_player_page_style">播放页</string>
-    <string name="settings_player_page_style_summary">切换播放页布局</string>
+    <string name="settings_player_page_style_summary">切换播放页布局（竖屏专属，横屏只有 RoadTune / Apple Music 生效）</string>
     <string name="settings_player_page_style_halcyon">RoadTune</string>
     <string name="settings_player_page_style_apple_music">Apple Music</string>
     <string name="settings_player_page_style_immersive_lyrics">沉浸歌词</string>
@@ -1117,8 +1112,6 @@
     <string name="settings_scan">扫描</string>
     <string name="settings_auto_scan_local_playlists">自动扫描本地歌单文件</string>
     <string name="settings_auto_scan_local_playlists_summary">启动后扫描设备中的 M3U / M3U8 文件，并合并到本地歌单</string>
-    <string name="settings_auto_scan_local_playlists_confirm_title">开启自动扫描歌单？</string>
-    <string name="settings_auto_scan_local_playlists_confirm_summary">开启后会在启动和曲库刷新时读取本地 M3U / M3U8 文件。确认开启？</string>
     <string name="settings_filter_video_files">过滤视频文件</string>
     <string name="settings_filter_video_files_summary">扫描曲库时排除带视频轨道的文件（默认开启）</string>
     <string name="settings_folder_name_as_album_when_missing">无专辑名时使用文件夹名</string>
@@ -1515,20 +1508,6 @@
     <!-- i18n: Settings defaults (non-const, resolved via Context) -->
 
     <!-- i18n: About screen acknowledgements and open-source project summaries -->
-    <string name="about_summary_betterlyrics">播放页封面模糊背景和歌词视觉效果参考</string>
-    <string name="about_summary_beautiful_lyrics">动态背景、全屏歌词与歌词视觉体验参考</string>
-    <string name="about_summary_lysy">原生歌词打轴页的交互与时间轴算法参考（MIT）</string>
-    <string name="about_summary_lunabeat">歌词打轴界面的设计与时间轴参考</string>
-    <string name="about_title_lightcone">光锥音乐</string>
-    <string name="about_summary_lightcone">部分界面视觉与 UI 效果参考</string>
-    <string name="about_summary_miuix">MIUI/HyperOS 风格 Compose UI 组件库（Apache-2.0）</string>
-    <string name="about_summary_media3">播放、媒体会话与 ExoPlayer 扩展（Apache-2.0）</string>
-    <string name="about_summary_ffmpeg">ALAC 等音频格式软件解码（LGPL-2.1）</string>
-    <string name="about_summary_ffmpegkit">本地格式转换与多音轨导出（LGPL-3.0）</string>
-    <string name="about_summary_lyrico">歌曲标签读取与应用日志页面参考（Apache-2.0）</string>
-    <string name="about_summary_163keydecrypter">网易云音乐 163 key 解密流程参考（MIT）</string>
-    <string name="about_summary_coil">Kotlin 图片加载库（Apache-2.0）</string>
-    <string name="about_summary_raws_music">10 段均衡器、BiQuad 参数均衡与 DSP 核心参考（Apache-2.0）</string>
 
     <!-- i18n: Local audio tools -->
     <string name="song_more_audio_tools">音频工具</string>
@@ -1575,7 +1554,6 @@
     <string name="shortcut_shuffle_all_confirm_title">随机播放全部歌曲？</string>
     <string name="shortcut_shuffle_all_confirm_message">此快捷方式会替换当前播放队列并开始随机播放。</string>
     <string name="shortcut_shuffle_all_confirm">开始随机播放</string>
-    <string name="about_summary_reorderable">可拖拽排序列表组件（Apache-2.0）</string>
 
     <!-- Lyrico plugin lyric matching -->
     <string name="settings_ignore_lyric_header_tags">不将头部标签作为歌词内容</string>

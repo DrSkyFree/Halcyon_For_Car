@@ -109,11 +109,6 @@ internal fun SongMoreActionSheet(
                     onInfo,
                     icon = actionMenuIcon(actionId)
                 )
-                ActionMenuIds.RATING -> SongMenuItem(
-                    stringResource(R.string.song_more_set_rating),
-                    onRating,
-                    icon = actionMenuIcon(actionId)
-                )
                 ActionMenuIds.EDIT_TAGS -> onEditTag?.let {
                     SongMenuItem(
                         stringResource(R.string.song_more_edit_tags_title),

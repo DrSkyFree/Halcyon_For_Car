@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,10 +85,19 @@ fun LogScreen(
     var selectedCrashContent by remember { mutableStateOf<String?>(null) }
     var showCrashDialog by remember { mutableStateOf(false) }
 
-    // 实时日志采集按需启停：只有日志页打开时才常驻一个 logcat 子进程。
-    DisposableEffect(Unit) {
-        AppLogcatCollector.start(context)
-        onDispose { AppLogcatCollector.stop() }
+    // 车机版：日志采集由用户在设置里显式开关，打开日志页不再自动启动，
+    // 避免"只是进来看看"也拉起一个常驻 logcat 子进程。
+    val loggingEnabled by AppLogcatCollector.enabled.collectAsState()
+    var runningTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(loggingEnabled) {
+        if (!loggingEnabled) return@LaunchedEffect
+        while (isActive) {
+            runningTick++
+            delay(1_000)
+        }
+    }
+    val collectorRunning = remember(runningTick, loggingEnabled) {
+        loggingEnabled && AppLogcatCollector.isRunning
     }
 
     LaunchedEffect(refreshKey) {
@@ -225,6 +235,50 @@ fun LogScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             overscrollEffect = null
         ) {
+            item("collector-switch") {
+                DiagnosticsCard {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.logs_collector_enabled),
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = if (loggingEnabled) {
+                                        stringResource(
+                                            if (collectorRunning) R.string.logs_collector_running
+                                            else R.string.logs_collector_starting
+                                        )
+                                    } else {
+                                        stringResource(R.string.logs_collector_stopped)
+                                    },
+                                    color = if (collectorRunning) MiuixTheme.colorScheme.primary
+                                    else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    fontSize = 13.sp
+                                )
+                            }
+                            top.yukonga.miuix.kmp.basic.Switch(
+                                checked = loggingEnabled,
+                                onCheckedChange = { on ->
+                                    scope.launch {
+                                        // 持久化后再启停采集器：下一次开机由 EllaApp 恢复该状态。
+                                        com.ella.music.data.SettingsManager.getInstance(context).setLogCaptureEnabled(on)
+                                        AppLogcatCollector.setEnabled(context, on)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
             if (crashLogFiles.isNotEmpty()) {
                 item("crash-banner") {
                     DiagnosticsCard {

@@ -149,7 +149,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // activity waited for a post-frame LaunchedEffect, so every cold start rendered empty
         // collections once and then visibly rebuilt them from cache.
         loadCachedLibrary()
-        scanMusicIfAutoEnabled()
+        // 车机版：启动不做任何歌曲扫描——曲库只从缓存载入，扫描由下拉刷新或 U 盘插拔触发。
         // U 盘热插拔：卷挂载 / 拔出 / 内容变化后自动重扫，10 秒内生效。
         viewModelScope.launch {
             UsbMountWatcher.events.collect {
@@ -201,6 +201,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun fullRescanMusic() {
         scanMusic(fullRescan = true, deepRescan = true)
+    }
+
+    /**
+     * 车机版下拉刷新的专用入口：只重扫当前已挂载的 U 盘 / SD 卡。
+     *
+     * 车机的典型使用场景是「插上 U 盘 → 下拉刷新 → 立刻能播」，不需要把内置存储再整扫一遍；
+     * 没有可移除卷时退回一次全量扫描，保证下拉刷新永远有反馈。
+     */
+    fun rescanUsbLibrary() {
+        if (scanJob?.isActive == true || isScanning.value) return
+        scanJob = viewModelScope.launch {
+            awaitCachedLibraryRestoreBeforeScanning()
+            val removableRoots = withContext(Dispatchers.IO) {
+                com.ella.music.storage.StorageRoots.discover(getApplication())
+                    .filter { it.removable && it.isAvailable }
+                    .map { it.dir.absolutePath }
+            }
+            if (removableRoots.isEmpty()) {
+                // 没插 U 盘：下拉刷新仍应重新核对一次本地曲库的新增文件。
+                scanFromCurrentSettings(fullRescan = false, deepRescan = false)
+            } else {
+                scanWithIncludeFolders(
+                    includeFolders = removableRoots,
+                    preferExplicitFolders = true,
+                    fullRescan = false,
+                    deepRescan = false
+                )
+            }
+        }
     }
 
     /**

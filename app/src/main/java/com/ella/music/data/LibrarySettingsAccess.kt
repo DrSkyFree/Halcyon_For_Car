@@ -131,6 +131,8 @@ interface LibrarySettingsAccess {
     val searchAllSongMatchTypes: Flow<Set<String>>
     val songRatingDisplayMode: Flow<Int>
     val localPlaylistScanPromptHandled: Flow<Boolean>
+    /** 全局日志抓取开关。 */
+    val logCaptureEnabled: Flow<Boolean>
     val notificationPermissionPromptHandled: Flow<Boolean>
     val allFilesAccessPromptHandled: Flow<Boolean>
     val artistSeparators: Flow<String>
@@ -148,8 +150,6 @@ interface LibrarySettingsAccess {
     val libraryAnalysisBySize: Flow<Boolean>
     suspend fun setLibraryAnalysisBySize(bySize: Boolean)
     val librarySongTitleMarquee: Flow<Boolean>
-    suspend fun setColdStartAutoScan(enabled: Boolean)
-    suspend fun setAutoScanLocalPlaylists(enabled: Boolean)
     suspend fun setMinDurationSec(seconds: Int)
     suspend fun setFilterVideoFiles(enabled: Boolean)
     suspend fun setFolderNameAsAlbumWhenMissing(enabled: Boolean)
@@ -160,9 +160,6 @@ interface LibrarySettingsAccess {
     suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean)
     suspend fun setExcludeSearchResultsFromPlaylist(enabled: Boolean)
     suspend fun setSearchClickPlaybackMode(mode: Int)
-    suspend fun setPlaylistShowRatingFilter(enabled: Boolean)
-    suspend fun setPlaylistShowFavoriteFilter(enabled: Boolean)
-    suspend fun setLibraryShowRatingFilter(enabled: Boolean)
     suspend fun setAutoShowSearchKeyboard(enabled: Boolean)
     suspend fun setSearchReopenBehavior(behavior: Int)
     suspend fun setPlayNextMode(mode: Int)
@@ -192,8 +189,7 @@ interface LibrarySettingsAccess {
     suspend fun setFullTagSearchEnabled(enabled: Boolean)
     suspend fun setSearchAllCategoryTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSearchAllSongMatchTypeEnabled(type: String, enabled: Boolean)
-    suspend fun setSongRatingDisplayMode(mode: Int)
-    suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean)
+    suspend fun setLogCaptureEnabled(enabled: Boolean)
     suspend fun setNotificationPermissionPromptHandled(handled: Boolean)
     suspend fun setAllFilesAccessPromptHandled(handled: Boolean)
     suspend fun setArtistSeparators(separators: String)
@@ -354,6 +350,8 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     }
     override val localPlaylistScanPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
+    override val logCaptureEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] ?: false }
     override val notificationPermissionPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED] ?: false }
     override val allFilesAccessPromptHandled: Flow<Boolean> =
@@ -408,14 +406,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("library_analysis_by_size")] = bySize }
     }
 
-    override suspend fun setColdStartAutoScan(enabled: Boolean) {
-        context.dataStore.edit { it[SettingsManager.KEY_COLD_START_AUTO_SCAN] = enabled }
-    }
-
-    override suspend fun setAutoScanLocalPlaylists(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_AUTO_SCAN_LOCAL_PLAYLISTS] = enabled }
-    }
-
     override suspend fun setMinDurationSec(seconds: Int) {
         context.dataStore.edit { it[KEY_MIN_DURATION] = seconds }
     }
@@ -460,18 +450,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit {
             it[KEY_SEARCH_CLICK_PLAYBACK_MODE] = SettingsManager.normalizeSearchClickPlaybackMode(mode)
         }
-    }
-
-    override suspend fun setPlaylistShowRatingFilter(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYLIST_SHOW_RATING_FILTER] = enabled }
-    }
-
-    override suspend fun setPlaylistShowFavoriteFilter(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYLIST_SHOW_FAVORITE_FILTER] = enabled }
-    }
-
-    override suspend fun setLibraryShowRatingFilter(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LIBRARY_SHOW_RATING_FILTER] = enabled }
     }
 
     override suspend fun setAutoShowSearchKeyboard(enabled: Boolean) {
@@ -637,17 +615,8 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
     }
 
-    override suspend fun setSongRatingDisplayMode(mode: Int) {
-        context.dataStore.edit {
-            it[KEY_SONG_RATING_DISPLAY_MODE] = mode.coerceIn(
-                SONG_RATING_DISPLAY_STAR_NUMBER,
-                SONG_RATING_DISPLAY_STARS
-            )
-        }
-    }
-
-    override suspend fun setLocalPlaylistScanPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] = handled }
+    override suspend fun setLogCaptureEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] = enabled }
     }
 
     override suspend fun setNotificationPermissionPromptHandled(handled: Boolean) {
