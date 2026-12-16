@@ -7,6 +7,8 @@ import java.util.Locale
 internal enum class SongSortField {
     Title,
     FileName,
+    Artist,
+    Album,
     Duration,
     FileSize,
     DateAdded,
@@ -55,6 +57,14 @@ internal object LibraryListSorter {
             )
             SongSortField.FileName -> songs.sortedByMusicKey(
                 selector = Song::resolvedFileName,
+                direction = sortSpec.direction
+            )
+            SongSortField.Artist -> songs.sortedByMusicKey(
+                selector = { it.artist },
+                direction = sortSpec.direction
+            )
+            SongSortField.Album -> songs.sortedByMusicKey(
+                selector = Song::album,
                 direction = sortSpec.direction
             )
             SongSortField.Duration -> SortedListResult(

@@ -105,7 +105,6 @@
     <string name="settings_appearance_system_bars_page">系统栏与启动画面</string>
     <string name="settings_appearance_system_bars_page_summary">状态栏和导航栏</string>
     <string name="settings_appearance_background_page">背景效果</string>
-    <string name="settings_appearance_background_page_summary">歌词背景的静态或动态渲染与相关参数</string>
     <string name="settings_appearance_player_page">播放页</string>
     <string name="settings_appearance_player_page_summary">沉浸封面、播放页样式和进度条显示</string>
     <string name="settings_appearance_list_page">列表与搜索</string>
@@ -931,16 +930,6 @@
     <string name="settings_dynamic_cover_folder_saved">已添加动态封面文件夹</string>
     <string name="settings_duration_input_range">输入 %1$.2f 到 %2$.2f</string>
     <string name="settings_number_input_range">输入 %1$s 到 %2$s</string>
-    <string name="settings_beautiful_lyrics_background">播放与歌词页背景</string>
-    <string name="settings_beautiful_lyrics_background_summary">Apple Music 低功耗；Beautiful Lyrics 取色更鲜艳</string>
-    <string name="settings_beautiful_lyrics_background_static">Apple Music</string>
-    <string name="settings_beautiful_lyrics_background_dynamic">Beautiful Lyrics</string>
-    <string name="settings_beautiful_lyrics_speed">动态背景动画速度</string>
-    <string name="settings_beautiful_lyrics_speed_summary">数值越大，背景圆形纹理移动越快</string>
-    <string name="settings_beautiful_lyrics_blur">动态背景模糊程度</string>
-    <string name="settings_beautiful_lyrics_blur_summary">调节动态背景的柔化程度</string>
-    <string name="settings_beautiful_lyrics_brightness">动态背景亮度</string>
-    <string name="settings_beautiful_lyrics_brightness_summary">调节动态背景的整体亮度</string>
     <string name="settings_media_notification_section">媒体通知</string>
     <string name="settings_player_immersive_cover">沉浸专辑封面</string>
     <string name="settings_player_immersive_cover_summary">开启后播放页封面延伸到顶部；关闭后使用收敛的圆角封面布局</string>
@@ -953,10 +942,6 @@
     <string name="settings_player_title_position_summary">非沉浸播放页中，歌曲标题显示在封面上方还是下方</string>
     <string name="settings_player_title_position_below_cover">封面下方</string>
     <string name="settings_player_title_position_above_cover">封面上方</string>
-    <string name="settings_player_page_style">播放页</string>
-    <string name="settings_player_page_style_summary">切换播放页布局（RoadTune / Apple Music）</string>
-    <string name="settings_player_page_style_halcyon">RoadTune</string>
-    <string name="settings_player_page_style_apple_music">Apple Music</string>
     <string name="settings_player_landscape_style">默认横屏播放样式</string>
     <string name="settings_player_landscape_style_summary">横屏播放样式：%1$s</string>
     <string name="settings_player_landscape_style_wide">平板/大屏自适应播放页</string>
@@ -1484,8 +1469,6 @@
     <string name="cover_preview_saved">图片已保存到系统相册</string>
     <string name="cover_preview_save_failed">保存图片失败</string>
     <string name="cover_preview_all_covers">全部封面</string>
-    <string name="settings_player_bg_theme">播放页背景</string>
-    <string name="settings_player_bg_theme_summary">选择播放页背景的明暗风格</string>
 
     <string name="settings_lyric_rainbow">彩虹色歌词</string>
     <string name="settings_lyric_rainbow_summary">当前高亮歌词整句使用七彩光谱渐变（赤橙黄绿青蓝紫）；非当前行保持原色</string>

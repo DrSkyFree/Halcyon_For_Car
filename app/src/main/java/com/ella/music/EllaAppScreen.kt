@@ -588,7 +588,8 @@ fun EllaApp(
     val bottomDockItemIds by settingsManager.bottomDockItems.collectAsState(
         initial = initialUiSettings.bottomDockItems
     )
-    val bottomDockMergeSearch by settingsManager.bottomDockMergeSearch.collectAsState(initial = true)
+    // 侧边栏不再单列搜索，入口收敛到曲库头部；旧备份的合并开关不再生效。
+    val bottomDockMergeSearch = true
     val currentLyricLine = lyrics.getOrNull(currentLyricIndex)
     val allowTabletExpandedMiniLyrics = bottomDockMode == BottomDockMode.Expanded
     val miniPlayerLyricsVisible = miniPlayerLyricsEnabled || allowTabletExpandedMiniLyrics
@@ -690,14 +691,9 @@ fun EllaApp(
     val searchPreviousRoute = if (searchStacked) navController.previousBackStackEntry?.destination?.route else null
     // 车机版 D-08：液态玻璃依赖 RenderEffect（Android 12+）。Android 9 车机没有这个能力，
     // 折射与实时模糊都跑不起来，因此统一降级为静态半透明（Blur）。
+    // 统一毛玻璃：不再为高版本切换液态玻璃增强，所有版本同一套 Blur。
     val blurSupported = remember { isRenderEffectSupported() }
-    val renderedBottomBarGlassEffect = if (!blurSupported) {
-        BottomBarGlassEffect.Blur
-    } else when (effectiveBottomBarStyle) {
-        BottomBarStyle.Floating -> BottomBarGlassEffect.Blur
-        BottomBarStyle.LiquidGlass -> BottomBarGlassEffect.LiquidGlass
-        BottomBarStyle.FloatingPill -> BottomBarGlassEffect.Blur
-    }
+    val renderedBottomBarGlassEffect = BottomBarGlassEffect.Blur
 
     // 车机版裁剪（D-02/D-03/D-04）：在线搜索源下线，首页搜索只查本地曲库。
     val homeSearchRoute = Screen.LibrarySearch.createRoute(localOnly = true)

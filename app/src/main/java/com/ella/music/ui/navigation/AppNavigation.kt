@@ -301,6 +301,7 @@ internal fun AppNavigation(
                     onNavigateToAlbum = { navigateRestorableTopLevel(Screen.Album.createRoute()) },
                     onNavigateToFolder = { navigateRestorableTopLevel(Screen.Folder.createRoute()) },
                     onNavigateToPlaylists = { navigateRestorableTopLevel(Screen.Playlists.createRoute()) },
+                    onNavigateToPlaylist = { id -> navController.navigate(Screen.PlaylistDetail.createRoute(id)) },
                     onNavigateToRecentPlayback = { navController.navigate(Screen.RecentPlayback.createRoute()) },
                     onNavigateToMetadataCategory = { type -> navigateRestorableTopLevel(Screen.MetadataCategory.createRoute(type)) },
                     onNavigateToPlayer = onNavigateToPlayer,

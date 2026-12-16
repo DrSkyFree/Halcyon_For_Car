@@ -12,7 +12,7 @@ class AppearanceSubpageHighlightTest {
             "beautiful_lyrics_blur",
             "beautiful_lyrics_brightness"
         ).forEach { key ->
-            assertEquals(key, APPEARANCE_PAGE_BACKGROUND, appearanceSubpageForHighlight(key))
+            assertEquals(key, APPEARANCE_PAGE_THEME, appearanceSubpageForHighlight(key))
         }
     }
 

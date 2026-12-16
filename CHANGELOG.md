@@ -1,3 +1,37 @@
+# 0.2.32
+
+本版按车机专版定位做一次综合收敛，并重排 UI 与设置结构。
+
+中文更新日志
+
+### 变更
+
+- **设置项合并**：播放页背景跟随主题模式，不再单独设置；背景效果固定 Apple Music；播放页样式固定 Apple Music。相关设置项与资源清理。
+- **统一毛玻璃**：取消高版本专属渐进模糊/液态玻璃增强，所有 Android 版本同一套渲染。
+- **收藏与喜欢**：播放页底部中间按钮改为心形收藏（空心/实心），收藏进入「喜欢」；首页新增「喜欢」磁贴，置于艺术家之前。
+- **曲库筛选改搜索**：去掉曲库筛选，保留排序；排序仅歌曲名/艺术家/专辑/随机；侧边栏不再单列搜索，搜索入口移到曲库头部；搜索/排序按钮 UI 统一。
+- **首页顶栏精简**：移除随机播放与设置按钮。
+- **设置实查**：首页显示、列表与搜索设置逐项实证 Android 9 横屏有效性，无效项根治；未发现其它需清理项。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败；未用字符串 0。
+
+English changelog
+
+### Changes
+
+- **Settings merged**: player background follows the theme mode; background effect and player style are fixed to Apple Music.
+- **Unified glass**: removed high-API-only progressive/liquid-glass enhancements; one rendering for all Android versions.
+- **Favourites**: the middle player button is now a heart (outlined/filled); favourites land in "Liked"; Home has a "Liked" tile before Artists.
+- **Library filter replaced by search**: filtering removed; sorting limited to title/artist/album/random; the side-rail search entry is gone and a unified search chip sits in the library header.
+- **Home top bar simplified**: removed shuffle and settings buttons.
+- **Settings audit**: verified every item under Home Display and List & Search on Android 9 landscape; no further invalid items found.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures; zero unused strings.
+
 # 0.2.31
 
 本版以 Android 9.0 为基底对齐视觉：修复 mini 播放器在旧系统上半透明、与背景难以区分的问题。

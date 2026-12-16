@@ -654,62 +654,6 @@ internal fun CoverPlayerPage(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PlayerTransportIconButton(onClick = {
-                    if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
-                        appleMusicShowLyrics = !appleMusicShowLyrics
-                        if (appleMusicShowLyrics) {
-                            appleMusicShowQueue = false
-                            revealAppleMusicChrome()
-                        }
-                    } else {
-                        onShowLyrics()
-                    }
-                }) {
-                    AppleLyricsIcon(
-                        color = pagePalette.onBackground.copy(alpha = if (appleMusicShowLyrics) 1f else 0.72f),
-                        active = appleMusicShowLyrics,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-                val isConnectedAudio = audioOutputState.isBluetooth || audioOutputState.isHeadphones
-                val connectedDeviceName = audioOutputState.deviceName
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.playerNoIndicationClick {
-                        revealAppleMusicChrome()
-                        openPlatformOutputSwitcher(context)
-                    }
-                ) {
-                    if (isConnectedAudio) {
-                        val iconRes = if (audioOutputState.isBluetoothSpeaker) {
-                            R.drawable.ic_speaker
-                        } else {
-                            R.drawable.ic_earphone
-                        }
-                        Icon(
-                            painter = painterResource(iconRes),
-                            contentDescription = connectedDeviceName,
-                            tint = pagePalette.onBackground.copy(alpha = 0.90f),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    } else {
-                        AppleChromecastIcon(
-                            color = pagePalette.onBackground.copy(alpha = 0.90f),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    if (isConnectedAudio && !connectedDeviceName.isNullOrBlank()) {
-                        Text(
-                            text = connectedDeviceName,
-                            color = pagePalette.onBackground.copy(alpha = 0.72f),
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                }
                 Box(contentAlignment = Alignment.Center) {
                     PlayerTransportIconButton(onClick = {
                         if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
@@ -746,6 +690,42 @@ internal fun CoverPlayerPage(
                         onRandomizeQueue = playerViewModel::randomizePlaylistOrder,
                         onAddQueueToPlaylist = onAddQueueToPlaylist,
                         onClearQueue = onClearQueue
+                    )
+                }
+                // Apple Music 播放页中间按钮改为心形收藏：空心=未收藏，实心=已收藏。
+                // 原音频输出/投屏功能裁减；收藏写入 favorites 歌单，首页「喜欢」同步。
+                val songIsFavorite = song?.playlistIdentityKey()?.let { it in favoriteSongKeys } == true
+                Box(contentAlignment = Alignment.Center) {
+                    PlayerTransportIconButton(onClick = {
+                        revealAppleMusicChrome()
+                        onToggleFavorite()
+                    }) {
+                        Icon(
+                            painter = painterResource(
+                                if (songIsFavorite) R.drawable.ic_notification_favorite_filled
+                                else R.drawable.ic_notification_favorite
+                            ),
+                            contentDescription = stringResource(if (songIsFavorite) R.string.common_unfavorite else R.string.common_favorite),
+                            tint = if (songIsFavorite) Color(0xFFFF4D6D) else pagePalette.onBackground.copy(alpha = 0.90f),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                PlayerTransportIconButton(onClick = {
+                    if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
+                        appleMusicShowLyrics = !appleMusicShowLyrics
+                        if (appleMusicShowLyrics) {
+                            appleMusicShowQueue = false
+                            revealAppleMusicChrome()
+                        }
+                    } else {
+                        onShowLyrics()
+                    }
+                }) {
+                    AppleLyricsIcon(
+                        color = pagePalette.onBackground.copy(alpha = if (appleMusicShowLyrics) 1f else 0.72f),
+                        active = appleMusicShowLyrics,
+                        modifier = Modifier.size(30.dp)
                     )
                 }
             }

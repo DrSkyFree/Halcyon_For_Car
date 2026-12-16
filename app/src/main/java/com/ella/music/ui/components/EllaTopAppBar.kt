@@ -133,8 +133,10 @@ fun EllaSmallTopAppBar(
     }
     val canvas = ellaPageCanvasColor()
     val preservesSharedBackground = color.alpha < 0.5f && wallpaperBackdrop != null
-    val progressiveAllowed = true
-    val liquidGlassEnabled = true
+    // 统一毛玻璃：不针对高版本叠加渐进模糊增强，各 Android 版本视觉一致。
+    val progressiveAllowed = false
+    // 统一毛玻璃：关闭液态玻璃折射（Android 12+ 专属增强）。
+    val liquidGlassEnabled = false
     // Progressive mode mirrors the Miuix demo's BlurredBar: one variable-radius blur whose tint
     // rides the blur's own colour pipeline, so blur and tint ease out together along the same
     // smoothstep^curve ramp. The layer spills [ProgressiveOverhang] below the bar so the ramp

@@ -240,7 +240,6 @@ internal fun LibraryScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var ratingFilter by remember { mutableStateOf(HomeRatingFilterUiState.selection) }
-    var filterSheetVisible by remember { mutableStateOf(false) }
     val sortIndex by settingsManager.librarySongSortIndex.collectAsState(initial = LibrarySortUiState.librarySongSortIndex)
     val sortMode = HomeSortMode.entries.getOrElse(sortIndex) { HomeSortMode.Title }
     LaunchedEffect(sortIndex) {
@@ -815,7 +814,6 @@ internal fun LibraryScreen(
                                             sortMode.sortField().labelRes,
                                             sortMode.isDescending()
                                         ),
-                                        ratingFilter.summaryLabel(),
                                 ).joinToString(" · ")
                                 ),
                             leadingContent = {
@@ -827,12 +825,14 @@ internal fun LibraryScreen(
                             trailingContent = {
                                 // 车机：筛选与排序都做成带文字的大命中区按钮，远距离也点得中。
                                 com.ella.music.ui.components.LibraryFilterChip(
-                                    active = ratingFilter.hasAnyFilter(),
-                                    onClick = { filterSheetVisible = true }
+                                    active = false,
+                                    onClick = onNavigateToSearch,
+                                    label = stringResource(R.string.common_search),
+                                    searchIcon = true
                                 )
                                 SortDropdownMenu(
                                     items = directionalSortDropdownItems(
-                                        fields = HomeSortField.entries.filter { it != HomeSortField.Random }.map { field ->
+                                        fields = listOf(HomeSortField.Title, HomeSortField.Artist, HomeSortField.Album).map { field ->
                                             DirectionalSortField(
                                                 field = field,
                                                 text = stringResource(field.labelRes),
@@ -1091,17 +1091,6 @@ internal fun LibraryScreen(
             }
         }
 
-        LibraryFilterSheet(
-            show = filterSheetVisible,
-            selection = ratingFilter,
-            artistOptions = filterArtistOptions,
-            albumOptions = filterAlbumOptions,
-            onSelectionChange = { next ->
-                ratingFilter = next
-                HomeRatingFilterUiState.selection = next
-            },
-            onDismiss = { filterSheetVisible = false }
-        )
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,
@@ -1329,14 +1318,9 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        // 筛选入口：顶栏图标 + 列表头带文字按钮，均打开同一面板。
-                        FavoriteFilterToggle(
-                            active = ratingFilter.hasAnyFilter(),
-                            onToggle = { filterSheetVisible = true }
-                        )
                         SortDropdownMenu(
                             items = directionalSortDropdownItems(
-                                fields = HomeSortField.entries.filter { it != HomeSortField.Random }.map { field ->
+                                fields = listOf(HomeSortField.Title, HomeSortField.Artist, HomeSortField.Album).map { field ->
                                     DirectionalSortField(
                                         field = field,
                                         text = stringResource(field.labelRes),

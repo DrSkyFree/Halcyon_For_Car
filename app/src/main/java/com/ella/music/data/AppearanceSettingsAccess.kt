@@ -222,8 +222,9 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         }
     }
 
-    override val bottomDockMergeSearch: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_BOTTOM_DOCK_MERGE_SEARCH] ?: true }
+    // 侧边栏搜索已收敛到曲库头部，恒合并。
+    override val bottomDockMergeSearch: Flow<Boolean> = kotlinx.coroutines.flow.flowOf(true)
+
     override val bottomDockItems: Flow<List<String>> =
         context.dataStore.data.map {
             // 存量设备保存的是旧默认顺序（设置在搜索之前），这里一次性迁移到新顺序；
@@ -312,7 +313,8 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         }
     }
     override val homeTopBarActionOrder: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_TOP_BAR_ACTION_ORDER] ?: DEFAULT_HOME_TOP_BAR_ACTION_ORDER }
+        // 首页顶栏不再显示随机播放/设置按钮。
+        kotlinx.coroutines.flow.flowOf(DEFAULT_HOME_TOP_BAR_ACTION_ORDER)
     override val homeHiddenTopBarActions: Flow<String> =
         context.dataStore.data.map { it[KEY_HOME_HIDDEN_TOP_BAR_ACTIONS] ?: "" }
 

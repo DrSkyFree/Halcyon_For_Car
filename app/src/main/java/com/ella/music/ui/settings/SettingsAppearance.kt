@@ -71,9 +71,6 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
         "system_bars", "system_bars_reserve_space", "player_system_bars",
         "player_landscape_hide_system_bars" -> APPEARANCE_PAGE_SYSTEM_BARS
 
-        "beautiful_lyrics",
-        "beautiful_lyrics_speed", "beautiful_lyrics_blur", "beautiful_lyrics_brightness" ->
-            APPEARANCE_PAGE_BACKGROUND
 
         "auto_show_search_keyboard", "search_reopen_behavior", "search_click_playback_mode",
         "playlist_show_rating_filter", "library_show_rating_filter", "list_quality_display",
@@ -375,14 +372,6 @@ internal fun SettingsAppearanceSection(
         "playerBgTheme",
         SettingsManager.PLAYER_BG_THEME_FOLLOW_SYSTEM
     )
-    val beautifulLyricsBackgroundLabels = listOf(
-        stringResource(R.string.settings_beautiful_lyrics_background_static),
-        stringResource(R.string.settings_beautiful_lyrics_background_dynamic)
-    )
-    val beautifulLyricsBackgroundEntries = remember(beautifulLyricsBackgroundLabels) {
-        beautifulLyricsBackgroundLabels.map { DropdownItem(title = it) }
-    }
-    val selectedBeautifulLyricsBackground = if (beautifulLyricsBackground) 1 else 0
     val playerTitlePositionLabels = listOf(
         stringResource(R.string.settings_player_title_position_below_cover),
         stringResource(R.string.settings_player_title_position_above_cover)
@@ -419,19 +408,6 @@ internal fun SettingsAppearanceSection(
     val selectedSearchClickPlaybackMode = SettingsManager
         .normalizeSearchClickPlaybackMode(searchClickPlaybackMode)
         .coerceIn(searchClickPlaybackLabels.indices)
-    val playerPageStyleOptions = buildList {
-        add(SettingsManager.PLAYER_PAGE_STYLE_HALCYON to
-            stringResource(R.string.settings_player_page_style_halcyon))
-        add(SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC to
-            stringResource(R.string.settings_player_page_style_apple_music))
-    }
-    val selectedPlayerPageStyle = playerPageStyleOptions
-        .indexOfFirst { (style, _) -> style == playerPageStyle }
-        .takeIf { it >= 0 }
-        ?: 0
-    val playerPageStyleEntries = remember(playerPageStyleOptions) {
-        playerPageStyleOptions.map { (_, label) -> DropdownItem(title = label) }
-    }
     val playerLandscapeStyleOptions = listOf(
         SettingsManager.PLAYER_LANDSCAPE_STYLE_WIDE to
             stringResource(R.string.settings_player_landscape_style_wide),
@@ -613,15 +589,6 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
                 // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_appearance_background_page) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_appearance_background_page),
-                    summary = stringResource(R.string.settings_appearance_background_page_summary),
-                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_BACKGROUND) }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_appearance_player_page) {
                 ArrowPreference(
                     title = stringResource(R.string.settings_appearance_player_page),
@@ -765,7 +732,6 @@ internal fun SettingsAppearanceSection(
 
     if (page == APPEARANCE_PAGE_THEME) SmallTitle(text = stringResource(R.string.settings_appearance_theme_page))
     if (page == APPEARANCE_PAGE_SYSTEM_BARS) SmallTitle(text = stringResource(R.string.settings_appearance_system_bars_page))
-    if (page == APPEARANCE_PAGE_BACKGROUND) SmallTitle(text = stringResource(R.string.settings_appearance_background_page))
     if (page == APPEARANCE_PAGE_PLAYER) SmallTitle(text = stringResource(R.string.settings_appearance_player_page))
     if (page == APPEARANCE_PAGE_LIST) SmallTitle(text = stringResource(R.string.settings_appearance_list_page))
 
@@ -781,21 +747,6 @@ internal fun SettingsAppearanceSection(
                     selectedIndex = selectedThemeMode,
                     onSelectedIndexChange = { index ->
                         scope.launch { settingsManager.setThemeMode(index) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "player_bg_theme") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_player_bg_theme) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_player_bg_theme),
-                    summary = stringResource(R.string.settings_player_bg_theme_summary),
-                    items = themeEntries,
-                    selectedIndex = playerBgTheme.coerceIn(themeLabels.indices),
-                    onSelectedIndexChange = { index ->
-                        scope.launch { settingsManager.setPlayerBackgroundTheme(index) }
                     }
                 )
                 } // search-anchor:end
@@ -874,70 +825,6 @@ internal fun SettingsAppearanceSection(
                 )
                 } // search-anchor:end
 
-            }
-        }
-    }
-
-    if (page == APPEARANCE_PAGE_BACKGROUND) SettingsCardGroup {
-        Column {
-            SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_beautiful_lyrics_background) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_beautiful_lyrics_background),
-                    summary = stringResource(R.string.settings_beautiful_lyrics_background_summary),
-                    items = beautifulLyricsBackgroundEntries,
-                    selectedIndex = selectedBeautifulLyricsBackground,
-                    onSelectedIndexChange = { index ->
-                        scope.launch { settingsManager.setPlayerBeautifulLyricsBackground(index == 1) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            if (selectedBeautifulLyricsBackground == 1 /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_beautiful_lyrics_speed, R.string.settings_beautiful_lyrics_blur, R.string.settings_beautiful_lyrics_brightness)) {
-                SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics_speed") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_beautiful_lyrics_speed) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_beautiful_lyrics_speed),
-                        summary = stringResource(R.string.settings_beautiful_lyrics_speed_summary),
-                        value = beautifulLyricsSpeed,
-                        valueRange = 5..60,
-                        valueText = beautifulLyricsSpeed.formatBeautifulLyricsSpeed(),
-                        onValueChange = { scope.launch { settingsManager.setPlayerBeautifulLyricsSpeed(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
-                SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics_blur") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_beautiful_lyrics_blur) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_beautiful_lyrics_blur),
-                        summary = stringResource(R.string.settings_beautiful_lyrics_blur_summary),
-                        value = beautifulLyricsBlur,
-                        valueRange = 0..80,
-                        valueText = "${beautifulLyricsBlur}px",
-                        onValueChange = { scope.launch { settingsManager.setPlayerBeautifulLyricsBlur(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
-                SettingsFocusAnchor(active = highlightKey == "beautiful_lyrics_brightness") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_beautiful_lyrics_brightness) {
-                    SettingsIntSliderPreference(
-                        title = stringResource(R.string.settings_beautiful_lyrics_brightness),
-                        summary = stringResource(R.string.settings_beautiful_lyrics_brightness_summary),
-                        value = beautifulLyricsBrightness,
-                        valueRange = 30..120,
-                        valueText = "$beautifulLyricsBrightness%",
-                        onValueChange = { scope.launch { settingsManager.setPlayerBeautifulLyricsBrightness(it) } }
-                    )
-                    } // search-anchor:end
-
-                }
             }
         }
     }
@@ -1216,23 +1103,6 @@ internal fun SettingsAppearanceSection(
                     selectedIndex = selectedPlayerTitlePosition,
                     onSelectedIndexChange = { index ->
                         scope.launch { settingsManager.setPlayerTitlePosition(index) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            SettingsFocusAnchor(active = highlightKey == "player_page") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_player_page_style) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_player_page_style),
-                    summary = stringResource(R.string.settings_player_page_style_summary),
-                    items = playerPageStyleEntries,
-                    selectedIndex = selectedPlayerPageStyle,
-                    onSelectedIndexChange = { index ->
-                        playerPageStyleOptions.getOrNull(index)?.first?.let { style ->
-                            scope.launch { settingsManager.setPlayerPageStyle(style) }
-                        }
                     }
                 )
                 } // search-anchor:end

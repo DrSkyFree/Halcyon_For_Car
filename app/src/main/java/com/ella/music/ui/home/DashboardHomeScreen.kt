@@ -57,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.icon.extended.Album
 import top.yukonga.miuix.kmp.icon.extended.Community
 import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
@@ -92,6 +93,7 @@ fun HomeScreen(
     onNavigateToAlbum: () -> Unit,
     onNavigateToFolder: () -> Unit,
     onNavigateToPlaylists: () -> Unit,
+    onNavigateToPlaylist: (String) -> Unit = {},
     onNavigateToRecentPlayback: () -> Unit = {},
     onNavigateToMetadataCategory: (String) -> Unit,
     onNavigateToPlayer: () -> Unit,
@@ -321,6 +323,13 @@ fun HomeScreen(
                 customCategoryCounts
             ) {
                 val all = mapOf(
+                    "favorites" to HomeTileSpec(
+                        "favorites", context.getString(R.string.playlist_favorites_default_name),
+                        context.getString(R.string.song_count, playlists.firstOrNull { it.id == com.ella.music.data.model.FAVORITES_PLAYLIST_ID }?.songs?.size ?: 0),
+                        Screen.PlaylistDetail.createRoute(com.ella.music.data.model.FAVORITES_PLAYLIST_ID),
+                        { onNavigateToPlaylist(com.ella.music.data.model.FAVORITES_PLAYLIST_ID) },
+                        icon = MiuixIcons.Regular.FavoritesFill
+                    ),
                     "artist" to HomeTileSpec(
                         "artist", context.getString(R.string.category_artist),
                         context.getString(R.string.home_count_artists, artistCount),

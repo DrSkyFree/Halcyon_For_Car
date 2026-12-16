@@ -18,6 +18,8 @@ import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.home.HomeDailyShuffleIcon
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.basic.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -85,7 +87,9 @@ internal fun ShuffleAllSummaryButton(
 internal fun LibraryFilterChip(
     active: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    searchIcon: Boolean = false
 ) {
     val shape = RoundedCornerShape(percent = 50)
     Row(
@@ -101,17 +105,26 @@ internal fun LibraryFilterChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(
-            painter = painterResource(
-                if (active) R.drawable.ic_notification_favorite_filled
-                else R.drawable.ic_notification_favorite
-            ),
-            contentDescription = null,
-            tint = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.size(20.dp)
-        )
+        if (searchIcon) {
+            Icon(
+                imageVector = MiuixIcons.Basic.Search,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(20.dp)
+            )
+        } else {
+            Icon(
+                painter = painterResource(
+                    if (active) R.drawable.ic_notification_favorite_filled
+                    else R.drawable.ic_notification_favorite
+                ),
+                contentDescription = null,
+                tint = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Text(
-            text = if (active) stringResource(R.string.library_filter_active) else stringResource(R.string.library_filter_title),
+            text = label ?: (if (active) stringResource(R.string.library_filter_active) else stringResource(R.string.library_filter_title)),
             fontSize = 15.sp,
             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
             color = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface

@@ -12,7 +12,7 @@ class HomeTileMigrationTest {
         val shortcuts = migratedHomeItems(order, "", true).split(',')
         val features = migratedHomeItems(order, "", false).split(',')
         assertEquals(listOf("album", "artist", "recent_playback", "playlist"), shortcuts)
-        assertEquals(listOf("folder_tree"), features)
+        assertEquals(listOf("favorites", "folder_tree"), features)
         assertTrue(shortcuts.intersect(features.toSet()).isEmpty())
         assertFalse("folder" in shortcuts)
         // 海报墙已下线，旧存档里的 poster_wall 不会再回到磁贴集合。
@@ -24,7 +24,7 @@ class HomeTileMigrationTest {
         val order = "folder,album,artist,recent_playback,playlist,poster_wall"
         val shortcuts = migratedHomeItems(order, "album", true).split(',')
         val features = migratedHomeItems(order, "album", false).split(',')
-        assertEquals(listOf("artist", "recent_playback", "playlist", "folder_tree"), shortcuts)
+        assertEquals(listOf("artist", "recent_playback", "playlist", "favorites"), shortcuts)
         assertFalse("album" in shortcuts)
         assertFalse("album" in features)
     }

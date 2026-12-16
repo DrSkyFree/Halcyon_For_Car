@@ -988,11 +988,11 @@ class SettingsManager(private val context: Context) :
             }
 
         const val DEFAULT_HOME_SECTION_ORDER = "library,online,recent"
-        const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = "shuffle,settings"
+        const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = ""
         const val DEFAULT_RANDOM_SORT_SEED = 0
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
-        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "artist,album,recent_playback,folder_tree,playlist"
+        const val DEFAULT_HOME_LIBRARY_TILE_ORDER = "favorites,artist,album,recent_playback,folder_tree,playlist"
         const val LEGACY_DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,"
         const val DEFAULT_ARTIST_SEPARATORS = "/\nfeat.\n&\n,\n、"
         const val DEFAULT_GENRE_SEPARATORS = ";"

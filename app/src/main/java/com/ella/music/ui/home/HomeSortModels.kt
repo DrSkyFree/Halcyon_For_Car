@@ -13,6 +13,8 @@ import com.ella.music.ui.listmodel.songDisplaySpecFor
 internal enum class HomeSortMode(val labelRes: Int) {
     Title(R.string.playlist_song_sort_title),
     FileName(R.string.playlist_song_sort_file_name),
+    Artist(R.string.category_artist),
+    Album(R.string.category_album),
     DateAdded(R.string.playlist_song_sort_date_added),
     DateAddedAsc(R.string.playlist_song_sort_date_added_asc),
     DateModified(R.string.playlist_song_sort_date_modified),
@@ -31,6 +33,8 @@ internal enum class HomeSortMode(val labelRes: Int) {
 internal enum class HomeSortField(val labelRes: Int) {
     Title(R.string.playlist_song_sort_title),
     FileName(R.string.playlist_song_sort_file_name),
+    Artist(R.string.category_artist),
+    Album(R.string.category_album),
     DateAdded(R.string.playlist_song_sort_date_added),
     DateModified(R.string.playlist_song_sort_date_modified),
     Year(R.string.playlist_song_sort_year),
@@ -44,6 +48,8 @@ internal fun HomeSortMode.sortField(): HomeSortField = when (this) {
     HomeSortMode.TitleDesc -> HomeSortField.Title
     HomeSortMode.FileName,
     HomeSortMode.FileNameDesc -> HomeSortField.FileName
+    HomeSortMode.Artist -> HomeSortField.Artist
+    HomeSortMode.Album -> HomeSortField.Album
     HomeSortMode.DateAdded,
     HomeSortMode.DateAddedAsc -> HomeSortField.DateAdded
     HomeSortMode.DateModified,
@@ -71,6 +77,8 @@ internal fun HomeSortMode.isDescending(): Boolean = when (this) {
 internal fun HomeSortField.toMode(descending: Boolean = false): HomeSortMode = when (this) {
     HomeSortField.Title -> if (descending) HomeSortMode.TitleDesc else HomeSortMode.Title
     HomeSortField.FileName -> if (descending) HomeSortMode.FileNameDesc else HomeSortMode.FileName
+    HomeSortField.Artist -> HomeSortMode.Artist
+    HomeSortField.Album -> HomeSortMode.Album
     HomeSortField.DateAdded -> if (descending) HomeSortMode.DateAdded else HomeSortMode.DateAddedAsc
     HomeSortField.DateModified -> if (descending) HomeSortMode.DateModified else HomeSortMode.DateModifiedAsc
     HomeSortField.Year -> if (descending) HomeSortMode.YearDesc else HomeSortMode.YearAsc
@@ -160,6 +168,8 @@ private fun HomeSortMode.toSongSortSpec(): SortSpec<SongSortField> =
             HomeSortMode.TitleDesc -> SongSortField.Title
             HomeSortMode.FileName,
             HomeSortMode.FileNameDesc -> SongSortField.FileName
+            HomeSortMode.Artist -> SongSortField.Artist
+            HomeSortMode.Album -> SongSortField.Album
             HomeSortMode.YearAsc,
             HomeSortMode.YearDesc -> SongSortField.Year
             HomeSortMode.DateAdded,

@@ -64,7 +64,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_language, null, "语言 language app language system 系统 英文 中文", SettingsSearchTarget.Appearance("language")),
     SettingsSearchDefinition(R.string.settings_system_bars_mode, null, "沉浸模式 全屏 状态栏 导航栏 隐藏 显示", SettingsSearchTarget.Appearance("system_bars")),
     SettingsSearchDefinition(R.string.settings_player_immersive_cover, R.string.settings_player_immersive_cover_summary, "沉浸 播放页 封面 全屏", SettingsSearchTarget.Appearance("player_immersive")),
-    SettingsSearchDefinition(R.string.settings_player_page_style, R.string.settings_player_page_style_summary, "播放页 Apple Music 封面 歌词 样式", SettingsSearchTarget.Appearance("player_page")),
     SettingsSearchDefinition(R.string.settings_apple_music_player_immersive_cover, R.string.settings_apple_music_player_immersive_cover_summary, "Apple Music 正方形 1:1 沉浸 封面", SettingsSearchTarget.Appearance("player_apple_music_immersive_cover")),
     SettingsSearchDefinition(R.string.settings_player_show_total_duration, R.string.settings_player_show_total_duration_summary, "进度条 总时长 剩余时间 播放时间", SettingsSearchTarget.Appearance("player_show_total_duration")),
     SettingsSearchDefinition(R.string.settings_player_show_song_annotation, R.string.settings_player_show_song_annotation_summary, "播放页 歌曲注释 annotation", SettingsSearchTarget.Appearance("player_show_song_annotation")),
@@ -72,7 +71,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_transport_button_outlines, R.string.settings_transport_button_outlines_summary, "播放页 控制 按钮 轮廓 外框", SettingsSearchTarget.Appearance("transport_button_outlines")),
     SettingsSearchDefinition(R.string.settings_player_quality_chip_outline, R.string.settings_player_quality_chip_outline_summary, "播放页 进度条 音质 标签 轮廓 外框", SettingsSearchTarget.Appearance("player_quality_chip_outline")),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, null, "横屏播放 宽屏 歌词 CoverFlow 流光 经典分栏 铺满封面", SettingsSearchTarget.Appearance("player_landscape")),
-    SettingsSearchDefinition(R.string.settings_beautiful_lyrics_background, R.string.settings_beautiful_lyrics_background_summary, "Apple Music 动态背景 歌词页 流光 取色", SettingsSearchTarget.Appearance("beautiful_lyrics")),
 
     SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 动态封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),
     SettingsSearchDefinition(R.string.settings_dynamic_cover, R.string.settings_dynamic_cover_summary, "视频封面 动态封面 mp4 文件夹", SettingsSearchTarget.CoverMedia("dynamic_cover")),

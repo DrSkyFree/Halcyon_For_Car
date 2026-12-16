@@ -231,8 +231,8 @@ interface PlayerUiSettingsAccess {
 
 internal class PlayerUiSettingsAccessImpl(private val context: Context) : PlayerUiSettingsAccess {
 
-    override val playerBackgroundTheme: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BACKGROUND_THEME] ?: PLAYER_BG_THEME_FOLLOW_SYSTEM }
+    // 播放页背景跟随主题模式，不再单独设置。
+    override val playerBackgroundTheme: Flow<Int> = kotlinx.coroutines.flow.flowOf(PLAYER_BG_THEME_FOLLOW_SYSTEM)
 
     override val miniPlayerLyricSecondary: Flow<Int> = context.dataStore.data.map {
         (it[KEY_MINI_PLAYER_LYRIC_SECONDARY]
@@ -317,8 +317,8 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
             (it[KEY_PLAYER_TITLE_POSITION] ?: PLAYER_TITLE_POSITION_BELOW_COVER)
                 .coerceIn(PLAYER_TITLE_POSITION_BELOW_COVER, PLAYER_TITLE_POSITION_ABOVE_COVER)
         }
-    override val playerPageStyle: Flow<Int> =
-        context.dataStore.data.map { SettingsManager.normalizePlayerPageStyle(it[KEY_PLAYER_PAGE_STYLE]) }
+    // 播放页样式固定 Apple Music，不再单独设置。
+    override val playerPageStyle: Flow<Int> = kotlinx.coroutines.flow.flowOf(SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC)
     override val playerActionMenuLayout: Flow<String> =
         context.dataStore.data.map { it[KEY_PLAYER_ACTION_MENU_LAYOUT].orEmpty() }
     override val playerShortcutItems: Flow<String> =
@@ -427,8 +427,8 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override val dynamicCoverCustomFolders: Flow<List<String>> =
         dynamicCoverCustomFoldersRaw.map(::parseDynamicCoverCustomFolders)
 
-    override val playerBeautifulLyricsBackground: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND] ?: false }
+    // 背景效果固定 Apple Music（静态），不再单独设置。
+    override val playerBeautifulLyricsBackground: Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
     override val playerBeautifulLyricsSpeed: Flow<Int> =
         context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED]?.coerceIn(5, 60) ?: 25 }
     override val playerBeautifulLyricsBlur: Flow<Int> =
