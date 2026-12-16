@@ -10,10 +10,10 @@
 - 改动完成后记得更新 `CHANGELOG.md`（中英双语）与 `values/` 字符串资源。车机版**只发布简体中文**：不要新增 `values-<locale>` 目录（`values-night` 只放夜间主题，允许保留），应用语言在 `AppLocale.kt` 里固定为简体中文。
 - 快速编译验证：`./gradlew :app:compileReleaseKotlin`。
 - **发布流程（用户 2026-12-16 定的固定流程，优先级最高）**：
-  1. 改代码后**只推仓库**，提交信息必须带 `[skip ci]`，不跑 Actions；
-  2. 改的代码由我验收通过后，**自动在本地跑 assembleRelease** 出新签名 APK 发给用户（不推 tag、不触发发布）；
-  3. 只有用户**明确下令"发发行版"**时，才由 Actions 完成构建 + 发布（推 tag 触发）。
-  注意：与"完成一批 issue 每次都打 release 包"不冲突——本地 always 出包，但**只有下令才发发行版**。
+  1. 改代码后先本地自建验收（编译 / 单测 / 复扫），**验收不通过不推送**；
+  2. **自建验收通过后**：提交带 `[skip ci]` 推送仓库（不跑 Actions），**同时自动在本地跑 assembleRelease** 出新签名 APK 发给用户；
+  3. 本地出包**不推 tag、不触发发布**；只有用户**明确下令"发发行版"**时，才由 Actions 完成构建 + 发布（推 tag 触发）。
+  注意：与"完成一批 issue 每次都打 release 包"不冲突——**验收通过后推送 + 本地出包同时做**，但**只有下令才发发行版**。
 
 - **CI 测试分片**：`.github/workflows/release.yml` 按「模块成组 + 权重装箱」把单元测试拆成并行 matrix 分片
   （同一模块的测试任务必须同片，模块只编译一次），规划器是 `scripts/ci/plan-test-shards.py`，
