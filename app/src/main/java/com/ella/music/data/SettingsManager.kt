@@ -279,10 +279,10 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_PAGE_STYLE = intPreferencesKey("player_page_style")
         val KEY_PLAYER_ACTION_MENU_LAYOUT = stringPreferencesKey("player_action_menu_layout")
         val KEY_PLAYER_SHORTCUT_ITEMS = stringPreferencesKey("player_shortcut_items")
-        const val DEFAULT_PLAYER_SHORTCUT_ITEMS = "speed,equalizer,timer,add_to_playlist,play_next"
+        const val DEFAULT_PLAYER_SHORTCUT_ITEMS = "equalizer,add_to_playlist,play_next"
         const val MAX_PLAYER_SHORTCUT_ITEMS = 5
         val KEY_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS = stringPreferencesKey("non_immersive_player_shortcut_items")
-        const val DEFAULT_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS = "info,share,timer,edit_tags"
+        const val DEFAULT_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS = "info,edit_tags"
         const val MAX_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS = 4
 
         val KEY_SORT_MENU_STYLE = intPreferencesKey("sort_menu_style")

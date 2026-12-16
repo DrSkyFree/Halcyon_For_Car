@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import com.ella.music.data.SettingsManager.Companion.APP_LANGUAGE_ZH_CN
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
+import com.ella.music.data.SettingsManager.Companion.KEY_HOME_LIBRARY_TILE_ORDER
+import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_LIBRARY_TILES
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_LIBRARY_TILE_ORDER
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_SECTION_ORDER
@@ -157,13 +159,8 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         (it[KEY_RESOLUTION_ADAPT_PRESET] ?: SettingsManager.DEFAULT_RESOLUTION_ADAPT_PRESET)
             .coerceIn(0, SettingsManager.RESOLUTION_ADAPT_PRESET_COUNT - 1)
     }
-    override val bottomBarStyle: Flow<BottomBarStyle> = context.dataStore.data.map { preferences ->
-        preferences[KEY_BOTTOM_BAR_STYLE]
-            ?.let { stored -> runCatching { BottomBarStyle.valueOf(stored) }.getOrNull() }
-            // Fresh installs default to the HyperOS 4 capsule; the legacy glass-effect key is
-            // only a fallback for unrecognized values, not a style of its own.
-            ?: BottomBarStyle.FloatingPill
-    }
+    // 车机横屏固定 HyperOS 4 悬浮迷你播放器：设置项已移除，旧备份里的样式值不再生效。
+    override val bottomBarStyle: Flow<BottomBarStyle> = kotlinx.coroutines.flow.flowOf(BottomBarStyle.FloatingPill)
     override val bottomBarGlassEffect: Flow<BottomBarGlassEffect> = context.dataStore.data.map { preferences ->
         runCatching {
             BottomBarGlassEffect.valueOf(

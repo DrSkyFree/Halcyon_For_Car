@@ -1,7 +1,14 @@
 package com.ella.music.ui.settings
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,38 +36,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ella.music.BottomDockTab
 import com.ella.music.R
 import com.ella.music.bottomDockTabCatalog
-import com.ella.music.data.BottomBarGlassEffect
 import com.ella.music.data.SettingsManager
-import com.ella.music.ui.components.BottomBarLiquidGlassConfig
 import com.ella.music.ui.components.EllaSmallTopAppBar
-import com.ella.music.ui.components.GlassPill
 import com.ella.music.ui.components.ReorderableSelectionItem
 import com.ella.music.ui.components.ReorderableSelectionSheet
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import com.ella.music.ui.components.EllaSpinnerPreference
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -84,21 +72,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
         initial = SettingsManager.DEFAULT_BOTTOM_DOCK_STARTUP_ITEM
     )
     val startupOpenPlayer by settingsManager.startupOpenPlayer.collectAsStateSeeded(initial = false)
-    val bottomBarCornerRadius by settingsManager.bottomBarCornerRadius.collectAsState(
-        initial = SettingsManager.DEFAULT_BOTTOM_BAR_CORNER_RADIUS_DP
-    )
-    val bottomBarLiquidBlurRadius by settingsManager.bottomBarLiquidBlurRadius.collectAsState(
-        initial = SettingsManager.DEFAULT_BOTTOM_BAR_LIQUID_BLUR_RADIUS_DP
-    )
-    val bottomBarLiquidRefractionHeight by settingsManager.bottomBarLiquidRefractionHeight.collectAsState(
-        initial = SettingsManager.DEFAULT_BOTTOM_BAR_LIQUID_REFRACTION_HEIGHT_DP
-    )
-    val bottomBarLiquidRefractionAmount by settingsManager.bottomBarLiquidRefractionAmount.collectAsState(
-        initial = SettingsManager.DEFAULT_BOTTOM_BAR_LIQUID_REFRACTION_AMOUNT_DP
-    )
-    val bottomBarLiquidChromaticAberration by settingsManager.bottomBarLiquidChromaticAberration.collectAsState(
-        initial = SettingsManager.DEFAULT_BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_PERCENT
-    )
     val catalog = bottomDockTabCatalog()
     val selectedIds = SettingsManager.visibleBottomDockItems(
         storedItems.filter { it in catalog }.distinct(),
@@ -135,20 +108,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
         0.dp
     }
     val topBarHeight = 56.dp + statusBarHeight
-    val previewBackdrop = rememberLayerBackdrop()
-    val previewLiquidGlassConfig = remember(
-        bottomBarLiquidBlurRadius,
-        bottomBarLiquidRefractionHeight,
-        bottomBarLiquidRefractionAmount,
-        bottomBarLiquidChromaticAberration
-    ) {
-        BottomBarLiquidGlassConfig(
-            blurRadiusDp = bottomBarLiquidBlurRadius.toFloat(),
-            refractionHeightDp = bottomBarLiquidRefractionHeight.toFloat(),
-            refractionAmountDp = bottomBarLiquidRefractionAmount.toFloat(),
-            chromaticAberration = bottomBarLiquidChromaticAberration / 100f
-        )
-    }
 
     Box(
         modifier = Modifier
@@ -163,100 +122,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
                 .padding(horizontal = 12.dp)
         ) {
             Spacer(modifier = Modifier.height(topBarHeight + 8.dp))
-
-            SmallTitle(text = stringResource(R.string.settings_bottom_dock_preview))
-            SettingsCardGroup {
-                BottomDockPreview(
-                    tabs = selectedIds.mapNotNull(catalog::get),
-                    mergeSearch = mergeSearch,
-                    cornerRadiusDp = bottomBarCornerRadius.toFloat(),
-                    liquidGlassConfig = previewLiquidGlassConfig,
-                    backdrop = previewBackdrop
-                )
-            }
-
-            SmallTitle(text = stringResource(R.string.settings_bottom_bar_appearance_section))
-            SettingsCardGroup {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_bar_corner_radius) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_bottom_bar_corner_radius),
-                    summary = stringResource(R.string.settings_bottom_bar_corner_radius_summary),
-                    value = bottomBarCornerRadius,
-                    valueRange = SettingsManager.BOTTOM_BAR_CORNER_RADIUS_MIN_DP..
-                        SettingsManager.BOTTOM_BAR_CORNER_RADIUS_MAX_DP,
-                    valueText = "${bottomBarCornerRadius}dp",
-                    onValueChange = { value ->
-                        scope.launch { settingsManager.setBottomBarCornerRadius(value) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-
-            SmallTitle(text = stringResource(R.string.settings_bottom_bar_liquid_glass_section))
-            SettingsCardGroup {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_bar_liquid_blur_radius) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_bottom_bar_liquid_blur_radius),
-                    summary = stringResource(R.string.settings_bottom_bar_liquid_blur_radius_summary),
-                    value = bottomBarLiquidBlurRadius,
-                    valueRange = SettingsManager.BOTTOM_BAR_LIQUID_BLUR_RADIUS_MIN_DP..
-                        SettingsManager.BOTTOM_BAR_LIQUID_BLUR_RADIUS_MAX_DP,
-                    valueText = "${bottomBarLiquidBlurRadius}dp",
-                    onValueChange = { value ->
-                        scope.launch { settingsManager.setBottomBarLiquidBlurRadius(value) }
-                    }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_bar_liquid_refraction_height) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_bottom_bar_liquid_refraction_height),
-                    summary = stringResource(R.string.settings_bottom_bar_liquid_refraction_height_summary),
-                    value = bottomBarLiquidRefractionHeight,
-                    valueRange = SettingsManager.BOTTOM_BAR_LIQUID_REFRACTION_MIN_DP..
-                        SettingsManager.BOTTOM_BAR_LIQUID_REFRACTION_MAX_DP,
-                    valueText = "${bottomBarLiquidRefractionHeight}dp",
-                    onValueChange = { value ->
-                        scope.launch { settingsManager.setBottomBarLiquidRefractionHeight(value) }
-                    }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_bar_liquid_refraction_amount) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_bottom_bar_liquid_refraction_amount),
-                    summary = stringResource(R.string.settings_bottom_bar_liquid_refraction_amount_summary),
-                    value = bottomBarLiquidRefractionAmount,
-                    valueRange = SettingsManager.BOTTOM_BAR_LIQUID_REFRACTION_MIN_DP..
-                        SettingsManager.BOTTOM_BAR_LIQUID_REFRACTION_MAX_DP,
-                    valueText = "${bottomBarLiquidRefractionAmount}dp",
-                    onValueChange = { value ->
-                        scope.launch { settingsManager.setBottomBarLiquidRefractionAmount(value) }
-                    }
-                )
-                } // search-anchor:end
-
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_bar_liquid_chromatic_aberration) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_bottom_bar_liquid_chromatic_aberration),
-                    summary = stringResource(R.string.settings_bottom_bar_liquid_chromatic_aberration_summary),
-                    value = bottomBarLiquidChromaticAberration,
-                    valueRange = SettingsManager.BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MIN_PERCENT..
-                        SettingsManager.BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MAX_PERCENT,
-                    valueText = "$bottomBarLiquidChromaticAberration%",
-                    onValueChange = { value ->
-                        scope.launch { settingsManager.setBottomBarLiquidChromaticAberration(value) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
 
             SmallTitle(text = stringResource(R.string.settings_bottom_dock_startup))
             SettingsCardGroup {
@@ -460,172 +325,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
                 }
             },
             modifier = Modifier.align(Alignment.TopCenter)
-        )
-    }
-}
-
-@Composable
-private fun BottomDockPreview(
-    tabs: List<BottomDockTab>,
-    mergeSearch: Boolean,
-    cornerRadiusDp: Float,
-    liquidGlassConfig: BottomBarLiquidGlassConfig,
-    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop?
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .padding(vertical = 4.dp)
-    ) {
-        // Underlay backdrop with vibrant gradient and shapes so refraction and lens distortion are visible
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(horizontal = 8.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-                )
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            MiuixTheme.colorScheme.primary.copy(alpha = 0.32f),
-                            Color(0xFFE91E63).copy(alpha = 0.28f),
-                            Color(0xFF2196F3).copy(alpha = 0.30f),
-                            Color(0xFFFF9800).copy(alpha = 0.26f),
-                            MiuixTheme.colorScheme.primary.copy(alpha = 0.36f)
-                        )
-                    )
-                )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.45f))
-                )
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFF00E676).copy(alpha = 0.4f))
-                )
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFFF5722).copy(alpha = 0.45f))
-                )
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF9C27B0).copy(alpha = 0.4f))
-                )
-            }
-        }
-
-        // Live dock and search button preview rendered with GlassPill and liquid glass shader
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassPill(
-                backdrop = backdrop,
-                modifier = Modifier
-                    .then(if (mergeSearch) Modifier.fillMaxWidth() else Modifier.weight(1f))
-                    .height(58.dp),
-                cornerRadiusDp = cornerRadiusDp,
-                glassEffect = BottomBarGlassEffect.LiquidGlass,
-                liquidGlassConfig = liquidGlassConfig
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        PreviewItem(
-                            icon = tab.icon,
-                            label = tab.label,
-                            selected = index == 0,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-            if (!mergeSearch) {
-                GlassPill(
-                    backdrop = backdrop,
-                    modifier = Modifier.size(58.dp),
-                    cornerRadiusDp = cornerRadiusDp,
-                    glassEffect = BottomBarGlassEffect.LiquidGlass,
-                    liquidGlassConfig = liquidGlassConfig
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Basic.Search,
-                            contentDescription = stringResource(R.string.common_search),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .background(
-                    color = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent,
-                    shape = RoundedCornerShape(17.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(21.dp)
-            )
-        }
-        Text(
-            text = label,
-            color = color,
-            fontSize = 9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
         )
     }
 }

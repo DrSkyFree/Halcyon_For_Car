@@ -240,6 +240,7 @@ internal fun LibraryScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var ratingFilter by remember { mutableStateOf(HomeRatingFilterUiState.selection) }
+    var filterSheetVisible by remember { mutableStateOf(false) }
     val sortIndex by settingsManager.librarySongSortIndex.collectAsState(initial = LibrarySortUiState.librarySongSortIndex)
     val sortMode = HomeSortMode.entries.getOrElse(sortIndex) { HomeSortMode.Title }
     LaunchedEffect(sortIndex) {
@@ -283,20 +284,30 @@ internal fun LibraryScreen(
     }
 
     val latestFilterSongs = rememberUpdatedState(songs)
-    // 车机版只保留红心筛选：评级维度已整体下线。
-    val effectiveFavoriteFilter = ratingFilter
-    val activeFavoriteSongKeys = if (effectiveFavoriteFilter.requiresFavoriteKeys()) favoriteSongKeys else emptySet()
+    // 车机版筛选：红心 + 歌手 + 专辑，三维可组合。
+    val filterArtistOptions = remember(songs) {
+        songs.asSequence().flatMap { splitArtistNames(it.artist).asSequence() }
+            .map { it.trim() }.filter { it.isNotBlank() }.distinct().sorted().take(200).toList()
+    }
+    val filterAlbumOptions = remember(songs) {
+        songs.asSequence().map { it.album.trim() }.filter { it.isNotBlank() }
+            .distinct().sorted().take(200).toList()
+    }
+    val filterSnapshot = ratingFilter
+    val activeFavoriteSongKeys = favoriteSongKeys
     val filteredSongs by produceState(
         initialValue = songs,
-        searchQuery.trim(), effectiveFavoriteFilter, activeFavoriteSongKeys
+        searchQuery.trim(), filterSnapshot, activeFavoriteSongKeys
     ) {
-        val favoriteSnapshot = effectiveFavoriteFilter
+        val favoriteSnapshot = filterSnapshot
         val query = searchQuery.trim()
         snapshotFlow { latestFilterSongs.value }.collect { list ->
             value = withContext(Dispatchers.IO) {
                 val base = if (favoriteSnapshot.isUnfiltered()) list else list.filter { song ->
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     favoriteSnapshot.matches(
+                        artist = song.artist,
+                        album = song.album,
                         isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys
                     )
                 }
@@ -816,12 +827,8 @@ internal fun LibraryScreen(
                             trailingContent = {
                                 // 车机：筛选与排序都做成带文字的大命中区按钮，远距离也点得中。
                                 com.ella.music.ui.components.LibraryFilterChip(
-                                    active = ratingFilter.hasFavoriteFilter(),
-                                    onClick = {
-                                        val next = ratingFilter.toggleFavoriteFilter()
-                                        ratingFilter = next
-                                        HomeRatingFilterUiState.selection = next
-                                    }
+                                    active = ratingFilter.hasAnyFilter(),
+                                    onClick = { filterSheetVisible = true }
                                 )
                                 SortDropdownMenu(
                                     items = directionalSortDropdownItems(
@@ -1083,6 +1090,18 @@ internal fun LibraryScreen(
                 )
             }
         }
+
+        LibraryFilterSheet(
+            show = filterSheetVisible,
+            selection = ratingFilter,
+            artistOptions = filterArtistOptions,
+            albumOptions = filterAlbumOptions,
+            onSelectionChange = { next ->
+                ratingFilter = next
+                HomeRatingFilterUiState.selection = next
+            },
+            onDismiss = { filterSheetVisible = false }
+        )
         playlistPickerSongs?.let { songsToAdd ->
             EllaMiuixBottomSheet(
                 show = true,
@@ -1310,14 +1329,10 @@ internal fun LibraryScreen(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        // 车机版只保留红心筛选：顶栏图标按钮 + 列表头带文字按钮双入口。
+                        // 筛选入口：顶栏图标 + 列表头带文字按钮，均打开同一面板。
                         FavoriteFilterToggle(
-                            active = ratingFilter.hasFavoriteFilter(),
-                            onToggle = {
-                                val next = ratingFilter.toggleFavoriteFilter()
-                                ratingFilter = next
-                                HomeRatingFilterUiState.selection = next
-                            }
+                            active = ratingFilter.hasAnyFilter(),
+                            onToggle = { filterSheetVisible = true }
                         )
                         SortDropdownMenu(
                             items = directionalSortDropdownItems(

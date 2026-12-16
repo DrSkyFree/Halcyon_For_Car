@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.ella.music.syncPlatformApplicationLocale
 import com.ella.music.R
-import com.ella.music.data.BottomBarStyle
 import com.ella.music.data.ActionMenuIds
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.player.WaveformProgressTuning
@@ -245,10 +244,6 @@ internal fun SettingsAppearanceSection(
     val appDisplayScalePercent by settingsManager.appDisplayScalePercent.collectCachedAsState(
         "appDisplayScalePercent",
         SettingsManager.DEFAULT_APP_DISPLAY_SCALE_PERCENT
-    )
-    val bottomBarStyle by settingsManager.bottomBarStyle.collectCachedAsState(
-        "bottomBarStyle",
-        BottomBarStyle.Floating
     )
     val systemBarsMode by settingsManager.systemBarsMode.collectCachedAsState(
         "systemBarsMode",
@@ -586,37 +581,6 @@ internal fun SettingsAppearanceSection(
         languageOptions.map { (_, label) -> DropdownItem(title = label) }
     }
     val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
-    val bottomBarStyles = remember {
-        listOf(
-            BottomBarStyle.Floating,
-            BottomBarStyle.LiquidGlass,
-            BottomBarStyle.FloatingPill
-        )
-    }
-    val bottomBarNormalLabel = stringResource(R.string.bottom_bar_style_normal)
-    val bottomBarFloatingLabel = stringResource(R.string.bottom_bar_style_floating)
-    val bottomBarLiquidLabel = stringResource(R.string.bottom_bar_style_liquid)
-    val bottomBarFloatingPillLabel = stringResource(R.string.bottom_bar_style_floating_pill)
-    val bottomBarStyleEntries = remember(
-        bottomBarNormalLabel,
-        bottomBarFloatingLabel,
-        bottomBarLiquidLabel,
-        bottomBarFloatingPillLabel
-    ) {
-        listOf(
-            DropdownItem(title = bottomBarNormalLabel),
-            DropdownItem(title = bottomBarFloatingLabel),
-            DropdownItem(title = bottomBarLiquidLabel),
-            DropdownItem(title = bottomBarFloatingPillLabel)
-        )
-    }
-    val selectedBottomBarStyleIndex =
-        bottomBarStyles.indexOf(bottomBarStyle).takeIf { it >= 0 } ?: 0
-    val bottomBarStyleSummary = when (bottomBarStyle) {
-        BottomBarStyle.Floating -> stringResource(R.string.settings_bottom_bar_style_summary_floating)
-        BottomBarStyle.LiquidGlass -> stringResource(R.string.settings_bottom_bar_style_summary_liquid)
-        BottomBarStyle.FloatingPill -> stringResource(R.string.settings_bottom_bar_style_summary_floating_pill)
-    }
 
     val categoryGridRange = 5..8
     val categoryGridEntries = remember(context) {
@@ -873,21 +837,6 @@ internal fun SettingsAppearanceSection(
                             settingsManager.setAppLanguage(language)
                             context.syncPlatformApplicationLocale(language)
                         }
-                    }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_bottom_bar_style) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_bottom_bar_style),
-                summary = bottomBarStyleSummary,
-                items = bottomBarStyleEntries,
-                selectedIndex = selectedBottomBarStyleIndex,
-                onSelectedIndexChange = { index ->
-                    bottomBarStyles.getOrNull(index)?.let { style ->
-                        scope.launch { settingsManager.setBottomBarStyle(style) }
                     }
                 }
             )

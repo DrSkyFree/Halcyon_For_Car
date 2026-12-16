@@ -1,3 +1,31 @@
+# 0.2.27
+
+本版按车机专版定位做进一步收敛：清理横屏无效设置、裁剪播放页冗余快捷功能、重做音乐库筛选与排序。
+
+中文更新日志
+
+### 变更
+
+- **底栏入口改为左侧导航**：删除横屏车机下无效的「底栏预览 / 圆角 / 液态玻璃模糊·折射·色散」设置项，底栏样式固定为 HyperOS 4 悬浮（迷你播放器视觉不变）；保留有效的导航项排序、合并搜索、启动页、开机进入播放页。
+- **裁剪播放页与更多菜单快捷功能**：移除「保持屏幕常亮 / 复制到音乐目录 / 全屏歌词 / 横屏播放 / 分享 / 定时关闭 / 变速变调」7 项，及其在快捷操作、更多菜单、设置页的入口与默认值，全仓 0 残留。
+- **重做音乐库筛选与排序**：筛选改为「红心 + 歌手 + 专辑」三维组合，BottomSheet 面板带「重置 / 完成」且可随时退出，筛选态用高亮 chip 常驻显示可一键清除；排序保留列表头 + 顶栏双大按钮，支持升降序与随机。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败。
+
+English changelog
+
+### Changes
+
+- **Bottom-bar entry becomes Left Navigation**: removed settings with no effect on a landscape head unit (dock preview / corner radius / liquid-glass blur·refraction·aberration); the mini-player style is fixed to HyperOS 4.
+- **Retired 7 player shortcuts**: screen-always-on / copy to music folder / fullscreen lyrics / landscape playback / share / sleep timer / speed-pitch, with their menu, settings and default values removed.
+- **Rebuilt library filter & sort**: filtering combines Favourites + Artist + Album in a dismissable BottomSheet with Reset / Done and an always-visible active chip; sorting keeps header + top-bar large buttons with direction and random.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures.
+
 # 0.2.26
 
 本版精修 mini 播放器的歌词显示：三行歌词居中对齐、歌词区整体右移，并为超长歌词加入自动向左滚动适配。

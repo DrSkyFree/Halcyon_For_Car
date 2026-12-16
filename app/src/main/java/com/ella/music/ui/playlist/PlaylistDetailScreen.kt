@@ -136,7 +136,11 @@ fun PlaylistDetailScreen(
     ) {
         value = if (ratingFilter.isUnfiltered()) songs else withContext(Dispatchers.IO) {
             songs.filter { song ->
-                ratingFilter.matches(isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys)
+                ratingFilter.matches(
+                    artist = song.artist,
+                    album = song.album,
+                    isFavorite = song.playlistIdentityKey() in activeFavoriteSongKeys
+                )
             }
         }
     }
