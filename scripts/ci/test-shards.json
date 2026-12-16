@@ -1,0 +1,8 @@
+{
+  "_comment": "分片策略配置：同一模块的全部测试任务必须落在同一片，模块只编译一次。",
+  "variants": [
+    "testDebugUnitTest"
+  ],
+  "maxShards": 6,
+  "modules": {}
+}

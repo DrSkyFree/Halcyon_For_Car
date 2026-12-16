@@ -3,7 +3,7 @@ name: Release
 # 触发条件：
 # - 推送 v* 标签（正式发布，走固化签名与 GitHub Release）
 # - 手动触发（workflow_dispatch，可选构建类型）
-# - 拉取请求（只做编译检查，不出包、不发布）
+# - 拉取请求（并行跑测试分片 + 发行变体编译检查，不出包、不发布）
 on:
   push:
     tags:
@@ -26,6 +26,11 @@ on:
         options:
           - 'false'
           - 'true'
+      test_shards:
+        description: '并行测试分片数量（auto = 每个含测试的模块各占一片）'
+        required: false
+        default: 'auto'
+        type: string
   pull_request:
     branches:
       - main
@@ -38,6 +43,101 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ---------------------------------------------------------------------
+  # 1) 规划：按模块成组、按权重装箱，产出 matrix 定义
+  # ---------------------------------------------------------------------
+  # 模块是装箱的最小单位：同一模块的多个测试任务共用同一份编译产物，
+  # 拆到不同分片会让每个分片各自把该模块重编译一遍，纯浪费 runner 分钟数。
+  # 因此先把模块归并成组，再用最省装箱（LPT）把组分到各个分片。
+  plan:
+    name: Plan test shards
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 预编译的原生库必须与仓库里的原生源码一一对应，否则构建会一路带着旧二进制
+      # 发到用户设备上。放在最前面检查，出问题立刻失败，不用等几分钟构建完。
+      - name: Verify prebuilt native libraries
+        run: python3 tools/verify_native_prebuilts.py
+
+      - name: Check application license provenance
+        run: python3 tools/check_licenses.py
+
+      - name: Plan shards
+        id: plan
+        env:
+          REQUESTED_SHARDS: ${{ inputs.test_shards || 'auto' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/plan-test-shards.py --shards "$REQUESTED_SHARDS" --out dist/test-shards.json | tee plan.txt
+          {
+            echo '### 单元测试分片计划'
+            cat plan.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          matrix=$(python3 -c "import json;print(json.dumps(json.load(open('dist/test-shards.json'))['matrix'],separators=(',',':')))")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------
+  # 2) 并行测试：每个分片一台 runner，互不干扰
+  # ---------------------------------------------------------------------
+  # fail-fast: false —— 一片失败时其余分片继续跑完，
+  # 这样一次运行就能拿到所有分片的结论，不用修一个再跑一轮。
+  test:
+    name: Test shard ${{ matrix.shard }} · ${{ matrix.modules }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Android toolchain
+        uses: ./.github/actions/setup-android
+
+      # 只跑本分片的模块测试任务：这些模块的主源码与测试源码在本分片内只编译一次。
+      # 任务名通过环境变量传入，避免把矩阵内容直接拼进 shell 命令行。
+      - name: Run module unit tests
+        env:
+          GRADLE_TASKS: ${{ matrix.tasks }}
+        run: ./gradlew $GRADLE_TASKS --stacktrace
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-shard-${{ matrix.shard }}
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**/*.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # 拉取请求额外跑一次发行变体的编译检查：测试分片编的是 debug 变体，
+  # 发行变体（R8 / 资源压缩）的问题只有这条路径能发现。
+  pr-check:
+    name: PR release-variant compile check
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Android toolchain
+        uses: ./.github/actions/setup-android
+
+      - name: Compile check
+        run: ./gradlew :app:compileReleaseKotlin
+
+  # ---------------------------------------------------------------------
+  # 3) 汇总：所有测试分片通过后，才构建并发布发行 APK
+  # ---------------------------------------------------------------------
   # 单 job 一次构建：两种车机必需的 ARM ABI 在同一次 Gradle 调用里产出，
   # 随后在同一个 job 里发布，省掉一次「上传产物 → 下载产物」的往返。
   #
@@ -45,82 +145,19 @@ jobs:
   # R8 混淆、资源压缩、dex 与打包签名，这些重复工作量约等于整个构建的一半；
   # 合并成一次调用后，Kotlin/R8/dex/签名都只跑一遍，
   # 墙钟时间与 runner 分钟数同时下降，产出的两个分包内容也完全一致。
-  #
-  # 拉取请求只做编译检查：不出包、不签名、不发布，
-  # 避免把「非必须的完整发行验证」压在每次 PR 上。
   build:
     name: ${{ github.event_name == 'pull_request' && 'PR check' || (inputs.build_type || 'release') }}
+    needs: [plan, test]
+    # 分片失败就不出包；分片被跳过（例如仓库里没有任何单元测试）时照常出包。
+    # 拉取请求只跑测试分片与发行变体编译检查，不出包、不发布。
+    if: ${{ always() && github.event_name != 'pull_request' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check application license provenance
-        run: python3 tools/check_licenses.py
-
-      # 预编译的原生库必须与仓库里的原生源码一一对应，否则构建会一路带着旧二进制
-      # 发到用户设备上。放在最前面检查，出问题立刻失败，不用等几分钟构建完。
-      - name: Verify prebuilt native libraries
-        run: python3 tools/verify_native_prebuilts.py
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      # 只用 Gradle 缓存，不上传 Build Scan：
-      # Build Scan 的上传与远端构建对发布没有帮助，却会拖慢流水线。
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          build-scan-publish: false
-
-      # 仓库里的 gradlew 可能没有可执行位，缺少这一步会直接以 126 退出。
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      # runner 已预装 Android SDK 与 cmdline-tools。
-      # 不使用 android-actions/setup-android：它会尝试安装已被移除的旧版 tools 包，
-      # 在新版 cmdline-tools 上会报 "Failed to find package 'tools'" 并直接失败。
-      # 注意：GITHUB_ENV 的变更只对后续步骤生效，所以环境准备与使用分成两步。
-      - name: Locate Android SDK
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          # cmdline-tools 的版本目录名不固定，逐个探测真正的 sdkmanager 位置。
-          SDKMANAGER=""
-          for candidate in "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager \
-                          "$SDK_ROOT"/cmdline-tools/bin/sdkmanager \
-                          "$SDK_ROOT"/tools/bin/sdkmanager; do
-            if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
-          done
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::sdkmanager not found under $SDK_ROOT"
-            exit 1
-          fi
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          echo "Using sdkmanager at $SDKMANAGER"
-
-      # 平台与 build-tools 两种构建都要装；NDK/CMake 只有真正编译原生库时才装，
-      # PR 的编译检查不碰原生库，因此完全跳过这两项大体积下载。
-      - name: Install Android SDK packages
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          if ! "$SDKMANAGER" --channel=3 "platforms;android-37"; then
-            echo "platforms;android-37 unavailable; falling back to android-36."
-            "$SDKMANAGER" "platforms;android-36"
-            mkdir -p "$ANDROID_HOME/platforms/android-37"
-            cp -a "$ANDROID_HOME/platforms/android-36/." "$ANDROID_HOME/platforms/android-37/"
-            sed -i 's/AndroidVersion.ApiLevel=36/AndroidVersion.ApiLevel=37/' "$ANDROID_HOME/platforms/android-37/source.properties"
-          fi
-          "$SDKMANAGER" --channel=3 "build-tools;37.0.0" || "$SDKMANAGER" "build-tools;36.0.0"
+      - name: Set up Android toolchain
+        uses: ./.github/actions/setup-android
 
       # NDK 约 1.2 GB、CMake 约 100 MB，体积上是发行流水线最重的两次下载。
       # 默认的发行构建已经不需要它们：TagLib、FFmpeg JNI 桥、应用自身的 Oboe 通道
@@ -135,7 +172,7 @@ jobs:
 
       # 固化签名：密钥以 base64 存放在 Secrets，构建时解码还原。
       # 同一份密钥贯穿整个项目生命周期，保证后续版本可以覆盖安装。
-      # PR 的编译检查不需要签名，因此不还原密钥。
+      # debug 变体不需要签名，因此不还原密钥。
       - name: Restore signing keystore
         if: ${{ github.event_name != 'pull_request' && inputs.build_type != 'debug' }}
         env:
@@ -183,11 +220,6 @@ jobs:
             echo "::error::Cannot recover the signing key. Check the KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD secrets."
             exit 1
           fi
-
-      # 拉取请求只做编译检查：不编译原生库、不混淆、不打包、不签名。
-      - name: Compile check
-        if: ${{ github.event_name == 'pull_request' }}
-        run: ./gradlew :app:compileReleaseKotlin
 
       # 手动触发 debug 时走 debug 变体：跳过 R8 混淆与资源压缩，出包最快。
       - name: Build debug APK

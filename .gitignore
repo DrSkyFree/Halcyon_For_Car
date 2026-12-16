@@ -11,6 +11,8 @@
 .cxx
 local.properties
 /app/build
+# CI 归档目录：分片计划与暂存的 APK 都是流水线产物，不入库
+/dist
 /app/debug
 /app/fastRelease
 /app/release

@@ -230,12 +230,18 @@ NDK 与 CMake。清单见 [gradle/native-prebuilt.json](gradle/native-prebuilt.j
 推送 `v*` 标签触发 [`.github/workflows/release.yml`](.github/workflows/release.yml)：
 
 1. 校验许可证来源与预编译原生库；
-2. 还原签名密钥并校验指纹；
-3. 一次 Gradle 调用产出 `arm64-v8a` 与 `armeabi-v7a` 两个分包；
-4. 按 APK 内部 `lib/<abi>/` 二次确认架构，杜绝文件名与内容不符；
-5. 逐个校验产物证书指纹后上传 GitHub Release。
+2. **规划测试分片**：按模块成组、按权重装箱，产出并行测试的 matrix；
+3. **并行跑测试**：每个分片一台 runner，只跑本分片的模块测试任务
+   （同一模块的测试任务固定落在同一片，该模块只编译一次）；
+4. 全部分片通过后还原签名密钥并校验指纹；
+5. 一次 Gradle 调用产出 `arm64-v8a` 与 `armeabi-v7a` 两个分包；
+6. 按 APK 内部 `lib/<abi>/` 二次确认架构，杜绝文件名与内容不符；
+7. 逐个校验产物证书指纹后上传 GitHub Release。
 
-发行资产命名为 `RoadTune-<版本>-<abi>.apk`。拉取请求只做编译检查，不出包、不签名、不发布。
+发行资产命名为 `RoadTune-<版本>-<abi>.apk`。手动触发时可用 `test_shards` 输入指定分片
+数量（`auto` = 每个含测试的模块各占一片）。分片策略详见
+[docs/ci-test-sharding.md](docs/ci-test-sharding.md)。拉取请求只跑测试分片与发行变体
+编译检查，不出包、不签名、不发布。
 
 ---
 

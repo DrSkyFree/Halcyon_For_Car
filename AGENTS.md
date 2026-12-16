@@ -9,3 +9,6 @@
   新增原生依赖前先确认真的需要，默认 release 分包控制在 24 MB 上下。
 - 改动完成后记得更新 `CHANGELOG.md`（中英双语）与 `values/` 字符串资源。车机版**只发布简体中文**：不要新增 `values-<locale>` 目录（`values-night` 只放夜间主题，允许保留），应用语言在 `AppLocale.kt` 里固定为简体中文。
 - 快速编译验证：`./gradlew :app:compileReleaseKotlin`。
+- **CI 测试分片**：`.github/workflows/release.yml` 按「模块成组 + 权重装箱」把单元测试拆成并行 matrix 分片
+  （同一模块的测试任务必须同片，模块只编译一次），规划器是 `scripts/ci/plan-test-shards.py`，
+  策略见 `docs/ci-test-sharding.md`。改动模块结构或测试分布后用它复核分片是否仍然合理。
