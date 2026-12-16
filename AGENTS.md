@@ -15,6 +15,11 @@
   3. 本地出包**不推 tag、不触发发布**；只有用户**明确下令"发发行版"**时，才由 Actions 完成构建 + 发布（推 tag 触发）。
   注意：与"完成一批 issue 每次都打 release 包"不冲突——**验收通过后推送 + 本地出包同时做**，但**只有下令才发发行版**。
 
+- **CI / Actions 策略（不付费优先，用户 2026-12-16 定）**：
+  - 不为日常 CI 付费：日常代码推送一律带 `[skip ci]`，不触发任何 Actions。
+  - git 直连 github 常被 `Connection reset`：推送改走 GitHub API（`gh` / git data API）到 main，避免反复重试直连。
+  - GitHub Actions 额度用尽被拦时作业无法启动：待每月 1 日免费 2000 分钟重置后，发行才走 Actions。
+
 - **CI 测试分片**：`.github/workflows/release.yml` 按「模块成组 + 权重装箱」把单元测试拆成并行 matrix 分片
   （同一模块的测试任务必须同片，模块只编译一次），规划器是 `scripts/ci/plan-test-shards.py`，
   策略见 `docs/ci-test-sharding.md`。改动模块结构或测试分布后用它复核分片是否仍然合理。
