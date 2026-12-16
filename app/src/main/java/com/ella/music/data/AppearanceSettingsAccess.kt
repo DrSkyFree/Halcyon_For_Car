@@ -36,9 +36,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_BAR_LIQUID_CHROM
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_ITEMS
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_STARTUP_ITEM
 import com.ella.music.data.SettingsManager.Companion.KEY_BOTTOM_DOCK_MERGE_SEARCH
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_TOP_BAR_ACTION_ORDER
-import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_TOP_BAR_ACTIONS
-import com.ella.music.data.SettingsManager.Companion.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_CONTINUE_PLAYBACK_ROW_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_HIDDEN_SECTIONS
 import com.ella.music.data.SettingsManager.Companion.KEY_HOME_SECTION_ORDER
@@ -86,23 +83,15 @@ interface AppearanceSettingsAccess {
     suspend fun setArtistCoverDownloadFolderUri(uri: String)
     val artistCoverCarousel: Flow<Boolean>
     val settingsSearchHistory: Flow<List<String>>
-    val homeFeatureStyle: Flow<Int>
-    suspend fun setHomeFeatureStyle(style: Int)
     val continuePlaybackRowVisible: Flow<Boolean>
     val categoryContinuePlaybackRowVisible: Flow<Boolean>
     val homeRecentSectionMode: Flow<Int>
     val homeSectionOrder: Flow<String>
     val homeHiddenSections: Flow<String>
     val homeShortcutItems: Flow<String>
-    val homeFeatureItems: Flow<String>
     val posterLyricTheaterStyle: Flow<Int>
     suspend fun setPosterLyricTheaterStyle(style: Int)
     suspend fun setHomeShortcutItems(value: String)
-    suspend fun setHomeFeatureItems(value: String)
-    val homeTopBarActionOrder: Flow<String>
-    val homeHiddenTopBarActions: Flow<String>
-    suspend fun setHomeTopBarActionOrder(order: String)
-    suspend fun setHomeHiddenTopBarActions(actions: String)
     suspend fun setThemeMode(mode: Int)
     suspend fun setAppLanguage(languageTag: String)
     suspend fun setAppFontScalePercent(percent: Int)
@@ -265,12 +254,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override val artistCoverCarousel: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ARTIST_COVER_CAROUSEL] ?: true }
 
-    override val homeFeatureStyle: Flow<Int> = context.dataStore.data.map {
-        it[SettingsManager.KEY_HOME_FEATURE_STYLE]?.coerceIn(0, 2) ?: 0
-    }
-    override suspend fun setHomeFeatureStyle(style: Int) {
-        context.dataStore.edit { it[SettingsManager.KEY_HOME_FEATURE_STYLE] = style.coerceIn(0, 2) }
-    }
 
     override val continuePlaybackRowVisible: Flow<Boolean> =
         context.dataStore.data.map { resolveContinuePlaybackVisibility(it, library = true) }
@@ -291,39 +274,12 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
     override val homeShortcutItems: Flow<String> = context.dataStore.data.map {
         it[SettingsManager.KEY_HOME_SHORTCUT_ITEMS] ?: migratedHomeItems(
             it[KEY_HOME_LIBRARY_TILE_ORDER] ?: DEFAULT_HOME_LIBRARY_TILE_ORDER,
-            it[KEY_HOME_HIDDEN_LIBRARY_TILES].orEmpty(), true,
-            defaultHomeShortcutCount(context.resources.configuration.smallestScreenWidthDp))
-    }
-    override val homeFeatureItems: Flow<String> = context.dataStore.data.map { preferences ->
-        val order = preferences[KEY_HOME_LIBRARY_TILE_ORDER] ?: DEFAULT_HOME_LIBRARY_TILE_ORDER
-        val hidden = preferences[KEY_HOME_HIDDEN_LIBRARY_TILES].orEmpty()
-        val shortcuts = preferences[SettingsManager.KEY_HOME_SHORTCUT_ITEMS] ?: migratedHomeItems(order, hidden, true,
-            defaultHomeShortcutCount(context.resources.configuration.smallestScreenWidthDp))
-        val features = preferences[SettingsManager.KEY_HOME_FEATURE_ITEMS] ?: migratedHomeItems(order, hidden, false)
-        features.split(',').filter { it.isNotBlank() && it !in shortcuts.split(',') }.distinct().joinToString(",")
+            it[KEY_HOME_HIDDEN_LIBRARY_TILES].orEmpty())
     }
     override suspend fun setHomeShortcutItems(value: String) {
         context.dataStore.edit {
             it[SettingsManager.KEY_HOME_SHORTCUT_ITEMS] = value
         }
-    }
-    override suspend fun setHomeFeatureItems(value: String) {
-        context.dataStore.edit {
-            it[SettingsManager.KEY_HOME_FEATURE_ITEMS] = value
-        }
-    }
-    override val homeTopBarActionOrder: Flow<String> =
-        // 首页顶栏不再显示随机播放/设置按钮。
-        kotlinx.coroutines.flow.flowOf(DEFAULT_HOME_TOP_BAR_ACTION_ORDER)
-    override val homeHiddenTopBarActions: Flow<String> =
-        context.dataStore.data.map { it[KEY_HOME_HIDDEN_TOP_BAR_ACTIONS] ?: "" }
-
-    override suspend fun setHomeTopBarActionOrder(order: String) {
-        context.dataStore.edit { it[KEY_HOME_TOP_BAR_ACTION_ORDER] = order }
-    }
-
-    override suspend fun setHomeHiddenTopBarActions(actions: String) {
-        context.dataStore.edit { it[KEY_HOME_HIDDEN_TOP_BAR_ACTIONS] = actions }
     }
 
     override suspend fun setThemeMode(mode: Int) {
@@ -555,11 +511,17 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
 
 }
 
-internal fun defaultHomeShortcutCount(smallestScreenWidthDp: Int): Int = if (smallestScreenWidthDp >= 600) 8 else 4
-
-internal fun migratedHomeItems(order: String, hidden: String, shortcuts: Boolean, shortcutCount: Int = 4): String {
+/**
+ * 把旧版「磁贴顺序 + 隐藏列表」迁移成快捷按钮列表。
+ *
+ * 0.2.33 起首页只保留快捷按钮一行（功能块已下线），因此迁移时不再按数量
+ * 把磁贴切成两半——否则后半段磁贴（包括「我喜欢」）会直接消失。
+ */
+internal fun migratedHomeItems(order: String, hidden: String): String {
     val defaults = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.split(',')
-    val visible = (order.split(',') + defaults).distinct().filter { it in defaults && it !in hidden.split(',') }
-    return (if (shortcuts) visible.take(shortcutCount) else visible.drop(shortcutCount)).joinToString(",")
+    return (order.split(',') + defaults)
+        .distinct()
+        .filter { it in defaults && it !in hidden.split(',') }
+        .joinToString(",")
 }
 

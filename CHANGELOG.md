@@ -1,3 +1,43 @@
+# 0.2.33
+
+本版按车机横屏场景继续收敛：清理一批失效与低频入口，统一首页磁贴入口，并去掉图标上的多余装饰。
+
+中文更新日志
+
+### 变更
+
+- **曲库搜索框**：去掉外层横向椭圆底色，与右侧排序按钮统一为无底色大命中区按钮。
+- **播放队列**：移除队列面板右上角的收藏星标按钮，只保留「更多操作」。
+- **音频工具下线**：播放页与列表页「更多操作」中的音频工具（格式转换 / 多音频流导出 / CUE 整轨分轨）整体裁剪，配套页面、资源、字符串与 FFmpegKit 依赖一并移除，安装包明显变小。
+- **更多操作审计**：列表页「更多操作」中的「编辑标签」「歌词打轴」「评级」在车机版已无有效动作，连同其死参数一并清理。
+- **分类网格列数**：移除设置项，专辑 / 流派 / 年份页固定 5 列；排序菜单样式固定为 BottomSheet（系统默认），不再提供切换。
+- **首页磁贴**：移除与快捷按钮重复的「首页功能块」整条链（含功能块风格设置），首页只保留一排快捷按钮，全部磁贴（含「我喜欢」）在此统一展示，还原后不再丢失。
+- **收藏改名**：收藏歌单显示名由「我喜欢的音乐」改为「我喜欢」，旧存档自动迁移。
+- **首页顶栏动作根治**：删除「首页右上角操作显示与排序」设置项、数据键、渲染分支，以及随之失效的「每日随机」入口。
+- **图标**：去除启动图标左侧的浅色弧线装饰，桌面 / 最近任务 / 关于页统一生效。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败；未用字符串 0、未用资源 0、零引用访问器 0。
+
+English changelog
+
+### Changes
+
+- **Library search box**: dropped the outer elliptical fill so it matches the borderless sort button on the same row.
+- **Queue panel**: removed the favourite star in the queue sheet header; only the overflow menu remains.
+- **Audio tools removed**: the audio tools entry (format conversion / multi-stream export / CUE split) is gone from both the player and list "more actions", together with its page, resources, strings and the FFmpegKit dependency, shrinking the APK noticeably.
+- **More-actions audit**: "edit tags", "lyric timing" and "rating" in the list "more actions" no longer had any effect on the car build; they and their dead parameters were removed.
+- **Category grid columns**: setting removed; album/genre/year pages are fixed at 5 columns. Sort menu style is fixed to BottomSheet (system default).
+- **Home tiles**: removed the duplicate "home feature blocks" chain (including its style setting); Home keeps a single shortcut row and every tile (including "Liked") is shown there, so nothing disappears after a restore.
+- **Favourites rename**: the favourites playlist display name changed from "我喜欢的音乐" to "我喜欢", with an automatic migration of old data.
+- **Home top-bar actions root fix**: deleted the "home top-right actions" setting, its data keys and render branch, plus the now-dead daily-shuffle entry.
+- **Icon**: removed the pale arc decoration on the left of the launcher icon; home screen, recents and About page all update.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures; zero unused strings, zero unused resources, zero orphan accessors.
+
 # 0.2.32
 
 本版按车机专版定位做一次综合收敛，并重排 UI 与设置结构。

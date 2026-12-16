@@ -91,53 +91,31 @@ internal fun HomeTileSection(
 ) {
     if (tiles.isEmpty()) return
     val settings = remember(context) { com.ella.music.data.SettingsManager.getInstance(context) }
-    val initialItems = remember(settings) {
+    val initialShortcutIds = remember(settings) {
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-            settings.homeShortcutItems.first() to settings.homeFeatureItems.first()
+            settings.homeShortcutItems.first()
         }
     }
-    val shortcutIds by settings.homeShortcutItems.collectAsState(initial = initialItems.first)
-    val featureIds by settings.homeFeatureItems.collectAsState(initial = initialItems.second)
+    val shortcutIds by settings.homeShortcutItems.collectAsState(initial = initialShortcutIds)
     val byId = tiles.associateBy { it.id }
-    val shortcuts = shortcutIds.split(',').distinct().mapNotNull { byId[it] }
-    val features = featureIds.split(',').distinct().filterNot { it in shortcuts.map(HomeTileSpec::id) }.mapNotNull { byId[it] }
-    val televisionDevice = remember(context) {
-        com.ella.music.util.isTelevisionDevice(context)
-    }
+    val shortcutTiles = shortcutIds.split(',').distinct().mapNotNull { byId[it] }
+    if (shortcutTiles.isEmpty()) return
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val (shortcutTiles, featureTiles) = if (televisionDevice) {
-        emptyList<HomeTileSpec>() to (shortcuts + features).distinctBy { it.id }
-    } else {
-        shortcuts to features
-    }
     // Landscape (车机) 固定排成两排：列数 = ceil(磁贴数 / 2)，最少 1；竖屏仍为每排 4 个。
     val shortcutColumns = homeShortcutColumnCount(
         isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
         shortcutCount = shortcutTiles.size
     )
-    if (shortcutTiles.isEmpty() && featureTiles.isNotEmpty()) {
-        SectionTitle(title)
+    // A section-level inset keeps the header gap independent of the column layout.
+    Spacer(modifier = Modifier.height(16.dp))
+    shortcutTiles.chunked(shortcutColumns).forEachIndexed { index, row ->
+        if (index > 0) Spacer(modifier = Modifier.height(12.dp))
+        HomeShortcutRow(
+            tiles = row,
+            context = context,
+            shortcutColumns = shortcutColumns
+        )
     }
-    if (shortcutTiles.isNotEmpty()) {
-        // A section-level inset keeps the header gap independent of the column layout.
-        Spacer(modifier = Modifier.height(16.dp))
-        shortcutTiles.chunked(shortcutColumns).forEachIndexed { index, row ->
-            if (index > 0) Spacer(modifier = Modifier.height(12.dp))
-            HomeShortcutRow(
-                tiles = row,
-                context = context,
-                shortcutColumns = shortcutColumns
-            )
-        }
-    }
-    if (shortcutTiles.isNotEmpty() && featureTiles.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(12.dp))
-    }
-    HomeTileGrid(
-        tiles = featureTiles,
-        context = context,
-        cardColor = cardColor
-    )
 }
 
 @Composable
@@ -166,130 +144,6 @@ private fun HomeShortcutRow(
     }
 }
 
-@Composable
-internal fun HomeTileGrid(
-    tiles: List<HomeTileSpec>,
-    context: Context,
-    cardColor: Color = MiuixTheme.colorScheme.surfaceContainer
-) {
-    val featureSettings = remember(context) { SettingsManager.getInstance(context) }
-    val initialFeatureStyle = remember(featureSettings) {
-        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { featureSettings.homeFeatureStyle.first() }
-    }
-    val featureStyle by featureSettings.homeFeatureStyle.collectAsState(initial = initialFeatureStyle)
-    val televisionDevice = remember(context) {
-        com.ella.music.util.isTelevisionDevice(context)
-    }
-    val tileIds = remember(tiles) { tiles.map { it.id } }
-    val focusRequesters = remember(tileIds) {
-        List(tileIds.size) { FocusRequester() }
-    }
-    val bringIntoViewRequesters = remember(tileIds) {
-        List(tileIds.size) { BringIntoViewRequester() }
-    }
-    val focusScope = rememberCoroutineScope()
-    tiles.chunked(2).forEachIndexed { index, rowTiles ->
-        if (index > 0) Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            rowTiles.forEachIndexed { column, tile ->
-                val tileIndex = index * 2 + column
-                val rowStart = index * 2
-                val previousRowStart = rowStart - 2
-                val nextRowStart = rowStart + 2
-                val previousRowIndex = (previousRowStart + column)
-                    .takeIf { previousRowStart >= 0 && it < tiles.size }
-                val nextRowIndex = (nextRowStart + column)
-                    .takeIf { nextRowStart < tiles.size && it < tiles.size }
-                    ?: (nextRowStart.takeIf { it < tiles.size })
-                val onPinClick: (() -> Unit)? = null
-                val tileModifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequesters[tileIndex])
-                        .focusProperties {
-                            if (column > 0) left = focusRequesters[tileIndex - 1]
-                            if (column == 0 && tileIndex + 1 < rowStart + rowTiles.size) {
-                                right = focusRequesters[tileIndex + 1]
-                            }
-                            previousRowIndex?.let { up = focusRequesters[it] }
-                            nextRowIndex?.let { down = focusRequesters[it] }
-                        }
-                        .bringIntoViewRequester(bringIntoViewRequesters[tileIndex])
-                        .onFocusChanged { state ->
-                            if (state.hasFocus) {
-                                focusScope.launch {
-                                    bringIntoViewRequesters[tileIndex].bringIntoView()
-                                }
-                            }
-                        }
-                val onDirectionalKeyEvent: (android.view.KeyEvent) -> Boolean = { nativeEvent ->
-                    val target = when (nativeEvent.keyCode) {
-                        android.view.KeyEvent.KEYCODE_DPAD_LEFT ->
-                            if (column > 0) focusRequesters.getOrNull(tileIndex - 1) else null
-                        android.view.KeyEvent.KEYCODE_DPAD_RIGHT ->
-                            if (column == 0 && tileIndex + 1 < rowStart + rowTiles.size) {
-                                focusRequesters.getOrNull(tileIndex + 1)
-                            } else null
-                        android.view.KeyEvent.KEYCODE_DPAD_UP ->
-                            previousRowIndex?.let(focusRequesters::get)
-                        android.view.KeyEvent.KEYCODE_DPAD_DOWN ->
-                            nextRowIndex?.let(focusRequesters::get)
-                        else -> null
-                    }
-                    if (target == null) {
-                        false
-                    } else {
-                        if (nativeEvent.action == android.view.KeyEvent.ACTION_DOWN ||
-                            nativeEvent.action == android.view.KeyEvent.ACTION_UP
-                        ) {
-                                focusScope.launch {
-                                    delay(1L)
-                                    runCatching { target.requestFocus() }
-                                }
-                        }
-                        true
-                    }
-                }
-                if (televisionDevice) {
-                    TvNavigableHomeTile(
-                        modifier = tileModifier,
-                        onClick = tile.onClick,
-                        onLongClick = onPinClick,
-                        onDirectionalKeyEvent = onDirectionalKeyEvent
-                    ) {
-                        HomeTile(
-                            title = tile.title,
-                            subtitle = tile.subtitle,
-                            onClick = {},
-                            onPinClick = null,
-                            cardColor = cardColor,
-                            featureStyle = featureStyle,
-                            accentIndex = tileIndex,
-                            interactive = false,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                } else {
-                    HomeTile(
-                        title = tile.title,
-                        subtitle = tile.subtitle,
-                        onClick = tile.onClick,
-                        onPinClick = onPinClick,
-                        cardColor = cardColor,
-                            featureStyle = featureStyle,
-                            accentIndex = tileIndex,
-                        modifier = tileModifier
-                    )
-                }
-            }
-            if (rowTiles.size == 1) Spacer(modifier = Modifier.weight(1f))
-        }
-    }
-}
-
 private val homeTileAccents = listOf(
     Color(0xFFFFC928), Color(0xFF438CFF), Color(0xFFFF9633), Color(0xFFF05C65),
     Color(0xFF39B58A), Color(0xFF9C68F2), Color(0xFF34A8D8), Color(0xFFEB75B1)
@@ -305,7 +159,6 @@ internal fun homeShortcutColumnCount(
     else -> ((shortcutCount + 1) / 2).coerceAtLeast(1)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeShortcutTile(
     tile: HomeTileSpec,

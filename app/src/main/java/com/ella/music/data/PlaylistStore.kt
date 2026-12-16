@@ -602,12 +602,23 @@ class PlaylistStore private constructor(context: Context) {
     }
 
     private fun List<UserPlaylist>.ensureFavorites(): List<UserPlaylist> {
-        if (any { it.id == FAVORITES_PLAYLIST_ID }) return this
+        val defaultName = appContext.getString(R.string.playlist_favorites_default_name)
+        val existing = firstOrNull { it.id == FAVORITES_PLAYLIST_ID }
+        if (existing != null) {
+            // 0.2.33 把收藏歌单显示名从「我喜欢的音乐」改成「我喜欢」。
+            // 旧存档里存的是旧名，这里就地改名，避免首页磁贴显示的还是旧文案。
+            if (existing.name != defaultName && existing.name == LEGACY_FAVORITES_NAME) {
+                return map { playlist ->
+                    if (playlist.id == FAVORITES_PLAYLIST_ID) playlist.copy(name = defaultName) else playlist
+                }
+            }
+            return this
+        }
         val now = System.currentTimeMillis()
         return listOf(
             UserPlaylist(
                 id = FAVORITES_PLAYLIST_ID,
-                name = appContext.getString(R.string.playlist_favorites_default_name),
+                name = defaultName,
                 createdAt = now,
                 updatedAt = now
             )
@@ -750,6 +761,9 @@ class PlaylistStore private constructor(context: Context) {
 
     companion object {
         private const val TAG = "PlaylistStore"
+
+        /** 0.2.33 之前收藏歌单的显示名，用于旧存档改名迁移。 */
+        private const val LEGACY_FAVORITES_NAME = "我喜欢的音乐"
 
         @Volatile
         private var instance: PlaylistStore? = null

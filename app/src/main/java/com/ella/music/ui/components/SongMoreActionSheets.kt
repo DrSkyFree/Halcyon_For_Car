@@ -24,12 +24,8 @@ internal fun SongMoreActionSheet(
     onPlayNext: () -> Unit,
     onShare: () -> Unit,
     onInfo: () -> Unit,
-    onRating: () -> Unit,
     onArtist: () -> Unit,
     onAlbum: () -> Unit,
-    onEditTag: (() -> Unit)?,
-    onLyricTiming: (() -> Unit)?,
-    onAudioTools: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onDeleteSingleRecentPlayback: (() -> Unit)? = null,
@@ -100,20 +96,6 @@ internal fun SongMoreActionSheet(
                     onInfo,
                     icon = actionMenuIcon(actionId)
                 )
-                ActionMenuIds.LYRIC_TIMING -> onLyricTiming?.let {
-                    SongMenuItem(
-                        stringResource(R.string.song_more_lyric_timing),
-                        it,
-                        icon = actionMenuIcon(actionId)
-                    )
-                }
-                ActionMenuIds.AUDIO_TOOLS -> onAudioTools?.let {
-                    SongMenuItem(
-                        stringResource(R.string.song_more_audio_tools),
-                        it,
-                        icon = actionMenuIcon(actionId)
-                    )
-                }
                 ActionMenuIds.REMOVE_FROM_PLAYLIST -> onRemoveFromPlaylist?.let {
                     SongMenuItem(
                         stringResource(R.string.playlist_remove_song_title),

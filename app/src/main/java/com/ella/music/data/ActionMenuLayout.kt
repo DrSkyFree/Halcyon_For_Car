@@ -48,7 +48,6 @@ object ActionMenuIds {
     const val SHARE = "share"
     const val INFO = "info"
     const val LYRIC_TIMING = "lyric_timing"
-    const val AUDIO_TOOLS = "audio_tools"
     const val REMOVE_FROM_PLAYLIST = "remove_from_playlist"
     const val REMOVE_FROM_RECENT_PLAYBACK = "remove_from_recent_playback"
     const val DELETE_SINGLE_RECENT_PLAYBACK = "delete_single_recent_playback" // legacy
@@ -101,8 +100,7 @@ object ActionMenuIds {
 
     val listDefaults = listOf(
         ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, INFO,
-        LYRIC_TIMING, AUDIO_TOOLS, REMOVE_FROM_PLAYLIST,
-        REMOVE_FROM_RECENT_PLAYBACK, DELETE
+        REMOVE_FROM_PLAYLIST, REMOVE_FROM_RECENT_PLAYBACK, DELETE
     )
 
     val playerDefaults = listOf(

@@ -55,8 +55,8 @@ class SettingsSearchIndexTest {
             settingsSearchCatalog.first { it.titleRes == R.string.settings_dynamic_cover }.target
         )
         assertEquals(
-            SettingsSearchTarget.HomeDisplay("home_top_actions"),
-            settingsSearchCatalog.first { it.titleRes == R.string.home_daily_shuffle }.target
+            SettingsSearchTarget.HomeDisplay("home_shortcuts"),
+            settingsSearchCatalog.first { it.titleRes == R.string.settings_home_shortcuts }.target
         )
     }
 

@@ -19,9 +19,7 @@ import com.ella.music.data.SettingsManager.Companion.KEY_AUTO_SCAN_LOCAL_PLAYLIS
 import com.ella.music.data.SettingsManager.Companion.KEY_AUTO_SHOW_SEARCH_KEYBOARD
 import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_REOPEN_BEHAVIOR
 import com.ella.music.data.SettingsManager.Companion.DEFAULT_SEARCH_REOPEN_BEHAVIOR
-import com.ella.music.data.SettingsManager.Companion.KEY_CATEGORY_GRID_COLUMNS
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID
-import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_TITLE_MARQUEE
 import com.ella.music.data.SettingsManager.Companion.KEY_LIBRARY_SONG_LAYOUT
 import com.ella.music.data.SettingsManager.Companion.KEY_EXCLUDE_SEARCH_RESULTS_FROM_PLAYLIST
@@ -142,8 +140,6 @@ interface LibrarySettingsAccess {
     val albumMergeFields: Flow<String>
     val playlistCustomOrder: Flow<List<String>>
     val addToPlaylistAppendToEnd: Flow<Boolean>
-    val categoryGridColumns: Flow<Int>
-    val librarySongGridColumnsTablet: Flow<Int>
     val librarySongLayout: Flow<Int>
     val libraryAnalysisBySize: Flow<Boolean>
     suspend fun setLibraryAnalysisBySize(bySize: Boolean)
@@ -177,8 +173,6 @@ interface LibrarySettingsAccess {
     suspend fun setPinned(namespace: String, key: String, pinned: Boolean)
     suspend fun pinKeysInOrder(namespace: String, keys: List<String>)
     suspend fun setAddToPlaylistAppendToEnd(appendToEnd: Boolean)
-    suspend fun setCategoryGridColumns(columns: Int)
-    suspend fun setLibrarySongGridColumnsTablet(columns: Int)
     suspend fun setLibrarySongLayout(layout: Int)
     suspend fun setLibrarySongTitleMarquee(enabled: Boolean)
     suspend fun setScanIncludeFolders(folders: String)
@@ -377,12 +371,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override val addToPlaylistAppendToEnd: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ADD_TO_PLAYLIST_APPEND_TO_END] ?: false }
-    override val categoryGridColumns: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_CATEGORY_GRID_COLUMNS] ?: 5).coerceIn(5, 8)
-    }
-    override val librarySongGridColumnsTablet: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET] ?: 5).coerceIn(3, 8)
-    }
     override val librarySongTitleMarquee: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LIBRARY_SONG_TITLE_MARQUEE] ?: true }
 
@@ -546,14 +534,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setAddToPlaylistAppendToEnd(appendToEnd: Boolean) {
         context.dataStore.edit { it[KEY_ADD_TO_PLAYLIST_APPEND_TO_END] = appendToEnd }
-    }
-
-    override suspend fun setCategoryGridColumns(columns: Int) {
-        context.dataStore.edit { it[KEY_CATEGORY_GRID_COLUMNS] = columns.coerceIn(5, 8) }
-    }
-
-    override suspend fun setLibrarySongGridColumnsTablet(columns: Int) {
-        context.dataStore.edit { it[KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET] = columns.coerceIn(3, 8) }
     }
 
     override suspend fun setLibrarySongTitleMarquee(enabled: Boolean) {

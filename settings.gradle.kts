@@ -20,8 +20,7 @@ dependencyResolutionManagement {
         maven { url = uri("../miuix/miuix-ui/build/repository/local") }
         maven { url = uri("../miuix/miuix-icons/build/repository/local") }
         maven { url = uri("../miuix/miuix-preference/build/repository/local") }
-        // FFmpegKit's archived Android artifacts are mirrored here after their original
-        // distribution repository was retired.
+        // 公共镜像：部分依赖的原仓库已下线，改由阿里云公共仓库代理。
         maven { url = uri("https://maven.aliyun.com/repository/public") }
         maven { url = uri("https://jitpack.io") }
     }

@@ -74,7 +74,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
 
         "auto_show_search_keyboard", "search_reopen_behavior", "search_click_playback_mode",
         "playlist_show_rating_filter", "library_show_rating_filter", "list_quality_display",
-        "song_rating_display_stars", "mini_player_long_press", "category_grid", "sort_menu_style",
+        "song_rating_display_stars", "mini_player_long_press",
         "list_action", "list_action_menu", "song_info_layout", "queue_toolbar",
         "exclude_search_results_from_playlist", "open_player_on_play", "play_next_in_lists",
         "remove_from_playlist" -> APPEARANCE_PAGE_LIST
@@ -359,15 +359,6 @@ internal fun SettingsAppearanceSection(
     )
     val openPlayerOnPlay by settingsManager.openPlayerOnPlay.collectCachedAsState("openPlayerOnPlay", false)
     val miniPlayerLongPressSource by settingsManager.miniPlayerLongPressSource.collectCachedAsState("miniPlayerLongPressSource", false)
-    val categoryGridColumns by settingsManager.categoryGridColumns.collectCachedAsState("categoryGridColumns", 2)
-    val librarySongGridColumnsTablet by settingsManager.librarySongGridColumnsTablet.collectCachedAsState(
-        "librarySongGridColumnsTablet",
-        3
-    )
-    val sortMenuStyle by settingsManager.sortMenuStyle.collectCachedAsState(
-        "sortMenuStyle",
-        SettingsManager.SORT_MENU_STYLE_DROPDOWN
-    )
     val playerBgTheme by settingsManager.playerBackgroundTheme.collectCachedAsState(
         "playerBgTheme",
         SettingsManager.PLAYER_BG_THEME_FOLLOW_SYSTEM
@@ -538,26 +529,6 @@ internal fun SettingsAppearanceSection(
         languageOptions.map { (_, label) -> DropdownItem(title = label) }
     }
     val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
-
-    val categoryGridRange = 5..8
-    val categoryGridEntries = remember(context) {
-        categoryGridRange.map { columns ->
-            DropdownItem(
-                title = context.getString(R.string.settings_category_grid_columns_option, columns),
-                summary = when (columns) {
-                    1 -> context.getString(R.string.settings_category_grid_columns_option_summary_single)
-                    4, 8 -> context.getString(R.string.settings_category_grid_columns_option_summary_dense)
-                    else -> context.getString(R.string.settings_category_grid_columns_option_summary_default)
-                }
-            )
-        }
-    }
-    val sortMenuStyleEntries = remember(context) {
-        listOf(
-            DropdownItem(title = context.getString(R.string.settings_sort_menu_style_dropdown)),
-            DropdownItem(title = context.getString(R.string.settings_sort_menu_style_bottom_sheet))
-        )
-    }
 
     val dynamicCoverPermissionLauncher = rememberDynamicCoverPermissionLauncher(settingsManager)
     val dynamicCoverFolderPicker = rememberDynamicCoverFolderPicker(
@@ -831,34 +802,6 @@ internal fun SettingsAppearanceSection(
 
     if (page == APPEARANCE_PAGE_LIST) SettingsCardGroup {
         Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_sort_menu_style) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_sort_menu_style),
-                summary = if (sortMenuStyle == SettingsManager.SORT_MENU_STYLE_BOTTOM_SHEET) stringResource(R.string.settings_sort_menu_style_bottom_sheet) else stringResource(R.string.settings_sort_menu_style_dropdown),
-                items = sortMenuStyleEntries,
-                selectedIndex = sortMenuStyle.coerceIn(sortMenuStyleEntries.indices),
-                onSelectedIndexChange = { index ->
-                    scope.launch { settingsManager.setSortMenuStyle(index) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_category_grid_columns) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_category_grid_columns),
-                summary = stringResource(
-                    R.string.settings_category_grid_columns_summary,
-                    categoryGridColumns.coerceIn(categoryGridRange.first, categoryGridRange.last)
-                ),
-                items = categoryGridEntries,
-                selectedIndex = (categoryGridColumns - categoryGridRange.first).coerceIn(categoryGridEntries.indices),
-                onSelectedIndexChange = { index ->
-                    scope.launch { settingsManager.setCategoryGridColumns(categoryGridRange.first + index) }
-                }
-            )
-            } // search-anchor:end
 
 
             // search-anchor:start

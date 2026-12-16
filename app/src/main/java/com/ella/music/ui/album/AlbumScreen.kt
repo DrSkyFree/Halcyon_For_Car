@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.CategoryResumeKeys
 import com.ella.music.data.LibraryNormalizer
+import com.ella.music.data.LibrarySettingsDefaults
 import com.ella.music.data.model.Album
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
 import com.ella.music.data.model.Song
@@ -144,12 +145,12 @@ fun AlbumScreen(
     val sortMode = AlbumSortMode.entries.getOrElse(sortIndex) { AlbumSortMode.Name }
     val detailSongSortIndex by mainViewModel.settingsManager.albumDetailSongSortIndex.collectAsState(initial = LibrarySortUiState.albumDetailSongSortIndex)
     val detailSongSortMode = AlbumDetailSongSortMode.entries.getOrElse(detailSongSortIndex) { AlbumDetailSongSortMode.Track }
-    val gridColumns by mainViewModel.settingsManager.categoryGridColumns.collectAsState(initial = 2)
+    // 车机版：专辑网格列数固定（12–16 寸屏 5 列最合适）。
     val configuration = LocalConfiguration.current
     val safeGridColumns = if (configuration.smallestScreenWidthDp >= 600) {
-        gridColumns.coerceIn(5, 8)
+        LibrarySettingsDefaults.CategoryGridColumns
     } else {
-        gridColumns.coerceIn(1, 4)
+        1
     }
     val scope = rememberCoroutineScope()
     var scrollToTopRequest by remember { mutableStateOf(0) }

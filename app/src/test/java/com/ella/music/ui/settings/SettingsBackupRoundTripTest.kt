@@ -31,40 +31,35 @@ class SettingsBackupRoundTripTest {
         FolderDisplayStore.state = null
     }
     @Test @Config(qualifiers = "sw800dp-w1280dp-h800dp-land")
-    fun tabletDefaultsAndExplicitShortcutChoicesDeduplicateFeatureBlocks() = runBlocking {
+    fun explicitShortcutChoicesSurviveBackupRoundTrip() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         context.dataStore.edit { it.clear() }
         val settings = SettingsManager.getInstance(context)
         val defaultShortcuts = settings.homeShortcutItems.first().split(',')
         // 默认磁贴已随「文件夹 / 文件夹歌单 / 内置分类」下线而收敛为 6 项。
         assertEquals(SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.split(',').size, defaultShortcuts.size)
-        org.junit.Assert.assertTrue(defaultShortcuts.intersect(settings.homeFeatureItems.first().split(',').toSet()).isEmpty())
         settings.setHomeShortcutItems("artist,genre,year")
-        settings.setHomeFeatureItems("artist,album,genre,year,composer")
-        assertEquals("album,composer", settings.homeFeatureItems.first())
+        assertEquals("artist,genre,year", settings.homeShortcutItems.first())
         val backup = settings.exportSettingsJson()
         settings.setHomeShortcutItems("album")
         settings.restoreSettingsJson(backup)
         assertEquals("artist,genre,year", settings.homeShortcutItems.first())
-        assertEquals("album,composer", settings.homeFeatureItems.first())
-        settings.setHomeShortcutItems("artist")
-        assertEquals("album,genre,year,composer", settings.homeFeatureItems.first())
     }
 
     @Test fun customCategoryRenameDeleteAndLibraryOnlyRestoreMaintainHomeEntries() = runBlocking {
         val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
         val category = com.ella.music.data.CustomMetadataCategory("编曲家", "ARRANGER")
         settings.setCustomMetadataCategories(listOf(category))
-        settings.setHomeFeatureItems("genre,${category.type},year")
+        settings.setHomeShortcutItems("genre,${category.type},year")
         settings.setCustomMetadataCategories(listOf(category.copy(name = "Arrangers")))
-        assertEquals("genre,${category.type},year", settings.homeFeatureItems.first())
+        assertEquals("genre,${category.type},year", settings.homeShortcutItems.first())
         val backup = settings.exportSettingsJson().filterBackupSettings(setOf(BackupType.LibraryAndScan))
         assertEquals(BackupType.LibraryAndScan, "custom_metadata_categories".backupType())
         settings.setCustomMetadataCategories(emptyList())
-        assertEquals("genre,year", settings.homeFeatureItems.first())
+        assertEquals("genre,year", settings.homeShortcutItems.first())
         settings.restoreSettingsJson(backup)
         assertEquals(listOf(category.copy(name = "Arrangers")), settings.customMetadataCategories.first())
-        assertEquals("genre,year,${category.type}", settings.homeFeatureItems.first())
+        assertEquals("genre,year,${category.type}", settings.homeShortcutItems.first())
     }
 
     @Test fun legacySearchCategoriesDropRemovedFolderScopesAfterRestore() = runBlocking {
@@ -144,7 +139,7 @@ class SettingsBackupRoundTripTest {
             com.ella.music.data.CustomMetadataCategory("情绪", "MOOD"))
         settings.setCustomMetadataCategories(customCategories)
         val customOrder = "${customCategories[1].type},genre,${customCategories[0].type}"
-        settings.setHomeFeatureItems(customOrder)
+        settings.setHomeShortcutItems(customOrder)
         settings.setPinned("category:${customCategories[0].type}", "Artist A", true)
         val types = setOf(BackupType.Personalization, BackupType.OnlineSources, BackupType.LibraryAndScan)
         val file = if (zip) buildApplicationBackupZipFile(context, types) else {
@@ -154,7 +149,7 @@ class SettingsBackupRoundTripTest {
         }
         try {
             settings.setCustomMetadataCategories(emptyList())
-            settings.setHomeFeatureItems("genre")
+            settings.setHomeShortcutItems("genre")
             settings.setPinned("category:${customCategories[0].type}", "Artist A", false)
             settings.setPlayerActionMenuLayout("")
             settings.setPlayerMiniLyricScale(100)
@@ -170,7 +165,7 @@ class SettingsBackupRoundTripTest {
             val backup = readApplicationBackupFile(context, file)
             restoreApplicationBackup(context, backup, types)
             assertEquals(customCategories, settings.customMetadataCategories.first())
-            assertEquals(customOrder, settings.homeFeatureItems.first())
+            assertEquals(customOrder, settings.homeShortcutItems.first())
             assertEquals(listOf("Artist A"), settings.pinnedKeysFlow("category:${customCategories[0].type}").first())
             assertEquals(layout, settings.playerActionMenuLayout.first())
             assertEquals(137, settings.playerMiniLyricScale.first())

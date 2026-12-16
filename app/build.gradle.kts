@@ -16,7 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersionName = "0.2.32"
+val appVersionName = "0.2.33"
 val originOsTestBuild = providers.gradleProperty("ellaOriginOsTest").orNull == "true"
 val supportedAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 // 默认只构建车机真正需要的两种 ARM ABI：x86_64 / x86 只用于模拟器测试，
@@ -163,7 +163,7 @@ android {
         // Android 9.0 (API 28) is the minimum supported platform for the car head unit.
         minSdk = 28
         targetSdk = 37
-        versionCode = 75
+        versionCode = 76
         versionName = appVersionName + if (originOsTestBuild) "-originos-test" else ""
         // 车机版只发布简体中文：仅保留中英资源，剔除依赖库内置的其余语言包，减小体积。
         resourceConfigurations += listOf("zh", "en")
@@ -282,13 +282,8 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
-            // FFmpegKit and the app's native audio path both use the shared C++ runtime.
+            // 自研解码链路（:ffmpeg-decoder）与 oboe 共用 C++ 运行时。
             pickFirsts += setOf("**/libc++_shared.so")
-            // ffmpeg-kit-full ships a second NEON-tuned library set for armeabi-v7a. Its
-            // NativeLoader already catches a failed NEON load and falls back to the generic
-            // libraries, so omitting this optional set saves roughly 12 MiB from the v7a and
-            // universal APKs while keeping ARMv7 devices supported (without NEON acceleration).
-            excludes += setOf("**/armeabi-v7a/*_neon.so")
         }
     }
 }
@@ -417,10 +412,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
-    // 车机版裁剪：只用到音频转码、CUE 切片与频谱图（showspectrumpic 出 PNG），
-    // 换 audio 包：去掉视频解码器 / 视频编码器 / libass 字幕栈，
-    // 体积从约 12.5 MB 压缩后降到约 4 MB，APK 明显变小。
-    implementation(libs.ffmpeg.kit.audio)
+    // 车机版：音频转码 / CUE 切片随「音频工具」整体下线，FFmpegKit 依赖已移除。
+    // 频谱解码走自研的 :ffmpeg-decoder，标签读写走 :lyrico-audiotag，二者都不依赖 FFmpegKit。
     implementation(libs.reorderable)
     implementation(project(":lyrico-audiotag"))
     implementation(project(":ffmpeg-decoder"))

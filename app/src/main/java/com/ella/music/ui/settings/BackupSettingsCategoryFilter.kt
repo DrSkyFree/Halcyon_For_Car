@@ -119,7 +119,6 @@ private fun String.isLibraryAndScanSettingKey(): Boolean =
         this == "genre_protected_names" ||
         this == "tag_ignore_case" ||
         this == "show_album_artists" ||
-        this == "category_grid_columns" ||
         this == "sort_library_song" ||
         this == "sort_album_list" ||
         this == "sort_artist_list" ||

@@ -47,6 +47,7 @@ internal fun LyricsPlayerHeader(
     onOpenAlbum: (() -> Unit)? = null,
     onToggleFavorite: () -> Unit,
     onShowMenu: () -> Unit,
+    showFavoriteAction: Boolean = true,
     fontFamily: FontFamily? = null,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier,
@@ -61,6 +62,9 @@ internal fun LyricsPlayerHeader(
     val titleMarquee by settingsManager.playerTitleMarquee.collectAsState(initial = true)
     val subtitleMarquee by settingsManager.playerSubtitleMarquee.collectAsState(initial = true)
     val titleOpensAlbum by settingsManager.playerTitleOpensAlbum.collectAsState(initial = false)
+    // 播放队列面板不需要收藏入口：那里已经完整显示了当前歌曲，
+    // 再摆一个红心只会和播放页主按钮重复，还会把「更多操作」挤到一边。
+    val favoriteVisible = showFavorite && showFavoriteAction
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -94,10 +98,10 @@ internal fun LyricsPlayerHeader(
             artistMarqueeEnabled = subtitleMarquee,
             modifier = Modifier
                 .weight(1f)
-                .widthIn(max = if (showFavorite) 230.dp else androidx.compose.ui.unit.Dp.Unspecified)
+                .widthIn(max = if (favoriteVisible) 230.dp else androidx.compose.ui.unit.Dp.Unspecified)
         )
         Spacer(modifier = Modifier.width(20.dp))
-        if (showFavorite) {
+        if (favoriteVisible) {
             PlayerHeaderAction(
                 kind = PlayerHeaderActionKind.Favorite,
                 selected = isFavorite,

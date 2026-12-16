@@ -147,6 +147,8 @@ internal fun AppleMusicQueueSessionPage(
             onArtist = onArtist,
             onToggleFavorite = onToggleFavorite,
             onShowMenu = onSongInfo,
+            // 播放队列面板右上角不显示收藏星标（见图二）。
+            showFavoriteAction = false,
             fontFamily = fontFamily,
             coverModifier = coverModifier,
             artworkPainter = artworkPainter,

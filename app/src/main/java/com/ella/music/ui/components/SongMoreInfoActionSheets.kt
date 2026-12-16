@@ -16,8 +16,6 @@ internal fun SongMoreInfoActionSheets(
     context: Context,
     scope: CoroutineScope,
     mainViewModel: MainViewModel,
-    ratingSong: Song?,
-    onRatingSongChange: (Song?) -> Unit,
     infoSong: Song?,
     onInfoSongChange: (Song?) -> Unit,
     onWritePermissionRequired: (WritePermissionRequiredException, suspend () -> Unit) -> Unit

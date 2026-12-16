@@ -51,10 +51,7 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_non_immersive_player_shortcuts, R.string.settings_non_immersive_player_shortcuts_summary, "非沉浸 播放页 快捷操作 底部", SettingsSearchTarget.PlayerShortcuts("non_immersive")),
 
     SettingsSearchDefinition(R.string.settings_home_display, R.string.settings_home_display_items_summary, "首页 功能块 宫格 顺序 隐藏 home sections", SettingsSearchTarget.HomeDisplay("home_sections")),
-    SettingsSearchDefinition(R.string.home_daily_shuffle, R.string.home_daily_shuffle_summary, "首页 每日 随机 daily shuffle", SettingsSearchTarget.HomeDisplay("home_top_actions")),
     SettingsSearchDefinition(R.string.settings_home_shortcuts, null, "首页 快捷按钮 艺术家 歌手 排序 隐藏", SettingsSearchTarget.HomeDisplay("home_shortcuts")),
-    SettingsSearchDefinition(R.string.settings_home_features, null, "首页 功能块 宫格 排序 隐藏", SettingsSearchTarget.HomeDisplay("home_features")),
-    SettingsSearchDefinition(R.string.settings_home_top_action_settings, null, "首页 顶栏 设置 统计 快捷入口", SettingsSearchTarget.HomeDisplay("home_top_actions")),
     SettingsSearchDefinition(R.string.home_recent_played, R.string.settings_home_section_recent_playback_summary, "首页 最近播放 最近听过 历史", SettingsSearchTarget.HomeDisplay("home_recent_section_mode")),
 
     SettingsSearchDefinition(R.string.settings_auto_show_search_keyboard, R.string.settings_auto_show_search_keyboard_summary, "搜索 输入法 键盘 自动弹出", SettingsSearchTarget.Appearance("auto_show_search_keyboard")),

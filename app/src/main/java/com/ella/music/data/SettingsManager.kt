@@ -314,7 +314,6 @@ class SettingsManager(private val context: Context) :
         val KEY_AUDIO_VISUALIZER_RAINBOW = booleanPreferencesKey("audio_visualizer_rainbow")
         val KEY_AUDIO_VISUALIZER_ENABLED = booleanPreferencesKey("audio_visualizer_enabled")
         val KEY_AUDIO_VISUALIZER_BLUR = intPreferencesKey("audio_visualizer_blur")
-        val KEY_HOME_FEATURE_STYLE = intPreferencesKey("home_feature_style")
         val KEY_AUDIO_VISUALIZER_OPACITY = intPreferencesKey("audio_visualizer_opacity")
         val KEY_AUDIO_VISUALIZER_STYLE = intPreferencesKey("audio_visualizer_style")
         val KEY_AUDIO_VISUALIZER_HEIGHT = intPreferencesKey("audio_visualizer_height")
@@ -491,8 +490,6 @@ class SettingsManager(private val context: Context) :
         val KEY_SORT_FOLDER_DETAIL_SONG = intPreferencesKey("sort_folder_detail_song")
         val KEY_SORT_PLAYLIST_LIST = intPreferencesKey("sort_playlist_list")
         val KEY_SORT_PLAYLIST_DETAIL_SONG = intPreferencesKey("sort_playlist_detail_song")
-        val KEY_CATEGORY_GRID_COLUMNS = intPreferencesKey("category_grid_columns")
-        val KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET = intPreferencesKey("library_song_grid_columns_tablet")
         val KEY_LIBRARY_SONG_GRID = booleanPreferencesKey("library_song_grid")
         val KEY_LIBRARY_SONG_LAYOUT = intPreferencesKey("library_song_layout")
         val KEY_LIBRARY_SONG_TITLE_MARQUEE = booleanPreferencesKey("library_song_title_marquee")
@@ -510,11 +507,8 @@ class SettingsManager(private val context: Context) :
         val KEY_HOME_SECTION_ORDER_UPDATED = booleanPreferencesKey("home_section_order_updated")
         val KEY_HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
         val KEY_HOME_HIDDEN_SECTIONS = stringPreferencesKey("home_hidden_sections")
-        val KEY_HOME_TOP_BAR_ACTION_ORDER = stringPreferencesKey("home_top_bar_action_order")
-        val KEY_HOME_HIDDEN_TOP_BAR_ACTIONS = stringPreferencesKey("home_hidden_top_bar_actions")
         val KEY_HOME_SHORTCUT_ITEMS = stringPreferencesKey("home_shortcut_items")
         val KEY_CUSTOM_METADATA_CATEGORIES = stringPreferencesKey("custom_metadata_categories")
-        val KEY_HOME_FEATURE_ITEMS = stringPreferencesKey("home_feature_items")
         // 历史迁移来源：旧的磁贴顺序/隐藏列表键，新版快捷方式与功能磁贴由此派生。
         val KEY_HOME_LIBRARY_TILE_ORDER = stringPreferencesKey("home_library_tile_order")
         val KEY_HOME_HIDDEN_LIBRARY_TILES = stringPreferencesKey("home_hidden_library_tiles")
@@ -988,7 +982,6 @@ class SettingsManager(private val context: Context) :
             }
 
         const val DEFAULT_HOME_SECTION_ORDER = "library,online,recent"
-        const val DEFAULT_HOME_TOP_BAR_ACTION_ORDER = ""
         const val DEFAULT_RANDOM_SORT_SEED = 0
         const val HOME_RECENT_SECTION_MODE_PLAYED = 0
         const val HOME_RECENT_SECTION_MODE_ADDED = 1
@@ -1138,7 +1131,7 @@ class SettingsManager(private val context: Context) :
 
     suspend fun setCustomMetadataCategories(items: List<CustomMetadataCategory>) {
         val normalized = normalizeCustomCategories(items)
-        val currentFeatures = homeFeatureItems.first()
+        val currentShortcuts = homeShortcutItems.first()
         context.dataStore.edit { prefs ->
             val oldIds = decodeCustomCategories(prefs[KEY_CUSTOM_METADATA_CATEGORIES].orEmpty()).map { it.type }.toSet()
             val newIds = normalized.map { it.type }.toSet()
@@ -1148,9 +1141,8 @@ class SettingsManager(private val context: Context) :
             fun updateCsv(key: Preferences.Key<String>, fallback: String, append: Collection<String> = emptyList()) {
                 prefs[key] = ((prefs[key] ?: fallback).split(',').filter { it.isNotBlank() && it !in removed } + append).distinct().joinToString(",")
             }
-            updateCsv(KEY_HOME_FEATURE_ITEMS, currentFeatures, added)
             updateCsv(KEY_HOME_LIBRARY_TILE_ORDER, DEFAULT_HOME_LIBRARY_TILE_ORDER, added)
-            if (prefs[KEY_HOME_SHORTCUT_ITEMS] != null) updateCsv(KEY_HOME_SHORTCUT_ITEMS, "")
+            if (prefs[KEY_HOME_SHORTCUT_ITEMS] != null) updateCsv(KEY_HOME_SHORTCUT_ITEMS, currentShortcuts, added)
         }
     }
 
@@ -1183,7 +1175,7 @@ class SettingsManager(private val context: Context) :
         payload: JSONObject,
         restoreDeviceLocalAssets: Boolean = false
     ) {
-        val existingFeatures = homeFeatureItems.first()
+        val existingShortcuts = homeShortcutItems.first()
         val restoredPreferences = context.dataStore.edit { prefs ->
             applySettingsRestore(prefs, payload, restoreDeviceLocalAssets, onKey = null)
             if (SettingsBackupValueType.STRING.accepts(payload.opt(KEY_CUSTOM_METADATA_CATEGORIES.name))) {
@@ -1195,9 +1187,8 @@ class SettingsManager(private val context: Context) :
                     prefs[key] = ((prefs[key] ?: fallback).split(',').filter { it.isNotBlank() &&
                         (!it.startsWith("tag_") || it in ids) } + if (append) ids else emptySet()).distinct().joinToString(",")
                 }
-                repairCsv(KEY_HOME_FEATURE_ITEMS, existingFeatures, true)
                 repairCsv(KEY_HOME_LIBRARY_TILE_ORDER, DEFAULT_HOME_LIBRARY_TILE_ORDER, true)
-                if (prefs[KEY_HOME_SHORTCUT_ITEMS] != null) repairCsv(KEY_HOME_SHORTCUT_ITEMS, "", false)
+                if (prefs[KEY_HOME_SHORTCUT_ITEMS] != null) repairCsv(KEY_HOME_SHORTCUT_ITEMS, existingShortcuts, true)
             }
         }
         refreshPinnedStateAfterRestore(restoredPreferences, payload.keys().asSequence().filter { it.startsWith("pinned_") }.toSet())
@@ -1324,7 +1315,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_IMMERSIVE_LYRIC_SWIPE)
             setBoolean(KEY_LIBRARY_SONG_GRID)
             setInt(KEY_LIBRARY_SONG_LAYOUT)
-            setInt(KEY_LIBRARY_SONG_GRID_COLUMNS_TABLET)
             setBoolean(KEY_LIBRARY_SONG_TITLE_MARQUEE)
             setBoolean(KEY_PLAYER_KEEP_SCREEN_ON)
             setBoolean(KEY_QUEUE_REMEMBER_SCROLL)
@@ -1484,7 +1474,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_SORT_FOLDER_DETAIL_SONG)
             setInt(KEY_SORT_PLAYLIST_LIST)
             setInt(KEY_SORT_PLAYLIST_DETAIL_SONG)
-            setInt(KEY_CATEGORY_GRID_COLUMNS)
             setInt(KEY_MINI_PLAYER_LYRIC_SECONDARY)
             setInt(KEY_PLAYER_PROGRESS_INFO_INDEX)
             setInt(KEY_LYRIC_NON_CURRENT_BLUR_PERCENT)
@@ -1497,7 +1486,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_SEARCH_CLICK_PLAYBACK_MODE)
             setInt(KEY_SLEEP_TIMER_CUSTOM_MINUTES)
             setInt(KEY_AUDIO_VISUALIZER_BLUR)
-            setInt(KEY_HOME_FEATURE_STYLE)
             setInt(KEY_AUDIO_VISUALIZER_OPACITY)
             setInt(KEY_HOME_RECENT_SECTION_MODE)
             setInt(KEY_RANDOM_SORT_SEED)
@@ -1576,11 +1564,8 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_HOME_SECTION_ORDER_UPDATED)
             setString(KEY_HOME_SECTION_ORDER)
             setString(KEY_HOME_HIDDEN_SECTIONS)
-            setString(KEY_HOME_TOP_BAR_ACTION_ORDER)
-            setString(KEY_HOME_HIDDEN_TOP_BAR_ACTIONS)
             setString(KEY_HOME_SHORTCUT_ITEMS)
             setString(KEY_CUSTOM_METADATA_CATEGORIES)
-            setString(KEY_HOME_FEATURE_ITEMS)
             setString(KEY_HOME_LIBRARY_TILE_ORDER)
             setString(KEY_HOME_HIDDEN_LIBRARY_TILES)
             setInt(KEY_POSTER_LYRIC_THEATER_STYLE)

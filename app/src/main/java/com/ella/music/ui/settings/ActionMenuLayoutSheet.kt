@@ -19,7 +19,6 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.SHARE -> R.string.common_share
     ActionMenuIds.INFO -> R.string.song_more_view_song_info
     ActionMenuIds.LYRIC_TIMING -> R.string.song_more_lyric_timing
-    ActionMenuIds.AUDIO_TOOLS -> R.string.song_more_audio_tools
     ActionMenuIds.REMOVE_FROM_PLAYLIST -> R.string.playlist_remove_song_title
     ActionMenuIds.DELETE -> R.string.song_more_delete_permanently
     ActionMenuIds.AUDIO_OUTPUT -> R.string.player_audio_output_info

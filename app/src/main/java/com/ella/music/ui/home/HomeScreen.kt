@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import com.ella.music.R
+import com.ella.music.data.LibrarySettingsDefaults
 import com.ella.music.data.SettingsManager
 import com.ella.music.data.model.FAVORITES_PLAYLIST_ID
 import com.ella.music.data.model.Song
@@ -225,7 +226,9 @@ internal fun LibraryScreen(
     } else {
         librarySongLayoutPreference
     }
-    val librarySongGridColumns by settingsManager.librarySongGridColumnsTablet.collectAsState(initial = 5)
+    // 车机版：曲库网格列数固定，不再提供设置项（车机屏幕尺寸差异由
+    // 响应式布局与安全区适配处理，用户改列数只会导致封面被裁切）。
+    val librarySongGridColumns = LibrarySettingsDefaults.CarGridColumns
     val librarySongRatingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
         initial = SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
     )
@@ -823,12 +826,11 @@ internal fun LibraryScreen(
                                 )
                             },
                             trailingContent = {
-                                // 车机：筛选与排序都做成带文字的大命中区按钮，远距离也点得中。
-                                com.ella.music.ui.components.LibraryFilterChip(
-                                    active = false,
+                                // 车机：搜索与排序都做成大命中区按钮，远距离也点得中；
+                                // 两者都不画底色，保持同一行的视觉一致。
+                                com.ella.music.ui.components.LibrarySearchEntry(
                                     onClick = onNavigateToSearch,
-                                    label = stringResource(R.string.common_search),
-                                    searchIcon = true
+                                    label = stringResource(R.string.common_search)
                                 )
                                 SortDropdownMenu(
                                     items = directionalSortDropdownItems(

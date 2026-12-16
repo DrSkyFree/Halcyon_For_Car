@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.ella.music.R
 import com.ella.music.data.CategoryResumeKeys
+import com.ella.music.data.LibrarySettingsDefaults
 import com.ella.music.data.model.Song
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.playbackSourcesForSongs
@@ -172,7 +173,6 @@ fun MetadataCategoryScreen(
             pinnedOrderedItems.filter { it.matchesCategorySearch(query, type) }
         }
     }
-    val gridColumns by mainViewModel.settingsManager.categoryGridColumns.collectAsState(initial = 2)
     val customCategories by mainViewModel.settingsManager.customMetadataCategories.collectAsState(initial = emptyList())
     val customCategory = remember(customCategories, type) { customCategories.firstOrNull { it.type == type } }
     val artistCoverFolderUri by mainViewModel.settingsManager.artistCoverFolderUri.collectAsState(initial = "")
@@ -180,9 +180,9 @@ fun MetadataCategoryScreen(
     val safeGridColumns = if (type.usesSingleColumnCategory() || customCategory?.listStyle == true) {
         1
     } else if (configuration.smallestScreenWidthDp >= 600) {
-        gridColumns.coerceIn(5, 8)
+        LibrarySettingsDefaults.CategoryGridColumns
     } else {
-        gridColumns.coerceIn(1, 4)
+        1
     }
     val pageBackground = ellaPageBackground()
     val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }

@@ -65,7 +65,6 @@ fun SongMoreActionHost(
     onSongRemovedFromPlaylist: ((Song) -> Unit)? = null,
     deleteFromLibrary: Boolean = true,
     showDelete: Boolean = true,
-    showLocalFileActions: Boolean = true,
     showAddToQueue: Boolean = true,
     resolveSongForAction: (suspend (Song) -> Song)? = null,
     onDeleteSong: ((Song) -> Unit)? = null,
@@ -87,19 +86,10 @@ fun SongMoreActionHost(
     val selectArtistTitle = stringResource(R.string.song_more_select_artist)
     val addToPlaylistTitle = stringResource(R.string.song_more_add_to_playlist_title)
     val editTagTitle = stringResource(R.string.song_more_edit_tags_title)
-    val lyricTimingTitle = stringResource(R.string.song_more_lyric_timing)
     val playlists by mainViewModel.playlists.collectAsState(initial = emptyList())
-    val metadataEditorId by mainViewModel.settingsManager.metadataEditorId.collectAsState(initial = TagEditorOptionIds.ASK_EACH_TIME)
-    val lyricTimingEditorId by mainViewModel.settingsManager.lyricTimingEditorId.collectAsState(initial = TagEditorOptionIds.ASK_EACH_TIME)
     val scope = rememberCoroutineScope()
     var playlistSong by remember { mutableStateOf<Song?>(null) }
     var createPlaylistSong by remember { mutableStateOf<Song?>(null) }
-    var tagEditorSong by remember { mutableStateOf<Song?>(null) }
-    var tagEditorKind by remember { mutableStateOf(TagEditorOptionKind.Metadata) }
-    var metadataEditorSong by remember { mutableStateOf<Song?>(null) }
-    var lyricTimingEditorSong by remember { mutableStateOf<Song?>(null) }
-    var audioToolsSong by remember { mutableStateOf<Song?>(null) }
-    var ratingSong by remember { mutableStateOf<Song?>(null) }
     var infoSong by remember { mutableStateOf<Song?>(null) }
     var coverPreviewSong by remember { mutableStateOf<Song?>(null) }
     var artistChoices by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -249,10 +239,6 @@ fun SongMoreActionHost(
                     infoSong = song
                     closeAction()
                 },
-                onRating = {
-                    ratingSong = song
-                    closeAction()
-                },
                 onArtist = {
                     val artists = artistNamesForSong(song)
                         .distinctBy { it.tagIdentityKey() }
@@ -272,26 +258,6 @@ fun SongMoreActionHost(
                     }
                     closeAction()
                 },
-                onEditTag = if (showLocalFileActions) {
-                    {
-                        tagEditorKind = TagEditorOptionKind.Metadata
-                        tagEditorSong = song
-                        closeAction()
-                    }
-                } else null,
-                onLyricTiming = if (showLocalFileActions) {
-                    {
-                        tagEditorKind = TagEditorOptionKind.LyricTiming
-                        tagEditorSong = song
-                        closeAction()
-                    }
-                } else null,
-                onAudioTools = if (showLocalFileActions) {
-                    {
-                        audioToolsSong = song
-                        closeAction()
-                    }
-                } else null,
                 onRemoveFromPlaylist = onSongRemovedFromPlaylist?.let {
                     {
                         closeAction()
@@ -405,21 +371,10 @@ fun SongMoreActionHost(
     )
 
 
-    audioToolsSong?.let { song ->
-        SongAudioToolsSheet(
-            song = song,
-            onDismiss = { audioToolsSong = null },
-            onBack = { audioToolsSong = null },
-            onExported = { mainViewModel.scanMusic() }
-        )
-    }
-
     SongMoreInfoActionSheets(
         context = context,
         scope = scope,
         mainViewModel = mainViewModel,
-        ratingSong = ratingSong,
-        onRatingSongChange = { ratingSong = it },
         infoSong = infoSong,
         onInfoSongChange = { infoSong = it },
         onWritePermissionRequired = { error, retry ->

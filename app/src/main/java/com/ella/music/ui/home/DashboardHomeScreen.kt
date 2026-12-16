@@ -21,7 +21,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -54,7 +53,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
@@ -69,12 +67,10 @@ import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
 import com.ella.music.ui.components.ellaBottomContentPadding
 
 /** Session memory for the dashboard scroll offset. When the home destination is re-entered
@@ -105,7 +101,6 @@ fun HomeScreen(
     val playbackHistory by mainViewModel.recentPlaybackHistory.collectAsState()
     com.ella.music.ui.components.RememberPlaybackSourceScreen(CategoryResumeKeys.DASHBOARD)
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val initialSettings = remember(settingsManager) {
         runBlocking(Dispatchers.IO) {
@@ -116,8 +111,6 @@ fun HomeScreen(
                 homeRecentSectionMode = settingsManager.homeRecentSectionMode.first(),
                 homeSectionOrder = settingsManager.homeSectionOrder.first(),
                 homeHiddenSections = settingsManager.homeHiddenSections.first(),
-                homeTopBarActionOrder = settingsManager.homeTopBarActionOrder.first(),
-                homeHiddenTopBarActions = settingsManager.homeHiddenTopBarActions.first(),
             )
         }
     }
@@ -128,17 +121,10 @@ fun HomeScreen(
     val homeRecentSectionMode by settingsManager.homeRecentSectionMode.collectAsState(initial = initialSettings.homeRecentSectionMode)
     val homeSectionOrder by settingsManager.homeSectionOrder.collectAsState(initial = initialSettings.homeSectionOrder)
     val homeHiddenSections by settingsManager.homeHiddenSections.collectAsState(initial = initialSettings.homeHiddenSections)
-    val homeTopBarActionOrder by settingsManager.homeTopBarActionOrder.collectAsState(
-        initial = initialSettings.homeTopBarActionOrder
-    )
-    val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsState(
-        initial = initialSettings.homeHiddenTopBarActions
-    )
     val tokens = ellaTokens()
     val pageBackground = ellaPageBackground()
     val cardText = tokens.textPrimary
     val homeTileCardColor = tokens.surface
-    var startingDailyShuffle by remember { mutableStateOf(false) }
     val nameSplitRevision by com.ella.music.data.NameSplitConfigStore.revision.collectAsState()
     val artistCount = remember(songs, showAlbumArtists, tagIgnoreCase, parseFeaturedArtists, nameSplitRevision) {
         songs
@@ -197,50 +183,7 @@ fun HomeScreen(
                 enableProgressiveBlur = true,
                 titleStartPadding = 20.dp,
                 titleEndPadding = 128.dp,
-                actions = {
-                    val hiddenActions = remember(homeHiddenTopBarActions) {
-                        homeHiddenTopBarActions.csvIdSet()
-                    }
-                    val actionOrder = remember(homeTopBarActionOrder) {
-                        homeTopBarActionOrder.csvIds(SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER)
-                    }
-                    actionOrder.filterNot(hiddenActions::contains).forEach { actionId ->
-                        when (actionId) {
-                            "shuffle" -> IconButton(
-                                enabled = songs.isNotEmpty() && !startingDailyShuffle,
-                                onClick = {
-                                    startingDailyShuffle = true
-                                    scope.launch {
-                                        try {
-                                            val queue = withContext(Dispatchers.Default) {
-                                                dailyShufflePlaylist(songs, LocalDate.now().toEpochDay())
-                                            }
-                                            if (queue.isNotEmpty()) {
-                                                playerViewModel.setPlaylist(queue, startIndex = 0,
-                                                    resumeCategoryKey = CategoryResumeKeys.DASHBOARD)
-                                                if (openPlayerOnPlay) onNavigateToPlayer()
-                                            }
-                                        } finally { startingDailyShuffle = false }
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = HomeDailyShuffleIcon,
-                                    contentDescription = stringResource(R.string.home_play_daily_shuffle),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            "settings" -> IconButton(onClick = onNavigateToSettings) {
-                                Icon(
-                                    imageVector = MiuixIcons.Regular.Settings,
-                                    contentDescription = stringResource(R.string.tab_settings),
-                                    tint = MiuixTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
+                actions = {}
             )
         }
     ) { paddingValues ->
@@ -470,6 +413,4 @@ private data class HomeInitialSettings(
     val homeRecentSectionMode: Int,
     val homeSectionOrder: String,
     val homeHiddenSections: String,
-    val homeTopBarActionOrder: String,
-    val homeHiddenTopBarActions: String,
 )

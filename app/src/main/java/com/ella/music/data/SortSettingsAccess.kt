@@ -171,17 +171,13 @@ internal class SortSettingsAccessImpl(private val context: Context) : SortSettin
         setSortIndex(metadataCategoryDetailAlbumSortKey(type), index)
     }
 
+    // 车机版：排序菜单统一用 BottomSheet（Miuix 下拉在 12–16 寸屏上点不中、
+    // 层级也容易被系统窗口盖住），因此不再提供样式切换。
     override val sortMenuStyle: Flow<Int> =
-        context.dataStore.data.map {
-            (it[SettingsManager.KEY_SORT_MENU_STYLE] ?: SettingsManager.SORT_MENU_STYLE_DROPDOWN)
-                .coerceIn(SettingsManager.SORT_MENU_STYLE_DROPDOWN, SettingsManager.SORT_MENU_STYLE_BOTTOM_SHEET)
-        }
+        kotlinx.coroutines.flow.flowOf(SettingsManager.SORT_MENU_STYLE_BOTTOM_SHEET)
 
     override suspend fun setSortMenuStyle(style: Int) {
-        val safeStyle = style.coerceIn(
-            SettingsManager.SORT_MENU_STYLE_DROPDOWN,
-            SettingsManager.SORT_MENU_STYLE_BOTTOM_SHEET
-        )
-        context.dataStore.edit { it[SettingsManager.KEY_SORT_MENU_STYLE] = safeStyle }
+        // 固定为 BottomSheet：写入任何值都直接回落到 BottomSheet。
+        context.dataStore.edit { it[SettingsManager.KEY_SORT_MENU_STYLE] = SettingsManager.SORT_MENU_STYLE_BOTTOM_SHEET }
     }
 }

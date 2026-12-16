@@ -163,8 +163,6 @@
     <string name="logs_share_chooser_title">分享运行日志</string>
     <string name="logs_clip_label">RoadTune 日志</string>
     <string name="logs_collector_enabled">日志抓取</string>
-    <string name="library_filter_title">筛选</string>
-    <string name="library_filter_active">筛选·红心</string>
     <string name="song_more_metadata_save_failed">元数据保存失败</string>
     <string name="song_more_metadata_write_permission_needed">需要写入权限才能保存</string>
     <string name="song_more_metadata_copyright">版权</string>
@@ -218,12 +216,6 @@
     <string name="settings_app_font_scale_summary">调整应用内文字大小，适合车机和远距离观看</string>
     <string name="settings_app_display_scale">界面缩放</string>
     <string name="settings_app_display_scale_summary">整体放大或缩小按钮、间距和内容</string>
-    <string name="settings_category_grid_columns">分类网格列数</string>
-    <string name="settings_category_grid_columns_summary">专辑、流派、年份等页面显示为 %1$d 列</string>
-    <string name="settings_category_grid_columns_option">%1$d 列</string>
-    <string name="settings_category_grid_columns_option_summary_single">列表式大卡片</string>
-    <string name="settings_category_grid_columns_option_summary_dense">最紧凑的网格</string>
-    <string name="settings_category_grid_columns_option_summary_default">适合多数屏幕</string>
     <string name="settings_show_album_artists">显示专辑艺术家</string>
     <string name="settings_show_album_artists_summary">开启后将专辑艺术家并入艺术家列表，并在艺术家页显示发行专辑标签页</string>
     <string name="settings_parse_featured_artists">从歌曲名识别 feat. 艺术家</string>
@@ -688,10 +680,6 @@
     <string name="settings_home_display_items">首页显示项目</string>
     <string name="settings_home_display_items_summary">显示项目、首页区块顺序和音乐库宫格顺序</string>
     <string name="settings_home_sections_title">首页区块</string>
-    <string name="settings_home_top_actions_title">首页顶部操作</string>
-    <string name="settings_home_top_actions_custom_title">首页右上角操作显示与排序</string>
-    <string name="settings_home_top_actions_summary">自定义首页右上角按钮的顺序和显示</string>
-    <string name="settings_home_top_action_settings">设置</string>
     <string name="settings_home_section_library">音乐库</string>
     <string name="settings_home_section_library_summary">首页音乐库入口区块</string>
     <string name="settings_home_section_recent_playback_summary">进入最近播放页面的卡片</string>
@@ -1395,34 +1383,6 @@
     <!-- i18n: About screen acknowledgements and open-source project summaries -->
 
     <!-- i18n: Local audio tools -->
-    <string name="song_more_audio_tools">音频工具</string>
-    <string name="audio_tools_convert">格式转换</string>
-    <string name="audio_tools_stream_export">多音频流导出</string>
-    <string name="audio_tools_stream_export_summary">导出媒体文件内的独立音频流；这不是 CUE 整轨分轨，也不会进行人声/伴奏 AI 分离</string>
-    <string name="audio_tools_cue_split">CUE 整轨分轨</string>
-    <string name="audio_tools_cue_split_summary">选择 CUE 后按 INDEX 01 切割整轨，默认转为 FLAC 并写入歌曲标签</string>
-    <string name="audio_tools_cue_reading">正在读取 CUE 和匹配整轨文件…</string>
-    <string name="audio_tools_cue_choose_audio">请选择正确的整轨文件</string>
-    <string name="audio_tools_cue_choose_other_audio">从文件中选择整轨</string>
-    <string name="audio_tools_cue_start">开始分轨</string>
-    <string name="audio_tools_cue_splitting">正在 CUE 分轨…</string>
-    <string name="audio_tools_exporting_streams">正在导出音频流…</string>
-    <string name="audio_tools_choose_format">选择输出格式</string>
-    <string name="audio_tools_format_mp3">MP3</string>
-    <string name="audio_tools_format_m4a">M4A (AAC)</string>
-    <string name="audio_tools_format_ogg">OGG (Vorbis)</string>
-    <string name="audio_tools_format_opus">Opus</string>
-    <string name="audio_tools_format_flac">FLAC</string>
-    <string name="audio_tools_format_wav">WAV</string>
-    <string name="audio_tools_detecting_tracks">正在检测音轨…</string>
-    <string name="audio_tools_no_multiple_tracks">未检测到可分离的多个音轨</string>
-    <string name="audio_tools_track">音轨 %1$d</string>
-    <string name="audio_tools_export_all_tracks">导出全部音轨</string>
-    <string name="audio_tools_converting">正在转换…</string>
-    <string name="audio_tools_processing_summary">请保持应用打开，完成后将保存到音乐/Halcyon 文件夹</string>
-    <string name="audio_tools_saved">已保存 %1$d 个文件</string>
-    <string name="audio_tools_failed">处理失败：%1$s</string>
-    <string name="audio_tools_local_only">音频工具仅支持本地歌曲</string>
     <string name="lyric_timing_editor_generate_words">一键分词</string>
     <string name="player_randomize_queue">随机排序</string>
 
@@ -1432,7 +1392,7 @@
     <string name="playlist_export_open_directory_failed">无法打开导出目录</string>
     <string name="playlist_export_create_file_failed">无法创建导出文件</string>
     <string name="playlist_export_open_file_failed">无法打开导出文件</string>
-    <string name="playlist_favorites_default_name">我喜欢的音乐</string>
+    <string name="playlist_favorites_default_name">我喜欢</string>
     <string name="playlist_import_default_name">导入歌单</string>
 
     <!-- MCP Server -->
@@ -1607,9 +1567,6 @@
     <string name="settings_player_shortcut_available_summary">点击卡片可快速添加或移除快捷功能，最多可添加 %1$d 个</string>
     <string name="common_sort_random">随机</string>
     <string name="common_sort_random_resort">重新随机</string>
-    <string name="settings_sort_menu_style">排序菜单样式</string>
-    <string name="settings_sort_menu_style_dropdown">Miuix 下拉</string>
-    <string name="settings_sort_menu_style_bottom_sheet">BottomSheet</string>
     <string name="settings_non_immersive_player_shortcuts">非沉浸式播放页操作项</string>
     <string name="settings_non_immersive_player_shortcuts_summary">自定义非沉浸式播放页底部的快捷操作（最多 4 项）</string>
     <string name="settings_non_immersive_player_shortcuts_preview_empty">未配置快捷操作，播放页底部将仅显示更多按钮</string>
@@ -1645,15 +1602,11 @@
     <string name="settings_lyric_hdr_highlight_summary">开启后提亮卡拉 OK 高亮、长音发光与辉光进度条；支持 HDR 的屏幕（Android 14+）会真正超出普通白色亮度，其他设备为 SDR 提亮；默认关闭</string>
 
 
-    <string name="home_daily_shuffle">每日随机</string>
-    <string name="home_play_daily_shuffle">播放每日随机</string>
     <string name="artist_image_source_kugou">酷狗音乐</string>
     <string name="artist_image_source_qq">QQ音乐</string>
     <string name="settings_home_shortcuts">首页快捷按钮</string>
-    <string name="settings_home_features">首页功能块</string>
     <string name="settings_artist_cover_internal_storage">应用内部存储</string>
     <string name="settings_artist_cover_custom_storage">自定义目录</string>
-    <string name="home_daily_shuffle_summary">每天从曲库随机选取 30–50 首，点击立即播放</string>
     <string name="settings_lyric_sustain_motion">长音上浮与呼吸</string>
     <string name="settings_lyric_sustain_motion_summary">长音随演唱上浮、放大和呼吸；关闭恢复原有歌词动效</string>
     <string name="artist_image_source_kuwo">酷我音乐</string>
@@ -1663,10 +1616,6 @@
     <string name="artist_biography_read_more_kuwo">在酷我音乐上查看更多</string>
     <string name="player_visualizer_blur">可视化模糊程度</string>
     <string name="player_visualizer_blur_summary">仅模糊可视化图层，0 为关闭</string>
-    <string name="settings_home_feature_style">首页功能块风格</string>
-    <string name="home_feature_style_default">默认</string>
-    <string name="home_feature_style_transparent">全透明</string>
-    <string name="home_feature_style_outline">描边</string>
     <string name="settings_player_center_title">播放页标题居中</string>
     <string name="settings_player_center_title_summary">标题与艺术家居中，收藏按钮移至更多菜单顶部</string>
     <string name="update_channel_stable">稳定版</string>

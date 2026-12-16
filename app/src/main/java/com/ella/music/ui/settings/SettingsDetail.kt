@@ -89,23 +89,12 @@ fun SettingsDetailScreen(
         initial = SettingsManager.HOME_RECENT_SECTION_MODE_ADDED
     )
     val homeHiddenSections by settingsManager.homeHiddenSections.collectAsStateSeeded(initial = "")
-    val homeTopBarActionOrder by settingsManager.homeTopBarActionOrder.collectAsState(
-        initial = SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
-    )
-    val homeHiddenTopBarActions by settingsManager.homeHiddenTopBarActions.collectAsStateSeeded(initial = "")
     val homeSectionItems = listOf(
         HomePreferenceItem("library", stringResource(R.string.settings_home_section_library), stringResource(R.string.settings_home_section_library_summary)),
         HomePreferenceItem("recent", stringResource(R.string.settings_home_section_recent), stringResource(R.string.settings_home_section_recent_summary))
     )
-    val homeTopBarActionItems = listOf(
-        HomePreferenceItem("shuffle", stringResource(R.string.home_daily_shuffle), stringResource(R.string.home_daily_shuffle_summary)),
-        HomePreferenceItem(
-            "settings",
-            stringResource(R.string.settings_home_top_action_settings),
-            stringResource(R.string.settings_home_top_actions_summary)
-        )
-    )
     val homeLibraryTileItems = listOf(
+        HomePreferenceItem("favorites", stringResource(R.string.playlist_favorites_default_name), stringResource(R.string.playlist_favorites_hint)),
         HomePreferenceItem("artist", stringResource(R.string.settings_library_tile_artist), stringResource(R.string.settings_library_tile_artist_summary)),
         HomePreferenceItem("album", stringResource(R.string.settings_library_tile_album), stringResource(R.string.settings_library_tile_album_summary)),
         HomePreferenceItem("recent_playback", stringResource(R.string.recent_playback_title), stringResource(R.string.settings_home_section_recent_playback_summary)),
@@ -214,9 +203,6 @@ fun SettingsDetailScreen(
                     sectionOrder = homeSectionOrder,
                     recentSectionMode = homeRecentSectionMode,
                     hiddenSections = homeHiddenSections,
-                    topBarActionItems = homeTopBarActionItems,
-                    topBarActionOrder = homeTopBarActionOrder,
-                    hiddenTopBarActions = homeHiddenTopBarActions,
                     tileItems = homeLibraryTileItems,
 
                     highlightKey = highlightKey,
@@ -226,12 +212,6 @@ fun SettingsDetailScreen(
 
                     onSectionOrderChange = { value ->
                         scope.launch { settingsManager.setHomeSectionOrder(value) }
-                    },
-                    onTopBarActionOrderChange = { value ->
-                        scope.launch { settingsManager.setHomeTopBarActionOrder(value) }
-                    },
-                    onHiddenTopBarActionsChange = { value ->
-                        scope.launch { settingsManager.setHomeHiddenTopBarActions(value) }
                     },
                     onRecentSectionModeChange = { value ->
                         scope.launch { settingsManager.setHomeRecentSectionMode(value) }

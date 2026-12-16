@@ -46,71 +46,19 @@ internal fun HomeDisplaySettingsPage(
     sectionOrder: String,
     recentSectionMode: Int,
     hiddenSections: String,
-    topBarActionItems: List<HomePreferenceItem>,
-    topBarActionOrder: String,
-    hiddenTopBarActions: String,
     tileItems: List<HomePreferenceItem>,
     highlightKey: String? = null,
     onHiddenSectionsChange: (String) -> Unit,
     onSectionOrderChange: (String) -> Unit,
     onRecentSectionModeChange: (Int) -> Unit,
-    onTopBarActionOrderChange: (String) -> Unit,
-    onHiddenTopBarActionsChange: (String) -> Unit,
 ) {
-    val styleContext = androidx.compose.ui.platform.LocalContext.current
-    val styleSettings = remember(styleContext) { SettingsManager.getInstance(styleContext) }
-    val styleScope = androidx.compose.runtime.rememberCoroutineScope()
-    val featureStyle by styleSettings.homeFeatureStyle.collectAsStateSeeded(initial = 0)
-    val featureStyleLabels = listOf(
-        stringResource(R.string.home_feature_style_default),
-        stringResource(R.string.home_feature_style_transparent),
-        stringResource(R.string.home_feature_style_outline)
-    )
-    SettingsCardGroup {
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_home_feature_style) {
-        EllaSpinnerPreference(
-            title = stringResource(R.string.settings_home_feature_style),
-            items = featureStyleLabels.map { DropdownItem(title = it) },
-            selectedIndex = featureStyle,
-            onSelectedIndexChange = { index -> styleScope.launch { styleSettings.setHomeFeatureStyle(index) } }
-        )
-        } // search-anchor:end
-    }
     val orderedSections = remember(sectionItems, sectionOrder) {
         sectionItems.orderedByCsv(sectionOrder, SettingsManager.DEFAULT_HOME_SECTION_ORDER)
     }
     val hiddenSectionIds = remember(hiddenSections) { hiddenSections.csvIdSet() }
-    val orderedTopBarActions = remember(topBarActionItems, topBarActionOrder) {
-        topBarActionItems.orderedByCsv(
-            topBarActionOrder,
-            SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
-        )
-    }
-    val hiddenTopBarActionIds = remember(hiddenTopBarActions) { hiddenTopBarActions.csvIdSet() }
 
     var showSectionSheet by remember { mutableStateOf(false) }
-    var showTopBarActionSheet by remember { mutableStateOf(false) }
 
-    SmallTitle(text = stringResource(R.string.settings_home_top_actions_title))
-    SettingsCardGroup(highlight = highlightKey == "home_top_actions") {
-        val enabledTopBarActionTitles = orderedTopBarActions
-            .filter { it.id !in hiddenTopBarActionIds }
-            .map { it.title }
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_home_top_actions_custom_title) {
-        ArrowPreference(
-            title = stringResource(R.string.settings_home_top_actions_custom_title),
-            summary = if (enabledTopBarActionTitles.isNotEmpty()) {
-                enabledTopBarActionTitles.joinToString(" / ")
-            } else {
-                stringResource(R.string.custom_sort_or_hide_summary)
-            },
-            onClick = { showTopBarActionSheet = true }
-        )
-        } // search-anchor:end
-
-    }
     SmallTitle(text = stringResource(R.string.settings_home_sections_title))
     SettingsCardGroup(highlight = highlightKey == "home_sections") {
         val enabledSectionTitles = orderedSections.filter { it.id !in hiddenSectionIds }.map { it.title }
@@ -147,6 +95,8 @@ internal fun HomeDisplaySettingsPage(
         } // search-anchor:end
 
     }
+    val styleContext = androidx.compose.ui.platform.LocalContext.current
+    val styleSettings = remember(styleContext) { SettingsManager.getInstance(styleContext) }
     val customCategories by styleSettings.customMetadataCategories.collectAsStateSeeded(initial = emptyList())
     CustomCategorySettings(styleSettings)
     HomeTileEditors(tileItems + customCategories.map { HomePreferenceItem(it.type, it.name, it.tagKey) }, highlightKey)
@@ -162,44 +112,6 @@ internal fun HomeDisplaySettingsPage(
             )
         }
     }
-    val topBarActionSelectionItems = remember(orderedTopBarActions, hiddenTopBarActionIds) {
-        orderedTopBarActions.map {
-            ReorderableSelectionItem(
-                id = it.id,
-                title = it.title,
-                summary = it.summary,
-                enabled = it.id !in hiddenTopBarActionIds
-            )
-        }
-    }
-    val defaultTopBarActionItems = remember(topBarActionItems) {
-        topBarActionItems
-            .orderedByCsv(
-                SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER,
-                SettingsManager.DEFAULT_HOME_TOP_BAR_ACTION_ORDER
-            )
-            .map {
-                ReorderableSelectionItem(
-                    id = it.id,
-                    title = it.title,
-                    summary = it.summary,
-                    enabled = true
-                )
-            }
-    }
-    ReorderableSelectionSheet(
-        show = showTopBarActionSheet,
-        title = stringResource(R.string.settings_home_top_actions_custom_title),
-        items = topBarActionSelectionItems,
-        defaultItems = defaultTopBarActionItems,
-        onDismissRequest = { showTopBarActionSheet = false },
-        onSave = { updated ->
-            val newOrder = updated.joinToString(",") { it.id }
-            val newHidden = updated.filterNot { it.enabled }.map { it.id }.toSet().toCsv()
-            onTopBarActionOrderChange(newOrder)
-            onHiddenTopBarActionsChange(newHidden)
-        }
-    )
     val defaultSectionItems = remember(sectionItems) {
         sectionItems.orderedByCsv(SettingsManager.DEFAULT_HOME_SECTION_ORDER, SettingsManager.DEFAULT_HOME_SECTION_ORDER).map {
             ReorderableSelectionItem(
@@ -329,38 +241,41 @@ private fun String.csvIds(defaultValue: String): List<String> {
 
 private fun Set<String>.toCsv(): String = sorted().joinToString(",")
 
+/**
+ * 首页磁贴编辑：只保留「快捷按钮」一组。
+ *
+ * 0.2.33 起首页功能块整体下线，所有磁贴都在同一排快捷按钮里展示，
+ * 因此设置里也不再有第二组可编辑列表。
+ */
 @Composable
 private fun HomeTileEditors(items: List<HomePreferenceItem>, highlightKey: String?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember(context) { SettingsManager.getInstance(context) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val shortcuts by settings.homeShortcutItems.collectAsStateSeeded(initial = "artist,album,recent_playback")
-    val features by settings.homeFeatureItems.collectAsStateSeeded(initial = "folder_tree,playlist")
-    listOf(true, false).forEach { shortcut ->
-        val selected = if (shortcut) shortcuts else features
-        val ids = selected.split(',').filter { it.isNotBlank() }
-        val shortcutCount = com.ella.music.data.defaultHomeShortcutCount(context.resources.configuration.smallestScreenWidthDp)
-        val defaults = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.split(',').let { if (shortcut) it.take(shortcutCount) else it.drop(shortcutCount) }
-        val ordered = (ids.mapNotNull { id -> items.find { it.id == id } } + items.filter { it.id !in ids })
-        var show by remember { mutableStateOf(false) }
-        val title = stringResource(if (shortcut) R.string.settings_home_shortcuts else R.string.settings_home_features)
-        SettingsCardGroup(highlight = highlightKey == (if (shortcut) "home_shortcuts" else "home_features") || highlightKey == "home_library_tiles") {
-            ArrowPreference(title = title,
-                summary = ordered.filter { it.id in ids }.joinToString(" / ") { it.title }.ifBlank { stringResource(R.string.custom_sort_or_hide_summary) },
-                onClick = { show = true })
-        }
-        ReorderableSelectionSheet(
-            show = show, title = title,
-            items = ordered.map { ReorderableSelectionItem(it.id, it.title, it.summary, it.id in ids) },
-            defaultItems = (defaults.mapNotNull { id -> items.find { it.id == id } } + items.filter { it.id !in defaults })
-                .map { ReorderableSelectionItem(it.id, it.title, it.summary, it.id in defaults) },
-            onDismissRequest = { show = false },
-            onSave = { updated ->
-                scope.launch {
-                    val value = updated.filter { it.enabled }.joinToString(",") { it.id }
-                    if (shortcut) settings.setHomeShortcutItems(value) else settings.setHomeFeatureItems(value)
-                }
-            }
-        )
+    val shortcuts by settings.homeShortcutItems.collectAsStateSeeded(
+        initial = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER
+    )
+    val ids = shortcuts.split(',').filter { it.isNotBlank() }
+    val defaults = SettingsManager.DEFAULT_HOME_LIBRARY_TILE_ORDER.split(',')
+    val ordered = (ids.mapNotNull { id -> items.find { it.id == id } } + items.filter { it.id !in ids })
+    var show by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_home_shortcuts)
+    SettingsCardGroup(highlight = highlightKey == "home_shortcuts" || highlightKey == "home_library_tiles") {
+        ArrowPreference(title = title,
+            summary = ordered.filter { it.id in ids }.joinToString(" / ") { it.title }.ifBlank { stringResource(R.string.custom_sort_or_hide_summary) },
+            onClick = { show = true })
     }
+    ReorderableSelectionSheet(
+        show = show, title = title,
+        items = ordered.map { ReorderableSelectionItem(it.id, it.title, it.summary, it.id in ids) },
+        defaultItems = (defaults.mapNotNull { id -> items.find { it.id == id } } + items.filter { it.id !in defaults })
+            .map { ReorderableSelectionItem(it.id, it.title, it.summary, it.id in defaults) },
+        onDismissRequest = { show = false },
+        onSave = { updated ->
+            scope.launch {
+                val value = updated.filter { it.enabled }.joinToString(",") { it.id }
+                settings.setHomeShortcutItems(value)
+            }
+        }
+    )
 }
