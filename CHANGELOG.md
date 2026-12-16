@@ -1,3 +1,35 @@
+# 0.2.28
+
+本版为设置项全链路审查的实证修复：横屏车机不再允许使用错误的「车机竖屏」分辨率基准。
+
+中文更新日志
+
+### 修复
+
+- **横屏车机忽略竖屏分辨率预设**：此前用户即使在横屏车机选择「车机竖屏」适配预设，仍会按 540×960 竖屏基准推导界面，导致布局比例错误。现在横屏恒定忽略该旧值、使用横屏基准，设置页也不再提供该无效选项。
+
+### 审查结论
+
+- 按实证驱动完成全部设置项的全链路审查（6 批、70+ 末级项）：除上述一项外，其余项均有效或已被横屏条件屏蔽，无需清理；台账见 build/settings-audit-ledger.html。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败。
+
+English changelog
+
+### Fix
+
+- **Landscape head units ignore the portrait resolution preset**: selecting the car-portrait preset on a landscape device previously derived the UI from a 540x960 portrait baseline. Landscape now always ignores that stale value and uses the landscape baseline; the invalid option is removed from settings.
+
+### Audit result
+
+- Completed an evidence-driven full audit of all settings (6 batches, 70+ leaf items). Apart from the fix above, every item is either effective or already hidden on landscape; no further removals were needed.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures.
+
 # 0.2.27
 
 本版按车机专版定位做进一步收敛：清理横屏无效设置、裁剪播放页冗余快捷功能、重做音乐库筛选与排序。

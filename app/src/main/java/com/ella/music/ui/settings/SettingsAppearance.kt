@@ -137,7 +137,6 @@ internal fun SettingsAppearanceSection(
     val resolutionAdaptPresetLabels = listOf(
         stringResource(R.string.settings_resolution_adapt_preset_default),
         stringResource(R.string.settings_resolution_adapt_preset_car_landscape),
-        stringResource(R.string.settings_resolution_adapt_preset_car_portrait),
         stringResource(R.string.settings_resolution_adapt_preset_car_high_density)
     )
     val resolutionAdaptPresetEntries = remember(resolutionAdaptPresetLabels) {

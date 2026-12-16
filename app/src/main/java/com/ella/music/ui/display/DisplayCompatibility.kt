@@ -35,10 +35,12 @@ object DisplayCompatibility {
     fun resolvePreset(
         userPreset: ResolutionAdaptPreset,
         profile: DeviceProfile,
-    ): ResolutionAdaptPreset = if (userPreset != ResolutionAdaptPreset.DEFAULT) {
-        userPreset
-    } else {
-        when (profile) {
+    ): ResolutionAdaptPreset = when {
+        // 纯横屏车机：竖屏预设不再有意义，忽略旧备份里的遗留值，恒用横屏基准。
+        profile == DeviceProfile.CAR_LANDSCAPE && userPreset == ResolutionAdaptPreset.CAR_PORTRAIT ->
+            ResolutionAdaptPreset.CAR_LANDSCAPE
+        userPreset != ResolutionAdaptPreset.DEFAULT -> userPreset
+        else -> when (profile) {
             DeviceProfile.CAR_LANDSCAPE -> ResolutionAdaptPreset.CAR_LANDSCAPE
         }
     }
