@@ -106,9 +106,9 @@
     <string name="settings_appearance_system_bars_page_summary">状态栏和导航栏</string>
     <string name="settings_appearance_background_page">背景效果</string>
     <string name="settings_appearance_player_page">播放页</string>
-    <string name="settings_appearance_player_page_summary">沉浸封面、播放页样式和进度条显示</string>
+    <string name="settings_appearance_player_page_summary">沉浸封面、收藏按钮与进度条显示</string>
     <string name="settings_appearance_list_page">列表与搜索</string>
-    <string name="settings_appearance_list_page_summary">宫格列数、搜索键盘和歌单列表选项</string>
+    <string name="settings_appearance_list_page_summary">搜索键盘、列表操作与歌单列表选项</string>
     <string name="player_quality_lossless">无损</string>
     <string name="player_quality_hi_res">Hi-Res</string>
     <string name="player_quality_master">Master</string>
@@ -124,7 +124,7 @@
     <string name="settings_restore_defaults_confirm">确定恢复全部默认配置吗？当前设置将被清除，但音乐与用户数据会保留。</string>
     <string name="settings_restore_defaults_done">已恢复默认配置</string>
     <string name="settings_appearance_home">外观与主页</string>
-    <string name="settings_appearance_home_summary">主题与界面、屏幕显示与字体、液态玻璃和首页布局</string>
+    <string name="settings_appearance_home_summary">主题与界面、屏幕显示与字体和首页布局</string>
     <string name="settings_library_scan">音乐库与扫描</string>
     <string name="settings_library_scan_summary">扫描来源、文件夹与文件名分隔符</string>
     <string name="settings_library_source">本地音乐库</string>
@@ -1644,7 +1644,7 @@
 
     <string name="poster_lyric_sonnet">商籁</string>
     <string name="custom_categories_title">自定义分类</string>
-    <string name="custom_categories_summary">按歌曲标签添加首页分类，可在首页功能里显示、隐藏和排序</string>
+    <string name="custom_categories_summary">按歌曲标签添加首页分类，可在首页快捷按钮里显示、隐藏和排序</string>
     <string name="custom_category_add">添加自定义分类</string>
     <string name="custom_category_example">例如：分类名称「编曲家」，标签键 ARRANGER</string>
     <string name="custom_category_name">分类名称</string>

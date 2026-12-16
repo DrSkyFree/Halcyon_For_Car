@@ -16,6 +16,11 @@
 - **首页顶栏动作根治**：删除「首页右上角操作显示与排序」设置项、数据键、渲染分支，以及随之失效的「每日随机」入口。
 - **图标**：去除启动图标左侧的浅色弧线装饰，桌面 / 最近任务 / 关于页统一生效。
 
+### 设置实测
+
+- 在车机模拟器（car720p，1920×720 横屏）逐页核对全部设置分类：条目齐全、无失效/重复项；开关切换后偏好文件确实变化（非死控件）；0.2.33 的删除项（音频工具、分类网格列数、排序菜单样式、首页功能块、首页右上角操作）在真机均确已消失。
+- 修复 4 处指向已删除功能的过时副标题文案：外观›播放页去掉"播放页样式"、外观›列表与搜索去掉"宫格列数"、外观与主页去掉"液态玻璃"、自定义分类"首页功能"改为"首页快捷按钮"。
+
 ### 回归验证
 
 - 编译通过；全量单元测试零失败；未用字符串 0、未用资源 0、零引用访问器 0。
@@ -33,6 +38,11 @@ English changelog
 - **Favourites rename**: the favourites playlist display name changed from "我喜欢的音乐" to "我喜欢", with an automatic migration of old data.
 - **Home top-bar actions root fix**: deleted the "home top-right actions" setting, its data keys and render branch, plus the now-dead daily-shuffle entry.
 - **Icon**: removed the pale arc decoration on the left of the launcher icon; home screen, recents and About page all update.
+
+### Settings audit
+
+- Walked every settings category on the car emulator (car720p, 1920×720 landscape): all entries present, no dead or duplicate items; toggles write the preference file (not dead controls); every 0.2.33 removal (audio tools, category grid columns, sort menu style, home feature blocks, home top-right actions) is gone on-device.
+- Fixed 4 stale sub-page subtitles that still named removed features: Appearance › Player page (drop "player style"), Appearance › Lists & search (drop "grid columns"), Appearance & home (drop "liquid glass"), Custom categories ("home features" → "home shortcuts").
 
 ### Regression
 
