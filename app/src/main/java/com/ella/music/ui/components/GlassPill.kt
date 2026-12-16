@@ -115,6 +115,8 @@ fun GlassPill(
     liquidGlassConfig: BottomBarLiquidGlassConfig? = null,
     touchHighlight: Boolean = false,
     containerColor: Color? = null,
+    // 车机 mini：强制画一层不透明实色底，避免 Android 9 无 RenderEffect 时毛玻璃路径失效导致透明。
+    opaqueSurface: Boolean = false,
     // 阴影与描边强度：手机形态保持原值，车机形态由调用方加强，
     // 否则浮条在浅色页面上几乎看不出投影，视觉上接近透明。
     shadowRadius: Dp = 10.dp,
@@ -139,7 +141,10 @@ fun GlassPill(
         darkLiquidAlpha = 0.38f
     )
 
-    val glassModifier = if (backdrop != null) {
+    val glassModifier = if (opaqueSurface && containerColor != null) {
+        // Android 9 基底：车机 mini 用不透明实色，完全不依赖 RenderEffect / RuntimeShader。
+        Modifier.background(containerColor, resolvedShape)
+    } else if (backdrop != null) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { resolvedShape },

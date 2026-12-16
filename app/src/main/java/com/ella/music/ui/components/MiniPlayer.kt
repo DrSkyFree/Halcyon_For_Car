@@ -205,6 +205,7 @@ fun MiniPlayer(
         liquidConfig = liquidConfig,
         surfaceColor = surfaceColor ?: carSurfaceColor,
         containerColor = carSurfaceColor,
+        opaqueSurface = true,
         // 车机形态：浮条必须明显浮在页面之上，阴影与描边都比手机形态更实，
         // 否则浅色页面上浮条几乎没有投影，看起来接近透明。
         // 车机：投影半径拉到 30dp，配更强的投影强度，浮条四周才有柔和的层次感。
@@ -890,6 +891,7 @@ private fun ExpandedMiniPlayerSurface(
     liquidConfig: BottomBarLiquidGlassConfig,
     surfaceColor: Color,
     containerColor: Color? = null,
+    opaqueSurface: Boolean = false,
     shadowRadius: androidx.compose.ui.unit.Dp = 10.dp,
     shadowAlphaLight: Float = 0.1f,
     shadowAlphaDark: Float = 0.2f,
@@ -906,6 +908,7 @@ private fun ExpandedMiniPlayerSurface(
             glassEffect = glassEffect,
             disableRefraction = disableRefraction,
             liquidGlassConfig = liquidConfig,
+            opaqueSurface = opaqueSurface,
             touchHighlight = true,
             containerColor = containerColor,
             shadowRadius = shadowRadius,

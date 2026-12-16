@@ -1,3 +1,29 @@
+# 0.2.31
+
+本版以 Android 9.0 为基底对齐视觉：修复 mini 播放器在旧系统上半透明、与背景难以区分的问题。
+
+中文更新日志
+
+### 修复
+
+- **mini 播放器在 Android 9 不再透明**：此前浮条表面依赖 RenderEffect / RuntimeShader（Android 12+ 能力）绘制毛玻璃，Android 9 车机上该绘制路径失效，导致下层歌曲列表透上来、日夜间都难以与背景区分。现在车机 mini 表面改为不依赖任何高版本 API 的不透明实色（浅色纯白 / 深色蓝灰），配合原有柔和投影、描边与光晕，各 Android 版本视觉一致。
+- 全量核查了其它 UI 的旧系统降级：顶栏、底部面板、导航栏歌词羽化、进度条光晕等均已有 API 判断与回退，以 Android 9 为基底对齐。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败；未用字符串 0。
+
+English changelog
+
+### Fix
+
+- **Mini player is no longer transparent on Android 9**: its surface previously relied on RenderEffect/RuntimeShader (Android 12+) for frosted glass, which is a no-op on Android 9 car head units, letting the list bleed through in both themes. The car mini surface is now an opaque solid colour with no high-API dependency, keeping the same look on every Android version.
+- Audited all other UI fallbacks for the Android 9 baseline; they already gate high-API effects correctly.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures; zero unused strings.
+
 # 0.2.30
 
 本版收尾清理横屏屏蔽残留：移除死变量与过时的竖屏相关文案，让设置描述与横屏车机实际行为一致。
