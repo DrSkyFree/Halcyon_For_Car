@@ -1,3 +1,27 @@
+# 0.2.30
+
+本版收尾清理横屏屏蔽残留：移除死变量与过时的竖屏相关文案，让设置描述与横屏车机实际行为一致。
+
+中文更新日志
+
+### 变更
+
+- **清理横屏屏蔽残留**：删除播放页样式设置中不再使用的横屏判定变量与导入；把「竖屏专属」等过时文案改为准确的横屏描述（播放页样式、横屏播放样式、封面长按预览）。设置内容与实际行为一致，无功能变化。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败；未用字符串 0。
+
+English changelog
+
+### Changes
+
+- **Removed leftover portrait wording**: dropped the now-unused landscape guard in player-style settings and updated stale "portrait-only" strings to accurate landscape wording (player style, landscape playback style, cover long-press preview). No functional change.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures; zero unused strings.
+
 # 0.2.29
 
 本版按「车机横屏专版」定位，彻底清理横屏下看不到、用不到的设置与播放页样式。

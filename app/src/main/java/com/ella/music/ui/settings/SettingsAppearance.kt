@@ -24,7 +24,6 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.ella.music.ui.components.EllaSpinnerEntriesPreference
 import com.ella.music.ui.display.currentResolutionSpec
-import com.ella.music.ui.display.DeviceProfile
 import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.DisplayCompatibility
 import com.ella.music.ui.display.DisplaySettings
@@ -420,9 +419,6 @@ internal fun SettingsAppearanceSection(
     val selectedSearchClickPlaybackMode = SettingsManager
         .normalizeSearchClickPlaybackMode(searchClickPlaybackMode)
         .coerceIn(searchClickPlaybackLabels.indices)
-    // 车机横屏形态下播放页走宽屏分支，只有 RoadTune 与 Apple Music 两套布局会被渲染；
-    // 其余样式在该形态下选了也看不到任何变化，属于无效选项，因此不提供。
-    val landscapeCarProfile = LocalDisplaySettings.current.deviceProfile == DeviceProfile.CAR_LANDSCAPE
     val playerPageStyleOptions = buildList {
         add(SettingsManager.PLAYER_PAGE_STYLE_HALCYON to
             stringResource(R.string.settings_player_page_style_halcyon))

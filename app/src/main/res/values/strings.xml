@@ -954,11 +954,11 @@
     <string name="settings_player_title_position_below_cover">封面下方</string>
     <string name="settings_player_title_position_above_cover">封面上方</string>
     <string name="settings_player_page_style">播放页</string>
-    <string name="settings_player_page_style_summary">切换播放页布局（竖屏专属，横屏只有 RoadTune / Apple Music 生效）</string>
+    <string name="settings_player_page_style_summary">切换播放页布局（RoadTune / Apple Music）</string>
     <string name="settings_player_page_style_halcyon">RoadTune</string>
     <string name="settings_player_page_style_apple_music">Apple Music</string>
     <string name="settings_player_landscape_style">默认横屏播放样式</string>
-    <string name="settings_player_landscape_style_summary">用于手机竖屏展开对应播放样式及横屏播放：%1$s</string>
+    <string name="settings_player_landscape_style_summary">横屏播放样式：%1$s</string>
     <string name="settings_player_landscape_style_wide">平板/大屏自适应播放页</string>
     <string name="settings_player_landscape_style_cover_flow">CoverFlow 封面墙</string>
     <string name="settings_player_tap_seek">点击进度条跳转播放进度</string>
@@ -1586,7 +1586,7 @@
     <string name="settings_player_progress_info_separated">回放增益单独轮播</string>
     <string name="settings_player_progress_info_separated_summary">关闭时增益仅合并到音频信息；开启后作为音频信息之后的独立胶囊</string>
     <string name="settings_player_cover_long_press_preview">长按封面查看原图</string>
-    <string name="settings_player_cover_long_press_preview_summary">同时控制竖屏与横屏播放页的封面长按预览</string>
+    <string name="settings_player_cover_long_press_preview_summary">控制播放页封面的长按预览</string>
     <string name="settings_lyric_word_seek">逐字歌词精确定位</string>
     <string name="settings_lyric_word_seek_summary">点击逐字歌词中的某个字词时跳转到该字词的开始时间</string>
     <string name="settings_lyric_touch_feedback">歌词点击轮廓</string>
