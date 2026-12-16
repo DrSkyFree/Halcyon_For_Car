@@ -485,10 +485,7 @@ fun PlayerScreen(
                 pagerState = playerPagerState,
                 userScrollEnabled = !dismissingPlayer &&
                     !(
-                        (
-                            playerPageStyle == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC ||
-                                playerPageStyle == SettingsManager.PLAYER_PAGE_STYLE_IMMERSIVE_LYRICS
-                            ) &&
+                        (playerPageStyle == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) &&
                             playerPagerState.currentPage == PLAYER_PAGE_COVER
                         ),
                 onShowImmersiveLyrics = { playerViewModel.setShowLyrics(true) },

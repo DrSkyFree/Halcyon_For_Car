@@ -220,8 +220,6 @@
     <string name="settings_app_display_scale">界面缩放</string>
     <string name="settings_app_display_scale_summary">整体放大或缩小按钮、间距和内容</string>
     <string name="settings_category_grid_columns">分类网格列数</string>
-    <string name="settings_library_song_grid_columns_tablet">平板歌曲网格列数</string>
-    <string name="settings_library_song_grid_columns_summary">音乐库封面网格显示为 %1$d 列</string>
     <string name="settings_category_grid_columns_summary">专辑、流派、年份等页面显示为 %1$d 列</string>
     <string name="settings_category_grid_columns_option">%1$d 列</string>
     <string name="settings_category_grid_columns_option_summary_single">列表式大卡片</string>
@@ -959,13 +957,6 @@
     <string name="settings_player_page_style_summary">切换播放页布局（竖屏专属，横屏只有 RoadTune / Apple Music 生效）</string>
     <string name="settings_player_page_style_halcyon">RoadTune</string>
     <string name="settings_player_page_style_apple_music">Apple Music</string>
-    <string name="settings_player_page_style_immersive_lyrics">沉浸歌词</string>
-    <string name="settings_player_page_style_vinyl_turntable">黑胶唱机</string>
-    <string name="settings_player_page_style_fan_cards">卡片扇形</string>
-    <string name="settings_player_page_style_cinemascope">胶卷</string>
-    <string name="settings_player_page_style_signal">电波</string>
-    <string name="settings_player_page_style_editorial">杂志</string>
-    <string name="player_page_film_now_showing">正在放映</string>
     <string name="settings_player_landscape_style">默认横屏播放样式</string>
     <string name="settings_player_landscape_style_summary">用于手机竖屏展开对应播放样式及横屏播放：%1$s</string>
     <string name="settings_player_landscape_style_wide">平板/大屏自适应播放页</string>

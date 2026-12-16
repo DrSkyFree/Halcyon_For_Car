@@ -428,20 +428,6 @@ internal fun SettingsAppearanceSection(
             stringResource(R.string.settings_player_page_style_halcyon))
         add(SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC to
             stringResource(R.string.settings_player_page_style_apple_music))
-        if (!landscapeCarProfile) {
-            add(SettingsManager.PLAYER_PAGE_STYLE_IMMERSIVE_LYRICS to
-                stringResource(R.string.settings_player_page_style_immersive_lyrics))
-            add(SettingsManager.PLAYER_PAGE_STYLE_VINYL_TURNTABLE to
-                stringResource(R.string.settings_player_page_style_vinyl_turntable))
-            add(SettingsManager.PLAYER_PAGE_STYLE_FAN_CARDS to
-                stringResource(R.string.settings_player_page_style_fan_cards))
-            add(SettingsManager.PLAYER_PAGE_STYLE_CINEMASCOPE to
-                stringResource(R.string.settings_player_page_style_cinemascope))
-            add(SettingsManager.PLAYER_PAGE_STYLE_SIGNAL to
-                stringResource(R.string.settings_player_page_style_signal))
-            add(SettingsManager.PLAYER_PAGE_STYLE_EDITORIAL to
-                stringResource(R.string.settings_player_page_style_editorial))
-        }
     }
     val selectedPlayerPageStyle = playerPageStyleOptions
         .indexOfFirst { (style, _) -> style == playerPageStyle }
@@ -593,10 +579,6 @@ internal fun SettingsAppearanceSection(
                 }
             )
         }
-    }
-    val tabletSongGridRange = 3..8
-    val tabletSongGridEntries = remember(context) {
-        tabletSongGridRange.map { DropdownItem(title = context.getString(R.string.settings_category_grid_columns_option, it)) }
     }
     val sortMenuStyleEntries = remember(context) {
         listOf(
@@ -995,29 +977,6 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            // The landscape car profile fixes the library to the three-column multi-row layout,
-            // so the cover-grid column count can never take effect there. Only offer it where
-            // the grid layout is actually reachable.
-            if (!landscapeCarProfile /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_library_song_grid_columns_tablet)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_library_song_grid_columns_tablet) {
-                EllaSpinnerPreference(
-                    title = stringResource(R.string.settings_library_song_grid_columns_tablet),
-                    summary = stringResource(
-                        R.string.settings_library_song_grid_columns_summary,
-                        librarySongGridColumnsTablet
-                    ),
-                    items = tabletSongGridEntries,
-                    selectedIndex = (librarySongGridColumnsTablet - tabletSongGridRange.first)
-                        .coerceIn(tabletSongGridEntries.indices),
-                    onSelectedIndexChange = { index ->
-                        scope.launch {
-                            settingsManager.setLibrarySongGridColumnsTablet(tabletSongGridRange.first + index)
-                        }
-                    }
-                )
-                } // search-anchor:end
-            }
 
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_library_song_title_marquee) {

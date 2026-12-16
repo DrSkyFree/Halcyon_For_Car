@@ -1,3 +1,29 @@
+# 0.2.29
+
+本版按「车机横屏专版」定位，彻底清理横屏下看不到、用不到的设置与播放页样式。
+
+中文更新日志
+
+### 变更
+
+- **移除6种竖屏专属播放页样式**：沉浸歌词 / 黑胶唱片 / 扇形卡片 / 宽银幕 / 信号 / 杂志风——这些样式在横屏车机下从不渲染，连同设置项、常量、渲染分支与页面实现一并删除；播放页样式现在只有 RoadTune 与 Apple Music 两套横屏可用布局。
+- **移除「平板歌曲网格列数」设置**：横屏车机曲库固定为横排三列布局，该列数设置的 UI 入口被条件屏蔽，看不到也改不了，属无效设置；列表使用的默认列数值保持不变，布局不受影响。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败；相关常量/字符串/页面实现复扫零残留。
+
+English changelog
+
+### Changes
+
+- **Removed 6 portrait-only player styles** (immersive lyrics / vinyl / fan cards / cinemascope / signal / editorial): never rendered on landscape head units. Their settings, constants, render branches and page implementations are all gone. Only RoadTune and Apple Music layouts remain.
+- **Removed the "tablet song grid columns" setting**: landscape car library is fixed to three columns and this setting was hidden and unreachable; the default column value used by the list is unchanged.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures; no leftovers found in rescan.
+
 # 0.2.28
 
 本版为设置项全链路审查的实证修复：横屏车机不再允许使用错误的「车机竖屏」分辨率基准。
