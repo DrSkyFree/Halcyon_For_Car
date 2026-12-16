@@ -196,7 +196,8 @@ internal fun MiniPlayerTextRow(
     smoothedPositionMs: State<Long>,
     lyricTiming: MiniPlayerLyricTiming?,
     wordTiming: List<LyricWord>,
-    alignEnd: Boolean = false
+    alignEnd: Boolean = false,
+    glowAlpha: Float = 0f
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val textMeasurer = rememberTextMeasurer()
@@ -240,6 +241,7 @@ internal fun MiniPlayerTextRow(
                 smoothedPositionMs = smoothedPositionMs,
                 lyricTiming = lyricTiming,
                 wordTiming = wordTiming,
+                glowAlpha = glowAlpha,
                 modifier = Modifier.width(textWidth)
             )
             if (explicit) {
@@ -441,6 +443,7 @@ private fun AutoScrollingMiniText(
     smoothedPositionMs: State<Long>,
     lyricTiming: MiniPlayerLyricTiming?,
     wordTiming: List<LyricWord>,
+    glowAlpha: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val textMeasurer = rememberTextMeasurer()
@@ -530,6 +533,18 @@ private fun AutoScrollingMiniText(
             .coerceIn(0f, size.width)
         val topLeft = Offset(-offsetPx, 0f)
 
+        // 当前歌词行的柔和光晕：先画一层模糊色，再画清晰文字。
+        if (glowAlpha > 0f) {
+            drawText(
+                textLayoutResult = textLayout,
+                color = color.copy(alpha = glowAlpha),
+                topLeft = topLeft,
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    color = color.copy(alpha = glowAlpha),
+                    blurRadius = 12f
+                )
+            )
+        }
         drawText(
             textLayoutResult = textLayout,
             color = color,
@@ -803,8 +818,9 @@ internal fun rememberMiniPlayerLyricTextState(
     return remember(song.id, songTitle.text, song.artist, lyricText, lyricNextText, lyricPrevText) {
         MiniPlayerTextState(
             songId = song.id,
-            primary = if (hasLyric) lyricText.orEmpty() else "${songTitle.text} - ${song.artist}",
-            secondary = if (hasLyric) lyricNextText.orEmpty() else song.artist,
+            // 车机横屏：无歌词时右侧歌词区整块留白，不再用歌名/歌手填充。
+            primary = if (hasLyric) lyricText.orEmpty() else "",
+            secondary = if (hasLyric) lyricNextText.orEmpty() else "",
             showingLyric = hasLyric,
             scrollSecondary = hasLyric,
             highlightSecondaryWithProgress = false,
@@ -885,17 +901,15 @@ internal fun MiniPlayerCarDualText(
                 label = "MiniPlayerCarLyric"
             ) { state ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(end = 24.dp),
+                    modifier = Modifier.padding(end = 16.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     MiniPlayerTextRow(
                         text = previousLyric.orEmpty(),
                         explicit = false,
-                        fontSize = 13,
+                        fontSize = 14,
                         fontWeight = FontWeight.Normal,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.78f),
                         enabled = false,
                         highlightWithProgress = false,
                         fallbackProgress = 0f,
@@ -907,7 +921,7 @@ internal fun MiniPlayerCarDualText(
                     MiniPlayerTextRow(
                         text = state.primary,
                         explicit = false,
-                        fontSize = 17,
+                        fontSize = 16,
                         fontWeight = FontWeight.SemiBold,
                         color = if (state.showingLyric) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                         enabled = state.showingLyric,
@@ -916,14 +930,15 @@ internal fun MiniPlayerCarDualText(
                         smoothedPositionMs = smoothedPositionMs,
                         lyricTiming = lyricTiming,
                         wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
-                        alignEnd = false
+                        alignEnd = false,
+                        glowAlpha = if (state.showingLyric) carMiniPlayerGlowAlpha(MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f) else 0f
                     )
                     MiniPlayerTextRow(
                         text = state.secondary,
                         explicit = false,
-                        fontSize = 13,
+                        fontSize = 14,
                         fontWeight = FontWeight.Normal,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.78f),
                         enabled = false,
                         highlightWithProgress = false,
                         fallbackProgress = 0f,

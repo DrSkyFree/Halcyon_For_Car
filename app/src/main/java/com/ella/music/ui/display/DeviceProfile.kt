@@ -66,7 +66,7 @@ object DeviceProfileTable {
         listPrimaryText = 26,
         listSecondaryText = 22,
         labelText = 20,
-        listRowHeight = 84,
+        listRowHeight = 88,
         primaryControl = 104,
         secondaryControl = 72,
         iconButton = 64,

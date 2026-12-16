@@ -632,6 +632,8 @@ fun EllaApp(
         // 搜索界面调出时直接隐藏 mini 播放器：搜索框与结果列表占据屏幕下部，
         // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
         !currentRoute.isSearchRoute() &&
+        // 进入设置页后不再浮动显示 mini 播放器，避免遮挡设置项与开关。
+        !currentRoute.isSettingsGraphRoute() &&
         currentRoute != Screen.Player.route &&
         currentRoute != Screen.Update.route &&
         currentRoute != Screen.About.route

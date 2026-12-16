@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -207,17 +208,17 @@ fun MiniPlayer(
         // 车机形态：浮条必须明显浮在页面之上，阴影与描边都比手机形态更实，
         // 否则浅色页面上浮条几乎没有投影，看起来接近透明。
         // 车机：投影半径拉到 30dp，配更强的投影强度，浮条四周才有柔和的层次感。
-        shadowRadius = 30.dp,
+        shadowRadius = 34.dp,
         shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
+        // 车机横屏：mini 播放器必须是贴底的横向浮条，不能被内部歌词撑满内容区。
+        // 固定 96dp 高度上限：既容纳 68dp 按钮命中区（上下各留 14dp），又不像之前变成近全屏白块。
         modifier = modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = if (useGlassLayout) glassHorizontalPadding else 16.dp,
-                vertical = if (useGlassLayout) 2.dp else 10.dp
-            )
+            .heightIn(max = 96.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {
                 var dragAmount = 0f
@@ -389,10 +390,7 @@ fun MiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                    horizontal = 8.dp,
-                    vertical = 12.dp
-                ),
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 车机形态：封面移到最左侧。
@@ -842,7 +840,7 @@ private fun MiniPlayerTransportControls(
     // 车机：播放/暂停是最高频操作，图标与底圆都要明显大于左右两侧的切歌按钮。
     val playIconSize = 52.dp
     val stepIconSize = 30.dp
-    val gap = 16.dp
+    val gap = 12.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
             Icon(

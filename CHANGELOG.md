@@ -1,3 +1,43 @@
+# 0.2.25
+
+本版聚焦车机横屏的视觉精修：修复 mini 播放器被撑成近全屏的问题，按黄金视觉比例重做浮条，并优化音乐库列表的尺寸与留白。
+
+中文更新日志
+
+### 修复
+
+- **mini 播放器近全屏问题**：横屏下浮条曾被内部歌词撑到近整屏高。现固定 96dp 高度上限，做成贴底的横向浮条（宽高比约 10:1），按钮命中区上下各留约 14dp，不再溢出。
+- **设置页不再显示 mini 播放器**：进入设置后浮条隐藏，避免遮挡设置项与开关。
+
+### 变更
+
+- **无歌词时右侧留白**：mini 播放器右侧歌词区自始至终只显示歌词，没有歌词时整块留白，不再用歌名与歌手填充。
+- **歌词字号与光晕**：三行歌词从 13/17/13 调整为更协调的 14/16/14，当前行用主题色并叠加柔和光晕；日夜模式分别适配光晕强度。
+- **磨砂柔边视觉**：浮条改为磨砂玻璃质感、实色不透明表面（浅色纯白 / 深色蓝灰），夜间描边亮度大幅降低、改为柔和内描边，平滑不刺眼；距底留白加大、多层柔和投影增强悬浮立体感。
+- **音乐库列表更透气**：封面 56→48dp、歌名 19→17sp、副标题 15→13sp、行高 84→88dp，远距离依然清晰可辨，列表更宽松舒适。
+
+### 回归验证
+
+- 编译通过；单元测试失败数与既有基线一致。
+
+English changelog
+
+### Fixes
+
+- **Mini player no longer fills the screen**: in landscape the floating bar was stretched to nearly full height by its lyric column. It is now capped at 96dp as a bottom-hugging horizontal pill (about 10:1), with ~14dp clearance around the 68dp touch targets.
+- **No mini player on Settings**: the floating bar is hidden on settings pages so it never covers switches.
+
+### Changes
+
+- **Blank lyrics area when no lyrics**: the right side of the mini player only ever shows lyrics; it now stays blank instead of falling back to title/artist.
+- **Lyrics sizing and glow**: the three lines move from 13/17/13 to a smoother 14/16/14; the current line uses the theme colour with a soft glow tuned separately for light and dark themes.
+- **Frosted, soft-edge look**: frosted-glass surface, opaque colours (white / blue-grey), much softer edges (especially at night), a larger bottom gap and layered shadows for depth.
+- **Roomier library list**: artwork 56->48dp, title 19->17sp, subtitle 15->13sp, row height 84->88dp - still legible at a distance, with a calmer list.
+
+### Regression
+
+- Compile passes; unit-test failures match the existing baseline.
+
 # 0.2.24
 
 本版是「车机专版」的又一次深度收敛：下线标签编辑器与桌面/外联模块，全面聚焦横屏车机，

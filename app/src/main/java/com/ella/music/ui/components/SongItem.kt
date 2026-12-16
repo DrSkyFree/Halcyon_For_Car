@@ -225,12 +225,11 @@ fun SongItem(
             Spacer(modifier = Modifier.width(10.dp))
         }
 
-        // 车机形态：封面与行高一起放大（曲库行高基线 84dp），
-        // 驾驶中一眼能看清曲目名，不必凑近屏幕。
+        // 车机形态：封面适度收敛、行距更舒展，兼顾远距离可辨与页面宽松舒适。
         val coverSize = when {
-            detailed -> 120.dp
-            compactMultiRow -> 96.dp
-            else -> 56.dp
+            detailed -> 112.dp
+            compactMultiRow -> 88.dp
+            else -> 48.dp
         }
         Box(
             modifier = Modifier
@@ -278,7 +277,7 @@ fun SongItem(
             ) {
                 ExplicitSongTitle(
                     title = titleOverride?.takeIf { it.isNotBlank() } ?: song.title,
-                    fontSize = 19.sp,
+                    fontSize = 17.sp,
                     fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                     color = if (isCurrent) MiuixTheme.colorScheme.primary
                     else MiuixTheme.colorScheme.onBackground,
@@ -326,7 +325,7 @@ fun SongItem(
                     } else {
                         song.artist.ifBlank { unknownArtist }
                     },
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = if (compactTitleMarquee) TextOverflow.Clip else TextOverflow.Ellipsis,

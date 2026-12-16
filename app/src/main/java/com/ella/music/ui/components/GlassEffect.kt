@@ -96,7 +96,7 @@ internal fun carMiniPlayerSurfaceColor(isLight: Boolean): Color =
 internal fun carMiniPlayerShadowAlpha(isLight: Boolean): Float = if (isLight) 0.42f else 0.68f
 
 /** 车机浮条的描边高光强度。 */
-internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.60f else 0.42f
+internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.30f else 0.16f
 
 /**
  * 车机浮条四周的柔和光晕强度。
@@ -104,7 +104,7 @@ internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.60
  * 单靠一层投影在车机大屏上「贴」得住但不够立体，加一层更散的光晕
  * 才能让浮条看起来是悬在界面之上，而不是画在界面上。
  */
-internal fun carMiniPlayerGlowAlpha(isLight: Boolean): Float = if (isLight) 0.10f else 0.22f
+internal fun carMiniPlayerGlowAlpha(isLight: Boolean): Float = if (isLight) 0.30f else 0.46f
 
 internal fun Color.simpleLuminance(): Float {
     return 0.2126f * red + 0.7152f * green + 0.0722f * blue
