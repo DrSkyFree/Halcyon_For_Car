@@ -1,3 +1,31 @@
+# 0.2.26
+
+本版精修 mini 播放器的歌词显示：三行歌词居中对齐、歌词区整体右移，并为超长歌词加入自动向左滚动适配。
+
+中文更新日志
+
+### 变更
+
+- **mini 播放器歌词居中**：上一句 / 当前句 / 下一句三行歌词在歌词区内水平居中对齐，视觉更聚焦、更符合黄金比例。
+- **歌词区右移**：歌词区整体向右侧移动（分界左移到 46%、右缘留白收窄），获得更多宽度容纳长歌词，给左侧曲目信息留出空间。
+- **长歌词自动适配**：歌词超出歌词区宽度时自动向左滚动（marquee）露出后半句并平滑回位，确保完整可读；短歌词保持居中静止。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败。
+
+English changelog
+
+### Changes
+
+- **Centred mini-player lyrics**: the previous / current / next lines are now horizontally centred within the lyric area for a tighter, more balanced look.
+- **Lyric area shifted right**: the boundary moves to 46% and the right inset narrows, giving long lyrics more room while leaving space for track info on the left.
+- **Auto-fit for long lyrics**: lyrics wider than the area scroll left (marquee) to reveal the tail and glide back, so every line stays fully readable; short lines remain centred and still.
+
+### Regression
+
+- Compile passes; full unit-test suite passes with zero failures.
+
 # 0.2.25
 
 本版聚焦车机横屏的视觉精修：修复 mini 播放器被撑成近全屏的问题，按黄金视觉比例重做浮条，并优化音乐库列表的尺寸与留白。

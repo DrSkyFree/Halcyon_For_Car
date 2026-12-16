@@ -197,7 +197,8 @@ internal fun MiniPlayerTextRow(
     lyricTiming: MiniPlayerLyricTiming?,
     wordTiming: List<LyricWord>,
     alignEnd: Boolean = false,
-    glowAlpha: Float = 0f
+    glowAlpha: Float = 0f,
+    centerAlign: Boolean = false
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val textMeasurer = rememberTextMeasurer()
@@ -227,7 +228,11 @@ internal fun MiniPlayerTextRow(
             .coerceAtMost((maxWidth - badgeReservation).coerceAtLeast(1.dp))
         Row(
             modifier = Modifier.width(textWidth + badgeReservation)
-                .align(if (alignEnd) Alignment.CenterEnd else Alignment.CenterStart),
+                .align(
+                    if (centerAlign) Alignment.Center
+                    else if (alignEnd) Alignment.CenterEnd
+                    else Alignment.CenterStart
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AutoScrollingMiniText(
@@ -901,7 +906,7 @@ internal fun MiniPlayerCarDualText(
                 label = "MiniPlayerCarLyric"
             ) { state ->
                 Column(
-                    modifier = Modifier.padding(end = 16.dp),
+                    modifier = Modifier.padding(end = 6.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     MiniPlayerTextRow(
@@ -916,7 +921,8 @@ internal fun MiniPlayerCarDualText(
                         smoothedPositionMs = smoothedPositionMs,
                         lyricTiming = null,
                         wordTiming = emptyList<LyricWord>(),
-                        alignEnd = false
+                        alignEnd = false,
+                        centerAlign = true
                     )
                     MiniPlayerTextRow(
                         text = state.primary,
@@ -931,7 +937,8 @@ internal fun MiniPlayerCarDualText(
                         lyricTiming = lyricTiming,
                         wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
                         alignEnd = false,
-                        glowAlpha = if (state.showingLyric) carMiniPlayerGlowAlpha(MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f) else 0f
+                        glowAlpha = if (state.showingLyric) carMiniPlayerGlowAlpha(MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f) else 0f,
+                        centerAlign = true
                     )
                     MiniPlayerTextRow(
                         text = state.secondary,
@@ -945,19 +952,22 @@ internal fun MiniPlayerCarDualText(
                         smoothedPositionMs = smoothedPositionMs,
                         lyricTiming = null,
                         wordTiming = emptyList<LyricWord>(),
-                        alignEnd = false
+                        alignEnd = false,
+                        centerAlign = true
                     )
                 }
             }
         },
         modifier = modifier
     ) { measurables, constraints ->
-        val midX = constraints.maxWidth / 2
-        // 左块：从中线左侧起，占满左半区。
+        // 车机：歌词区整体向右侧移动——分界从中线左移到 46%，
+        // 歌词区获得更多宽度容纳长歌词，视觉重心更靠右。
+        val midX = (constraints.maxWidth * 0.46f).toInt()
+        // 左块：从分界左侧起，占满左半区。
         val leftPlaceable = measurables[0].measure(
             Constraints(maxWidth = midX, minHeight = 0, maxHeight = constraints.maxHeight)
         )
-        // 右块：从中线起，占满右半区。
+        // 右块：从分界起，占满右半区（歌词区）。
         val rightPlaceable = measurables[1].measure(
             Constraints(
                 maxWidth = constraints.maxWidth - midX,
