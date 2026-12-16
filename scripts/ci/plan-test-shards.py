@@ -58,6 +58,13 @@ def fail(message):
     raise SystemExit(1)
 
 
+# 计划表是中文文本：Windows 控制台默认 GBK，直接打印会乱码，
+# 这里强制 UTF-8，保证本地与 CI（Linux/UTF-8）输出一致。
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def parse_modules():
     """从 settings.gradle.kts 里读出参与构建的模块。"""
     if not SETTINGS.is_file():
