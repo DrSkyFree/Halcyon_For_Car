@@ -12,7 +12,6 @@ import com.ella.music.ui.components.TagEditorOptionKind
 
 internal class PlayerScreenUiState(
     menuExpanded: Boolean = false,
-    dynamicCoverSheetSong: Song? = null,
     songInfoExpanded: Boolean = false,
     queueExpanded: Boolean = false,
     artistChoices: List<String> = emptyList(),
@@ -26,12 +25,9 @@ internal class PlayerScreenUiState(
     tagEditorKind: TagEditorOptionKind = TagEditorOptionKind.Metadata,
     metadataEditorSong: Song? = null,
     lyricTimingEditorSong: Song? = null,
-    dynamicCoverFailedPath: String? = null,
-    musicVideoOwnerKey: String? = null,
     lyricTheaterExpanded: Boolean = false
 ) {
     var menuExpanded by mutableStateOf(menuExpanded)
-    var dynamicCoverSheetSong by mutableStateOf(dynamicCoverSheetSong)
     var songInfoExpanded by mutableStateOf(songInfoExpanded)
     var queueExpanded by mutableStateOf(queueExpanded)
     var artistChoices by mutableStateOf(artistChoices)
@@ -46,8 +42,6 @@ internal class PlayerScreenUiState(
     var metadataEditorSong by mutableStateOf(metadataEditorSong)
     var lyricTimingEditorSong by mutableStateOf(lyricTimingEditorSong)
     var pendingWriteRetry by mutableStateOf<(suspend () -> Unit)?>(null)
-    var dynamicCoverFailedPath by mutableStateOf(dynamicCoverFailedPath)
-    /** The song instance for which the MV switch was enabled. */
     /** Poster-wall lyric theater opened as a player action (#698). */
     var lyricTheaterExpanded by mutableStateOf(lyricTheaterExpanded)
 }

@@ -103,30 +103,26 @@ internal fun searchPlaybackSelection(
 /** Extra song-property filters available alongside duplicate search in All and Songs. */
 internal data class LibrarySearchContentFilters(
     val noLyrics: Boolean = false,
-    val ttmlLyrics: Boolean = false,
-    val dynamicCover: Boolean = false
+    val ttmlLyrics: Boolean = false
 ) {
     val hasActiveFilter: Boolean
-        get() = noLyrics || ttmlLyrics || dynamicCover
+        get() = noLyrics || ttmlLyrics
 }
 
 internal data class LibrarySearchContentFlags(
     val hasLyrics: Boolean,
-    val hasTtmlLyrics: Boolean,
-    val hasDynamicCover: Boolean
+    val hasTtmlLyrics: Boolean
 )
 
 internal fun LibrarySearchContentFlags.matches(filters: LibrarySearchContentFilters): Boolean {
     if (!filters.hasActiveFilter) return true
     if (filters.noLyrics && hasLyrics) return false
     if (filters.ttmlLyrics && !hasTtmlLyrics) return false
-    if (filters.dynamicCover && !hasDynamicCover) return false
     return true
 }
 
 internal fun librarySearchContentFingerprint(
-    songs: List<Song>,
-    dynamicCoverCustomFolders: List<String>
+    songs: List<Song>
 ): String {
     var idHash = 1125899906842597L
     var modifiedHash = 1469598103934665603L
@@ -136,7 +132,7 @@ internal fun librarySearchContentFingerprint(
         modifiedHash = 1099511628211L * (modifiedHash xor song.dateModified)
         sizeSum += song.fileSize
     }
-    return "${songs.size}-$idHash-$modifiedHash-$sizeSum|${dynamicCoverCustomFolders.joinToString("\n")}"
+    return "${songs.size}-$idHash-$modifiedHash-$sizeSum"
 }
 
 internal object LibrarySearchContentIndexCache {

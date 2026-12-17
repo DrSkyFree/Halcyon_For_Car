@@ -50,10 +50,6 @@ internal fun CoverPageContent(
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     songAnnotation: String,
-    dynamicCoverFailedPath: String?,
-    dynamicCoverEnabled: Boolean,
-    dynamicCoverCustomFolders: List<String>,
-    videoPlaybackActive: Boolean,
 
     immersiveAlbumCover: Boolean,
     coverContentColor: Boolean,
@@ -122,8 +118,6 @@ internal fun CoverPageContent(
     onVisualizerEnabled: (Boolean) -> Unit,
     onVisualizerOpacityChange: (Int) -> Unit,
     onPlayerKeepScreenOnChange: (Boolean) -> Unit,
-    onDynamicCoverFailedPathChange: (String) -> Unit,
-    onDynamicCoverSheetSongChange: (Song?) -> Unit,
     onPlaylistPickerSongChange: (Song?) -> Unit,
     onPlaylistPickerSongsChange: (List<Song>?) -> Unit,
     onLandscapeExpandedChange: (Boolean) -> Unit,
@@ -181,10 +175,6 @@ internal fun CoverPageContent(
             embeddedCover = embeddedCover,
             paletteBitmap = paletteBitmap,
             annotation = songAnnotation,
-            dynamicCoverFailedPath = dynamicCoverFailedPath,
-            dynamicCoverEnabled = dynamicCoverEnabled,
-            dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-            videoPlaybackActive = videoPlaybackActive,
 
             immersiveAlbumCover = immersiveAlbumCover,
             coverContentColor = coverContentColor,
@@ -238,11 +228,6 @@ internal fun CoverPageContent(
             stopAfterCurrentEnabled = stopAfterCurrentEnabled,
             sleepTimerCustomMinutes = sleepTimerCustomMinutes,
             sleepTimerStopAfterCurrent = sleepTimerStopAfterCurrent,
-            onDynamicCoverFailed = { onDynamicCoverFailedPathChange(it) },
-            onMatchDynamicCover = {
-                onMenuExpandedChange(false)
-                onDynamicCoverSheetSongChange(song)
-            },
             onToggleMenu = {
                 actionMenuInitialPage = PlayerActionSheetPage.Main
                 onMenuExpandedChange(!menuExpanded)
@@ -680,8 +665,6 @@ internal fun DetailPageContent(
     onNavigateToAlbum: (Long) -> Unit,
     onNavigateToArtist: (String) -> Unit,
     onNavigateToMetadataCategory: (String, String) -> Unit,
-    dynamicCoverCustomFolders: List<String>,
-
     drawBackground: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -713,8 +696,6 @@ internal fun DetailPageContent(
         onProducer = { name -> onNavigateToMetadataCategory("producer", name) },
         onYear = { year -> onNavigateToMetadataCategory("year", year) },
         onGenre = { genre -> onNavigateToMetadataCategory("genre", genre) },
-        dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-
         modifier = modifier
     )
 }

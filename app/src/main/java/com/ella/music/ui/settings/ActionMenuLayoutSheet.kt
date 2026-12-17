@@ -28,7 +28,6 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
     ActionMenuIds.LYRIC_THEATER -> R.string.poster_lyric_theater_fullscreen
     ActionMenuIds.LYRICS_DISPLAY -> R.string.player_lyrics_display
     ActionMenuIds.MINI_LYRICS_STYLE -> R.string.player_mini_lyrics_style
-    ActionMenuIds.DYNAMIC_COVER -> R.string.player_match_dynamic_cover
     ActionMenuIds.VISUALIZER -> R.string.player_visualizer_settings
     ActionMenuIds.LYRIC_OFFSET -> R.string.player_lyric_offset
     ActionMenuIds.TIMER -> R.string.player_sleep_timer

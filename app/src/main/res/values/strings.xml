@@ -97,7 +97,7 @@
     <string name="settings_language_summary_simplified_chinese">强制使用简体中文</string>
     <string name="settings_customize">个性化</string>
     <string name="settings_cover_media">封面</string>
-    <string name="settings_cover_media_summary">艺术家封面与动态封面</string>
+    <string name="settings_cover_media_summary">艺术家封面与图片缓存</string>
     <string name="settings_appearance_theme_page">主题与界面</string>
     <string name="settings_appearance_theme_page_summary">主题、语言、图标、系统栏与底栏入口</string>
     <string name="settings_display_font_page">屏幕显示与字体</string>
@@ -166,11 +166,11 @@
     <string name="logs_collector_running">抓取中 · 实时写入</string>
     <string name="logs_collector_starting">正在启动抓取…</string>
     <string name="logs_collector_stopped">已停止 · 不占用后台资源</string>
-    <string name="logs_collecting_badge">日志抓取中</string>
     <string name="logs_copied">日志已复制</string>
     <string name="logs_cleared">日志已清空</string>
+    <string name="logs_saved_to_download">已保存成功：%1$s（Download 文件夹）</string>
+    <string name="logs_save_failed">日志保存失败，请检查存储权限</string>
     <string name="logs_empty">暂无日志</string>
-    <string name="logs_live_title">实时日志</string>
     <string name="logs_empty_filtered">没有匹配的日志</string>
     <string name="logs_clear_message">将清空当前界面中的 %1$d 条 logcat 记录。系统 logcat 缓冲区仍由 Android 管理。</string>
     <string name="logs_field_time">时间</string>
@@ -216,7 +216,7 @@
     <string name="settings_show_artist_introduction">显示艺术家介绍</string>
     <string name="settings_show_artist_introduction_summary">在艺术家详情页显示“介绍”入口</string>
     <string name="settings_artist_cover_folder">艺术家封面目录</string>
-    <string name="settings_artist_cover_folder_summary">选择一个文件夹后，将递归检索其中的图片文件，并用“艺术家名称.jpg/png/webp”等文件名匹配对应艺术家封面；同时支持 mp4 等动态视频封面，以及“艺术家名_01、_02”形式的多张封面</string>
+    <string name="settings_artist_cover_folder_summary">选择一个文件夹后，将递归检索其中的图片文件，并用“艺术家名称.jpg/png/webp”等文件名匹配对应艺术家封面；支持“艺术家名_01、_02”形式的多张封面</string>
     <string name="settings_artist_cover_folder_selected">已选择艺术家封面目录</string>
     <string name="settings_artist_cover_carousel">多张封面轮播</string>
     <string name="settings_artist_cover_carousel_summary">当某位艺术家有多张封面时，开启后定时轮播切换，关闭则每次随机显示一张</string>
@@ -300,12 +300,6 @@
     <string name="player_progress_style_segments">分段刻度</string>
     <string name="player_visualizer_opacity">可视化透明度</string>
     <string name="player_visualizer_opacity_summary">调整播放器可视化波形的显示透明度</string>
-    <string name="player_match_dynamic_cover">匹配动态封面</string>
-    <string name="player_dynamic_cover_downloaded">动态封面已保存</string>
-    <string name="player_dynamic_cover_download_failed">下载失败</string>
-    <string name="player_dynamic_cover_download_confirm_title">确认下载动态封面</string>
-    <string name="player_dynamic_cover_download_confirm_message">页面请求下载以下地址的视频。确认后才会保存：\n%1$s</string>
-    <string name="player_dynamic_cover_download_confirm">下载</string>
 
     <string name="about_update">软件更新</string>
     <string name="update_checking">正在检查更新</string>
@@ -832,22 +826,10 @@
     <string name="library_search_match_tag">标签</string>
     <string name="library_search_filter_no_lyrics">无歌词</string>
     <string name="library_search_filter_ttml_lyrics">TTML歌词</string>
-    <string name="library_search_filter_dynamic_cover">动态封面</string>
     <string name="rating_filter_hearted_songs">红心歌曲</string>
     <string name="library_select_songs_first">请先选择歌曲</string>
 
     <string name="settings_home_display">首页显示</string>
-    <string name="settings_dynamic_cover">动态封面</string>
-    <string name="settings_dynamic_cover_summary">开启后读取本地视频封面文件；需要时才申请视频/相册权限</string>
-    <string name="settings_dynamic_cover_enabled">已开启动态封面</string>
-    <string name="settings_dynamic_cover_permission_grant">请在系统设置中授予视频权限后再开启动态封面</string>
-    <string name="settings_dynamic_cover_permission_denied">未授予视频权限，动态封面已关闭</string>
-    <string name="settings_dynamic_cover_custom_folders">自定义动态封面文件夹</string>
-    <string name="settings_dynamic_cover_custom_folders_summary">选择一个或多个文件夹；兼容 Song/、Album/ 或根目录平铺的 mp4 封面结构</string>
-    <string name="settings_dynamic_cover_custom_folders_selected">已选择 %1$d 个动态封面文件夹</string>
-    <string name="settings_dynamic_cover_custom_folders_remove">清除动态封面文件夹</string>
-    <string name="settings_dynamic_cover_custom_folders_remove_summary">移除已选择的自定义动态封面文件夹</string>
-    <string name="settings_dynamic_cover_folder_saved">已添加动态封面文件夹</string>
     <string name="settings_duration_input_range">输入 %1$.2f 到 %2$.2f</string>
     <string name="settings_number_input_range">输入 %1$s 到 %2$s</string>
     <string name="settings_player_immersive_cover">沉浸专辑封面</string>
@@ -1613,8 +1595,6 @@
     <string name="settings_artist_wordmark_folder_saved">艺术字目录已保存</string>
     <string name="settings_artist_wordmark_folder_remove">移除艺术字目录</string>
     <string name="settings_artist_wordmark_folder_remove_summary">清除当前艺术字目录设置，艺术家页名称恢复为文字显示</string>
-    <string name="settings_album_case_effect">专辑盒效果</string>
-    <string name="settings_album_case_effect_summary">专辑介绍页封面显示为可开合的实体 CD 盒，点击翻开盒盖查看碟片，长按查看大图</string>
 
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>

@@ -6,11 +6,10 @@ import org.junit.Test
 
 class LibrarySearchContentFiltersTest {
     @Test
-    fun noLyricsFilterDoesNotRequireDynamicCover() {
+    fun noLyricsFilterMatchesOnlySongsWithoutLyrics() {
         val noLyrics = LibrarySearchContentFlags(
             hasLyrics = false,
-            hasTtmlLyrics = false,
-            hasDynamicCover = false
+            hasTtmlLyrics = false
         )
         assertTrue(noLyrics.matches(LibrarySearchContentFilters(noLyrics = true)))
         assertFalse(
@@ -19,13 +18,14 @@ class LibrarySearchContentFiltersTest {
     }
 
     @Test
-    fun dynamicCoverIsOnlyRequiredWhenThatFilterIsOn() {
+    fun ttmlLyricsFilterMatchesOnlySongsWithTtmlLyrics() {
         val song = LibrarySearchContentFlags(
-            hasLyrics = false,
-            hasTtmlLyrics = false,
-            hasDynamicCover = false
+            hasLyrics = true,
+            hasTtmlLyrics = true
         )
-        assertTrue(song.matches(LibrarySearchContentFilters(noLyrics = true)))
-        assertFalse(song.matches(LibrarySearchContentFilters(dynamicCover = true)))
+        assertTrue(song.matches(LibrarySearchContentFilters(ttmlLyrics = true)))
+        assertFalse(
+            song.copy(hasTtmlLyrics = false).matches(LibrarySearchContentFilters(ttmlLyrics = true))
+        )
     }
 }

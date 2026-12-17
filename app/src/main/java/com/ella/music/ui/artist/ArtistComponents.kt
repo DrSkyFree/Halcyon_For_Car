@@ -91,8 +91,6 @@ import com.ella.music.ui.components.EllaGlassPillTab
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberSongArtworkState
-import com.ella.music.ui.player.DynamicCoverSource
-import com.ella.music.ui.player.DynamicCoverVideo
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -505,7 +503,6 @@ internal fun ArtistHeader(
     wordmarkModel: Any? = null,
     fallbackCoverModel: Any?,
     customCoverAssets: List<ArtistCoverAsset>,
-    dynamicCoverEnabled: Boolean,
     carousel: Boolean,
     songCount: Int,
     albumCount: Int,
@@ -517,34 +514,14 @@ internal fun ArtistHeader(
     val headerTextColor = Color.White
     val headerSubTextColor = Color.White.copy(alpha = 0.78f)
     val pageBackground = ellaPageBackground()
-    val videoAsset = remember(customCoverAssets) {
-        customCoverAssets.firstOrNull { it.kind == ArtistCoverKind.Video }
-    }
-    val dynamicCoverSource = remember(videoAsset, dynamicCoverEnabled) {
-        if (!dynamicCoverEnabled) null
-        else videoAsset?.let { asset ->
-            DynamicCoverSource(
-                uri = asset.uri,
-                failureKey = "artist-video:${asset.uri}"
-            )
-        }
-    }
     val imageUris = remember(customCoverAssets) {
         customCoverAssets.filter { it.kind == ArtistCoverKind.Image }.map { it.uri }
     }
-    var videoFailed by remember(dynamicCoverSource?.failureKey) { mutableStateOf(false) }
-    var visibleCoverModel by remember(videoAsset, customCoverAssets, fallbackCoverModel, dynamicCoverEnabled) {
+    var visibleCoverModel by remember(customCoverAssets, fallbackCoverModel) {
         mutableStateOf<Any?>(
-            (videoAsset?.uri.takeIf { dynamicCoverEnabled })
-                ?: customCoverAssets.firstOrNull { it.kind == ArtistCoverKind.Image }?.uri
+            customCoverAssets.firstOrNull { it.kind == ArtistCoverKind.Image }?.uri
                 ?: fallbackCoverModel
         )
-    }
-    LaunchedEffect(videoFailed) {
-        if (videoFailed && visibleCoverModel == videoAsset?.uri) {
-            visibleCoverModel = customCoverAssets.firstOrNull { it.kind == ArtistCoverKind.Image }?.uri
-                ?: fallbackCoverModel
-        }
     }
     val coverInteractionModifier = if (onPreviewCover == null) {
         Modifier.fillMaxSize()
@@ -556,10 +533,8 @@ internal fun ArtistHeader(
                 onLongClick = { onPreviewCover(visibleCoverModel) }
             )
     }
-    val useDynamicVideo = dynamicCoverSource != null && !videoFailed
-    // Apple Music / coneplayer: taller hero + earlier soft melt for dynamic video covers.
-    val headerHeight = if (useDynamicVideo) 560.dp else 468.dp
-    val meltFadeStart = if (useDynamicVideo) 0.62f else 0.70f
+    val headerHeight = 468.dp
+    val meltFadeStart = 0.70f
     val softMeltModifier = Modifier
         .fillMaxSize()
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -583,16 +558,7 @@ internal fun ArtistHeader(
             .height(headerHeight)
     ) {
         Box(modifier = coverInteractionModifier) {
-            if (useDynamicVideo) {
-                DynamicCoverVideo(
-                    source = dynamicCoverSource,
-                    isPlaying = true,
-                    onPlaybackError = { videoFailed = true },
-                    modifier = softMeltModifier,
-                    cornerRadiusDp = 0f,
-                    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                )
-            } else if (imageUris.isNotEmpty()) {
+            if (imageUris.isNotEmpty()) {
                 ArtistHeaderImageCover(
                     imageUris = imageUris,
                     carousel = carousel,

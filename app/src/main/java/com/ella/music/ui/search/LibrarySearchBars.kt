@@ -132,7 +132,6 @@ internal fun LibrarySearchContentFilterBar(
     filters: LibrarySearchContentFilters,
     onNoLyricsChange: (Boolean) -> Unit,
     onTtmlLyricsChange: (Boolean) -> Unit,
-    onDynamicCoverChange: (Boolean) -> Unit,
     onContentFilterInteraction: () -> Unit = {}
 ) {
     if (!visible) return
@@ -166,14 +165,6 @@ internal fun LibrarySearchContentFilterBar(
                 onClick = {
                     onContentFilterInteraction()
                     onTtmlLyricsChange(!filters.ttmlLyrics)
-                }
-            )
-            SearchPill(
-                text = stringResource(R.string.library_search_filter_dynamic_cover),
-                selected = filters.dynamicCover,
-                onClick = {
-                    onContentFilterInteraction()
-                    onDynamicCoverChange(!filters.dynamicCover)
                 }
             )
         }

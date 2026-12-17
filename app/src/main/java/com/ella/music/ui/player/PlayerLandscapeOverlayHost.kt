@@ -20,13 +20,10 @@ internal fun PlayerLandscapeOverlayHost(
     context: Context,
     expanded: Boolean,
     layoutStyle: Int,
-    dynamicCoverEnabled: Boolean,
-    dynamicCoverCustomFolders: List<String>,
     song: Song?,
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     annotation: String,
-    dynamicCoverFailedPath: String?,
     isPlaying: Boolean,
     playWhenReady: Boolean,
     currentPosition: Long,
@@ -57,7 +54,6 @@ internal fun PlayerLandscapeOverlayHost(
     coverSwipeEnabled: Boolean,
     beautifulLyricsBackground: Boolean,
     isFavorite: Boolean,
-    onDynamicCoverFailed: (String) -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleQueue: () -> Unit,
     onDismissQueue: () -> Unit,
@@ -85,20 +81,11 @@ internal fun PlayerLandscapeOverlayHost(
     ForceLandscapePlayerBars(onDismiss = onDismiss, interceptBack = interceptBack, forceLandscape = forceLandscape)
     if (layoutStyle == SettingsManager.PLAYER_LANDSCAPE_STYLE_WIDE) return
 
-    val dynamicCoverSongKey = song?.dynamicCoverResolutionKey().orEmpty()
-    // Resolve off the main thread (file scan + media probe) so opening the landscape player
-    // doesn't jank, even for songs without a dynamic cover. Clear the previous source first so
-    // switching songs cannot keep the old video attached while the next source is resolving.
-    val coverSource = rememberPlayerDynamicCoverSource(
-        song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
-    )
-    val landscapeDynamicCoverSource = coverSource
     LandscapeCoverPlaybackOverlay(
         song = song,
         embeddedCover = embeddedCover,
         paletteBitmap = paletteBitmap,
         annotation = annotation,
-        dynamicCoverSource = landscapeDynamicCoverSource?.takeIf { it.playbackOwnerKey == dynamicCoverSongKey },
         isPlaying = isPlaying,
         currentPosition = currentPosition,
         duration = duration,
@@ -128,7 +115,6 @@ internal fun PlayerLandscapeOverlayHost(
         coverSwipeEnabled = coverSwipeEnabled,
         beautifulLyricsBackground = beautifulLyricsBackground,
         hideNeighborCoversInitially = false,
-        onDynamicCoverFailed = onDynamicCoverFailed,
         isFavorite = isFavorite,
         onToggleFavorite = onToggleFavorite,
         onToggleQueue = onToggleQueue,

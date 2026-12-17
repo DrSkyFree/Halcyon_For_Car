@@ -61,8 +61,6 @@ import com.ella.music.data.model.albumIdentityId
 import com.ella.music.data.model.formatPlaybackDuration
 import com.ella.music.ui.components.AudioQualityListBadge
 import com.ella.music.ui.components.DefaultAlbumCover
-import com.ella.music.ui.player.DynamicCoverSource
-import com.ella.music.ui.player.DynamicCoverVideo
 import com.ella.music.ui.components.ExplicitSongTitle
 import com.ella.music.ui.components.PlayNextQuickButton
 import com.ella.music.ui.components.RatingStarIcon
@@ -526,40 +524,20 @@ internal fun AlbumHeader(
     yearText: String? = null,
     releaseDate: String? = null,
     onReleaseYearClick: () -> Unit = {},
-    immersivePlayButtonColor: Color? = null,
-    immersiveDynamicCover: Boolean = false,
-    dynamicCoverSource: DynamicCoverSource? = null
 ) {
-    // Immersive only when caller says so AND (resolved video source OR confirmed sidecar hint).
-    // Never treat name-index match alone as immersive — that painted full-bleed static art.
-    if (immersiveDynamicCover) {
-        ImmersiveAlbumHeader(
-            album = album,
-            albumCoverModel = albumCoverModel,
-            onAlbumArtistClick = onAlbumArtistClick,
-            onIntroductionClick = onIntroductionClick,
-            onCoverClick = onCoverClick,
-            onPlayAll = onPlayAll,
-            onShuffle = onShuffle,
-            onAddToPlaylist = onAddToPlaylist,
-            dynamicCoverSource = dynamicCoverSource,
-            playButtonColor = immersivePlayButtonColor
-        )
-    } else {
-        CompactAlbumHeader(
-            album = album,
-            albumCoverModel = albumCoverModel,
-            onAlbumArtistClick = onAlbumArtistClick,
-            onIntroductionClick = onIntroductionClick,
-            onCoverClick = onCoverClick,
-            onPlayAll = onPlayAll,
-            onShuffle = onShuffle,
-            onAddToPlaylist = onAddToPlaylist,
-            yearText = yearText,
-            releaseDate = releaseDate,
-            onReleaseYearClick = onReleaseYearClick
-        )
-    }
+    CompactAlbumHeader(
+        album = album,
+        albumCoverModel = albumCoverModel,
+        onAlbumArtistClick = onAlbumArtistClick,
+        onIntroductionClick = onIntroductionClick,
+        onCoverClick = onCoverClick,
+        onPlayAll = onPlayAll,
+        onShuffle = onShuffle,
+        onAddToPlaylist = onAddToPlaylist,
+        yearText = yearText,
+        releaseDate = releaseDate,
+        onReleaseYearClick = onReleaseYearClick
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -697,175 +675,6 @@ private fun CompactAlbumHeader(
             ) {
                 Icon(MiuixIcons.Regular.Play, null, modifier = Modifier.size(20.dp))
                 Text(stringResource(R.string.album_play_all), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ImmersiveAlbumHeader(
-    album: Album?,
-    albumCoverModel: Any?,
-    onAlbumArtistClick: () -> Unit,
-    onIntroductionClick: () -> Unit,
-    onCoverClick: () -> Unit,
-    onPlayAll: () -> Unit,
-    onShuffle: () -> Unit,
-    onAddToPlaylist: () -> Unit,
-    dynamicCoverSource: DynamicCoverSource?,
-    playButtonColor: Color?
-) {
-    // Match ArtistHeader: full-bleed cover (static or matched dynamic video) with a soft
-    // gradient melt into the page — only used when the album has a dynamic/matched cover.
-    val albumArtist = album?.albumArtist?.takeIf(LibraryNormalizer::isUsableArtistText)
-    val albumTitle = album?.name
-        ?.takeUnless(LibraryNormalizer::isGeneratedUnknownAlbumPlaceholder)
-        ?: stringResource(R.string.player_unknown_album)
-    val headerTextColor = Color.White
-    val headerSubTextColor = Color.White.copy(alpha = 0.78f)
-    val coverFadeStart = if (dynamicCoverSource?.aspectRatio?.let { it in 0.01f..0.95f } == true) {
-        0.62f
-    } else {
-        0.70f
-    }
-    var videoFailed by remember(dynamicCoverSource?.failureKey) { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(468.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.00f to Color.White,
-                                coverFadeStart to Color.White,
-                                0.88f to Color.White.copy(alpha = 0.55f),
-                                1.00f to Color.Transparent
-                            )
-                        ),
-                        blendMode = BlendMode.DstIn
-                    )
-                }
-                .combinedClickable(
-                    onClick = onCoverClick,
-                    onLongClick = onCoverClick
-                )
-        ) {
-            if (dynamicCoverSource != null && !videoFailed) {
-                DynamicCoverVideo(
-                    source = dynamicCoverSource,
-                    isPlaying = true,
-                    onPlaybackError = { videoFailed = true },
-                    modifier = Modifier.fillMaxSize(),
-                    cornerRadiusDp = 0f,
-                    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                )
-            } else if (albumCoverModel != null) {
-                SafeCoverImage(
-                    model = albumCoverModel,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    sizePx = 3000,
-                    loadOriginal = true
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MiuixTheme.colorScheme.surfaceContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    DefaultAlbumCover(modifier = Modifier.size(160.dp))
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.00f to Color.Black.copy(alpha = 0.12f),
-                            0.42f to Color.Black.copy(alpha = 0.28f),
-                            0.62f to Color.Black.copy(alpha = 0.46f),
-                            0.78f to Color.Black.copy(alpha = 0.22f),
-                            0.90f to Color.Transparent,
-                            1.00f to Color.Transparent
-                        )
-                    )
-                )
-        )
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 42.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = albumTitle,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = headerTextColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-
-            if (!albumArtist.isNullOrBlank()) {
-                Text(
-                    text = albumArtist,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = headerSubTextColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.clickable(onClick = onAlbumArtistClick)
-                )
-            }
-
-            AlbumAmCircularActions(
-                onShuffle = onShuffle,
-                onPlayAll = onPlayAll,
-                onAddToPlaylist = onAddToPlaylist,
-                frosted = true,
-                playButtonColor = playButtonColor,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .clickable(onClick = onIntroductionClick)
-                    .padding(horizontal = 2.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.album_introduction_entry),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = headerSubTextColor
-                )
-                Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
-                    contentDescription = null,
-                    tint = headerSubTextColor,
-                    modifier = Modifier.size(16.dp)
-                )
             }
         }
     }

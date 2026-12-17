@@ -263,11 +263,6 @@ internal fun SettingsAppearanceSection(
         "beautifulLyricsBrightness",
         70
     )
-    val dynamicCoverEnabled by settingsManager.dynamicCoverEnabled.collectCachedAsState("dynamicCoverEnabled", false)
-    val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFoldersRaw.collectCachedAsState(
-        "dynamicCoverCustomFolders",
-        ""
-    )
     val playerCenterTitle by settingsManager.playerCenterTitle.collectCachedAsState("playerCenterTitle", false)
     val playerImmersiveCover by settingsManager.playerImmersiveCover.collectCachedAsState("playerImmersiveCover", true)
     val appleMusicPlayerImmersiveCover by settingsManager.appleMusicPlayerImmersiveCover.collectCachedAsState(
@@ -515,13 +510,6 @@ internal fun SettingsAppearanceSection(
         languageOptions.map { (_, label) -> DropdownItem(title = label) }
     }
     val languageSummary = stringResource(R.string.settings_language_summary_simplified_chinese)
-
-    val dynamicCoverPermissionLauncher = rememberDynamicCoverPermissionLauncher(settingsManager)
-    val dynamicCoverFolderPicker = rememberDynamicCoverFolderPicker(
-        currentFolders = dynamicCoverCustomFolders,
-        settingsManager = settingsManager
-    )
-
 
     if (page == APPEARANCE_PAGE_HUB) {
         SmallTitle(text = stringResource(R.string.settings_appearance))

@@ -165,8 +165,6 @@ fun PlayerScreen(
     val audioSessionId by PlaybackAudioSession.audioSessionId.collectAsState()
     val audioVisualizerEnabled = playerSettings.audioVisualizerEnabled
     val audioVisualizerOpacity = playerSettings.audioVisualizerOpacity / 100f
-    val dynamicCoverEnabled = playerSettings.dynamicCoverEnabled
-    val dynamicCoverCustomFolders = playerSettings.dynamicCoverCustomFolders
     val immersiveAlbumCover = playerSettings.immersiveAlbumCover
     val coverContentColor = playerSettings.coverContentColor
     val beautifulLyricsBackground = playerSettings.beautifulLyricsBackground
@@ -403,19 +401,6 @@ fun PlayerScreen(
     PlayerPagerEntryEffects(openToken, immersiveAlbumCover, playerPagerState, entryPage) {
         entryAligned = true
     }
-    // Only clear remembered cover/MV positions when the track identity actually changes.
-    // Remounting PlayerScreen (lyrics page / AM playlist leave→return) must NOT wipe
-    // DynamicCoverPlaybackMemory, or the video restarts from 0.
-    var previousDynamicCoverKey by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(song?.dynamicCoverResolutionKey()) {
-        val key = song?.dynamicCoverResolutionKey()
-
-        val prev = previousDynamicCoverKey
-        if (prev != null && prev != key) {
-            DynamicCoverPlaybackMemory.clearAll()
-        }
-        previousDynamicCoverKey = key
-    }
     PlayerPagerSyncEffects(
         immersiveAlbumCover = immersiveAlbumCover,
         showLyrics = showLyrics,
@@ -500,11 +485,6 @@ fun PlayerScreen(
                     scope.launch { playerPagerState.animateScrollToPage(PLAYER_PAGE_COVER) }
                 },
                 coverPage = { onShowLyrics, pageModifier ->
-                    val videoPlaybackActive = if (immersiveAlbumCover) {
-                        !showLyrics
-                    } else {
-                        playerPagerState.currentPage == PLAYER_PAGE_COVER
-                    }
                     CoverPageContent(
                         context = context,
                         mainViewModel = mainViewModel,
@@ -515,10 +495,6 @@ fun PlayerScreen(
                         embeddedCover = embeddedCover,
                         paletteBitmap = paletteBitmap,
                         songAnnotation = displayAnnotation,
-                        dynamicCoverFailedPath = uiState.dynamicCoverFailedPath,
-                        dynamicCoverEnabled = dynamicCoverEnabled,
-                        dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-                        videoPlaybackActive = videoPlaybackActive,
 
                         immersiveAlbumCover = immersiveAlbumCover,
                         coverContentColor = coverContentColor,
@@ -590,12 +566,6 @@ fun PlayerScreen(
                         onPlayerKeepScreenOnChange = {
                             scope.launch { settingsManager.setPlayerKeepScreenOn(it) }
                         },
-                        onDynamicCoverFailedPathChange = {
-                            uiState.dynamicCoverFailedPath = it
-                            if (false) {
-                            }
-                        },
-                        onDynamicCoverSheetSongChange = { uiState.dynamicCoverSheetSong = it },
                         onPlaylistPickerSongChange = { uiState.playlistPickerSong = it },
                         onPlaylistPickerSongsChange = { uiState.playlistPickerSongs = it },
                         onLandscapeExpandedChange = {
@@ -692,8 +662,6 @@ fun PlayerScreen(
                         onNavigateToAlbum = onNavigateToAlbum,
                         onNavigateToArtist = onNavigateToArtist,
                         onNavigateToMetadataCategory = onNavigateToMetadataCategory,
-                        dynamicCoverCustomFolders = dynamicCoverCustomFolders,
-
                         drawBackground = false,
                         modifier = pageModifier
                     )
@@ -713,13 +681,10 @@ fun PlayerScreen(
                 // The explicit MV landscape action is an intent to open the MV-backed player,
                 // regardless of the default landscape style selected in Settings.
                 layoutStyle = overlayStyle,
-                dynamicCoverEnabled = dynamicCoverEnabled,
-                dynamicCoverCustomFolders = dynamicCoverCustomFolders,
                 song = song,
                 embeddedCover = embeddedCover,
                 paletteBitmap = paletteBitmap,
                 annotation = displayAnnotation,
-                dynamicCoverFailedPath = uiState.dynamicCoverFailedPath,
                 isPlaying = isPlaying,
                 playWhenReady = playWhenReady,
                 currentPosition = currentPosition,
@@ -753,7 +718,6 @@ fun PlayerScreen(
                 coverSwipeEnabled = true,
                 beautifulLyricsBackground = beautifulLyricsBackground,
                 isFavorite = isCurrentSongFavorite,
-                onDynamicCoverFailed = { uiState.dynamicCoverFailedPath = it },
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
                 onToggleQueue = { uiState.queueExpanded = !uiState.queueExpanded },
                 onDismissQueue = { uiState.queueExpanded = false },
@@ -831,8 +795,6 @@ fun PlayerScreen(
                 onNavigateToArtist = onNavigateToArtist,
                 songInfoExpanded = uiState.songInfoExpanded,
                 onSongInfoExpandedChange = { uiState.songInfoExpanded = it },
-                dynamicCoverSheetSong = uiState.dynamicCoverSheetSong,
-                onDynamicCoverSheetSongChange = { uiState.dynamicCoverSheetSong = it },
                 ratingSheetSong = uiState.ratingSheetSong,
                 onRatingSheetSongChange = { uiState.ratingSheetSong = it },
                 deleteConfirmSong = uiState.deleteConfirmSong,

@@ -44,8 +44,6 @@ import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.navigation.Screen
-import com.ella.music.ui.player.buildDynamicCoverNameIndex
-import com.ella.music.ui.player.matchesDynamicCoverIndex
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.PlayerViewModel
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +104,6 @@ fun LibrarySearchScreen(
     val searchAllSongMatchTypes by settingsManager.searchAllSongMatchTypes.collectAsState(
         initial = SettingsManager.SEARCH_ALL_SONG_MATCH_TYPES
     )
-    val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFolders.collectAsState(initial = emptyList())
     val searchDock = LocalLibrarySearchDockState.current
     val useDockSearchBar = searchDock != null
     val bottomBarStyle by settingsManager.bottomBarStyle.collectAsState(
@@ -125,7 +122,6 @@ fun LibrarySearchScreen(
     var duplicatesOnly by remember { mutableStateOf(false) }
     var noLyricsOnly by remember { mutableStateOf(false) }
     var ttmlLyricsOnly by remember { mutableStateOf(false) }
-    var dynamicCoverOnly by remember { mutableStateOf(false) }
     var actionSong by remember { mutableStateOf<Song?>(null) }
     var actionTarget by remember { mutableStateOf<SearchActionTarget?>(null) }
     var playlistPickerSongs by remember { mutableStateOf<List<Song>?>(null) }
@@ -160,17 +156,10 @@ fun LibrarySearchScreen(
     }
     val contentFilters = LibrarySearchContentFilters(
         noLyrics = noLyricsOnly,
-        ttmlLyrics = ttmlLyricsOnly,
-        dynamicCover = dynamicCoverOnly
+        ttmlLyrics = ttmlLyricsOnly
     )
-    val contentIndexFingerprint = remember(
-        songSearchSource,
-        dynamicCoverCustomFolders
-    ) {
-        librarySearchContentFingerprint(
-            songSearchSource,
-            dynamicCoverCustomFolders
-        )
+    val contentIndexFingerprint = remember(songSearchSource) {
+        librarySearchContentFingerprint(songSearchSource)
     }
     val needsContentIndex = contentFilters.hasActiveFilter
     val contentIndex by produceState<Map<String, LibrarySearchContentFlags>?>(
@@ -178,7 +167,6 @@ fun LibrarySearchScreen(
         contentIndexFingerprint,
         needsContentIndex,
         songSearchSource,
-        dynamicCoverCustomFolders,
         context
     ) {
         contentIndexPending = false
@@ -195,15 +183,13 @@ fun LibrarySearchScreen(
         contentIndexPending = true
         val flags = linkedMapOf<String, LibrarySearchContentFlags>()
         withContext(Dispatchers.IO) {
-            val dynamicCoverTokens = buildDynamicCoverNameIndex(context, dynamicCoverCustomFolders)
             songSearchSource.forEach { song ->
                 val tagInfo = mainViewModel.repository.getCachedSongTagInfo(song)
                     ?: mainViewModel.getSongTagInfo(song)
                 val key = song.searchIdentityKey()
                 flags[key] = LibrarySearchContentFlags(
                     hasLyrics = song.onlineLyrics.isNotBlank() || tagInfo.hasLyricMetadata(),
-                    hasTtmlLyrics = tagInfo.hasTtmlLyricMetadata(),
-                    hasDynamicCover = song.matchesDynamicCoverIndex(dynamicCoverTokens)
+                    hasTtmlLyrics = tagInfo.hasTtmlLyricMetadata()
                 )
                 if (flags.size == 1 || flags.size % 24 == 0) {
                     val snapshot = flags.toMap()
@@ -708,7 +694,6 @@ fun LibrarySearchScreen(
             filters = contentFilters,
             onNoLyricsChange = { noLyricsOnly = it },
             onTtmlLyricsChange = { ttmlLyricsOnly = it },
-            onDynamicCoverChange = { dynamicCoverOnly = it },
             onContentFilterInteraction = {
                 keyboardController?.hide()
                 focusManager.clearFocus()

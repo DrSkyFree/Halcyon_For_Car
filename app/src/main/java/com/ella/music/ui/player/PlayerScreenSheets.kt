@@ -32,8 +32,6 @@ internal fun PlayerScreenSheetHost(
     onNavigateToArtist: (String) -> Unit,
     songInfoExpanded: Boolean,
     onSongInfoExpandedChange: (Boolean) -> Unit,
-    dynamicCoverSheetSong: Song?,
-    onDynamicCoverSheetSongChange: (Song?) -> Unit,
     ratingSheetSong: Song?,
     onRatingSheetSongChange: (Song?) -> Unit,
     deleteConfirmSong: Song?,
@@ -101,14 +99,6 @@ internal fun PlayerScreenSheetHost(
                 }
             )
         }
-    }
-
-    if (dynamicCoverSheetSong != null) {
-        DynamicCoverWebViewSheet(
-            show = true,
-            song = dynamicCoverSheetSong,
-            onDismissRequest = { onDynamicCoverSheetSongChange(null) }
-        )
     }
 
     PlayerLibraryActionSheets(

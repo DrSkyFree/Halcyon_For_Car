@@ -27,8 +27,6 @@ import com.ella.music.ui.about.AboutScreen
 import com.ella.music.ui.about.UpdateScreen
 import com.ella.music.ui.analytics.LibraryAnalysisScreen
 import com.ella.music.ui.analytics.RecentPlaybackScreen
-import com.ella.music.ui.album.AlbumDetailLayoutHint
-import com.ella.music.ui.player.hasSearchableDynamicCover
 import com.ella.music.ui.album.AlbumDetailScreen
 import com.ella.music.ui.album.AlbumScreen
 import com.ella.music.ui.artist.ArtistListScreen
@@ -373,11 +371,6 @@ internal fun AppNavigation(
                     onAlbumClick = { albumId, anchorAlbumId, anchorOffset ->
                         backStackEntry.savedStateHandle[AlbumListRestoreAnchorIdKey] = anchorAlbumId
                         backStackEntry.savedStateHandle[AlbumListRestoreAnchorOffsetKey] = anchorOffset
-                        // Sidecar probe only (cheap) — custom-folder matches resolve after enter.
-                        AlbumDetailLayoutHint.rememberForNavigation(
-                            albumId,
-                            mainViewModel.getSongsForAlbum(albumId).any { it.hasSearchableDynamicCover() }
-                        )
                         navController.navigate(Screen.AlbumDetail.createRoute(albumId))
                     },
                     restoreScrollRequest = restoreScrollRequest,

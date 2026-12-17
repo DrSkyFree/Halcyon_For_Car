@@ -118,7 +118,6 @@ fun ArtistScreen(
     val artistCoverFolderUri by mainViewModel.settingsManager.artistCoverFolderUri.collectAsState(initial = "")
     val artistWordmarkFolderUri by mainViewModel.settingsManager.artistWordmarkFolderUri.collectAsState(initial = "")
     val artistWordmarkUri = rememberArtistCoverUri(artistName, artistWordmarkFolderUri, mainViewModel)
-    val dynamicCoverEnabled by mainViewModel.settingsManager.dynamicCoverEnabled.collectAsState(initial = false)
     val libraryCacheLoaded by mainViewModel.libraryCacheLoaded.collectAsState()
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -549,7 +548,6 @@ fun ArtistScreen(
                     wordmarkModel = artistWordmarkUri,
                     fallbackCoverModel = artistHeaderCoverModel,
                     customCoverAssets = customArtistCoverAssets,
-                    dynamicCoverEnabled = dynamicCoverEnabled,
                     carousel = artistCoverCarousel,
                     songCount = sortedArtistSongs.size,
                     albumCount = if (showAlbumArtists) {

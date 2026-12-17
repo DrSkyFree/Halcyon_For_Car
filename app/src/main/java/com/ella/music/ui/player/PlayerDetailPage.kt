@@ -72,8 +72,6 @@ internal fun PlayerDetailPage(
     onYear: (String) -> Unit,
     onGenre: (String) -> Unit,
 
-    dynamicCoverCustomFolders: List<String> = emptyList(),
-
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current

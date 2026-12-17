@@ -174,7 +174,6 @@ internal fun rememberArtistCoverAssets(
     songs: List<Song> = emptyList()
 ): List<ArtistCoverAsset> {
     val artistCoverDownloadFolderUri by mainViewModel.settingsManager.artistCoverDownloadFolderUri.collectAsState(initial = "")
-    val dynamicCoverCustomFolders by mainViewModel.settingsManager.dynamicCoverCustomFolders.collectAsState(initial = emptyList())
     val context = LocalContext.current
     val generation by com.ella.music.data.ArtistCoverRepository.getInstance(context).generation.collectAsState()
     val state by produceState<List<ArtistCoverAsset>>(
@@ -182,7 +181,6 @@ internal fun rememberArtistCoverAssets(
         artistName,
         folderLocation,
         artistCoverDownloadFolderUri,
-        dynamicCoverCustomFolders,
         songs.size,
         generation
     ) {
@@ -201,26 +199,6 @@ internal fun rememberArtistCoverAssets(
                 // 2. Download folder
                 if (artistCoverDownloadFolderUri.isNotBlank() && artistCoverDownloadFolderUri != folderLocation) {
                     collected.addAll(mainViewModel.getArtistCoverAssets(artistName, artistCoverDownloadFolderUri))
-                }
-                // 3. Dynamic cover custom folders
-                dynamicCoverCustomFolders.forEach { folder ->
-                    if (folder.isNotBlank() && folder != folderLocation && folder != artistCoverDownloadFolderUri) {
-                        collected.addAll(mainViewModel.getArtistCoverAssets(artistName, folder))
-                    }
-                }
-                // 4. Default dynamic cover directories
-                val roots = com.ella.music.ui.player.dynamicCoverRootDirectories(context, dynamicCoverCustomFolders)
-                roots.forEach { root ->
-                    if (root.exists() && root.isDirectory) {
-                        root.listFiles()?.forEach { file ->
-                            if (file.isFile) {
-                                val match = com.ella.music.data.artistCoverMatch(file.name, ignoreCase = ignoreCase)
-                                if (match != null && match.key == safeArtistKey) {
-                                    collected.add(ArtistCoverAsset(Uri.fromFile(file), match.kind))
-                                }
-                            }
-                        }
-                    }
                 }
                 // 5. Folders of songs by this artist
                 val songDirs = songs.mapNotNull { song ->

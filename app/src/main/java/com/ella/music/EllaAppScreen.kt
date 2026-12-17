@@ -989,33 +989,16 @@ fun EllaApp(
                 }
             }
 
-            // 全局日志抓取指示：开启时窗口左下角常驻一行小字，提醒用户 logcat 正在被读取。
-            val logCollectorEnabled by com.ella.music.data.AppLogcatCollector.enabled.collectAsState()
-            if (logCollectorEnabled) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 12.dp, bottom = 8.dp),
-                    contentAlignment = androidx.compose.ui.Alignment.BottomStart
-                ) {
-                    top.yukonga.miuix.kmp.basic.Text(
-                        text = androidx.compose.ui.res.stringResource(R.string.logs_collecting_badge),
-                        color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
-                        fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                    )
-                }
-            }
-
+            // 全局日志抓取指示：只保留左下角红色提示，字号小一点。
             if (logCaptureRunning) {
                 top.yukonga.miuix.kmp.basic.Text(
                     text = "日志正在抓取中",
                     color = androidx.compose.ui.graphics.Color.Red,
-                    fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier
                         .align(androidx.compose.ui.Alignment.BottomStart)
-                        .padding(start = 24.dp, bottom = 18.dp)
+                        .padding(start = 12.dp, bottom = 8.dp)
                 )
             }
 

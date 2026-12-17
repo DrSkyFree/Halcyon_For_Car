@@ -55,7 +55,6 @@ import kotlin.math.abs
 @Composable
 internal fun LandscapeCoverModeBackground(
     palette: PlayerPalette,
-    dynamicCoverSource: DynamicCoverSource? = null,
     embeddedCover: Bitmap? = null,
     paletteBitmap: Bitmap? = null,
     currentPosition: Long,
@@ -98,13 +97,11 @@ internal fun LandscapeCoverModeBackground(
 internal fun LandscapeCoverStack(
     currentSong: Song?,
     embeddedCover: Bitmap?,
-    dynamicCoverSource: DynamicCoverSource?,
     isPlaying: Boolean,
     playlist: List<Song>,
     selectedQueueIndex: Int = -1,
     onSelectSong: (Int) -> Unit,
     swipeEnabled: Boolean,
-    onDynamicCoverFailed: (String) -> Unit,
     coverWidthFraction: Float = 0.30f,
     onCenterCoverClick: (() -> Unit)? = null,
     centerOverlay: (@Composable BoxScope.() -> Unit)? = null,
@@ -189,14 +186,7 @@ internal fun LandscapeCoverStack(
                     cornerRadius = 14.dp, alpha = 0.28f)
                 Box(Modifier.matchParentSize().playerMorphArtwork(enabled = isCenter).clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                    val video = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground }
-                    if (isCenter && isCurrent && video != null) {
-                        DynamicCoverVideo(video, isPlaying,
-                            onPlaybackError = { onDynamicCoverFailed(video.failureKey) },
-                            modifier = Modifier.fillMaxSize(), cornerRadiusDp = 14f)
-                    } else {
-                        LandscapeStackCoverImage(itemSong, embeddedCover.takeIf { isCurrent }, Modifier.fillMaxSize())
-                    }
+                    LandscapeStackCoverImage(itemSong, embeddedCover.takeIf { isCurrent }, Modifier.fillMaxSize())
                     if (!isCenter) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.20f)))
                     if (isCenter && isCurrent && centerOverlay != null) centerOverlay()
                 }

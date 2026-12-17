@@ -14,8 +14,6 @@ import com.ella.music.data.SettingsManager.Companion.PLAYER_TITLE_POSITION_BELOW
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_VISUALIZER_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_VISUALIZER_OPACITY
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_VISUALIZER_STYLE
-import com.ella.music.data.SettingsManager.Companion.KEY_DYNAMIC_COVER_CUSTOM_FOLDERS
-import com.ella.music.data.SettingsManager.Companion.KEY_DYNAMIC_COVER_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_HIDE_SYSTEM_BARS
 import com.ella.music.data.SettingsManager.Companion.KEY_SYSTEM_BARS_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SYSTEM_BARS_MODE
@@ -153,9 +151,6 @@ interface PlayerUiSettingsAccess {
     val playerWaveformScaleAnimation: Flow<Boolean>
     val playerWaveformDensity: Flow<Int>
     val playerWaveformPeakHeight: Flow<Int>
-    val dynamicCoverEnabled: Flow<Boolean>
-    val dynamicCoverCustomFoldersRaw: Flow<String>
-    val dynamicCoverCustomFolders: Flow<List<String>>
     val playerBeautifulLyricsBackground: Flow<Boolean>
     val playerBeautifulLyricsSpeed: Flow<Int>
     val playerBeautifulLyricsBlur: Flow<Int>
@@ -195,8 +190,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerWaveformScaleAnimation(enabled: Boolean)
     suspend fun setPlayerWaveformDensity(percent: Int)
     suspend fun setPlayerWaveformPeakHeight(percent: Int)
-    suspend fun setDynamicCoverEnabled(enabled: Boolean)
-    suspend fun setDynamicCoverCustomFolders(folders: String)
     suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean)
     suspend fun setPlayerBeautifulLyricsSpeed(value: Int)
     suspend fun setPlayerBeautifulLyricsBlur(value: Int)
@@ -418,13 +411,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
             SettingsManager.normalizePlayerWaveformPeakHeight(it[SettingsManager.KEY_PLAYER_WAVEFORM_PEAK_HEIGHT])
         }
 
-    override val dynamicCoverEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_DYNAMIC_COVER_ENABLED] ?: false }
-    override val dynamicCoverCustomFoldersRaw: Flow<String> =
-        context.dataStore.data.map { normalizeDynamicCoverCustomFolders(it[KEY_DYNAMIC_COVER_CUSTOM_FOLDERS]) }
-    override val dynamicCoverCustomFolders: Flow<List<String>> =
-        dynamicCoverCustomFoldersRaw.map(::parseDynamicCoverCustomFolders)
-
     // 背景效果固定 Apple Music（静态），不再单独设置。
     override val playerBeautifulLyricsBackground: Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
     override val playerBeautifulLyricsSpeed: Flow<Int> =
@@ -587,21 +573,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     }
 
-    override suspend fun setDynamicCoverEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_DYNAMIC_COVER_ENABLED] = enabled }
-    }
-
-    override suspend fun setDynamicCoverCustomFolders(folders: String) {
-        context.dataStore.edit { prefs ->
-            val normalized = normalizeDynamicCoverCustomFolders(folders)
-            if (normalized.isBlank()) {
-                prefs.remove(KEY_DYNAMIC_COVER_CUSTOM_FOLDERS)
-            } else {
-                prefs[KEY_DYNAMIC_COVER_CUSTOM_FOLDERS] = normalized
-            }
-        }
-    }
-
     override suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND] = enabled }
     }
@@ -747,17 +718,4 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_PLAYER_KEEP_SCREEN_ON] = enabled }
     }
 
-    private fun parseDynamicCoverCustomFolders(raw: String): List<String> =
-        normalizeDynamicCoverCustomFolders(raw)
-            .split('\n')
-            .map(String::trim)
-            .filter(String::isNotBlank)
-
-    private fun normalizeDynamicCoverCustomFolders(raw: String?): String =
-        raw.orEmpty()
-            .split(Regex("""[;\r\n]+"""))
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString("\n")
 }

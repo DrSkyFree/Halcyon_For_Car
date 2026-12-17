@@ -59,7 +59,6 @@ object ActionMenuIds {
     const val LANDSCAPE = "landscape"
     const val LYRICS_DISPLAY = "lyrics_display"
     const val MINI_LYRICS_STYLE = "mini_lyrics_style"
-    const val DYNAMIC_COVER = "dynamic_cover"
     const val VISUALIZER = "visualizer"
     const val LYRIC_OFFSET = "lyric_offset"
     const val KEEP_SCREEN_ON = "keep_screen_on"
@@ -79,7 +78,7 @@ object ActionMenuIds {
 
     /** Actions that need a local audio file; hidden for NetEase streams ([Song.isNeteaseStream]). */
     val localFileOnlyActions = setOf(
-        DYNAMIC_COVER, LYRIC_TIMING
+        LYRIC_TIMING
     )
 
     /** Whether [id] can act on [song]; a null song keeps every action (nothing to gate on). */
@@ -94,7 +93,7 @@ object ActionMenuIds {
         EQUALIZER, ADD_TO_PLAYLIST, PLAY_NEXT,
         ADD_TO_QUEUE, INFO, AUDIO_OUTPUT, CASTING,
         AB_REPEAT, LYRICS_DISPLAY, MINI_LYRICS_STYLE,
-        DYNAMIC_COVER, VISUALIZER, LYRIC_TIMING,
+        VISUALIZER, LYRIC_TIMING,
         LYRIC_OFFSET, DELETE
     )
 
@@ -105,7 +104,7 @@ object ActionMenuIds {
 
     val playerDefaults = listOf(
         ADD_TO_QUEUE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT,
-        LYRICS_DISPLAY, MINI_LYRICS_STYLE, DYNAMIC_COVER, VISUALIZER,
+        LYRICS_DISPLAY, MINI_LYRICS_STYLE, VISUALIZER,
         LYRIC_TIMING, LYRIC_OFFSET, DELETE
     )
 

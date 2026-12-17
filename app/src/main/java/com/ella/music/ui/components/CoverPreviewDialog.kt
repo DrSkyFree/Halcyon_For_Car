@@ -25,10 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.produceState
-import androidx.media3.ui.AspectRatioFrameLayout
-import com.ella.music.ui.player.DynamicCoverSource
-import com.ella.music.ui.player.DynamicCoverVideo
-import com.ella.music.ui.player.readMusicVideoPreviewFrame
 import java.util.Locale
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -239,86 +235,6 @@ internal fun CoverPreviewDialog(
             ) { pageIndex ->
                 val pageModel = effectiveModels[pageIndex]
                 val isCurrent = pageIndex == pagerState.currentPage
-                val isVideo = remember(pageModel) { isCoverVideoModel(context, pageModel) }
-
-                if (isVideo) {
-                    var isVideoPlaying by remember(pageModel) { mutableStateOf(false) }
-                    LaunchedEffect(isCurrent) {
-                        if (!isCurrent) isVideoPlaying = false
-                    }
-                    val videoUri = remember(pageModel) { toCoverMediaUri(pageModel) }
-                    val videoSource = remember(videoUri) {
-                        videoUri?.let {
-                            DynamicCoverSource(
-                                uri = it,
-                                failureKey = "preview-video:$it"
-                            )
-                        }
-                    }
-                    val previewFrame by produceState<Bitmap?>(initialValue = null, videoUri) {
-                        if (videoUri != null) {
-                            value = withContext(Dispatchers.IO) {
-                                context.readMusicVideoPreviewFrame(
-                                    uri = videoUri,
-                                    cacheKey = "preview-artist-video:$videoUri"
-                                )
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable { isVideoPlaying = !isVideoPlaying },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isVideoPlaying && videoSource != null) {
-                            DynamicCoverVideo(
-                                source = videoSource,
-                                isPlaying = true,
-                                playAudio = false,
-                                onPlaybackError = { isVideoPlaying = false },
-                                modifier = Modifier.fillMaxSize(),
-                                cornerRadiusDp = 0f,
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            )
-                        } else {
-                            if (previewFrame != null) {
-                                Image(
-                                    bitmap = previewFrame!!.asImageBitmap(),
-                                    contentDescription = title,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                AsyncImage(
-                                    model = remember(context, pageModel) {
-                                        ImageRequest.Builder(context)
-                                            .data(pageModel)
-                                            .size(Size.ORIGINAL)
-                                            .build()
-                                    },
-                                    contentDescription = title,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(76.dp)
-                                    .background(Color.Black.copy(alpha = 0.58f), CircleShape)
-                                    .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CoverPreviewPlayIcon(
-                                    modifier = Modifier.size(34.dp),
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
-                } else {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -372,7 +288,6 @@ internal fun CoverPreviewDialog(
                             )
                         }
                     }
-                }
             }
 
             if (controlsVisible) {

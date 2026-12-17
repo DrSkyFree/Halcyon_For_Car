@@ -158,10 +158,6 @@ internal fun CoverPlayerPage(
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     annotation: String,
-    dynamicCoverFailedPath: String?,
-    dynamicCoverEnabled: Boolean,
-    dynamicCoverCustomFolders: List<String>,
-    videoPlaybackActive: Boolean,
     immersiveAlbumCover: Boolean,
     coverContentColor: Boolean,
     beautifulLyricsBackground: Boolean,
@@ -228,8 +224,6 @@ internal fun CoverPlayerPage(
     onVisualizerEnabled: (Boolean) -> Unit,
     onVisualizerOpacityChange: (Int) -> Unit,
     onPlayerKeepScreenOnChange: (Boolean) -> Unit,
-    onDynamicCoverFailed: (String) -> Unit,
-    onMatchDynamicCover: () -> Unit,
     onToggleMenu: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDismissMenu: () -> Unit,
@@ -423,7 +417,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
             ActionMenuIds.LYRICS_DISPLAY -> localActionMenuPage = PlayerActionSheetPage.LyricDisplay
             ActionMenuIds.MINI_LYRICS_STYLE -> localActionMenuPage = PlayerActionSheetPage.MiniLyricStyle
-            ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
             ActionMenuIds.VISUALIZER -> localActionMenuPage = PlayerActionSheetPage.Visualizer
             ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
             ActionMenuIds.LYRIC_OFFSET -> localActionMenuPage = PlayerActionSheetPage.LyricOffset
@@ -432,20 +425,6 @@ internal fun CoverPlayerPage(
             ActionMenuIds.DELETE -> onDeleteSong()
         }
     }
-    val dynamicCoverSongKey = song?.dynamicCoverResolutionKey().orEmpty()
-    // Resolving a dynamic cover scans many candidate files and probes media tracks; doing that in
-    // composition janked every song change (even when no cover exists). Resolve it off the main
-    // thread, only while the player page is shown. Clear the previous source first so a song
-    // switch never keeps rendering the old video's PlayerView while the next source is resolving.
-    val resolvedDynamicCover = rememberPlayerDynamicCoverSource(
-        song, dynamicCoverEnabled, dynamicCoverCustomFolders, dynamicCoverFailedPath
-    )
-    val displayedDynamicCover = resolvedDynamicCover?.takeIf { it.playbackOwnerKey == dynamicCoverSongKey }
-    // Do not let an async lookup from the previous song feed the current page. This is
-    // especially important for the resident player, where the composable stays alive across
-    // queue changes.
-    val portraitDynamicCover = displayedDynamicCover
-        ?.aspectRatio?.let { it < 0.92f } == true
     val skipCoverSwipeModifier = rememberCoverSwipeModifier(
         swipeEnabled = coverSwipeEnabled,
         onSwipePrevious = onSwipePrevious,
@@ -610,35 +589,15 @@ internal fun CoverPlayerPage(
                     .then(swipeModifier),
                 contentAlignment = Alignment.Center
             ) {
-                val dynamicCoverSource = displayedDynamicCover
-                val hasDynamicSource = dynamicCoverSource != null
-                val hideArtworkBehindDynamic = hasDynamicSource
-                if (!hideArtworkBehindDynamic) {
-                    AlbumArtView(
-                        song = song,
-                        embeddedCover = embeddedCover,
-                        coverModel = resolvedStaticCoverPreviewModel,
-                        artworkPainter = stableArtworkPainter,
-                        cornerRadius = cornerRadius,
-                        contentScale = contentScale,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                val dynamicResizeMode = if (contentScale == ContentScale.Crop) {
-                    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                } else {
-                    androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
-                }
-                if (dynamicCoverSource != null) {
-                    DynamicCoverVideo(
-                        source = dynamicCoverSource,
-                        isPlaying = isPlaying && videoPlaybackActive,
-                        onPlaybackError = { onDynamicCoverFailed(dynamicCoverSource.failureKey) },
-                        modifier = Modifier.fillMaxSize(),
-                        cornerRadiusDp = cornerRadius.value,
-                        resizeMode = dynamicResizeMode
-                    )
-                }
+                AlbumArtView(
+                    song = song,
+                    embeddedCover = embeddedCover,
+                    coverModel = resolvedStaticCoverPreviewModel,
+                    artworkPainter = stableArtworkPainter,
+                    cornerRadius = cornerRadius,
+                    contentScale = contentScale,
+                    modifier = Modifier.fillMaxSize()
+                )
                 // RawS cover-overlay visualizer, clipped by this artwork's shape.
                 PlayerCoverVisualizerSlot()
                             }
@@ -738,17 +697,8 @@ internal fun CoverPlayerPage(
             coverScale: Float = 1f,
             forceNonImmersive: Boolean = false
         ) {
-            val hasDynamicCover = displayedDynamicCover != null
-
-            // Keep immersive chrome for dynamic covers too 鈥?previously !hasDynamicCover forced
-            // the card layout and produced a hard horizontal edge on 1:1 video covers.
             val isAppleMusicImmersive = immersiveAlbumCover && !forceNonImmersive
-            val activeDynamicAspect = displayedDynamicCover?.aspectRatio
-
-            // Tall/portrait matched covers (aspect < ~0.95) use a taller soft-melt column like
-            // coneplayer / Apple Music dynamic covers; square 1:1 stays aspectRatio(1f).
-            val tallDynamicImmersive = hasDynamicCover &&
-                (activeDynamicAspect?.let { it > 0f && it < 0.95f } == true)
+            val tallDynamicImmersive = false
             val useSquareImmersiveSlot = appleMusicImmersiveSquareCover && !tallDynamicImmersive
             Column(
                 modifier = modifier,
@@ -1411,7 +1361,6 @@ internal fun CoverPlayerPage(
                 if (drawBackground) {
                     LandscapeCoverModeBackground(
                         palette = pagePalette,
-                        dynamicCoverSource = displayedDynamicCover,
                         embeddedCover = embeddedCover,
                         paletteBitmap = paletteBitmap,
                         currentPosition = currentPosition,
@@ -1745,7 +1694,6 @@ internal fun CoverPlayerPage(
                 embeddedCover = embeddedCover,
                 paletteBitmap = paletteBitmap,
                 annotation = annotation,
-                dynamicCoverSource = displayedDynamicCover,
                 isPlaying = visualIsPlaying,
                 currentPosition = currentPosition,
                 duration = duration,
@@ -1787,7 +1735,6 @@ internal fun CoverPlayerPage(
                 queueLocked = queueLocked,
                 favoriteSongKeys = favoriteSongKeys,
                 audioSessionId = audioSessionId,
-                onDynamicCoverFailed = onDynamicCoverFailed,
                 isFavorite = isFavorite,
                 onToggleMenu = onToggleMenu,
                 onToggleFavorite = onToggleFavorite,
@@ -1908,27 +1855,13 @@ internal fun CoverPlayerPage(
                             .then(coverSwipeModifier),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (displayedDynamicCover != null) {
-                            DynamicCoverVideo(
-                                source = displayedDynamicCover,
-                                isPlaying = isPlaying && videoPlaybackActive,
-                                onPlaybackError = { onDynamicCoverFailed(displayedDynamicCover.failureKey) },
-                                modifier = Modifier.fillMaxSize(),
-                                cornerRadiusDp = 0f,
-                                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            )
-                        }
-                        val hideStaticArtworkBehindDynamic = displayedDynamicCover != null
-
-                        if (!hideStaticArtworkBehindDynamic) {
-                            FullBleedCover(
-                                song = song,
-                                embeddedCover = embeddedCover,
-                                coverModel = resolvedStaticCoverPreviewModel,
-                                cornerRadius = immersiveCoverCornerRadius,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        FullBleedCover(
+                            song = song,
+                            embeddedCover = embeddedCover,
+                            coverModel = resolvedStaticCoverPreviewModel,
+                            cornerRadius = immersiveCoverCornerRadius,
+                            modifier = Modifier.fillMaxSize()
+                        )
                         PlayerCoverVisualizerSlot()
                     }
                     Column(
@@ -2168,24 +2101,13 @@ internal fun CoverPlayerPage(
                             contentAlignment = Alignment.Center
                         ) {
 
-                            if (displayedDynamicCover != null) {
-                                DynamicCoverVideo(
-                                    source = displayedDynamicCover,
-                                    isPlaying = isPlaying && videoPlaybackActive,
-                                    onPlaybackError = { onDynamicCoverFailed(displayedDynamicCover.failureKey) },
-                                    modifier = Modifier.fillMaxSize(),
-                                    cornerRadiusDp = albumCoverCornerRadius.value,
-                                    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                )
-                                                            } else {
-                                AlbumArtView(
-                                    song = song,
-                                    embeddedCover = embeddedCover,
-                                    coverModel = resolvedStaticCoverPreviewModel,
-                                    cornerRadius = albumCoverCornerRadius,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                            AlbumArtView(
+                                song = song,
+                                embeddedCover = embeddedCover,
+                                coverModel = resolvedStaticCoverPreviewModel,
+                                cornerRadius = albumCoverCornerRadius,
+                                modifier = Modifier.fillMaxSize()
+                            )
                             PlayerCoverVisualizerSlot()
                         }
                         val hasMiniLyricBlock = effectiveMiniLyricLine != null ||
@@ -2401,7 +2323,6 @@ internal fun CoverPlayerPage(
             onDeleteSong = onDeleteSong,
             onEditMetadata = onEditMetadata,
             onLyricTiming = onLyricTiming,
-            onMatchDynamicCover = onMatchDynamicCover,
             onStopAfterCurrent = onStopAfterCurrent,
             onTimer = onTimer,
             onCustomTimerMinutes = onCustomTimerMinutes,

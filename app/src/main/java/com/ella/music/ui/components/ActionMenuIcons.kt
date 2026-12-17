@@ -331,7 +331,6 @@ internal fun actionMenuIcon(id: String): ImageVector? = when (id) {
     ActionMenuIds.LYRIC_THEATER -> com.ella.music.ui.poster.PosterLyricTheaterIcon
     ActionMenuIds.LYRICS_DISPLAY -> MiuixIcons.Regular.Notes
     ActionMenuIds.MINI_LYRICS_STYLE -> MiuixIcons.Regular.Notes
-    ActionMenuIds.DYNAMIC_COVER -> MiuixIcons.Regular.Image
     ActionMenuIds.VISUALIZER -> MenuVisualizerIcon
     ActionMenuIds.LYRIC_OFFSET -> MiuixIcons.Regular.Timer
     ActionMenuIds.SPEED -> MaterialSpeedIcon

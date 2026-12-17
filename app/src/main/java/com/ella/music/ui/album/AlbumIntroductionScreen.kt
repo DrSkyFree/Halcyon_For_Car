@@ -91,7 +91,6 @@ internal fun AlbumIntroductionScreen(
     var showFetchSources by remember(contentKey) { mutableStateOf(false) }
     var coverPreviewVisible by remember(coverModel) { mutableStateOf(false) }
     val settingsManager = remember(context) { com.ella.music.data.SettingsManager.getInstance(context) }
-    val albumCaseEnabled by settingsManager.albumCaseEffect.collectAsState(initial = true)
 
     LaunchedEffect(contentKey) {
         record = withContext(Dispatchers.IO) { store.load(album, songs) }
@@ -309,17 +308,11 @@ internal fun AlbumIntroductionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 item {
-                    if (albumCaseEnabled) {
-                        AlbumCaseCover(
-                            coverModel = coverModel,
-                            onPreview = { coverPreviewVisible = true },
-                            cornerRadius = 16.dp,
-                            modifier = Modifier.size(220.dp)
-                        )
-                    } else Box(
+                    Box(
                         modifier = Modifier
                             .size(220.dp)
                             .clip(RoundedCornerShape(16.dp))
+                            .clickable { coverPreviewVisible = true }
                             .background(MiuixTheme.colorScheme.surfaceContainer),
                         contentAlignment = Alignment.Center
                     ) {

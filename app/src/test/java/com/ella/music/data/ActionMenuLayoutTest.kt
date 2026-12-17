@@ -112,9 +112,9 @@ class ActionMenuLayoutTest {
         assertFalse(downloadedContent.isNeteaseStream())
         assertFalse(local.isNeteaseStream())
 
-        // 车机版裁剪：标签编辑与评分已整体下线，只剩动态封面 / 打轴 / 频谱需要本地文件。
+        // 车机版裁剪：标签编辑与评分已整体下线，只剩打轴需要本地文件。
         val gated = listOf(
-            ActionMenuIds.DYNAMIC_COVER, ActionMenuIds.LYRIC_TIMING
+            ActionMenuIds.LYRIC_TIMING
         )
         gated.forEach { id ->
             assertFalse(id, ActionMenuIds.isAvailableFor(id, stream))

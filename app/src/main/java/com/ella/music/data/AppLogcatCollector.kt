@@ -36,6 +36,7 @@ object AppLogcatCollector {
     /** 用户开启/关闭日志抓取。 */
     fun setEnabled(context: Context, on: Boolean) {
         _enabled.value = on
+        AppInteractionLogger.setEnabled(context, on)
         if (on) start(context) else stop()
     }
 
@@ -49,6 +50,7 @@ object AppLogcatCollector {
                     ?: false
             }
             _enabled.value = enabled
+            AppInteractionLogger.setEnabled(context, enabled)
             if (enabled) start(context) else stop()
         }
     }

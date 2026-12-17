@@ -77,6 +77,12 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
+    /** 全局交互埋点：点击/手势/掉帧，仅在日志抓取开启时真正写入。 */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        com.ella.music.data.AppInteractionLogger.logTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onResume() {
         super.onResume()
         com.ella.music.data.ArtistCoverRepository.getInstance(this).clearCache()

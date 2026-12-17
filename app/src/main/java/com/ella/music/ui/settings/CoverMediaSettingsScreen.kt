@@ -99,7 +99,6 @@ fun CoverMediaSettingsScreen(
             SettingsArtistCoverSection(highlightKey = highlightKey)
             SettingsMediaExportSection()
             SettingsArtistImageSection(highlightKey = highlightKey)
-            SettingsDynamicCoverSection(highlightKey = highlightKey)
 
             Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
         }
@@ -443,81 +442,4 @@ internal fun SettingsArtistCoverSection(highlightKey: String? = null) {
         )
     }
 
-}
-
-@Composable
-internal fun SettingsDynamicCoverSection(highlightKey: String? = null) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val settingsManager = remember { SettingsManager.getInstance(context) }
-    val dynamicCoverEnabled by settingsManager.dynamicCoverEnabled.collectCachedAsState("dynamicCoverEnabled", false)
-    val dynamicCoverCustomFolders by settingsManager.dynamicCoverCustomFoldersRaw.collectCachedAsState(
-        "dynamicCoverCustomFolders",
-        ""
-    )
-    val albumCaseEffect by settingsManager.albumCaseEffect.collectCachedAsState("albumCaseEffect", true)
-    val dynamicCoverPermissionLauncher = rememberDynamicCoverPermissionLauncher(settingsManager)
-    val dynamicCoverFolderPicker = rememberDynamicCoverFolderPicker(
-        currentFolders = dynamicCoverCustomFolders,
-        settingsManager = settingsManager
-    )
-
-    SmallTitle(text = stringResource(R.string.settings_dynamic_cover))
-    SettingsCardGroup(
-        highlight = highlightKey in setOf("dynamic_cover", "album_case_effect", "cover_media")
-    ) {
-        Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_dynamic_cover) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_dynamic_cover),
-                summary = stringResource(R.string.settings_dynamic_cover_summary),
-                checked = dynamicCoverEnabled,
-                onCheckedChange = {
-                    setDynamicCoverEnabled(context, scope, settingsManager, dynamicCoverPermissionLauncher, it)
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_dynamic_cover_custom_folders) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_dynamic_cover_custom_folders),
-                summary = if (dynamicCoverCustomFolders.isBlank()) {
-                    stringResource(R.string.settings_dynamic_cover_custom_folders_summary)
-                } else {
-                    stringResource(
-                        R.string.settings_dynamic_cover_custom_folders_selected,
-                        dynamicCoverCustomFolders.lineSequence().filter { it.isNotBlank() }.count()
-                    )
-                },
-                onClick = { dynamicCoverFolderPicker.launch(null) }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_album_case_effect) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_album_case_effect),
-                summary = stringResource(R.string.settings_album_case_effect_summary),
-                checked = albumCaseEffect,
-                onCheckedChange = { scope.launch { settingsManager.setAlbumCaseEffect(it) } }
-            )
-            } // search-anchor:end
-
-            if (dynamicCoverCustomFolders.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_dynamic_cover_custom_folders_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_dynamic_cover_custom_folders_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_dynamic_cover_custom_folders_remove),
-                    summary = stringResource(R.string.settings_dynamic_cover_custom_folders_remove_summary),
-                    onClick = {
-                        scope.launch { settingsManager.setDynamicCoverCustomFolders("") }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-        }
-    }
 }

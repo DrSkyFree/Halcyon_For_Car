@@ -98,20 +98,17 @@ fun LogScreen(
         loggingEnabled && AppLogcatCollector.isRunning
     }
 
-    LaunchedEffect(refreshKey) {
-        crashLogFiles = withContext(Dispatchers.IO) { AppLogStore.getCrashLogs(context) }
-    }
+    // 主动埋点缓冲的最新在前快照：StateFlow 变化即重组，实现真正的动态展示。
+    val entries by AppLogStore.liveEntries.collectAsState()
 
-    val entries by produceState(initialValue = emptyList<AppLogEntry>(), refreshKey) {
+    // 崩溃日志仍按需从磁盘读取。
+    LaunchedEffect(Unit) {
         while (isActive) {
-            value = withContext(Dispatchers.IO) { AppLogStore.read(context) }
-            delay(1_000)
+            crashLogFiles = withContext(Dispatchers.IO) { AppLogStore.getCrashLogs(context) }
+            delay(5_000)
         }
     }
 
-    val shareSubject = stringResource(R.string.logs_share_subject)
-    val shareChooserTitle = stringResource(R.string.logs_share_chooser_title)
-    val noShareApp = stringResource(R.string.share_no_available_app)
     val logClipLabel = stringResource(R.string.logs_clip_label)
     val copiedToast = stringResource(R.string.logs_copied)
 
@@ -121,37 +118,12 @@ fun LogScreen(
 
     fun shareLogs() {
         scope.launch {
-            val filterDescription = buildString {
-                append("process logcat")
-                append("; entries=${entries.size}")
+            val saved = withContext(Dispatchers.IO) { AppLogStore.exportToDownload(context) }
+            if (saved != null) {
+                showToast(context.getString(R.string.logs_saved_to_download, saved.name))
+            } else {
+                showToast(context.getString(R.string.logs_save_failed))
             }
-            val file = withContext(Dispatchers.IO) {
-                AppLogStore.info(
-                    context,
-                    "LogExport",
-                    "Export requested: $filterDescription"
-                )
-                val logcatEntries = AppLogStore.read(context)
-                val exportScope = "$filterDescription; logcat after request=${logcatEntries.size}"
-                AppLogStore.exportDetailedReport(
-                    context = context,
-                    entries = logcatEntries,
-                    scopeDescription = exportScope
-                ).also { exportedFile ->
-                    AppLogStore.info(
-                        context,
-                        "LogExport",
-                        "Export finished: entries=${logcatEntries.size}, bytes=${exportedFile.length()}, file=${exportedFile.name}"
-                    )
-                }
-            }
-            shareDiagnosticsTextFile(
-                context = context,
-                file = file,
-                subject = shareSubject,
-                chooserTitle = shareChooserTitle,
-                noAppMessage = noShareApp
-            )
         }
     }
 
@@ -325,52 +297,25 @@ fun LogScreen(
                 }
             }
 
-            item("live-log") {
-                if (collectorRunning) {
-                    DiagnosticsCard {
-                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+            // abts_car 式：所有日志按单行等宽文本连续滚屏，不再每条一张卡片。
+            item("log-stream") {
+                SelectionContainer {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        for (entry in entries) {
+                            val line = buildLogLine(entry)
                             Text(
-                                text = stringResource(R.string.logs_live_title),
-                                color = MiuixTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
+                                text = line,
+                                color = logLineColor(entry.level),
+                                fontSize = 11.sp,
+                                fontFamily = MiuixTheme.textStyles.main.fontFamily,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(vertical = 1.dp)
                             )
-                            Spacer(Modifier.height(6.dp))
-                            val live = remember(entries) { entries.takeLast(60).asReversed() }
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(240.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                itemsIndexed(items = live) { _, entry ->
-                                    Text(
-                                        text = "[${entry.level}] ${entry.tag}: ${entry.message}",
-                                        color = MiuixTheme.colorScheme.onSurface,
-                                        fontSize = 10.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
                         }
                     }
                 }
             }
-            itemsIndexed(
-                items = entries,
-                key = { index, entry ->
-                    "${index}-${entry.time}-${entry.level}-${entry.tag}-${entry.message.hashCode()}"
-                }
-            ) { _, entry ->
-                    AppLogItem(
-                        entry = entry,
-                        onClick = {
-                            selectedEntry = entry
-                            showDetailSheet = true
-                        }
-                    )
-                }
         }
     }
 
@@ -470,5 +415,22 @@ fun LogScreen(
                 }
             )
         }
+    }
+}
+
+
+/** abts_car 式单行日志：时间 [级别] [Tag] 消息。 */
+private fun buildLogLine(entry: AppLogEntry): String {
+    val time = formatDiagnosticsTimeOnly(entry.time)
+    return "$time [${entry.level}] [${entry.tag}] ${entry.message}"
+}
+
+/** 按级别着色：ERROR/CRASH 红、WARN 橙、其余用主题次要色。 */
+@Composable
+private fun logLineColor(level: String): androidx.compose.ui.graphics.Color {
+    return when (level.uppercase(java.util.Locale.ROOT)) {
+        "ERROR", "CRASH", "FATAL" -> androidx.compose.ui.graphics.Color(0xFFFF5252)
+        "WARNING", "WARN" -> androidx.compose.ui.graphics.Color(0xFFFFB74D)
+        else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
 }

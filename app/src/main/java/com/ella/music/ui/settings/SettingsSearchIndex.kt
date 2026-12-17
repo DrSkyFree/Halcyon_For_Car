@@ -67,11 +67,9 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_quality_chip_outline, R.string.settings_player_quality_chip_outline_summary, "播放页 进度条 音质 标签 轮廓 外框", SettingsSearchTarget.Appearance("player_quality_chip_outline")),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, null, "横屏播放 宽屏 歌词 CoverFlow 流光 经典分栏 铺满封面", SettingsSearchTarget.Appearance("player_landscape")),
 
-    SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 动态封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),
-    SettingsSearchDefinition(R.string.settings_dynamic_cover, R.string.settings_dynamic_cover_summary, "视频封面 动态封面 mp4 文件夹", SettingsSearchTarget.CoverMedia("dynamic_cover")),
-    SettingsSearchDefinition(R.string.settings_artist_cover_folder, R.string.settings_artist_cover_folder_summary, "艺术家 歌手 封面 动态封面 视频 图片目录", SettingsSearchTarget.CoverMedia("artist_cover_folder")),
+    SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),
+    SettingsSearchDefinition(R.string.settings_artist_cover_folder, R.string.settings_artist_cover_folder_summary, "艺术家 歌手 封面 视频 图片目录", SettingsSearchTarget.CoverMedia("artist_cover_folder")),
     SettingsSearchDefinition(R.string.settings_artist_wordmark_folder, R.string.settings_artist_wordmark_folder_summary, "艺术字 艺术家 名称 图片 logo wordmark", SettingsSearchTarget.CoverMedia("artist_wordmark_folder")),
-    SettingsSearchDefinition(R.string.settings_album_case_effect, R.string.settings_album_case_effect_summary, "专辑盒 CD盒 3D 介绍页 封面 打开", SettingsSearchTarget.CoverMedia("album_case_effect")),
     SettingsSearchDefinition(R.string.settings_artist_image_download, R.string.settings_artist_image_download_summary, "艺术家 图片 封面 自动下载 Last.fm 网易云", SettingsSearchTarget.CoverMedia("artist_image_download")),
     SettingsSearchDefinition(R.string.settings_artist_image_sources, R.string.settings_artist_image_sources_summary, "艺术家 图片 封面 来源 优先级 Last.fm 网易云 酷狗 QQ音乐", SettingsSearchTarget.CoverMedia("artist_image_sources")),
 

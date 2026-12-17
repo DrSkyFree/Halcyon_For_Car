@@ -24,8 +24,6 @@ internal data class PlayerScreenSettings(
     val lyricSourceMode: Int = SettingsManager.LYRIC_SOURCE_AUTO,
     val audioVisualizerEnabled: Boolean = false,
     val audioVisualizerOpacity: Int = 50,
-    val dynamicCoverEnabled: Boolean = false,
-    val dynamicCoverCustomFolders: List<String> = emptyList(),
     val immersiveAlbumCover: Boolean = false,
     val coverContentColor: Boolean = false,
     val beautifulLyricsBackground: Boolean = false,
@@ -52,13 +50,6 @@ private data class PlayerSettingsGroupA(
     val lyricSourceMode: Int,
     val audioVisualizerEnabled: Boolean,
     val audioVisualizerOpacity: Int,
-    val dynamicCoverEnabled: Boolean,
-    val dynamicCoverCustomFolders: List<String>,
-)
-
-private data class PlayerSettingsDynamicCover(
-    val dynamicCoverEnabled: Boolean,
-    val dynamicCoverCustomFolders: List<String>
 )
 
 private data class PlayerSettingsVisualizer(
@@ -118,27 +109,18 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
         ) { enabled, opacity ->
             PlayerSettingsVisualizer(enabled, opacity)
         }
-        val dynamicCoverSettings = combine(
-            settingsManager.dynamicCoverEnabled,
-            settingsManager.dynamicCoverCustomFolders
-        ) { enabled, customFolders ->
-            PlayerSettingsDynamicCover(enabled, customFolders)
-        }
         val groupA = combine(
             settingsManager.playerTapSeekEnabled,
             settingsManager.playerShowTotalDuration,
             settingsManager.lyricSourceMode,
-            visualizer,
-            dynamicCoverSettings
-        ) { tapSeek, showTotal, lyricSource, visualizerState, dynamicCover ->
+            visualizer
+        ) { tapSeek, showTotal, lyricSource, visualizerState ->
             PlayerSettingsGroupA(
                 playerTapSeekEnabled = tapSeek,
                 playerShowTotalDuration = showTotal,
                 lyricSourceMode = lyricSource,
                 audioVisualizerEnabled = visualizerState.enabled,
-                audioVisualizerOpacity = visualizerState.opacity,
-                dynamicCoverEnabled = dynamicCover.dynamicCoverEnabled,
-                dynamicCoverCustomFolders = dynamicCover.dynamicCoverCustomFolders
+                audioVisualizerOpacity = visualizerState.opacity
             )
         }
         val groupBFlagsPart1 = combine(
@@ -216,8 +198,6 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
                 lyricSourceMode = a.lyricSourceMode,
                 audioVisualizerEnabled = a.audioVisualizerEnabled,
                 audioVisualizerOpacity = a.audioVisualizerOpacity,
-                dynamicCoverEnabled = a.dynamicCoverEnabled,
-                dynamicCoverCustomFolders = a.dynamicCoverCustomFolders,
                 immersiveAlbumCover = b.immersiveAlbumCover,
                 coverContentColor = b.coverContentColor,
                 beautifulLyricsBackground = b.beautifulLyricsBackground,

@@ -89,7 +89,6 @@ internal fun PlayerActionMenu(
     onDeleteSong: () -> Unit,
     onEditMetadata: () -> Unit,
     onLyricTiming: () -> Unit,
-    onMatchDynamicCover: () -> Unit,
     onStopAfterCurrent: (Boolean) -> Unit,
     onTimer: (Int) -> Unit,
     onCustomTimerMinutes: (Int) -> Unit,
@@ -216,7 +215,6 @@ internal fun PlayerActionMenu(
                                     ActionMenuIds.LYRIC_THEATER -> onLyricTheater()
                                     ActionMenuIds.LYRICS_DISPLAY -> if (showLyricsDisplayEntry) setPage(PlayerActionSheetPage.LyricDisplay)
                                     ActionMenuIds.MINI_LYRICS_STYLE -> setPage(PlayerActionSheetPage.MiniLyricStyle)
-                                    ActionMenuIds.DYNAMIC_COVER -> onMatchDynamicCover()
                                     ActionMenuIds.VISUALIZER -> if (visualizerAvailable) setPage(PlayerActionSheetPage.Visualizer)
                                     ActionMenuIds.LYRIC_TIMING -> onLyricTiming()
                                     ActionMenuIds.LYRIC_OFFSET -> setPage(PlayerActionSheetPage.LyricOffset)
@@ -306,11 +304,6 @@ internal fun PlayerActionMenu(
                                 icon = actionMenuIcon(ActionMenuIds.MINI_LYRICS_STYLE),
                                 text = stringResource(R.string.player_mini_lyrics_style),
                                 onClick = { setPage(PlayerActionSheetPage.MiniLyricStyle) }
-                            )
-                            ActionMenuIds.DYNAMIC_COVER -> PlayerActionMenuItem(
-                                stringResource(R.string.player_match_dynamic_cover),
-                                onMatchDynamicCover,
-                                icon = icon
                             )
                             ActionMenuIds.VISUALIZER -> if (visualizerAvailable) {
                                 PlayerActionMenuItem(

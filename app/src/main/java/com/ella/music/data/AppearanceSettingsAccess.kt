@@ -21,7 +21,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APP_DISPLAY_SCALE_PERCE
 import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_RESOLUTION_ADAPT_PRESET
 import com.ella.music.data.SettingsManager.Companion.KEY_APP_LANGUAGE
-import com.ella.music.data.SettingsManager.Companion.KEY_ALBUM_CASE_EFFECT
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_CAROUSEL
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_COVER_FOLDER_URI
 import com.ella.music.data.SettingsManager.Companion.KEY_ARTIST_WORDMARK_FOLDER_URI
@@ -77,8 +76,6 @@ interface AppearanceSettingsAccess {
     val artistCoverFolderUri: Flow<String>
     val artistWordmarkFolderUri: Flow<String>
     suspend fun setArtistWordmarkFolderUri(uri: String)
-    val albumCaseEffect: Flow<Boolean>
-    suspend fun setAlbumCaseEffect(enabled: Boolean)
     val artistCoverDownloadFolderUri: Flow<String>
     suspend fun setArtistCoverDownloadFolderUri(uri: String)
     val artistCoverCarousel: Flow<Boolean>
@@ -245,8 +242,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
         context.dataStore.data.map { it[KEY_ARTIST_COVER_FOLDER_URI].orEmpty() }
     override val artistWordmarkFolderUri: Flow<String> =
         context.dataStore.data.map { it[KEY_ARTIST_WORDMARK_FOLDER_URI].orEmpty() }
-    override val albumCaseEffect: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_ALBUM_CASE_EFFECT] ?: true }
     override val artistCoverDownloadFolderUri: Flow<String> =
         context.dataStore.data.map { it[KEY_ARTIST_COVER_DOWNLOAD_FOLDER_URI] ?: ARTIST_IMAGE_INTERNAL_STORAGE }
     // 当某位艺术家有多张封面图时：true=多图轮播，false=随机取一张。
@@ -421,10 +416,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 prefs[KEY_ARTIST_WORDMARK_FOLDER_URI] = safeUri
             }
         }
-    }
-
-    override suspend fun setAlbumCaseEffect(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_ALBUM_CASE_EFFECT] = enabled }
     }
 
     override suspend fun setArtistCoverDownloadFolderUri(uri: String) {

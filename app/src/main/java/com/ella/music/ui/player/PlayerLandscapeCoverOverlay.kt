@@ -76,7 +76,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     annotation: String,
-    dynamicCoverSource: DynamicCoverSource?,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
@@ -106,7 +105,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     coverSwipeEnabled: Boolean,
     beautifulLyricsBackground: Boolean,
     hideNeighborCoversInitially: Boolean,
-    onDynamicCoverFailed: (String) -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onToggleQueue: () -> Unit,
@@ -207,7 +205,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     ) {
         LandscapeCoverModeBackground(
             palette = palette,
-            dynamicCoverSource = dynamicCoverSource,
             embeddedCover = embeddedCover,
             paletteBitmap = paletteBitmap,
             currentPosition = currentPosition,
@@ -268,13 +265,11 @@ internal fun LandscapeCoverPlaybackOverlay(
                         LandscapeCoverStack(
                             currentSong = song,
                             embeddedCover = embeddedCover,
-                            dynamicCoverSource = dynamicCoverSource,
                             isPlaying = isPlaying,
                             playlist = playlist,
                             selectedQueueIndex = selectedQueueIndex,
                             onSelectSong = onQueueSongClick,
                             swipeEnabled = coverSwipeEnabled,
-                            onDynamicCoverFailed = onDynamicCoverFailed,
                             onCenterCoverClick = {
                                 coverControlsVisible = true
                                 coverControlsInteraction++
@@ -343,25 +338,7 @@ internal fun LandscapeCoverPlaybackOverlay(
                     .padding(start = 26.dp, bottom = 22.dp)
             )
         }
-        if (dynamicCoverSource?.preferLandscapeBackground == true) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 12.dp, start = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (showBackButton) {
-                    LandscapeOverlayIconButton(
-                        icon = GlassChevronBackwardIcon,
-                        description = stringResource(R.string.common_back),
-                        selected = false,
-                        onClick = onDismiss
-                    )
-                }
-            }
-        }
-        if (showBackButton && dynamicCoverSource?.preferLandscapeBackground != true) {
+        if (showBackButton) {
             Box(
                 modifier = Modifier
                 .align(Alignment.TopStart)

@@ -51,10 +51,6 @@ class SettingsSearchIndexTest {
             settingsSearchCatalog.first { it.titleRes == R.string.settings_mini_player_swipe_to_open_player }.target
         )
         assertEquals(
-            SettingsSearchTarget.CoverMedia("dynamic_cover"),
-            settingsSearchCatalog.first { it.titleRes == R.string.settings_dynamic_cover }.target
-        )
-        assertEquals(
             SettingsSearchTarget.HomeDisplay("home_shortcuts"),
             settingsSearchCatalog.first { it.titleRes == R.string.settings_home_shortcuts }.target
         )

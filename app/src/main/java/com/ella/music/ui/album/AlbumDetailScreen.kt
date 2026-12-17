@@ -86,10 +86,6 @@ import com.ella.music.ui.components.directionalSortModeDropdownItems
 import com.ella.music.ui.components.ellaPageBackground
 import com.ella.music.ui.player.ImmersiveCoverBackground
 import com.ella.music.ui.player.PlayerPalette
-import com.ella.music.ui.player.buildDynamicCoverNameIndex
-import com.ella.music.ui.player.dynamicCoverSource
-import com.ella.music.ui.player.hasSearchableDynamicCover
-import com.ella.music.ui.player.matchesDynamicCoverIndex
 import com.ella.music.ui.components.rememberLibrarySelectionState
 import com.ella.music.ui.components.rememberSongDeleteRequester
 import com.ella.music.ui.components.selectMetadataCategoryCoverSong
@@ -223,61 +219,8 @@ fun AlbumDetailScreen(
         }
     }
     var coverPreviewVisible by remember(albumPreviewModel) { mutableStateOf(false) }
-    val dynamicCoverEnabled by mainViewModel.settingsManager.dynamicCoverEnabled.collectAsState(initial = false)
-    val dynamicCoverCustomFolders by mainViewModel.settingsManager.dynamicCoverCustomFolders.collectAsState(initial = emptyList())
-    // Prefer nav-time sidecar hint; fall back to a cheap sync sidecar probe on album songs.
-    // Custom-folder matches still resolve async — those stay compact until source != null.
-    val navDynamicHint = remember(albumId) { AlbumDetailLayoutHint.consume(albumId) }
-    val syncSidecarDynamic = remember(albumArtworkRevision, dynamicCoverEnabled) {
-        dynamicCoverEnabled && albumSongs.any { it.hasSearchableDynamicCover() }
-    }
-    val confirmedDynamicBeforeResolve = when {
-        !dynamicCoverEnabled -> false
-        navDynamicHint != null -> navDynamicHint
-        else -> syncSidecarDynamic
-    }
-    val albumDynamicMatch by produceState(
-        initialValue = Pair(
-            confirmedDynamicBeforeResolve,
-            null as com.ella.music.ui.player.DynamicCoverSource?
-        ),
-        albumArtworkRevision,
-        dynamicCoverEnabled,
-        dynamicCoverCustomFolders,
-        album?.name,
-        album?.albumArtist,
-        confirmedDynamicBeforeResolve
-    ) {
-        value = withContext(Dispatchers.IO) {
-            if (!dynamicCoverEnabled || albumSongs.isEmpty()) {
-                false to null
-            } else {
-                val tokens = buildDynamicCoverNameIndex(context, dynamicCoverCustomFolders)
-                // Name-index is only a prefilter. Immersive requires a resolved source —
-                // (hasMatch || source != null) previously forced full-bleed immersive on
-                // static covers that merely token-matched a folder video name.
-                val hasMatch = albumSongs.any { it.matchesDynamicCoverIndex(tokens) }
-                val source = if (hasMatch || confirmedDynamicBeforeResolve) {
-                    albumSongs.asSequence()
-                        .mapNotNull { song ->
-                            song.dynamicCoverSource(
-                                context = context,
-                                includeExternalFiles = true,
-                                customRootPaths = dynamicCoverCustomFolders
-                            )
-                        }
-                        .firstOrNull()
-                } else {
-                    null
-                }
-                (source != null) to source
-            }
-        }
-    }
-    val albumDynamicCoverSource = albumDynamicMatch.second
-    // produceState initial uses confirmed sidecar hint; after IO, first == (source != null).
-    // So: sidecar albums start immersive; token-only false positives never do.
-    val albumUsesImmersiveHeader = albumDynamicMatch.first
+    // 动态封面已下线：专辑详情固定使用 Compact 静态封面布局。
+    val albumUsesImmersiveHeader = false
     val albumPaletteBitmap by produceState<Bitmap?>(
         initialValue = null,
         albumArtworkRevision,
@@ -648,9 +591,6 @@ fun AlbumDetailScreen(
                     onReleaseYearClick = {
                         albumRecordedYear?.let { year -> onNavigateToMetadataCategory("year", year) }
                     },
-                    immersivePlayButtonColor = albumBackgroundPalette.accent,
-                    immersiveDynamicCover = albumUsesImmersiveHeader,
-                    dynamicCoverSource = albumDynamicCoverSource
                 )
             }
 

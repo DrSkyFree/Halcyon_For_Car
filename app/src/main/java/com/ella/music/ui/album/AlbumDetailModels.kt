@@ -77,24 +77,3 @@ internal fun List<Song>.sortedForAlbumDetail(mode: AlbumDetailSongSortMode): Lis
     }
 }
 
-/**
- * Pre-navigation hint so AlbumDetail can pick Compact vs Immersive on first frame.
- * Only set true when a sidecar dynamic cover is confirmed (e.g. song folder has cover.mp4).
- * Name-index / custom-folder matches are resolved asynchronously after enter — those must
- * not force immersive until a DynamicCoverSource is actually resolved.
- */
-internal object AlbumDetailLayoutHint {
-    @Volatile
-    private var pending: Pair<Long, Boolean>? = null
-
-    fun rememberForNavigation(albumId: Long, hasConfirmedDynamicCover: Boolean) {
-        pending = albumId to hasConfirmedDynamicCover
-    }
-
-    fun consume(albumId: Long): Boolean? {
-        val current = pending ?: return null
-        if (current.first != albumId) return null
-        pending = null
-        return current.second
-    }
-}

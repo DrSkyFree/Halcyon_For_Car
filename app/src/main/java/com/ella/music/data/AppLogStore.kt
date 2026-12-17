@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.ella.music.BuildConfig
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -36,6 +37,11 @@ data class AppLogEntry(
 
 object AppLogStore {
     private const val LEGACY_FILE_NAME = "ella_logs.tsv"
+
+    /** 主动内存缓冲：应用内埋点实时可见，不依赖车机上常读不到的 logcat 子进程。 */
+    private val activeBuffer = ActiveLogBuffer()
+    /** 实时日志快照（最新在前），LogScreen 订阅它动态展示。 */
+    val liveEntries: StateFlow<List<AppLogEntry>> = activeBuffer.live
 
     /** 实时采集器尚未产出内容时，一次性读取 ring buffer 的最小间隔。 */
     private const val FALLBACK_DUMP_INTERVAL_MS = 3_000L
@@ -231,9 +237,22 @@ object AppLogStore {
         echoToLogcat: Boolean = true,
         skipIfRecent: Boolean = false
     ) {
-        if (!echoToLogcat) return
-        val priority = normalizeLevel(level).logPriority()
+        val normalized = normalizeLevel(level)
         val safeTag = tag.ifBlank { "RoadTune" }.take(23)
+        // 主动埋点入内存缓冲：这是实时日志的唯一可靠来源（车机 logcat 常不可读）。
+        activeBuffer.add(
+            AppLogEntry(
+                time = System.currentTimeMillis(),
+                level = normalized,
+                tag = safeTag,
+                message = message,
+                type = type.name,
+                detail = detail,
+                relatedId = relatedId
+            )
+        )
+        if (!echoToLogcat) return
+        val priority = normalized.logPriority()
         Log.println(priority, safeTag, message)
         if (!detail.isNullOrBlank()) {
             Log.println(priority, safeTag, detail)
@@ -244,10 +263,12 @@ object AppLogStore {
     }
 
     fun read(context: Context): List<AppLogEntry> {
+        // 主动埋点缓冲优先：实时、可靠，覆盖点击/播放/扫描/闪退全生命周期。
+        val active = activeBuffer.live.value
+        if (active.isNotEmpty()) return active
+        // 主动缓冲为空时才退回 logcat（例如进程刚启动、尚无应用埋点）。
         val snapshot = AppLogcatCollector.snapshot()
         if (snapshot.isNotEmpty()) return snapshot
-        // 采集器刚启动时还没有输出内容，这时退回一次性读取系统 ring buffer。
-        // 限流避免采集器不可用时每次轮询都拉一遍全量日志。
         val now = System.currentTimeMillis()
         if (now - lastFallbackDumpAt < FALLBACK_DUMP_INTERVAL_MS) return emptyList()
         lastFallbackDumpAt = now
@@ -255,6 +276,7 @@ object AppLogStore {
     }
 
     fun clear(context: Context) {
+        activeBuffer.clear()
         AppLogcatCollector.clearSnapshot()
     }
 
@@ -376,6 +398,36 @@ object AppLogStore {
         val file = File(dir, "halcyon-log-${exportTimeFormat()}.txt")
         file.writeText(buildDetailedReport(context, entries, scopeDescription))
         return file
+    }
+
+    /**
+     * 车机版：导出日志直接保存到 Android 9.0 车机系统的 Download 文件夹，
+     * 成功后由调用方提示"已保存成功"。失败时回落到应用外部文件目录。
+     * 返回实际保存的 File，失败返回 null。
+     */
+    fun exportToDownload(context: Context): File? {
+        val report = buildDetailedReport(
+            context = context,
+            entries = activeBuffer.mergedForExport().ifEmpty { read(context) }
+        )
+        val fileName = "RoadTune-log-${exportTimeFormat()}.txt"
+        val candidates = listOfNotNull(
+            runCatching { android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
+            context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS),
+            context.filesDir
+        )
+        for (dir in candidates) {
+            runCatching {
+                dir.mkdirs()
+                val file = File(dir, fileName)
+                file.writeText(report, Charsets.UTF_8)
+                info(context, "LogExport", "Saved to ${file.absolutePath}")
+                return file
+            }.onFailure { error ->
+                warn(context, "LogExport", "Save failed for ${dir.absolutePath}: ${error.message.orEmpty()}")
+            }
+        }
+        return null
     }
 
     fun formatTime(time: Long): String = synchronized(timeFormat) {

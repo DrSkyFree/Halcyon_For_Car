@@ -395,7 +395,6 @@ internal fun playerShortcutLabel(id: String): String = when (id) {
     ActionMenuIds.LYRIC_THEATER -> stringResource(R.string.poster_lyric_theater_fullscreen)
     ActionMenuIds.LYRICS_DISPLAY -> stringResource(R.string.player_lyrics_display)
     ActionMenuIds.MINI_LYRICS_STYLE -> stringResource(R.string.player_mini_lyrics_style)
-    ActionMenuIds.DYNAMIC_COVER -> stringResource(R.string.player_match_dynamic_cover)
     ActionMenuIds.VISUALIZER -> stringResource(R.string.player_visualizer_settings)
     ActionMenuIds.LYRIC_TIMING -> stringResource(R.string.player_lyric_timing)
     ActionMenuIds.LYRIC_OFFSET -> stringResource(R.string.player_lyric_offset)

@@ -70,7 +70,6 @@ internal fun LandscapeCoverPlayerPage(
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     annotation: String,
-    dynamicCoverSource: DynamicCoverSource?,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
@@ -112,7 +111,6 @@ internal fun LandscapeCoverPlayerPage(
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
     beautifulLyricsBackground: Boolean,
-    onDynamicCoverFailed: (String) -> Unit,
     isFavorite: Boolean,
     onToggleMenu: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -195,7 +193,6 @@ internal fun LandscapeCoverPlayerPage(
     val lyricTopPadding = if (ultraWideLandscape) 0.dp else 8.dp
     val titleAboveCover = playerTitlePosition ==
         com.ella.music.data.SettingsManager.PLAYER_TITLE_POSITION_ABOVE_COVER
-    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground }
 
     if (compactPhoneLandscape) {
         CompactPhoneLandscapeCoverPlayerPage(
@@ -203,7 +200,6 @@ internal fun LandscapeCoverPlayerPage(
             embeddedCover = embeddedCover,
             paletteBitmap = paletteBitmap,
             annotation = annotation,
-            dynamicCoverSource = dynamicCoverSource,
             isPlaying = isPlaying,
             currentPosition = currentPosition,
             duration = duration,
@@ -235,7 +231,6 @@ internal fun LandscapeCoverPlayerPage(
             nextSongTitle = nextSongTitle,
             audioSessionId = audioSessionId,
             beautifulLyricsBackground = beautifulLyricsBackground,
-            onDynamicCoverFailed = onDynamicCoverFailed,
             isFavorite = isFavorite,
             onToggleMenu = onToggleMenu,
             onToggleFavorite = onToggleFavorite,
@@ -260,8 +255,7 @@ internal fun LandscapeCoverPlayerPage(
         if (drawBackground) {
             LandscapeCoverModeBackground(
                 palette = palette,
-                dynamicCoverSource = dynamicCoverSource,
-                embeddedCover = embeddedCover,
+                    embeddedCover = embeddedCover,
                 paletteBitmap = paletteBitmap,
                 currentPosition = currentPosition,
                 duration = duration,
@@ -364,21 +358,11 @@ internal fun LandscapeCoverPlayerPage(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (foregroundDynamicCoverSource != null) {
-                            DynamicCoverVideo(
-                                source = foregroundDynamicCoverSource,
-                                isPlaying = isPlaying,
-                                onPlaybackError = { onDynamicCoverFailed(foregroundDynamicCoverSource.failureKey) },
-                                modifier = Modifier.fillMaxSize(),
-                                cornerRadiusDp = 14f
-                            )
-                        } else {
-                            AlbumArtView(
-                                song = song,
-                                embeddedCover = embeddedCover,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                        AlbumArtView(
+                            song = song,
+                            embeddedCover = embeddedCover,
+                            modifier = Modifier.fillMaxSize()
+                        )
                                             }
                 }
                 if (!titleAboveCover) {
@@ -498,7 +482,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
     embeddedCover: Bitmap?,
     paletteBitmap: Bitmap?,
     annotation: String,
-    dynamicCoverSource: DynamicCoverSource?,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
@@ -530,7 +513,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
     beautifulLyricsBackground: Boolean,
-    onDynamicCoverFailed: (String) -> Unit,
     isFavorite: Boolean,
     onToggleMenu: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -560,7 +542,6 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
             ?: SettingsManager.DEFAULT_PLAYER_LYRIC_FOCUS_POSITION
     )
     val lyricFocusRatio = lyricFocusPosition / 10_000f
-    val foregroundDynamicCoverSource = dynamicCoverSource?.takeUnless { it.preferLandscapeBackground }
     val coverGestureModifier = Modifier.playerCoverGestures(
         swipeEnabled = coverSwipeEnabled,
         onSwipePrevious = onSwipePrevious,
@@ -575,8 +556,7 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
         if (drawBackground) {
             LandscapeCoverModeBackground(
                 palette = palette,
-                dynamicCoverSource = dynamicCoverSource,
-                embeddedCover = embeddedCover,
+                    embeddedCover = embeddedCover,
                 paletteBitmap = paletteBitmap,
                 currentPosition = currentPosition,
                 duration = duration,
@@ -613,21 +593,11 @@ private fun CompactPhoneLandscapeCoverPlayerPage(
                         .then(coverGestureModifier),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (foregroundDynamicCoverSource != null) {
-                        DynamicCoverVideo(
-                            source = foregroundDynamicCoverSource,
-                            isPlaying = isPlaying,
-                            onPlaybackError = { onDynamicCoverFailed(foregroundDynamicCoverSource.failureKey) },
-                            modifier = Modifier.fillMaxSize(),
-                            cornerRadiusDp = 22f
-                        )
-                    } else {
-                        PhoneLandscapeCoverImage(
-                            song = song,
-                            embeddedCover = embeddedCover,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    PhoneLandscapeCoverImage(
+                        song = song,
+                        embeddedCover = embeddedCover,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 GlowSeekBar(
