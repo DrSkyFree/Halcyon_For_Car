@@ -62,6 +62,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
@@ -75,9 +76,6 @@ fun LogScreen(
     val scope = rememberCoroutineScope()
     val scrollBehavior = MiuixScrollBehavior()
     var refreshKey by remember { mutableIntStateOf(0) }
-    var query by remember { mutableStateOf("") }
-    var selectedLevel by remember { mutableStateOf<EllaLogLevelFilter?>(null) }
-    var selectedType by remember { mutableStateOf<EllaLogTypeFilter?>(null) }
     var selectedEntry by remember { mutableStateOf<AppLogEntry?>(null) }
     var showDetailSheet by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -111,15 +109,6 @@ fun LogScreen(
         }
     }
 
-    val filteredEntries = remember(entries, selectedLevel, selectedType, query) {
-        val keyword = query.trim()
-        entries.filter { entry ->
-            (selectedLevel == null || selectedLevel?.matches(entry) == true) &&
-                (selectedType == null || selectedType?.matches(entry) == true) &&
-                (keyword.isBlank() || entry.matchesKeyword(context, keyword))
-        }
-    }
-    val allLabel = stringResource(R.string.common_all)
     val shareSubject = stringResource(R.string.logs_share_subject)
     val shareChooserTitle = stringResource(R.string.logs_share_chooser_title)
     val noShareApp = stringResource(R.string.share_no_available_app)
@@ -134,10 +123,7 @@ fun LogScreen(
         scope.launch {
             val filterDescription = buildString {
                 append("process logcat")
-                append("; visible before export=${filteredEntries.size}/${entries.size}")
-                append("; level=${selectedLevel?.name ?: "ALL"}")
-                append("; type=${selectedType?.name ?: "ALL"}")
-                query.trim().takeIf { it.isNotBlank() }?.let { append("; query=${it.take(80)}") }
+                append("; entries=${entries.size}")
             }
             val file = withContext(Dispatchers.IO) {
                 AppLogStore.info(
@@ -339,64 +325,44 @@ fun LogScreen(
                 }
             }
 
-            item("filters") {
-                DiagnosticsCard {
-                    val levelLabels = listOf(allLabel) + EllaLogLevelFilter.entries.map { stringResource(it.labelRes) }
-                    EllaSpinnerPreference(
-                        title = stringResource(R.string.logs_level_filter),
-                        items = levelLabels.map { DropdownItem(title = it) },
-                        selectedIndex = selectedLevel?.let { EllaLogLevelFilter.entries.indexOf(it) + 1 } ?: 0,
-                        onSelectedIndexChange = { index ->
-                            selectedLevel = if (index == 0) null else EllaLogLevelFilter.entries[index - 1]
+            item("live-log") {
+                if (collectorRunning) {
+                    DiagnosticsCard {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(
+                                text = stringResource(R.string.logs_live_title),
+                                color = MiuixTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            val live = remember(entries) { entries.takeLast(60).asReversed() }
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(240.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                itemsIndexed(items = live) { _, entry ->
+                                    Text(
+                                        text = "[${entry.level}] ${entry.tag}: ${entry.message}",
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        fontSize = 10.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
-                    )
-                    val typeLabels = listOf(allLabel) + EllaLogTypeFilter.entries.map { stringResource(it.labelRes) }
-                    EllaSpinnerPreference(
-                        title = stringResource(R.string.logs_type_filter),
-                        items = typeLabels.map { DropdownItem(title = it) },
-                        selectedIndex = selectedType?.let { EllaLogTypeFilter.entries.indexOf(it) + 1 } ?: 0,
-                        onSelectedIndexChange = { index ->
-                            selectedType = if (index == 0) null else EllaLogTypeFilter.entries[index - 1]
-                        }
-                    )
-                }
-            }
-
-            item("search") {
-                DiagnosticsSearchBar(
-                    query = query,
-                    onQueryChange = { query = it }
-                )
-            }
-
-            item("summary") {
-                DiagnosticsCard {
-                    BasicComponent(
-                        title = stringResource(R.string.logs_summary_title),
-                        summary = stringResource(
-                            R.string.logs_summary,
-                            entries.size,
-                            filteredEntries.size,
-                            entries.count { it.level.equals("ERROR", true) },
-                            entries.count { it.level.equals("WARNING", true) || it.level.equals("WARN", true) }
-                        )
-                    )
-                }
-            }
-
-            if (filteredEntries.isEmpty()) {
-                item("empty") {
-                    DiagnosticsEmptyCard(
-                        text = if (entries.isEmpty()) stringResource(R.string.logs_empty) else stringResource(R.string.logs_empty_filtered)
-                    )
-                }
-            } else {
-                itemsIndexed(
-                    items = filteredEntries,
-                    key = { index, entry ->
-                        "${index}-${entry.time}-${entry.level}-${entry.tag}-${entry.message.hashCode()}"
                     }
-                ) { _, entry ->
+                }
+            }
+            itemsIndexed(
+                items = entries,
+                key = { index, entry ->
+                    "${index}-${entry.time}-${entry.level}-${entry.tag}-${entry.message.hashCode()}"
+                }
+            ) { _, entry ->
                     AppLogItem(
                         entry = entry,
                         onClick = {
@@ -405,7 +371,6 @@ fun LogScreen(
                         }
                     )
                 }
-            }
         }
     }
 

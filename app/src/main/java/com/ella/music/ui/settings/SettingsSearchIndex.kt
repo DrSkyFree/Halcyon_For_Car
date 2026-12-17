@@ -37,7 +37,6 @@ internal data class SettingsSearchDefinition(
  * a preference between settings pages cannot silently leave a stale name-based fallback route.
  */
 private val manualSettingsSearchCatalog = listOf(
-    SettingsSearchDefinition(R.string.settings_experimental, R.string.settings_experimental_summary, "实验 测试 淡入淡出 experimental crossfade", SettingsSearchTarget.Page("experimental_settings")),
     SettingsSearchDefinition(R.string.settings_appearance_home, R.string.settings_appearance_home_summary, "主题 深色 浅色 跟随系统 语言 图标 壁纸 启动画面 底栏 沉浸 播放页 背景 屏幕 显示 字体 分辨率 使用设备 缩放 边距 theme language appearance", SettingsSearchTarget.AppearanceHub),
     SettingsSearchDefinition(R.string.settings_display_font_page, R.string.settings_display_font_page_summary, "屏幕 显示 字体 字号 font display", SettingsSearchTarget.AppearancePage("display_font")),
     SettingsSearchDefinition(R.string.settings_app_font_scale, R.string.settings_app_font_scale_summary, "字体 字号 大小 缩放 font scale", SettingsSearchTarget.AppearancePage("display_font")),
@@ -46,7 +45,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_app_display_scale, R.string.settings_app_display_scale_summary, "界面缩放 放大 缩小 整体 display zoom", SettingsSearchTarget.AppearancePage("car_display")),
     SettingsSearchDefinition(R.string.settings_resolution_adapt_page, R.string.settings_resolution_adapt_page_summary, "分辨率 适配 密度 屏幕 resolution", SettingsSearchTarget.AppearancePage("resolution")),
     SettingsSearchDefinition(R.string.settings_bottom_dock_items, R.string.settings_bottom_dock_items_summary, "底栏 底部导航 导航栏 入口 顺序 预览 搜索 dock navigation", SettingsSearchTarget.BottomNavigation),
-    SettingsSearchDefinition(R.string.settings_bottom_dock_merge_search, R.string.settings_bottom_dock_merge_search_summary, "底栏 搜索 合并 收缩 迷你播放条 歌词", SettingsSearchTarget.BottomNavigation),
     SettingsSearchDefinition(R.string.settings_player_shortcut_items, R.string.settings_player_shortcut_items_summary, "播放页 快捷操作 快捷功能 菜单 预览 排序 player shortcut", SettingsSearchTarget.PlayerShortcuts("horizontal")),
     SettingsSearchDefinition(R.string.settings_non_immersive_player_shortcuts, R.string.settings_non_immersive_player_shortcuts_summary, "非沉浸 播放页 快捷操作 底部", SettingsSearchTarget.PlayerShortcuts("non_immersive")),
 

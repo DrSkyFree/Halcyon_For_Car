@@ -112,10 +112,7 @@ import com.ella.music.ui.navigation.recordNavigationPageBackground
 import com.ella.music.ui.navigation.Screen
 import com.ella.music.ui.player.PlayerScreen
 import com.ella.music.ui.settings.BackupType
-import com.ella.music.ui.settings.WebDavCloudRestoreCoordinator
-import com.ella.music.ui.settings.availableBackupTypes
 import com.ella.music.ui.settings.hasPortableBackupAssets
-import com.ella.music.ui.settings.toWebDavRestoreTypes
 import com.ella.music.ui.search.LocalLibrarySearchDockState
 import com.ella.music.ui.search.rememberLibrarySearchDockState
 import com.ella.music.viewmodel.MainViewModel
@@ -185,10 +182,18 @@ fun EllaApp(
     }
     val currentRoute = if (navigationRoute == MAIN_PAGES_ROUTE) mainPageState.selectedRoute else navigationRoute
     val scope = rememberCoroutineScope()
-    val pendingWebDavRestore by WebDavCloudRestoreCoordinator.pending.collectAsState()
     val pendingAppUpgradeNotice by com.ella.music.data.AppUpgradeNotice.pending.collectAsState()
-    val webDavRestoreDefaults by settingsManager.webDavRestoreDefaultTypes.collectAsState(initial = "")
-    var webDavRestoreBusy by remember { mutableStateOf(false) }
+    // 日志抓取进行中：全局左下角红字提示（车机需求 P1）。
+    val logCaptureOn by com.ella.music.data.AppLogcatCollector.enabled.collectAsState()
+    var logCaptureTick by remember { mutableStateOf(0) }
+    LaunchedEffect(logCaptureOn) {
+        if (!logCaptureOn) return@LaunchedEffect
+        while (true) {
+            logCaptureTick++
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    val logCaptureRunning = logCaptureOn && com.ella.music.data.AppLogcatCollector.isRunning
     val mainActivity = context as? MainActivity
     val launchIntent = remember { activity?.intent }
     val currentProcessingIntent = remember { mutableStateOf(launchIntent) }
@@ -1002,6 +1007,18 @@ fun EllaApp(
                 }
             }
 
+            if (logCaptureRunning) {
+                top.yukonga.miuix.kmp.basic.Text(
+                    text = "日志正在抓取中",
+                    color = androidx.compose.ui.graphics.Color.Red,
+                    fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.BottomStart)
+                        .padding(start = 24.dp, bottom = 18.dp)
+                )
+            }
+
             val appUpgradeNotice = pendingAppUpgradeNotice
             AppUpgradeNoticeDialog(
                 show = appUpgradeNotice != null && libraryCacheLoaded,
@@ -1015,35 +1032,7 @@ fun EllaApp(
                 onLater = { com.ella.music.data.AppUpgradeNotice.acknowledge(context) }
             )
 
-            val cloudCandidate = pendingWebDavRestore
-            WebDavCloudRestorePromptDialog(
-                show = cloudCandidate != null,
-                restoring = webDavRestoreBusy,
-                onDismiss = {
-                    cloudCandidate ?: return@WebDavCloudRestorePromptDialog
-                    scope.launch { WebDavCloudRestoreCoordinator.dismiss(context, cloudCandidate) }
-                },
-                onRestore = {
-                    cloudCandidate ?: return@WebDavCloudRestorePromptDialog
-                    val availableTypes = cloudCandidate.root.availableBackupTypes()
-                    val configuredTypes = webDavRestoreDefaults.toWebDavRestoreTypes().intersect(availableTypes)
-                    val selectedTypes = configuredTypes.ifEmpty {
-                        availableTypes.ifEmpty { BackupType.entries.toSet() }
-                    }
-                    webDavRestoreBusy = true
-                    scope.launch {
-                        runCatching {
-                            WebDavCloudRestoreCoordinator.restore(context, cloudCandidate, selectedTypes)
-                        }.onSuccess {
-                            mainViewModel.scanMusic()
-                            Toast.makeText(context, R.string.settings_backup_restore_success, Toast.LENGTH_SHORT).show()
-                        }.onFailure {
-                            Toast.makeText(context, R.string.settings_backup_restore_failed, Toast.LENGTH_LONG).show()
-                        }
-                        webDavRestoreBusy = false
-                    }
-                }
-            )
+
             }
         
     }

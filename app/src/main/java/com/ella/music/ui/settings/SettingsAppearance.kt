@@ -73,7 +73,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
 
 
         "auto_show_search_keyboard", "search_reopen_behavior", "search_click_playback_mode",
-        "playlist_show_rating_filter", "library_show_rating_filter", "list_quality_display",
+        "playlist_show_rating_filter", "library_show_rating_filter",
         "song_rating_display_stars", "mini_player_long_press",
         "list_action", "list_action_menu", "song_info_layout", "queue_toolbar",
         "exclude_search_results_from_playlist", "open_player_on_play", "play_next_in_lists",
@@ -337,12 +337,7 @@ internal fun SettingsAppearanceSection(
         "playerLandscapeStyle",
         SettingsManager.DEFAULT_PLAYER_LANDSCAPE_STYLE
     )
-    val playlistSpecialEntriesVisible by settingsManager.playlistSpecialEntriesVisible.collectCachedAsState("playlistSpecialEntriesVisible", false)
     val showPlayNextInLists by settingsManager.showPlayNextInLists.collectCachedAsState("showPlayNextInLists", false)
-    val listQualityDisplayMode by settingsManager.listQualityDisplayMode.collectCachedAsState(
-        "listQualityDisplayMode",
-        SettingsManager.LIST_QUALITY_DISPLAY_TABLET
-    )
     val librarySongTitleMarquee by settingsManager.librarySongTitleMarquee.collectCachedAsState("librarySongTitleMarquee", true)
     val showRemoveFromPlaylistButton by settingsManager.showRemoveFromPlaylistButton.collectCachedAsState("showRemoveFromPlaylistButton", true)
     val excludeSearchResultsFromPlaylist by settingsManager.excludeSearchResultsFromPlaylist.collectCachedAsState("excludeSearchResultsFromPlaylist", false)
@@ -358,7 +353,6 @@ internal fun SettingsAppearanceSection(
         SettingsManager.DEFAULT_SEARCH_REOPEN_BEHAVIOR
     )
     val openPlayerOnPlay by settingsManager.openPlayerOnPlay.collectCachedAsState("openPlayerOnPlay", false)
-    val miniPlayerLongPressSource by settingsManager.miniPlayerLongPressSource.collectCachedAsState("miniPlayerLongPressSource", false)
     val playerBgTheme by settingsManager.playerBackgroundTheme.collectCachedAsState(
         "playerBgTheme",
         SettingsManager.PLAYER_BG_THEME_FOLLOW_SYSTEM
@@ -511,14 +505,6 @@ internal fun SettingsAppearanceSection(
     )
     val selectedThemeMode = themeMode.coerceIn(themeLabels.indices)
     val themeEntries = remember(themeLabels) { themeLabels.map { DropdownItem(title = it) } }
-    val listQualityDisplayLabels = listOf(
-        stringResource(R.string.settings_list_quality_display_tablet),
-        stringResource(R.string.settings_list_quality_display_phone),
-        stringResource(R.string.settings_list_quality_display_always)
-    )
-    val listQualityDisplayEntries = remember(listQualityDisplayLabels) {
-        listQualityDisplayLabels.map { DropdownItem(title = it) }
-    }
 
     // 车机版只随包发布简体中文：语言选项收敛为唯一一项，其余语种资源已移除。
     val languageOptions = listOf(
@@ -829,21 +815,6 @@ internal fun SettingsAppearanceSection(
             } // search-anchor:end
 
             // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_list_quality_display) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_list_quality_display),
-                summary = listQualityDisplayLabels[
-                    listQualityDisplayMode.coerceIn(listQualityDisplayLabels.indices)
-                ],
-                items = listQualityDisplayEntries,
-                selectedIndex = listQualityDisplayMode.coerceIn(listQualityDisplayLabels.indices),
-                onSelectedIndexChange = { index ->
-                    scope.launch { settingsManager.setListQualityDisplayMode(index) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
             SettingsSearchAnchor(R.string.settings_show_play_next_in_lists) {
             SwitchPreference(
                 title = stringResource(R.string.settings_show_play_next_in_lists),
@@ -962,27 +933,6 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_playlist_special_entries) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_playlist_special_entries),
-                summary = stringResource(R.string.settings_playlist_special_entries_summary),
-                checked = playlistSpecialEntriesVisible,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setPlaylistSpecialEntriesVisible(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_mini_player_long_press_source) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_mini_player_long_press_source),
-                summary = stringResource(R.string.settings_mini_player_long_press_source_summary),
-                checked = miniPlayerLongPressSource,
-                onCheckedChange = { scope.launch { settingsManager.setMiniPlayerLongPressSource(it) } }
-            )
-            } // search-anchor:end
 
         }
     }

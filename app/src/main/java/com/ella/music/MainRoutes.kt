@@ -139,7 +139,6 @@ internal fun String?.isSettingsGraphRoute(): Boolean {
         path == "backup_settings" ||
         path == "cover_media_settings" ||
         path == "settings_maintenance" ||
-        path == "experimental_settings" ||
         path == "performance_diagnostics" ||
         path == "logs" ||
         path == "appearance_subpage" ||

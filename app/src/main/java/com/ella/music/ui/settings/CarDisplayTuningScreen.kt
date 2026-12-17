@@ -98,23 +98,6 @@ internal fun CarDisplayTuningScreen(
         )
         } // search-anchor:end
 
-        SmallTitle(text = stringResource(R.string.car_display_cover_group))
-
-        val scales = scaleItems()
-
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.car_display_cover_scale) {
-        EllaSpinnerPreference(
-            items = scales.map { DropdownItem(text = it.label) },
-            selectedIndex = nearestIndex(scales.map { it.percent }, (settings.coverScale * 100).toInt()),
-            title = stringResource(R.string.car_display_cover_scale),
-            summary = stringResource(R.string.car_display_cover_scale_summary),
-            onSelectedIndexChange = { index ->
-                scope.launch { store.setCoverScale(scales[index].value) }
-            }
-        )
-        } // search-anchor:end
-
         SmallTitle(text = stringResource(R.string.car_display_margin_group))
 
         val margins = marginItems()

@@ -26,7 +26,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRIC_TRANS
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRICS_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_RIGHT_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER
-import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LONG_PRESS_SOURCE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_THEME
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR
@@ -168,7 +167,6 @@ interface PlayerUiSettingsAccess {
     suspend fun setMiniPlayerLyricsEnabled(enabled: Boolean)
     suspend fun setMiniPlayerRightButton(mode: Int)
     suspend fun setMiniPlayerSwipeToOpenPlayer(enabled: Boolean)
-    suspend fun setMiniPlayerLongPressSource(enabled: Boolean)
     suspend fun setPlayerProgressInfoIndex(index: Int)
     suspend fun setPlayerProgressInfoPriority(priority: String)
     suspend fun setPlayerProgressLongPressCycle(enabled: Boolean)
@@ -252,7 +250,7 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override val miniPlayerSwipeToOpenPlayer: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER] ?: true }
     override val miniPlayerLongPressSource: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_MINI_PLAYER_LONG_PRESS_SOURCE] ?: false }
+        kotlinx.coroutines.flow.flowOf(false)
     override val playerProgressInfoIndex: Flow<Int> =
         context.dataStore.data.map { (it[KEY_PLAYER_PROGRESS_INFO_INDEX] ?: 0).coerceAtLeast(0) }
     override val playerProgressInfoPriority: Flow<String> =
@@ -466,10 +464,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setMiniPlayerSwipeToOpenPlayer(enabled: Boolean) {
         context.dataStore.edit { it[KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER] = enabled }
-    }
-
-    override suspend fun setMiniPlayerLongPressSource(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MINI_PLAYER_LONG_PRESS_SOURCE] = enabled }
     }
 
     override suspend fun setPlayerProgressInfoIndex(index: Int) {

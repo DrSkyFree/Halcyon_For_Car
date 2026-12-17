@@ -369,15 +369,6 @@ internal fun SettingsLyricsSection(
         }
     }
 
-    // 车机版裁剪：词幕（Lyricon）、实时活动通知歌词等外部歌词投递入口下线，
-    // 这里只保留媒体通知栏按钮的组合设置。
-    SmallTitle(text = stringResource(R.string.settings_media_notification_section))
-    SettingsCardGroup(highlight = highlightKey == "lyric_output") {
-        Column {
-            SettingsLyricOutputControls()
-        }
-    }
-
     EllaMiuixBottomSheet(
         show = showBlacklistSheet,
         title = stringResource(R.string.settings_lyric_line_blacklist),

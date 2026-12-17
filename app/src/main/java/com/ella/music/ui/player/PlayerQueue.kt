@@ -51,7 +51,6 @@ import com.ella.music.ui.components.ConfirmDangerDialog
 import com.ella.music.ui.components.ArtworkUsage
 import com.ella.music.ui.components.DefaultAlbumCover
 import com.ella.music.ui.components.ExplicitSongTitle
-import com.ella.music.ui.components.AudioQualityListBadge
 import com.ella.music.ui.components.SongRatingIndicator
 import com.ella.music.ui.components.SafeCoverImage
 import com.ella.music.data.audioQualitySummary
@@ -173,13 +172,6 @@ internal fun PlayerQueueMenu(
     val queueToolbarLayout by settingsManager.queueToolbarLayout.collectAsState(initial = "")
     val ratingDisplayMode by settingsManager.songRatingDisplayMode.collectAsState(
         initial = com.ella.music.data.SettingsManager.SONG_RATING_DISPLAY_STAR_NUMBER
-    )
-    val listQualityMode by settingsManager.listQualityDisplayMode.collectAsState(
-        initial = com.ella.music.data.SettingsManager.LIST_QUALITY_DISPLAY_TABLET
-    )
-    val showQueueQuality = com.ella.music.data.SettingsManager.shouldShowListQuality(
-        listQualityMode,
-        queueContext.resources.configuration.smallestScreenWidthDp
     )
     val queueActions = remember(queueToolbarLayout) {
         com.ella.music.data.ActionMenuLayout.parse(
@@ -487,20 +479,6 @@ internal fun PlayerQueueMenu(
                                     com.ella.music.data.PlaybackSourceNavigation.isNavigableSourceKey(effectiveCurrentSourceKey))
                             )
                         val isFavorite = queueSong.playlistIdentityKey() in favoriteSongKeys
-                        val audioInfo by androidx.compose.runtime.produceState<AudioInfo?>(
-                            initialValue = null,
-                            queueSong.id,
-                            showQueueQuality
-                        ) {
-                            value = if (!showQueueQuality) {
-                                null
-                            } else {
-                                withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    MusicRepository.getInstance(queueContext).getAudioInfo(queueSong)
-                                }
-                            }
-                        }
-                        val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -563,10 +541,6 @@ internal fun PlayerQueueMenu(
                                     }
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (qualityTag != null) {
-                                        AudioQualityListBadge(qualityTag)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                    }
                                     Text(
                                         text = listOf(queueSong.artist, queueSong.album)
                                             .map { it.trim() }

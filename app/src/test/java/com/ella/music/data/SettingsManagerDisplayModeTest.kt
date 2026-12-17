@@ -167,45 +167,6 @@ class SettingsManagerDisplayModeTest {
     }
 
     @Test
-    fun `list quality display follows tablet phone and always modes`() {
-        assertEquals(
-            true,
-            SettingsManager.shouldShowListQuality(
-                SettingsManager.LIST_QUALITY_DISPLAY_TABLET,
-                600
-            )
-        )
-        assertEquals(
-            false,
-            SettingsManager.shouldShowListQuality(
-                SettingsManager.LIST_QUALITY_DISPLAY_TABLET,
-                411
-            )
-        )
-        assertEquals(
-            true,
-            SettingsManager.shouldShowListQuality(
-                SettingsManager.LIST_QUALITY_DISPLAY_PHONE,
-                411
-            )
-        )
-        assertEquals(
-            false,
-            SettingsManager.shouldShowListQuality(
-                SettingsManager.LIST_QUALITY_DISPLAY_PHONE,
-                600
-            )
-        )
-        assertEquals(
-            true,
-            SettingsManager.shouldShowListQuality(
-                SettingsManager.LIST_QUALITY_DISPLAY_ALWAYS,
-                411
-            )
-        )
-    }
-
-    @Test
     fun `new installations default to DeepSeek AI provider`() {
         assertEquals("https://api.deepseek.com/v1", SettingsManager.DEFAULT_OPENAI_BASE_URL)
         assertEquals("deepseek-flash", SettingsManager.DEFAULT_OPENAI_MODEL)

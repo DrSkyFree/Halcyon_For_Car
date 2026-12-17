@@ -7,8 +7,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_BLUETOOTH_LYRIC_PRONUNC
 import com.ella.music.data.SettingsManager.Companion.KEY_BLUETOOTH_LYRIC_TRANSLATION
 import com.ella.music.data.SettingsManager.Companion.KEY_COLOROS_LOCK_SCREEN_LYRIC_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_COLOROS_LOCK_SCREEN_LYRIC_MODE
-import com.ella.music.data.SettingsManager.Companion.KEY_MEDIA_NOTIFICATION_BUTTONS
-import com.ella.music.data.SettingsManager.Companion.normalizeMediaNotificationButtonIds
 import com.ella.music.data.SettingsManager.Companion.LIVE_UPDATE_LYRIC_MODE_ORIGINAL
 import com.ella.music.data.SettingsManager.Companion.LIVE_UPDATE_LYRIC_MODE_PRONUNCIATION
 import com.ella.music.data.SettingsManager.Companion.LIVE_UPDATE_LYRIC_DISPLAY_MODE_COMPACT
@@ -35,7 +33,6 @@ interface SystemLyricSettingsAccess {
     val bluetoothLyricEnabled: Flow<Boolean>
     val bluetoothLyricTranslation: Flow<Boolean>
     val bluetoothLyricPronunciation: Flow<Boolean>
-    suspend fun setMediaNotificationButtonIds(ids: List<String>)
     suspend fun setBluetoothLyricEnabled(enabled: Boolean)
     suspend fun setBluetoothLyricTranslation(enabled: Boolean)
     suspend fun setBluetoothLyricPronunciation(enabled: Boolean)
@@ -43,23 +40,16 @@ interface SystemLyricSettingsAccess {
 
 internal class SystemLyricSettingsAccessImpl(private val context: Context) : SystemLyricSettingsAccess {
 
-    override val mediaNotificationButtonIds: Flow<List<String>> = context.dataStore.data.map {
-        normalizeMediaNotificationButtonIds(it[KEY_MEDIA_NOTIFICATION_BUTTONS].orEmpty())
-    }
+    // 车机版：通知按钮组合固定默认（播放模式、爱心），设置项已裁剪。
+    override val mediaNotificationButtonIds: Flow<List<String>> =
+        kotlinx.coroutines.flow.flowOf(SettingsManager.DEFAULT_MEDIA_NOTIFICATION_BUTTON_IDS)
     override val bluetoothLyricEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_BLUETOOTH_LYRIC_ENABLED] ?: false }
     override val bluetoothLyricTranslation: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_BLUETOOTH_LYRIC_TRANSLATION] ?: true }
     override val bluetoothLyricPronunciation: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_BLUETOOTH_LYRIC_PRONUNCIATION] ?: false }
-    override suspend fun setMediaNotificationButtonIds(ids: List<String>) {
-        context.dataStore.edit {
-            it[KEY_MEDIA_NOTIFICATION_BUTTONS] = normalizeMediaNotificationButtonIds(
-                ids.joinToString(",")
-            ).joinToString(",")
-        }
-    }
-
+    
     override suspend fun setBluetoothLyricEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_BLUETOOTH_LYRIC_ENABLED] = enabled }
     }

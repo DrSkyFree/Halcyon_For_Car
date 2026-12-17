@@ -5,10 +5,8 @@ import android.os.Build
 import com.ella.music.data.AppLogStore
 import com.ella.music.data.AppIconManager
 import com.ella.music.data.SettingsManager
-import com.ella.music.data.webdav.WebDavClient
 import com.ella.music.data.scanner.UsbMountWatcher
 import com.ella.music.ui.LibrarySortUiState
-import com.ella.music.ui.settings.WebDavAutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +19,6 @@ class EllaApp : Application() {
         super.onCreate()
         // Before anything touches DataStore: tells a clean install apart from an over-install.
         runCatching { com.ella.music.data.AppUpgradeNotice.capture(this) }
-        WebDavClient.initContext(this)
         // U 盘热插拔：进程级监听（挂载广播 + 卷指纹轮询）。
         runCatching { UsbMountWatcher.start(this) }
             .onFailure { AppLogStore.warn(this, "EllaApp", "UsbMountWatcher start failed", it) }
@@ -39,7 +36,6 @@ class EllaApp : Application() {
 
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val settingsManager = SettingsManager.getInstance(this)
-        WebDavAutoBackupScheduler.start(this, appScope)
 
         // Warm the process-wide sort singleton off the main thread. runBlocking here previously
         // stalled Application.onCreate (and cold start) whenever DataStore was slow — especially

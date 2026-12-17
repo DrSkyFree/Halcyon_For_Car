@@ -107,8 +107,7 @@ internal class PlayerPlaybackSettingsBridge(
                         return@collectLatest
                     }
 
-                    // Per-decoder PCM gain is owned by PlaybackService. Presentation may already
-                    // show the incoming crossfade item while the outgoing decoder is still audible.
+                    // Per-decoder PCM gain is owned by PlaybackService.
 
                     // Warm nearby entries so normal automatic transitions already have a gain.
                     withContext(Dispatchers.IO) {

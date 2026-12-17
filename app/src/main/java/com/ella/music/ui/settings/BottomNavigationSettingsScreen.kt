@@ -66,7 +66,7 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
     val storedItems by settingsManager.bottomDockItems.collectAsState(
         initial = SettingsManager.DEFAULT_BOTTOM_DOCK_ITEMS.split(',')
     )
-    val mergeSearch by settingsManager.bottomDockMergeSearch.collectAsStateSeeded(initial = true)
+    val mergeSearch = true
     val maxSelectableItems = SettingsManager.maxBottomDockItems(mergeSearch)
     val startupItem by settingsManager.bottomDockStartupItem.collectAsState(
         initial = SettingsManager.DEFAULT_BOTTOM_DOCK_STARTUP_ITEM
@@ -221,18 +221,6 @@ fun BottomNavigationSettingsScreen(onBack: () -> Unit) {
 
             SmallTitle(text = stringResource(R.string.settings_bottom_dock_selected))
             SettingsCardGroup {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_bottom_dock_merge_search) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_bottom_dock_merge_search),
-                    summary = stringResource(R.string.settings_bottom_dock_merge_search_summary),
-                    checked = mergeSearch,
-                    onCheckedChange = { enabled ->
-                        scope.launch { settingsManager.setBottomDockMergeSearch(enabled) }
-                    }
-                )
-                } // search-anchor:end
-
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_bottom_dock_items) {
                 ArrowPreference(

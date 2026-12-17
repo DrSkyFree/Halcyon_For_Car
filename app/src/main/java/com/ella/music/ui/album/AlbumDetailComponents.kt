@@ -420,10 +420,6 @@ private fun AlbumTrackRow(
     titleOverride: String? = null,
     dragSelectedSongs: List<Song> = emptyList()
 ) {
-    val audioInfo by produceState<AudioInfo?>(initialValue = null, song.id, song.dateModified, loadAudioInfo) {
-        value = withContext(Dispatchers.IO) { loadAudioInfo(song) }
-    }
-    val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val context = LocalContext.current
     val sourceView = LocalView.current
 
@@ -476,10 +472,6 @@ private fun AlbumTrackRow(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!qualityTag.isNullOrBlank()) {
-                    AudioQualityListBadge(qualityTag)
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
                 Text(
                     text = song.artist.ifBlank { stringResource(R.string.player_unknown_artist) },
                     fontSize = 12.sp,

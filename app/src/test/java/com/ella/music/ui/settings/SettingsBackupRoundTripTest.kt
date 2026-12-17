@@ -80,28 +80,13 @@ class SettingsBackupRoundTripTest {
         settings.restoreSettingsJson(org.json.JSONObject().put("search_all_category_types", "folder,genre"))
         assertEquals(setOf("genre"), settings.searchAllCategoryTypes.first())
     }
-    @Test fun newExportStackAndWebDavPreferencesSurviveSettingsRoundTrip() = runBlocking {
+    @Test fun exportStackPreferencesSurviveSettingsRoundTrip() = runBlocking {
         val settings = SettingsManager.getInstance(RuntimeEnvironment.getApplication())
         settings.setArtistImageSaveLocation("content://artist-directory")
-        settings.setWebDavBackupUrl("https://dav.example.com/backup")
-        settings.setWebDavBackupPath("/music")
-        settings.setWebDavBackupCredentials("listener", "secret")
         val backup = settings.exportSettingsJson()
         settings.setArtistImageSaveLocation("default")
-        settings.setWebDavBackupUrl("")
-        settings.setWebDavBackupPath("")
-        settings.setWebDavBackupCredentials("", "")
         settings.restoreSettingsJson(backup)
         assertEquals("content://artist-directory", settings.artistImageSaveLocation.first())
-        assertEquals("https://dav.example.com/backup", settings.webDavBackupUrl.first())
-        assertEquals("/music", settings.webDavBackupPath.first())
-        assertEquals("listener", settings.webDavBackupUsername.first())
-        // WebDAV 备份凭据沿用上游行为随设置备份一起导出（换机后可直接恢复），这里锁定该行为。
-        assertEquals("secret", backup.getString("webdav_backup_password"))
-        assertEquals("secret", settings.webDavBackupPassword.first())
-        val onlineBackup = backup.filterBackupSettings(setOf(BackupType.OnlineSources))
-        assertEquals("https://dav.example.com/backup", onlineBackup.getString("webdav_backup_url"))
-        assertEquals(false, backup.filterBackupSettings(setOf(BackupType.Personalization)).has("webdav_backup_url"))
     }
     @Test fun incompatibleValuesDoNotEraseCompatiblePreferences() = runBlocking {
         val context = RuntimeEnvironment.getApplication()

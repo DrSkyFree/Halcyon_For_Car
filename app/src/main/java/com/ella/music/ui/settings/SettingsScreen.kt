@@ -93,7 +93,6 @@ fun SettingsScreen(
     onNavigateToCoverMediaSettings: () -> Unit = onNavigateToAppearanceSettings,
     onNavigateToHighlightedCoverMediaSettings: (String) -> Unit = { onNavigateToCoverMediaSettings() },
     onNavigateToMaintenance: () -> Unit = {},
-    onNavigateToExperimental: () -> Unit = {},
     onBack: () -> Unit = {},
     showBackButton: Boolean = true,
     mainViewModel: MainViewModel? = null,
@@ -345,15 +344,6 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsCardGroup {
-                    Column {
-                        ArrowPreference(
-                            title = stringResource(R.string.settings_experimental),
-                            summary = stringResource(R.string.settings_experimental_summary),
-                            onClick = onNavigateToExperimental
-                        )
-                    }
-                }
 
                 SmallTitle(text = stringResource(R.string.settings_maintenance), insideMargin = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, bottom = 8.dp))
 

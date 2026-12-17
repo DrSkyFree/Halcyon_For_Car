@@ -41,7 +41,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_ALL_FILES_ACCESS_PROMPT
 import com.ella.music.data.SettingsManager.Companion.KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_NEXT_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_CUSTOM_ORDER
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE
 import com.ella.music.data.SettingsManager.Companion.KEY_SCAN_EXCLUDE_FOLDERS
 import com.ella.music.data.SettingsManager.Companion.KEY_SCAN_INCLUDE_FOLDERS
 import com.ella.music.data.SettingsManager.Companion.KEY_SEARCH_ALL_CATEGORY_TYPES
@@ -60,9 +59,6 @@ import com.ella.music.data.SettingsManager.Companion.DEFAULT_ARTIST_IMAGE_SOURCE
 import com.ella.music.data.lastfm.DEFAULT_LAST_FM_WIKI_REGION
 import com.ella.music.data.lastfm.normalizeLastFmWikiRegion
 import com.ella.music.data.SettingsManager.Companion.KEY_SHOW_PLAY_NEXT_IN_LISTS
-import com.ella.music.data.SettingsManager.Companion.KEY_LIST_QUALITY_DISPLAY_MODE
-import com.ella.music.data.SettingsManager.Companion.LIST_QUALITY_DISPLAY_TABLET
-import com.ella.music.data.SettingsManager.Companion.LIST_QUALITY_DISPLAY_ALWAYS
 import com.ella.music.data.SettingsManager.Companion.KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_SONG_RATING_DISPLAY_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_TAG_IGNORE_CASE
@@ -96,7 +92,6 @@ interface LibrarySettingsAccess {
     val fileNameParseMode: Flow<FileNameParseMode>
     val playlistSpecialEntriesVisible: Flow<Boolean>
     val showPlayNextInLists: Flow<Boolean>
-    val listQualityDisplayMode: Flow<Int>
     val showRemoveFromPlaylistButton: Flow<Boolean>
     val excludeSearchResultsFromPlaylist: Flow<Boolean>
     val searchClickPlaybackMode: Flow<Int>
@@ -148,9 +143,7 @@ interface LibrarySettingsAccess {
     suspend fun setFilterVideoFiles(enabled: Boolean)
     suspend fun setFolderNameAsAlbumWhenMissing(enabled: Boolean)
     suspend fun setFileNameParseMode(mode: FileNameParseMode)
-    suspend fun setPlaylistSpecialEntriesVisible(visible: Boolean)
     suspend fun setShowPlayNextInLists(enabled: Boolean)
-    suspend fun setListQualityDisplayMode(mode: Int)
     suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean)
     suspend fun setExcludeSearchResultsFromPlaylist(enabled: Boolean)
     suspend fun setSearchClickPlaybackMode(mode: Int)
@@ -224,14 +217,9 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
 
     override val playlistSpecialEntriesVisible: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE] ?: false }
+        kotlinx.coroutines.flow.flowOf(false)
     override val showPlayNextInLists: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_SHOW_PLAY_NEXT_IN_LISTS] ?: false }
-    override val listQualityDisplayMode: Flow<Int> =
-        context.dataStore.data.map {
-            (it[KEY_LIST_QUALITY_DISPLAY_MODE] ?: LIST_QUALITY_DISPLAY_TABLET)
-                .coerceIn(LIST_QUALITY_DISPLAY_TABLET, LIST_QUALITY_DISPLAY_ALWAYS)
-        }
     override val showRemoveFromPlaylistButton: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON] ?: true }
     override val excludeSearchResultsFromPlaylist: Flow<Boolean> =
@@ -405,21 +393,8 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.edit { it[KEY_FILE_NAME_PARSE_MODE] = mode.ordinal }
     }
 
-    override suspend fun setPlaylistSpecialEntriesVisible(visible: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE] = visible }
-    }
-
     override suspend fun setShowPlayNextInLists(enabled: Boolean) {
         context.dataStore.edit { it[KEY_SHOW_PLAY_NEXT_IN_LISTS] = enabled }
-    }
-
-    override suspend fun setListQualityDisplayMode(mode: Int) {
-        context.dataStore.edit {
-            it[KEY_LIST_QUALITY_DISPLAY_MODE] = mode.coerceIn(
-                LIST_QUALITY_DISPLAY_TABLET,
-                LIST_QUALITY_DISPLAY_ALWAYS
-            )
-        }
     }
 
     override suspend fun setShowRemoveFromPlaylistButton(enabled: Boolean) {

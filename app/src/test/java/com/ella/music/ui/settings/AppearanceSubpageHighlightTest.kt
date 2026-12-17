@@ -37,7 +37,6 @@ class AppearanceSubpageHighlightTest {
         assertEquals(APPEARANCE_PAGE_LIST, appearanceSubpageForHighlight("search_click_playback_mode"))
         assertEquals(APPEARANCE_PAGE_LIST, appearanceSubpageForHighlight("search_reopen_behavior"))
         assertEquals(APPEARANCE_PAGE_LIST, appearanceSubpageForHighlight("auto_show_search_keyboard"))
-        assertEquals(APPEARANCE_PAGE_LIST, appearanceSubpageForHighlight("list_quality_display"))
         assertEquals(APPEARANCE_PAGE_SYSTEM_BARS, appearanceSubpageForHighlight("system_bars"))
         assertEquals(APPEARANCE_PAGE_SYSTEM_BARS, appearanceSubpageForHighlight("system_bars_reserve_space"))
         assertEquals(APPEARANCE_PAGE_SYSTEM_BARS, appearanceSubpageForHighlight("player_system_bars"))

@@ -106,7 +106,6 @@ interface AppearanceSettingsAccess {
     suspend fun setBottomBarLiquidChromaticAberration(percent: Int)
     suspend fun setBottomDockItems(items: List<String>)
     suspend fun setBottomDockStartupItem(itemId: String)
-    suspend fun setBottomDockMergeSearch(enabled: Boolean)
     suspend fun setArtistCoverCarousel(carousel: Boolean)
     suspend fun setArtistCoverFolderUri(uri: String)
     suspend fun recordSettingsSearchQuery(query: String)
@@ -372,23 +371,6 @@ internal class AppearanceSettingsAccessImpl(private val context: Context) : Appe
                 SettingsManager.BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MIN_PERCENT,
                 SettingsManager.BOTTOM_BAR_LIQUID_CHROMATIC_ABERRATION_MAX_PERCENT,
             )
-        }
-    }
-
-    override suspend fun setBottomDockMergeSearch(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[KEY_BOTTOM_DOCK_MERGE_SEARCH] = enabled
-            if (enabled) {
-                val current = normalizeBottomDockItems(
-                    preferences[KEY_BOTTOM_DOCK_ITEMS] ?: DEFAULT_BOTTOM_DOCK_ITEMS
-                ).split(',').filter(String::isNotBlank)
-                if (SettingsManager.BOTTOM_DOCK_ITEM_SEARCH !in current &&
-                    current.size < SettingsManager.MAX_BOTTOM_DOCK_ITEMS_WITH_SEARCH
-                ) {
-                    preferences[KEY_BOTTOM_DOCK_ITEMS] =
-                        (current + SettingsManager.BOTTOM_DOCK_ITEM_SEARCH).joinToString(",")
-                }
-            }
         }
     }
 

@@ -28,9 +28,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_OUTPUT_BACKEND
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_OUTPUT_BIT_DEPTH
 import com.ella.music.data.SettingsManager.Companion.KEY_AUDIO_OUTPUT_SAMPLE_RATE
 import com.ella.music.data.SettingsManager.Companion.KEY_BLUETOOTH_AUTO_PLAY
-import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_DURATION_MS
-import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_CROSSFADE_CURVE
 import com.ella.music.data.SettingsManager.Companion.KEY_DECODER_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_KARAOKE_ACCOMPANIMENT
 import com.ella.music.data.SettingsManager.Companion.KEY_OPEN_PLAYER_ON_PLAY
@@ -56,7 +53,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /**
- * Playback behaviour and audio-output routing: gapless/crossfade, ReplayGain, shuffle,
+ * Playback behaviour and audio-output routing: gapless, ReplayGain, shuffle,
  * decoder/output backend (bit depth, sample rate), startup/Bluetooth auto-play and sleep timer.
  *
  * Extracted verbatim from [SettingsManager], which implements this interface via class
@@ -67,9 +64,6 @@ import kotlinx.coroutines.flow.map
  */
 interface PlaybackSettingsAccess {
     val karaokeAccompanimentEnabled: Flow<Boolean>
-    val crossfadeDurationMs: Flow<Int>
-    val crossfadeEnabled: Flow<Boolean>
-    val crossfadeCurve: Flow<Int>
     val replayGainMode: Flow<Int>
     val replayGainPreampDb: Flow<Float>
     val resumePlaybackPosition: Flow<Boolean>
@@ -92,9 +86,6 @@ interface PlaybackSettingsAccess {
     val startupPlayMode: Flow<Int>
     val decoderMode: Flow<Int>
     suspend fun setKaraokeAccompanimentEnabled(enabled: Boolean)
-    suspend fun setCrossfadeDurationMs(durationMs: Int)
-    suspend fun setCrossfadeEnabled(enabled: Boolean)
-    suspend fun setCrossfadeCurve(curve: Int)
     suspend fun setReplayGainMode(mode: Int)
     suspend fun setReplayGainPreampDb(value: Float)
     suspend fun setResumePlaybackPosition(enabled: Boolean)
@@ -121,20 +112,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
 
     override val karaokeAccompanimentEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_KARAOKE_ACCOMPANIMENT] ?: false }
-    override val crossfadeDurationMs: Flow<Int> = context.dataStore.data
-        .map { (it[KEY_CROSSFADE_DURATION_MS] ?: 0).coerceIn(0, 12_000) }
-    override val crossfadeEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        // Migrate existing installs without changing their effective state: before this
-        // preference existed, a positive duration meant enabled.
-        preferences[KEY_CROSSFADE_ENABLED]
-            ?: (preferences[KEY_CROSSFADE_DURATION_MS]?.let { it > 0 } ?: false)
-    }
-    override val crossfadeCurve: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_CROSSFADE_CURVE] ?: SettingsManager.CROSSFADE_CURVE_EQUAL_POWER).coerceIn(
-            SettingsManager.CROSSFADE_CURVE_EQUAL_POWER,
-            SettingsManager.CROSSFADE_CURVE_FLAT
-        )
-    }
 
     override val replayGainPreampDb: Flow<Float> = context.dataStore.data.map {
         (it[SettingsManager.KEY_REPLAYGAIN_PREAMP_HUNDREDTHS_DB] ?: 0).coerceIn(-3000, 3000) / 100f
@@ -204,26 +181,6 @@ internal class PlaybackSettingsAccessImpl(private val context: Context) : Playba
 
     override suspend fun setKaraokeAccompanimentEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_KARAOKE_ACCOMPANIMENT] = enabled }
-    }
-
-    override suspend fun setCrossfadeDurationMs(durationMs: Int) {
-        context.dataStore.edit { it[KEY_CROSSFADE_DURATION_MS] = durationMs.coerceIn(0, 12_000) }
-    }
-
-    override suspend fun setCrossfadeEnabled(enabled: Boolean) {
-        // Keep the duration independent from the switch. A zero duration is a valid persisted
-        // value and is intentionally retained when the user turns crossfade off and on again
-        // (#632); the playback coordinator simply treats it as no overlap.
-        context.dataStore.edit { it[KEY_CROSSFADE_ENABLED] = enabled }
-    }
-
-    override suspend fun setCrossfadeCurve(curve: Int) {
-        context.dataStore.edit {
-            it[KEY_CROSSFADE_CURVE] = curve.coerceIn(
-                SettingsManager.CROSSFADE_CURVE_EQUAL_POWER,
-                SettingsManager.CROSSFADE_CURVE_FLAT
-            )
-        }
     }
 
     override suspend fun setReplayGainMode(mode: Int) {

@@ -173,7 +173,6 @@ sealed class Screen(val route: String) {
         fun createRoute(highlight: String = "") = "cover_media_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
     data object SettingsMaintenance : Screen("settings_maintenance")
-    data object ExperimentalSettings : Screen("experimental_settings")
     data object PerformanceDiagnostics : Screen("performance_diagnostics")
     data object AppearanceSubpage : Screen("appearance_subpage/{page}?highlight={highlight}") {
         fun createRoute(page: String, highlight: String = ""): String {
@@ -525,7 +524,6 @@ internal fun AppNavigation(
                         navController.navigate(Screen.CoverMediaSettings.createRoute(highlight))
                     },
                     onNavigateToMaintenance = { navController.navigate(Screen.SettingsMaintenance.route) },
-                    onNavigateToExperimental = { navController.navigate(Screen.ExperimentalSettings.route) },
                     onBack = onMainPageBack,
                     showBackButton = !(fromDock && isDockItem(SettingsManager.BOTTOM_DOCK_ITEM_SETTINGS)),
                     mainViewModel = mainViewModel,
@@ -835,11 +833,6 @@ internal fun AppNavigation(
             arguments = listOf(navArgument("fromDock") { type = NavType.BoolType; defaultValue = false })
         ) { backStackEntry ->
             mainDestination(Screen.Settings.route, backStackEntry)
-        }
-
-        navigationPage(Screen.ExperimentalSettings.route) {
-            com.ella.music.ui.settings.ExperimentalSettingsScreen(
-                onBack = { navController.popBackStack() })
         }
 
         navigationPage(

@@ -6,11 +6,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 
 /**
- * Stable local-player identity whose audible ExoPlayer can be replaced without reconnecting
- * CastPlayer, MediaSession, or existing MediaControllers.
- *
- * Crossfade uses this to promote the already-running incoming player. The promoted decoder and
- * AudioTrack therefore keep running; only command/state forwarding changes ownership.
+ * Stable local-player identity so MediaSession, CastPlayer replacement and existing
+ * MediaControllers never need to reconnect when the service rebuilds its player.
  */
 @OptIn(UnstableApi::class)
 internal class SwitchableLocalPlayer(initialPlayer: ExoPlayer) :
@@ -18,8 +15,4 @@ internal class SwitchableLocalPlayer(initialPlayer: ExoPlayer) :
 
     val activePlayer: ExoPlayer
         get() = getPlayer() as ExoPlayer
-
-    fun promote(player: ExoPlayer) {
-        setPlayer(player)
-    }
 }

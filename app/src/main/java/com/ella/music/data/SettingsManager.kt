@@ -155,9 +155,6 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_COLD_START_AUTO_SCAN = true
         val KEY_AUTO_SCAN_LOCAL_PLAYLISTS = booleanPreferencesKey("auto_scan_local_playlists")
         val KEY_KARAOKE_ACCOMPANIMENT = booleanPreferencesKey("karaoke_accompaniment")
-        val KEY_CROSSFADE_ENABLED = booleanPreferencesKey("crossfade_enabled")
-        val KEY_CROSSFADE_DURATION_MS = intPreferencesKey("crossfade_duration_ms")
-        val KEY_CROSSFADE_CURVE = intPreferencesKey("crossfade_curve")
         val KEY_THEME_MODE = intPreferencesKey("theme_mode")
         val KEY_PLAYER_BACKGROUND_THEME = intPreferencesKey("player_background_theme")
         val KEY_APP_FONT_SCALE_PERCENT = intPreferencesKey("app_font_scale_percent")
@@ -181,7 +178,6 @@ class SettingsManager(private val context: Context) :
         val KEY_BOTTOM_DOCK_ITEMS = stringPreferencesKey("bottom_dock_items")
         val KEY_BOTTOM_DOCK_STARTUP_ITEM = stringPreferencesKey("bottom_dock_startup_item")
         val KEY_BOTTOM_DOCK_MERGE_SEARCH = booleanPreferencesKey("bottom_dock_merge_search")
-        val KEY_MEDIA_NOTIFICATION_BUTTONS = stringPreferencesKey("media_notification_buttons")
         val KEY_ARTIST_IMAGE_SAVE_LOCATION = stringPreferencesKey("artist_image_save_location")
         val KEY_MIN_DURATION = intPreferencesKey("min_duration_sec")
         val KEY_FILTER_VIDEO_FILES = booleanPreferencesKey("filter_video_files")
@@ -236,7 +232,6 @@ class SettingsManager(private val context: Context) :
         val KEY_MINI_PLAYER_LYRICS_ENABLED = booleanPreferencesKey("mini_player_lyrics_enabled")
         val KEY_MINI_PLAYER_RIGHT_BUTTON = intPreferencesKey("mini_player_right_button")
         val KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER = booleanPreferencesKey("mini_player_swipe_to_open_player")
-        val KEY_MINI_PLAYER_LONG_PRESS_SOURCE = booleanPreferencesKey("mini_player_long_press_source")
         val KEY_PLAYER_PROGRESS_INFO_INDEX = intPreferencesKey("player_progress_info_index")
         val KEY_PLAYER_PROGRESS_SHOW_QUALITY = booleanPreferencesKey("player_progress_show_quality")
         val KEY_PLAYER_PROGRESS_SHOW_AUDIO_INFO = booleanPreferencesKey("player_progress_show_audio_info")
@@ -382,10 +377,8 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED = intPreferencesKey("player_beautiful_lyrics_speed")
         val KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR = intPreferencesKey("player_beautiful_lyrics_blur")
         val KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS = intPreferencesKey("player_beautiful_lyrics_brightness")
-        val KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE = booleanPreferencesKey("playlist_special_entries_visible")
         val KEY_PLAYLIST_CUSTOM_ORDER = stringPreferencesKey("playlist_custom_order")
         val KEY_SHOW_PLAY_NEXT_IN_LISTS = booleanPreferencesKey("show_play_next_in_lists")
-        val KEY_LIST_QUALITY_DISPLAY_MODE = intPreferencesKey("list_quality_display_mode")
         val KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON = booleanPreferencesKey("show_remove_from_playlist_button")
         val KEY_EXCLUDE_SEARCH_RESULTS_FROM_PLAYLIST = booleanPreferencesKey("exclude_search_results_from_playlist")
         val KEY_PLAYLIST_SHOW_RATING_FILTER = booleanPreferencesKey("playlist_show_rating_filter")
@@ -411,16 +404,6 @@ class SettingsManager(private val context: Context) :
         const val SLEEP_TIMER_MAX_MINUTES = SLEEP_TIMER_MAX_HOURS * 60 + 59
         val KEY_SLEEP_TIMER_CUSTOM_MINUTES = intPreferencesKey("sleep_timer_custom_minutes")
         val KEY_SLEEP_TIMER_STOP_AFTER_CURRENT = booleanPreferencesKey("sleep_timer_stop_after_current")
-        val KEY_WEBDAV_BACKUP_URL = stringPreferencesKey("webdav_backup_url")
-        val KEY_WEBDAV_BACKUP_PATH = stringPreferencesKey("webdav_backup_path")
-        val KEY_WEBDAV_BACKUP_USERNAME = stringPreferencesKey("webdav_backup_username")
-        val KEY_WEBDAV_BACKUP_PASSWORD = stringPreferencesKey("webdav_backup_password")
-        val KEY_WEBDAV_AUTO_BACKUP_ENABLED = booleanPreferencesKey("webdav_auto_backup_enabled")
-        val KEY_WEBDAV_AUTO_BACKUP_INTERVAL_HOURS = intPreferencesKey("webdav_auto_backup_interval_hours")
-        val KEY_WEBDAV_AUTO_BACKUP_LAST_AT = stringPreferencesKey("webdav_auto_backup_last_at")
-        val KEY_WEBDAV_RESTORE_DEFAULT_TYPES = stringPreferencesKey("webdav_restore_default_types")
-        val KEY_WEBDAV_UPLOAD_TYPES = stringPreferencesKey("webdav_upload_types")
-        val KEY_WEBDAV_RESTORE_LAST_SEEN_AT = stringPreferencesKey("webdav_restore_last_seen_at")
         const val LEGACY_NAVIDROME_SERVER_ID = "navidrome-legacy"
         const val LEGACY_EMBY_SERVER_ID = "emby-legacy"
         val KEY_OPEN_PLAYER_ON_PLAY = booleanPreferencesKey("online_auto_open_player")
@@ -770,11 +753,6 @@ class SettingsManager(private val context: Context) :
         const val PAUSED_SWITCH_MODE_KEEP_PAUSED = 0
         const val PAUSED_SWITCH_MODE_PLAY = 1
 
-        const val CROSSFADE_CURVE_EQUAL_POWER = 0
-        const val CROSSFADE_CURVE_LINEAR = 1
-        const val CROSSFADE_CURVE_SMOOTH = 2
-        const val CROSSFADE_CURVE_FLAT = 3
-        const val DEFAULT_CROSSFADE_DURATION_MS = 3_000
         /**
          * 听歌统计的计入阈值（固定值）。
          *
@@ -970,16 +948,6 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_OPENAI_MODEL = "deepseek-flash"
         const val AI_API_PROTOCOL_COMPATIBLE = 0
         const val AI_API_PROTOCOL_ANTHROPIC = 1
-        const val LIST_QUALITY_DISPLAY_TABLET = 0
-        const val LIST_QUALITY_DISPLAY_PHONE = 1
-        const val LIST_QUALITY_DISPLAY_ALWAYS = 2
-
-        fun shouldShowListQuality(mode: Int, smallestScreenWidthDp: Int): Boolean =
-            when (mode.coerceIn(LIST_QUALITY_DISPLAY_TABLET, LIST_QUALITY_DISPLAY_ALWAYS)) {
-                LIST_QUALITY_DISPLAY_PHONE -> smallestScreenWidthDp < 600
-                LIST_QUALITY_DISPLAY_ALWAYS -> true
-                else -> smallestScreenWidthDp >= 600
-            }
 
         const val DEFAULT_HOME_SECTION_ORDER = "library,online,recent"
         const val DEFAULT_RANDOM_SORT_SEED = 0
@@ -1250,9 +1218,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING)
             setInt(KEY_FILE_NAME_PARSE_MODE)
             setBoolean(KEY_KARAOKE_ACCOMPANIMENT)
-            setBoolean(KEY_CROSSFADE_ENABLED)
-            setInt(KEY_CROSSFADE_DURATION_MS)
-            setInt(KEY_CROSSFADE_CURVE)
             setString(KEY_ARTIST_IMAGE_SAVE_LOCATION)
             setBoolean(KEY_IGNORE_LYRIC_HEADER_TAGS)
             setBoolean(KEY_HIDE_LYRIC_EXTRA_INFO)
@@ -1299,7 +1264,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_MINI_PLAYER_COVER_ROTATION)
             setBoolean(KEY_MINI_PLAYER_LYRICS_ENABLED)
             setBoolean(KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER)
-            setBoolean(KEY_MINI_PLAYER_LONG_PRESS_SOURCE)
             setInt(KEY_MINI_PLAYER_RIGHT_BUTTON)
             setBoolean(KEY_TRANSPORT_BUTTON_OUTLINES)
             setBoolean(KEY_PLAYER_QUALITY_CHIP_OUTLINE)
@@ -1341,9 +1305,7 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_DYNAMIC_COVER_ENABLED)
             setBoolean(KEY_ARTIST_COVER_CAROUSEL)
             setBoolean(KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND)
-            setBoolean(KEY_PLAYLIST_SPECIAL_ENTRIES_VISIBLE)
             setBoolean(KEY_SHOW_PLAY_NEXT_IN_LISTS)
-            setInt(KEY_LIST_QUALITY_DISPLAY_MODE)
             setBoolean(KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON)
             setBoolean(KEY_EXCLUDE_SEARCH_RESULTS_FROM_PLAYLIST)
             setBoolean(KEY_AUTO_SHOW_SEARCH_KEYBOARD)
@@ -1390,7 +1352,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_MOOG_LADDER_ENABLED)
             setBoolean(KEY_PEAK_LIMITER_ENABLED)
             setBoolean(KEY_PLATFORM_SPATIAL_AUDIO_ENABLED)
-            setBoolean(KEY_WEBDAV_AUTO_BACKUP_ENABLED)
 
             setInt(KEY_THEME_MODE)
             setInt(KEY_APP_FONT_SCALE_PERCENT)
@@ -1493,7 +1454,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR)
             setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS)
-            setInt(KEY_WEBDAV_AUTO_BACKUP_INTERVAL_HOURS)
             setString(KEY_RECENT_PLAYBACK_LIMITS)
             setString(KEY_RECENT_PLAYBACK_SHOW_DATES)
             setString(KEY_RECENT_PLAYBACK_COLLECTION_TYPES)
@@ -1517,14 +1477,6 @@ class SettingsManager(private val context: Context) :
                 }
             }
 
-            setString(KEY_WEBDAV_BACKUP_URL)
-            setString(KEY_WEBDAV_BACKUP_PATH)
-            setString(KEY_WEBDAV_BACKUP_USERNAME)
-            setString(KEY_WEBDAV_BACKUP_PASSWORD)
-            setString(KEY_WEBDAV_AUTO_BACKUP_LAST_AT)
-            setString(KEY_WEBDAV_RESTORE_DEFAULT_TYPES)
-            setString(KEY_WEBDAV_UPLOAD_TYPES)
-            setString(KEY_MEDIA_NOTIFICATION_BUTTONS)
             setString(KEY_PLAYER_ACTION_MENU_LAYOUT)
             setString(KEY_PLAYER_SHORTCUT_ITEMS)
             setString(KEY_NON_IMMERSIVE_PLAYER_SHORTCUT_ITEMS)

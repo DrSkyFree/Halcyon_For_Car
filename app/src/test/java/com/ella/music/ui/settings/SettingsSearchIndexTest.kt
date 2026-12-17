@@ -31,7 +31,7 @@ class SettingsSearchIndexTest {
             it.titleRes == R.string.player_lyric_font_scale
         }.map { it.sheet }.toSet())
         assertTrue(settingsSearchCatalog.any {
-            it.titleRes == R.string.settings_backup_webdav_password_label &&
+            it.titleRes == R.string.settings_backup_export_settings_title &&
                 it.target == SettingsSearchTarget.Backup("")
         })
         assertTrue(settingsSearchCatalog.any {

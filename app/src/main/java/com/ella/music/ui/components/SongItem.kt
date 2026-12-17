@@ -137,7 +137,6 @@ fun SongItem(
             RowDataLimiter.run { loadAudioInfo?.invoke(song) }
         }
     }
-    val qualityTag = audioInfo?.let { audioQualitySummary(it).listTag }
     val coverModel = coverState.model
     // playlistIdentityKey() allocates a fresh string on every call (path trim + lowercase).
     // A visible list holds dozens of rows and each row used it five times, so scrolling
@@ -313,10 +312,6 @@ fun SongItem(
                 modifier = Modifier.fillMaxWidth().libraryMorphPart(identityKey, "subtitle"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (qualityTag != null) {
-                    AudioQualityListBadge(qualityTag)
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
                 Text(
                     text = if (showAlbumInSubtitle) {
                         listOf(song.artist, song.album)

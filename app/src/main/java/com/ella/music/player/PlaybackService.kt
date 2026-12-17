@@ -96,9 +96,6 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_WIDGET_PLAY_PAUSE = "com.ella.music.action.WIDGET_PLAY_PAUSE"
         const val ACTION_WIDGET_NEXT = "com.ella.music.action.WIDGET_NEXT"
         internal const val TIMING_TAG = "EllaPlaybackTiming"
-        private const val CROSSFADE_PROMOTION_SETTLE_CHECK_MS = 16L
-        private const val CROSSFADE_PROMOTION_STABLE_CHECKS = 3
-        private const val CROSSFADE_PROMOTION_SETTLE_MAX_CHECKS = 60
 
         val bluetoothConnectEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         // StateFlow retains the latest service state so a ViewModel recreated after a long
@@ -131,8 +128,6 @@ class PlaybackService : MediaLibraryService() {
     private var mediaSession: MediaLibrarySession? = null
     private var legacyArtworkPublishSequence = 0L
     private var sessionPresentationPlayer: SessionPresentationPlayer? = null
-    private var crossfadePlaybackCoordinator: CrossfadePlaybackCoordinator? = null
-    private var crossfadePresentationSettlementJob: kotlinx.coroutines.Job? = null
     private lateinit var notificationProvider: NoArtworkMediaNotificationProvider
     private lateinit var settingsManager: SettingsManager
     private lateinit var musicRepository: MusicRepository
@@ -239,13 +234,9 @@ class PlaybackService : MediaLibraryService() {
             setEnableDecoderFallback(decoderMode != 0)
         }
         equalizerAudioProcessor = EqualizerAudioProcessor()
-        val secondaryEqualizerAudioProcessor = EqualizerAudioProcessor()
         karaokeAccompanimentProcessor = CenterChannelSuppressorAudioProcessor()
-        val secondaryKaraokeAccompanimentProcessor = CenterChannelSuppressorAudioProcessor()
         val primaryWaveformProbe = WaveformLevelAudioProcessor()
-        val secondaryWaveformProbe = WaveformLevelAudioProcessor()
         val primaryTransitionGain = CrossfadeGainAudioProcessor()
-        val secondaryTransitionGain = CrossfadeGainAudioProcessor().apply { gain = 0f }
         renderersFactory.setEqualizerAudioProcessor(equalizerAudioProcessor)
         renderersFactory.setExtraAudioProcessors(listOf(karaokeAccompanimentProcessor, primaryWaveformProbe))
         renderersFactory.setTransitionGainAudioProcessor(primaryTransitionGain)
@@ -299,119 +290,12 @@ class PlaybackService : MediaLibraryService() {
         }
         // 车机版删除 GMS Cast（依赖 GMS 的 media3-cast），会话播放器直接使用本地播放器。
         val sessionPlayer: Player = localPlayer
-        crossfadePlaybackCoordinator = CrossfadePlaybackCoordinator(
-            context = this,
-            initialPrimary = player,
-            dataSourceFactory = dataSourceFactory,
-            mediaSourceFactory = mediaSourceFactory,
-            audioAttributes = mediaAudioAttributes,
-            initialPrimaryWaveformProbe = primaryWaveformProbe,
-            initialSecondaryWaveformProbe = secondaryWaveformProbe,
-            initialPrimaryGainProcessor = primaryTransitionGain,
-            initialSecondaryGainProcessor = secondaryTransitionGain,
-            secondaryRenderersFactory = {
-                EllaRenderersFactory(this).apply {
-                    setExtensionRendererMode(
-                        when (decoderMode) {
-                            1 -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
-                            2 -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-                            else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
-                        }
-                    )
-                    setEnableDecoderFallback(decoderMode != 0)
-                    // AudioProcessor instances are stateful and belong to exactly one AudioSink.
-                    // Sharing the primary instances lets either player flush/reset the other's DSP.
-                    setEqualizerAudioProcessor(secondaryEqualizerAudioProcessor)
-                    setExtraAudioProcessors(listOf(secondaryKaraokeAccompanimentProcessor, secondaryWaveformProbe))
-                    setTransitionGainAudioProcessor(secondaryTransitionGain)
-                    setPlaybackOutputSettings(playbackOutputSettings)
-                }
-            },
-            onPrimaryPromoted = { promotedPlayer ->
-                val promotedMediaId = promotedPlayer.currentMediaItem?.mediaId
-                localPlayer.promote(promotedPlayer)
-                // 新的解码器接管了输出，duck 状态要重新下发一次，否则会失效。
-                audioFocusController?.onActivePlayerChanged()
-                PlaybackAudioSession.update(promotedPlayer.audioSessionId)
-                audioEffectController.bind(promotedPlayer.audioSessionId)
-                crossfadePresentationSettlementJob?.cancel()
-                crossfadePresentationSettlementJob = serviceScope.launch {
-                    // ForwardingSimpleBasePlayer invalidates its delegate synchronously, while
-                    // CastPlayer -> RepeatOneLockingPlayer -> MediaSession clients receive that
-                    // invalidation on following main-loop turns. Keep the explicit incoming-song
-                    // presentation active until the complete forwarding chain has reported the
-                    // promoted media item for several consecutive frames. Clearing it immediately
-                    // lets a late callback from the retired player overwrite cover/title/lyrics
-                    // with the outgoing song even though audio and system metadata are already on
-                    // the target.
-                    var stableChecks = 0
-                    repeat(CROSSFADE_PROMOTION_SETTLE_MAX_CHECKS) {
-                        val activeMatches = promotedMediaId != null &&
-                            localPlayer.activePlayer.currentMediaItem?.mediaId == promotedMediaId
-                        val sessionMatches = promotedMediaId != null &&
-                            sessionPlayer.currentMediaItem?.mediaId == promotedMediaId
-                        stableChecks = if (activeMatches && sessionMatches) stableChecks + 1 else 0
-                        if (stableChecks >= CROSSFADE_PROMOTION_STABLE_CHECKS) {
-                            sessionPresentationPlayer?.clearCrossfadePresentation()
-                            val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
-                            publishExternalPlaybackSnapshot(publishedPlayer)
-                            Log.d(
-                                TIMING_TAG,
-                                "crossfade presentation committed mediaId=$promotedMediaId"
-                            )
-                            return@launch
-                        }
-                        delay(CROSSFADE_PROMOTION_SETTLE_CHECK_MS)
-                    }
-                    // The promoted decoder is authoritative. Do not expose the outgoing song on
-                    // timeout; retain the target presentation and leave a precise diagnostic for
-                    // vendor-specific forwarding chains that fail to settle.
-                    Log.w(
-                        TIMING_TAG,
-                        "crossfade presentation settle timed out mediaId=$promotedMediaId " +
-                            "sessionMediaId=${sessionPlayer.currentMediaItem?.mediaId}"
-                    )
-                }
-            },
-            onIncomingAudible = { targetIndex, positionMs, playbackSpeed ->
-                sessionPresentationPlayer?.presentCrossfadeTarget(
-                    targetIndex = targetIndex,
-                    positionMs = positionMs,
-                    playbackSpeed = playbackSpeed
-                )
-            },
-            onIncomingFinished = {
-                crossfadePresentationSettlementJob?.cancel()
-                crossfadePresentationSettlementJob = null
-                sessionPresentationPlayer?.clearCrossfadePresentation()
-            },
-            scope = serviceScope,
-            onPlayerCreated = { decoder, gain ->
-                bindPlayerReplayGain(decoder, gain, settingsManager, musicRepository, serviceScope)
-            },
-            transitionHintLoader = { source, target, sourceDurationMs, fadeMs ->
-                computeCrossfadeTransitionHints(source, target, sourceDurationMs, fadeMs)
-            }
-        )
-        var currentCrossfadeDurationMs = 0
+        // ReplayGain：增益处理器跟随主解码器的当前曲目（原 crossfade 双解码器链路已随实验性功能裁剪）。
+        bindPlayerReplayGain(player, primaryTransitionGain, settingsManager, musicRepository, serviceScope)
 
         serviceScope.launch {
             settingsManager.karaokeAccompanimentEnabled.collect { enabled ->
                 karaokeAccompanimentProcessor.enabled = enabled
-                secondaryKaraokeAccompanimentProcessor.enabled = enabled
-            }
-        }
-        serviceScope.launch {
-            combine(settingsManager.crossfadeEnabled, settingsManager.crossfadeDurationMs) { enabled, durationMs ->
-                if (enabled) durationMs else 0
-            }.collect { durationMs ->
-                currentCrossfadeDurationMs = durationMs
-                crossfadePlaybackCoordinator?.setDuration(durationMs)
-            }
-        }
-        serviceScope.launch {
-            settingsManager.crossfadeCurve.collect { curve ->
-                crossfadePlaybackCoordinator?.setCurve(curve)
             }
         }
         PlaybackAudioSession.update(player.audioSessionId)
@@ -436,7 +320,6 @@ class PlaybackService : MediaLibraryService() {
                 if (attributesNeedUpdate) {
                     mediaAudioAttributes = resolvedAudioAttributes()
                     localPlayer.activePlayer.setAudioAttributes(mediaAudioAttributes, handleAudioFocus)
-                    crossfadePlaybackCoordinator?.setAudioAttributes(mediaAudioAttributes)
                 }
                 audioEffectController.apply(settings)
                 val equalizerSettings = EqualizerSettings(
@@ -487,7 +370,6 @@ class PlaybackService : MediaLibraryService() {
                         peakLimiterEnabled = settings.peakLimiterEnabled
                     )
                 equalizerAudioProcessor.setSettings(equalizerSettings)
-                secondaryEqualizerAudioProcessor.setSettings(equalizerSettings)
             }
         }
         var localOutputBackend = PlaybackAudioOutputState.info.value.outputBackend
@@ -507,7 +389,7 @@ class PlaybackService : MediaLibraryService() {
                     val activeAudioSessionId = localPlayer.activePlayer.audioSessionId
                     audioEffectController.bind(activeAudioSessionId)
                     openAudioEffectSession(activeAudioSessionId)
-                } else if (crossfadePlaybackCoordinator?.isIncomingAudible() != true) {
+                } else {
                     // The session player briefly stops its AudioTrack while seeking into the
                     // already-audible incoming item. Keep the effects session and public playback
                     // state alive until that PCM handoff has actually completed.
@@ -588,15 +470,9 @@ class PlaybackService : MediaLibraryService() {
                     PlaybackAudioSession.clear()
                     PlaybackAudioOutputState.clear()
                     PlaybackAudioOutputState.updateBackend("Chromecast")
-                    currentCrossfadeDurationMs = 0
-                    crossfadePlaybackCoordinator?.setDuration(0)
                 } else {
                     PlaybackAudioSession.update(localPlayer.activePlayer.audioSessionId)
                     PlaybackAudioOutputState.updateBackend(localOutputBackend)
-                    serviceScope.launch {
-                        currentCrossfadeDurationMs = settingsManager.crossfadeDurationMs.first()
-                        crossfadePlaybackCoordinator?.setDuration(currentCrossfadeDurationMs)
-                    }
                 }
             }
 
@@ -609,9 +485,6 @@ class PlaybackService : MediaLibraryService() {
             override fun onRepeatModeChanged(repeatMode: Int) {
                 appShuffleEnabled = loadAppShuffleEnabled()
                 persistAppRepeatMode(repeatMode)
-                // Keep the crossfade primary decoder's repeat mode aligned with the session
-                // player so REPEAT_ONE cannot crossfade into the next queue item.
-                crossfadePlaybackCoordinator?.setSessionRepeatMode(repeatMode)
                 updateMediaButtonPreferences()
                 notificationProvider.refresh()
                 publishExternalPlaybackSnapshot(sessionPresentationPlayer ?: sessionPlayer)
@@ -668,51 +541,6 @@ class PlaybackService : MediaLibraryService() {
         audioFocusController?.onPlaybackActive(active)
     }
 
-
-    /**
-     * Smart-fade recipe (lyric-aware + album-side continuity), resolved on the service scope a
-     * beat before the prebuffer window. A null result keeps the configured fixed fade window;
-     * the coordinator's waveform-envelope fast-commit stays the low-level fallback underneath.
-     */
-    private suspend fun computeCrossfadeTransitionHints(
-        source: MediaItem,
-        target: MediaItem,
-        sourceDurationMs: Long,
-        fadeMs: Long
-    ): TransitionHints? {
-        val sourceSong = source.toSongFromMediaItemExtras()
-        val targetSong = target.toSongFromMediaItemExtras()
-        // Contiguous album sides (same disc, track N -> N+1) form one continuous mix; the
-        // natural gapless auto-transition preserves the intended seam better than any fade.
-        if (sourceSong != null && targetSong != null &&
-            sourceSong.album.isNotBlank() && sourceSong.album == targetSong.album &&
-            sourceSong.trackNumber > 0 && targetSong.trackNumber == sourceSong.trackNumber + 1 &&
-            sourceSong.discNumber == targetSong.discNumber &&
-            (sourceSong.albumArtist.isBlank() || targetSong.albumArtist.isBlank() ||
-                sourceSong.albumArtist == targetSong.albumArtist)
-        ) {
-            return TransitionHints(keepSeamless = true)
-        }
-        if (sourceSong == null || fadeMs <= 0L || sourceDurationMs <= 0L) return null
-        val lyrics = runCatching { musicRepository.getLyrics(sourceSong) }.getOrNull()
-            ?.filter { it.text.isNotBlank() && !it.isOpeningMetadata }
-            ?.takeIf { it.isNotEmpty() }
-            ?: return null
-        val plannedStart = (sourceDurationMs - fadeMs).coerceAtLeast(0L)
-        for (index in lyrics.indices) {
-            val line = lyrics[index]
-            if (line.timeMs > plannedStart) break
-            val lineEnd = line.primaryEndMs(nextLine = lyrics.getOrNull(index + 1))
-            if (plannedStart >= lineEnd) continue
-            // The fixed window would open mid-line. Sliding the start to the line boundary
-            // keeps the vocal intact while a usable tail window remains.
-            if (lineEnd <= sourceDurationMs - CrossfadeTransitionMath.MIN_SMART_FADE_MS) {
-                return TransitionHints(fadeStartMs = lineEnd)
-            }
-            return null
-        }
-        return null
-    }
 
     private fun buildSessionActivityPendingIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
@@ -775,10 +603,6 @@ class PlaybackService : MediaLibraryService() {
         bluetoothPauseJob = null
         audioEffectController.release()
         AudioEffectState.publish(null)
-        crossfadePresentationSettlementJob?.cancel()
-        crossfadePresentationSettlementJob = null
-        crossfadePlaybackCoordinator?.release()
-        crossfadePlaybackCoordinator = null
         audioFocusController?.release()
         audioFocusController = null
         mediaSession?.run {
@@ -1245,7 +1069,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun persistAppRepeatMode(repeatMode: Int) {
-        crossfadePlaybackCoordinator?.setSessionRepeatMode(repeatMode)
         getSharedPreferences(PLAYBACK_PREFS, MODE_PRIVATE)
             .edit()
             .putInt(KEY_APP_REPEAT, repeatMode)

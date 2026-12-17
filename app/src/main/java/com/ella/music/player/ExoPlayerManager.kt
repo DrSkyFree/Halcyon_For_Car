@@ -119,7 +119,7 @@ class ExoPlayerManager(private val context: Context) {
     private var virtualPlaylistCurrentIndex: Int? = null
     private var pendingOptimisticSongKey: String? = null
     private var pendingOptimisticPreviousSongKey: String? = null
-    // MediaSession forwarding (especially the crossfade presentation player) can report the
+    // MediaSession forwarding can report the
     // outgoing item once after the incoming item has already become authoritative. Keep that
     // outgoing identity as a short-lived guard so the resident player page does not flash back to
     // the previous cover/mini lyric before settling on the target.
