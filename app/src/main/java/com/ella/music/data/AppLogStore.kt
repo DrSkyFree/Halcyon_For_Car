@@ -301,7 +301,15 @@ object AppLogStore {
             appendLine("Error count: ${entries.count { it.level == "ERROR" }}")
             appendLine("Warning count: ${entries.count { it.level == "WARNING" }}")
             appendLine()
-            appendLine("== Logcat ==")
+            appendLine("== App log (authoritative) ==")
+            val appLog = activeBuffer.exportText { formatTime(it) }
+            if (appLog.isBlank()) {
+                appendLine("（应用日志缓冲为空：可能未开启日志抓取，或本次会话没有新埋点）")
+            } else {
+                appendLine(appLog)
+            }
+            appendLine()
+            appendLine("== System logcat (supplementary) ==")
             val dump = AppLogcatCollector.dumpRaw()
             if (dump.isBlank()) {
                 appendLine("logcat 暂无可读内容")

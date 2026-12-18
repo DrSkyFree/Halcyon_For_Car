@@ -596,6 +596,9 @@ class MusicRepository(private val context: Context) {
 
     suspend fun reloadLyricsByFormat(song: Song, preferTtml: Boolean): List<LyricLine> = lyricsManager.reloadLyricsByFormat(song, preferTtml)
 
+    /** 清空歌词内存缓存（维护页「清除歌词缓存」）。 */
+    fun clearLyricsCache() = lyricsManager.clearCache()
+
     fun getReplayGain(song: Song, mode: Int = SettingsManager.REPLAY_GAIN_AUTO): Float? =
         audioInfoProvider.getReplayGain(song, mode)
 

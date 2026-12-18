@@ -559,6 +559,22 @@ summary
         }
     }
 
+    /** 清空歌词缓存（内存中的歌词行与格式可用性缓存）。 */
+    suspend fun clearLyricsCache() {
+        repository.clearLyricsCache()
+    }
+
+    /** 统计「其他缓存」占用（字节）。 */
+    fun otherCacheBytes(): Long = com.ella.music.data.AppCacheCleaner.computeCacheBytes(getApplication())
+
+    /** 清理其他缓存：临时文件、依赖资源与库缓存（不动远程音源/图片/乐库快照/用户数据）。 */
+    suspend fun clearOtherCaches(): Long = withContext(Dispatchers.IO) {
+        val freed = com.ella.music.data.AppCacheCleaner.clearOtherCaches(getApplication())
+        // 派生缓存一并失效，避免继续用旧数据。
+        repository.clearLyricsCache()
+        freed
+    }
+
     fun refreshSongAfterExternalEdit(song: Song, onUpdated: (Song?) -> Unit = {}) {
         viewModelScope.launch {
             onUpdated(repository.refreshSongAfterExternalEdit(song))

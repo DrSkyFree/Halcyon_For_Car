@@ -99,70 +99,91 @@ object AppLogcatCollector {
     }
 
     /** Last [maxLines] lines only; used by the crash handler, which must stay fast and small. */
-    fun dumpTail(maxLines: Int): String = runCatching {
-        val process = startLogcat(dumpOnly = true, tailLines = maxLines)
-        try {
-            val output = process.inputStream.bufferedReader().use { it.readBoundedLogText(256 * 1024) }
-            output.ifBlank { "logcat 暂无可读内容\n" }
-        } finally { process.destroy() }
-    }.getOrElse { error -> "读取 logcat 失败: ${error.message ?: error.javaClass.name}\n" }
+    fun dumpTail(maxLines: Int): String {
+        val output = runLogcat(dumpOnly = true, tailLines = maxLines, maxBytes = 256 * 1024)
+        return output.ifBlank { "logcat 暂无可读内容\n" }
+    }
 
     fun dumpRaw(): String {
-        return runCatching {
-            val process = startLogcat(dumpOnly = true)
-            try {
-                val output = process.inputStream.bufferedReader().use { it.readBoundedLogText(8 * 1024 * 1024) }
-                output.ifBlank { "logcat 暂无可读内容\n" }
-            } finally { process.destroy() }
-        }.getOrElse { error ->
-            "读取 logcat 失败: ${error.message ?: error.javaClass.name}\n"
+        val output = runLogcat(dumpOnly = true, tailLines = 0, maxBytes = 8 * 1024 * 1024)
+        return output.ifBlank { "logcat 暂无可读内容\n" }
+    }
+
+    /**
+     * 某些车机 ROM（如 Android 9 的 MTK 定制系统）不支持 logcat 的 --uid/--pid 参数，
+     * 并且只打印用法说明而**不报错退出**——那样会把 usage 文本当成日志内容。
+     * 因此按候选顺序尝试命令，取第一个真正产出日志的结果。
+     */
+    private fun logcatCommands(dumpOnly: Boolean, tailLines: Int): List<List<String>> {
+        val uid = Process.myUid()
+        val pid = Process.myPid()
+        fun base() = listOf("logcat", "-v", "threadtime")
+        fun tail(cmd: List<String>): List<String> {
+            if (!dumpOnly) return cmd
+            val out = cmd.toMutableList()
+            out.add("-d")
+            if (tailLines > 0) { out.add("-t"); out.add(tailLines.toString()) }
+            return out
         }
+        return listOf(
+            tail(base() + "--uid=$uid"),
+            tail(base() + "--pid=$pid"),
+            tail(base())
+        )
+    }
+
+    /** 输出是否其实是 logcat 的用法说明（而非日志）。 */
+    private fun isUsageOutput(text: String): Boolean {
+        if (text.isBlank()) return false
+        val head = text.take(600)
+        return head.contains("Unrecognized Option", ignoreCase = true) ||
+            head.contains("Usage: logcat", ignoreCase = true) ||
+            head.contains("usage: logcat", ignoreCase = true) ||
+            head.contains("filterspecs are a series of", ignoreCase = true)
+    }
+
+    /** 执行 logcat 并返回真实日志内容；所有候选都失败时返回空串。 */
+    private fun runLogcat(dumpOnly: Boolean, tailLines: Int, maxBytes: Int): String {
+        for (command in logcatCommands(dumpOnly, tailLines)) {
+            val output = runCatching {
+                val process = ProcessBuilder(command).redirectErrorStream(true).start()
+                try {
+                    process.inputStream.bufferedReader().use { it.readBoundedLogText(maxBytes) }
+                } finally { process.destroy() }
+            }.getOrElse { continue }
+            if (isUsageOutput(output)) continue
+            return output
+        }
+        return ""
     }
 
     private fun collectLive() {
-        val process = startLogcat(dumpOnly = false)
-        liveProcess = process
-        var pending: AppLogEntry? = null
-        try {
-            process.inputStream.bufferedReader().useLines { lines ->
-                lines.forEach { line ->
-                    val (completed, nextPending) = AppLogcatParser.consumeLine(line, pending)
-                    pending = nextPending
-                    completed?.let(::append)
+        // 车机 ROM 可能不支持 --uid/--pid：逐个候选尝试，遇到 usage 输出就换下一个。
+        for (command in logcatCommands(dumpOnly = false, tailLines = 0)) {
+            val process = runCatching {
+                ProcessBuilder(command).redirectErrorStream(true).start()
+            }.getOrElse { continue }
+            liveProcess = process
+            var pending: AppLogEntry? = null
+            var sawUsage = false
+            try {
+                process.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line ->
+                        if (isUsageOutput(line)) { sawUsage = true; return@forEach }
+                        val (completed, nextPending) = AppLogcatParser.consumeLine(line, pending)
+                        pending = nextPending
+                        completed?.let(::append)
+                    }
                 }
+                pending?.let(::append)
+            } catch (error: Throwable) {
+                Log.w(TAG, "live logcat read failed", error)
+            } finally {
+                liveProcess = null
+                process.destroy()
             }
-            pending?.let(::append)
-        } finally {
-            liveProcess = null
-            process.destroy()
-        }
-    }
-
-    private fun startLogcat(dumpOnly: Boolean, tailLines: Int = 0): java.lang.Process {
-        val uid = Process.myUid()
-        val pid = Process.myPid()
-        // UID survives process restarts, so closing and reopening the app can still show
-        // the previous session while it remains in the system logcat ring buffer.
-        val uidCommand = buildList {
-            add("logcat")
-            add("-v")
-            add("threadtime")
-            add("--uid=$uid")
-            if (dumpOnly) add("-d")
-            if (dumpOnly && tailLines > 0) { add("-t"); add(tailLines.toString()) }
-        }
-        val pidCommand = buildList {
-            add("logcat")
-            add("-v")
-            add("threadtime")
-            add("--pid=$pid")
-            if (dumpOnly) add("-d")
-            if (dumpOnly && tailLines > 0) { add("-t"); add(tailLines.toString()) }
-        }
-        return runCatching {
-            ProcessBuilder(uidCommand).redirectErrorStream(true).start()
-        }.getOrElse {
-            ProcessBuilder(pidCommand).redirectErrorStream(true).start()
+            // 拿到真实日志或流已结束才返回；只有 usage 输出才尝试下一个候选。
+            if (!sawUsage) return
         }
     }
 

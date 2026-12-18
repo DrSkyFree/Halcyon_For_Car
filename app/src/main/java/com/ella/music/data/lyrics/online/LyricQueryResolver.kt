@@ -34,11 +34,28 @@ object LyricQueryResolver {
         val t = title.trim()
         val a = artist.trim()
 
-        // ①② 有标签：精确（title+artist）→ 降级（仅 title）
+        // ①② 有标签：精确（title+artist）→ 反序（artist+title）→ 降级（仅 title）→ 仅 artist
+        // 每个查询带多组搜索关键词，覆盖各平台对「歌名 歌手」/「歌手 - 歌名」的不同解析偏好。
         if (t.isNotBlank()) {
             val queries = buildList {
-                if (a.isNotBlank()) add(LyricMatchScorer.Query(t, a, album, durationMs))
-                add(LyricMatchScorer.Query(t, "", album, durationMs))
+                if (a.isNotBlank()) {
+                    add(
+                        LyricMatchScorer.Query(
+                            t, a, album, durationMs,
+                            keywords = listOf("$t $a", "$a $t", "$a - $t")
+                        )
+                    )
+                    add(
+                        LyricMatchScorer.Query(
+                            a, t, album, durationMs,
+                            keywords = listOf("$a $t", "$a - $t")
+                        )
+                    )
+                }
+                add(LyricMatchScorer.Query(t, "", album, durationMs, keywords = listOf(t)))
+                if (a.isNotBlank()) {
+                    add(LyricMatchScorer.Query(a, "", album, durationMs, keywords = listOf(a)))
+                }
             }
             return Resolved(queries, parsedFromFile = false)
         }

@@ -49,18 +49,34 @@ object LyricMatchScorer {
         val y = normalize(b)
         if (x.isEmpty() || y.isEmpty()) return if (x == y) 1.0 else 0.0
         if (x == y) return 1.0
-        // LCS（滚动数组）
+        // 相似度取「最长公共子串匹配块」口径（接近 difflib.SequenceMatcher.ratio）：
+        // 只计「连续且顺序一致」的公共片段，重复出现的片段不重复计入。
+        // 相比 LCS，它对「主体相同、前后多出修饰词」这类候选宽容得多，
+        // 而 LCS 会因长度差把本该命中的变体版直接压到阈值以下。
         var prev = IntArray(y.length + 1)
         var curr = IntArray(y.length + 1)
         for (i in 1..x.length) {
             for (j in 1..y.length) {
-                curr[j] = if (x[i - 1] == y[j - 1]) prev[j - 1] + 1
-                else max(prev[j], curr[j - 1])
+                curr[j] = if (x[i - 1] == y[j - 1]) prev[j - 1] + 1 else 0
             }
             val tmp = prev; prev = curr; curr = tmp
             curr.fill(0)
         }
-        return 2.0 * prev[y.length] / (x.length + y.length)
+        val lcs = prev[y.length]
+        val lcsRatio = 2.0 * lcs / (x.length + y.length)
+        // 字符集合重合度（Jaccard）：对同义词/繁简/错别字更宽容，作为兜底补充。
+        val setOverlap = overlapRatio(x, y)
+        return max(lcsRatio, setOverlap)
+    }
+
+    /** 字符集合 Jaccard 重合度（忽略顺序与重复）。 */
+    private fun overlapRatio(a: String, b: String): Double {
+        if (a.isEmpty() || b.isEmpty()) return 0.0
+        val setA = a.toSet()
+        val setB = b.toSet()
+        val common = setA.count { it in setB }
+        if (common == 0) return 0.0
+        return common.toDouble() / (setA.size + setB.size - common)
     }
 
     /** 全角→半角 + lower（对应 LDDC unified_symbol） */
@@ -141,7 +157,12 @@ object LyricMatchScorer {
     // ========= 总分 =========
 
     const val MIN_SCORE = 55.0
-    const val MAX_DURATION_DIFF_MS = 4_000L
+    /** 时长差硬上限：超过此值直接淘汰（车机本地标签时长常不准确，故放宽）。 */
+    const val MAX_DURATION_DIFF_MS = 12_000L
+    /** 时长差软惩罚起点：超过此值开始扣分，避免错选不同版本（Live/Remix）。 */
+    const val DURATION_PENALTY_START_MS = 4_000L
+    /** 每超出 1 秒扣的分。 */
+    private const val DURATION_PENALTY_PER_SECOND = 1.2
 
     /**
      * 综合评分（含阈值判定）
@@ -173,7 +194,12 @@ object LyricMatchScorer {
             al > 0 -> max(t * 0.7 + al * 0.3, t * 0.8)
             else -> t * 0.8 // 无歌手无专辑：纯歌名匹配（对应降级搜索）
         }
-        val adjusted = if (t < 30) total - 35 else total
+        // 时长差改为软惩罚：4~12 秒区间按超出秒数扣分，避免不同版本互相抢占；
+        // 车机本地标签时长常常不精确，硬过滤会误杀正确候选。
+        val durationPenalty = if (diff > DURATION_PENALTY_START_MS) {
+            (diff - DURATION_PENALTY_START_MS) / 1000.0 * DURATION_PENALTY_PER_SECOND
+        } else 0.0
+        val adjusted = (if (t < 30) total - 35 else total) - durationPenalty
         return Scored(candidate, adjusted.coerceIn(0.0, 100.0), t, a, if (diff < 0) -1 else diff)
     }
 
@@ -183,7 +209,25 @@ object LyricMatchScorer {
         val artist: String = "",
         val album: String = "",
         val durationMs: Long = 0,
-    )
+        /**
+         * 该查询在各大源上的搜索关键词组合（按优先级）。
+         *
+         * 不同平台对关键词的解析差异很大：「歌名 歌手」「歌手 歌名」「歌手 - 歌名」
+         * 以及纯歌名的召回差别显著，因此同一查询准备多种组合逐个尝试，
+         * 首个返回候选的组合即停止（对应 LDDC 的多策略搜索）。
+         */
+        val keywords: List<String> = emptyList(),
+    ) {
+        /** 实际用于搜索的关键词序列。 */
+        fun searchKeywords(): List<String> {
+            val explicit = keywords.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+            if (explicit.isNotEmpty()) return explicit
+            return buildList {
+                if (title.isNotBlank() && artist.isNotBlank()) add("$title $artist")
+                if (title.isNotBlank()) add(title)
+            }
+        }
+    }
 
     /**
      * 对候选列表评分排序：分数降序；同分（差 ≤15，LDDC 并列带）内

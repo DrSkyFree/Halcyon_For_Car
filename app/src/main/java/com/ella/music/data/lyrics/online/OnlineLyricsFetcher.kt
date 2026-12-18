@@ -1,6 +1,8 @@
 package com.ella.music.data.lyrics.online
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
@@ -50,36 +52,54 @@ class OnlineLyricsFetcher(
             title = title, artist = artist, album = album,
             durationMs = durationMs, fileName = fileName ?: "",
         )
-        for (query in resolved.queries) {
-            val keyword = buildList {
-                if (query.title.isNotBlank()) add(query.title)
-                if (query.artist.isNotBlank()) add(query.artist)
-            }.joinToString(" ")
-            if (keyword.isBlank()) continue
 
-            val candidates = buildList {
-                if (neteaseClient.isOnlineEnabled()) {
-                    val started = System.nanoTime()
-                    val hit = runCatching { neteaseSearchable.search(keyword) }.getOrDefault(emptyList())
-                    emit?.invoke(LyricFetchEvent("search", "netease", elapsedMs(started), hit.size, keyword))
-                    addAll(hit)
-                }
-                if (qqMusicClient.isOnlineEnabled()) {
-                    val started = System.nanoTime()
-                    val hit = runCatching { qqSearchable.search(keyword) }.getOrDefault(emptyList())
-                    emit?.invoke(LyricFetchEvent("search", "qqmusic", elapsedMs(started), hit.size, keyword))
-                    addAll(hit)
-                }
-                if (kugouClient.isOnlineEnabled()) {
-                    val started = System.nanoTime()
-                    val hit = runCatching { kugouSearchable.search(keyword) }.getOrDefault(emptyList())
-                    emit?.invoke(LyricFetchEvent("search", "kugou", elapsedMs(started), hit.size, keyword))
-                    addAll(hit)
-                }
+        // LRCLIB 无鉴权、最稳定，作为主力与三大源**并发竞赛**，先命中先用。
+        // 三大源需要签名/可能随时失效，只作补充（逐字歌词、翻译、罗马音）。
+        val lrclibDeferred = async {
+            if (!lrclibClient.isEnabled()) return@async null
+            val started = System.nanoTime()
+            val raw = runCatching { lrclibClient.fetch(title, artist, durationMs) }.getOrNull()
+            emit?.invoke(LyricFetchEvent("lrclib", "lrclib", elapsedMs(started), 0, "chars=" + (raw?.length ?: 0)))
+            raw?.let {
+                val parsed = OnlineLrcParser.parse(it)
+                if (parsed.lines.isNotEmpty()) parsed.copy(source = "lrclib") else null
             }
+        }
+
+        // 查询分层：第 1 级（最精确）优先命中；只有它完全搜不到时，剩余级别才**并发**降级，
+        // 避免多级串行把等待时间累加（原先 4 级串行可达 18s）。
+        val primaryQuery = resolved.queries.firstOrNull()
+        val fallbackQueries = resolved.queries.drop(1)
+
+        suspend fun searchLevel(query: LyricMatchScorer.Query): List<LyricMatchScorer.Candidate> {
+            val keywords = query.searchKeywords()
+            if (keywords.isEmpty()) return emptyList()
+
+            return coroutineScope {
+                val netease = async {
+                    if (!neteaseClient.isOnlineEnabled()) return@async emptyList()
+                    searchWithKeywords(neteaseSearchable, "netease", keywords, emit)
+                }
+                val qq = async {
+                    if (!qqMusicClient.isOnlineEnabled()) return@async emptyList()
+                    searchWithKeywords(qqSearchable, "qqmusic", keywords, emit)
+                }
+                val kugou = async {
+                    if (!kugouClient.isOnlineEnabled()) return@async emptyList()
+                    searchWithKeywords(kugouSearchable, "kugou", keywords, emit)
+                }
+                netease.await() + qq.await() + kugou.await()
+            }
+        }
+
+        suspend fun tryCandidates(
+            query: LyricMatchScorer.Query,
+            candidates: List<LyricMatchScorer.Candidate>
+        ): LyricResult? {
+            val keywords = query.searchKeywords()
             val rankStarted = System.nanoTime()
             val ranked = LyricMatchScorer.rank(query, candidates)
-            emit?.invoke(LyricFetchEvent("rank", "-", elapsedMs(rankStarted), ranked.size, keyword))
+            emit?.invoke(LyricFetchEvent("rank", "-", elapsedMs(rankStarted), ranked.size, keywords.first()))
             for (scored in ranked) {
                 val started = System.nanoTime()
                 val result = when (scored.candidate.source) {
@@ -103,21 +123,54 @@ class OnlineLyricsFetcher(
                         "score=" + scored.score.toInt()
                     )
                 )
-                if (result != null && result.lines.isNotEmpty()) return@withContext result
+                if (result != null && result.lines.isNotEmpty()) return result
+            }
+            return null
+        }
+
+        // ① 最精确的一级：命中即返回。
+        if (primaryQuery != null) {
+            val candidates = searchLevel(primaryQuery)
+            if (candidates.isNotEmpty()) {
+                tryCandidates(primaryQuery, candidates)?.let { return@withContext it }
+            }
+            // 本级没有候选时，LRCLIB 若已命中可直接使用（它不依赖候选评分）。
+            lrclibDeferred.await()?.let { return@withContext it }
+        }
+
+        // ② 剩余级别并发降级：总耗时取最慢的一级，而不是逐级累加。
+        if (fallbackQueries.isNotEmpty()) {
+            val levelResults = coroutineScope {
+                fallbackQueries.map { query -> async { query to searchLevel(query) } }.map { it.await() }
+            }
+            for ((query, candidates) in levelResults) {
+                if (candidates.isEmpty()) continue
+                tryCandidates(query, candidates)?.let { return@withContext it }
             }
         }
-        // LRCLIB 公益库兜底（api/get → synced 优先）
-        if (lrclibClient.isEnabled()) {
-            val started = System.nanoTime()
-            val raw = runCatching { lrclibClient.fetch(title, artist, durationMs) }.getOrNull()
-            emit?.invoke(LyricFetchEvent("lrclib", "lrclib", elapsedMs(started), 0, "chars=" + (raw?.length ?: 0)))
-            raw?.let {
-                val parsed = OnlineLrcParser.parse(it)
-                if (parsed.lines.isNotEmpty()) return@withContext parsed.copy(source = "lrclib")
-            }
-        }
-        null
+
+        // 三大源都没命中时使用 LRCLIB 兜底结果。
+        lrclibDeferred.await()
     }
+
+    /**
+     * 在单个源上按关键词优先级搜索：首个返回候选的关键词即停止。
+     */
+    private suspend fun searchWithKeywords(
+        source: SearchableLyricSource,
+        sourceName: String,
+        keywords: List<String>,
+        emit: ((LyricFetchEvent) -> Unit)?
+    ): List<LyricMatchScorer.Candidate> {
+        for (keyword in keywords) {
+            val started = System.nanoTime()
+            val hit = runCatching { source.search(keyword) }.getOrDefault(emptyList())
+            emit?.invoke(LyricFetchEvent("search", sourceName, elapsedMs(started), hit.size, keyword))
+            if (hit.isNotEmpty()) return hit
+        }
+        return emptyList()
+    }
+
     /** 毫秒耗时（纯 Kotlin，避免引入 Android 依赖）。 */
     private fun elapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000
 }

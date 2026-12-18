@@ -56,6 +56,22 @@ internal class ActiveLogBuffer(
         return result.sortedBy { it.time }
     }
 
+    /**
+     * 导出全部缓冲条目（按时间正序）。
+     *
+     * 这是诊断导出的**权威来源**：车机 ROM 的 logcat 常常不可读（不支持 --uid/--pid，
+     * 或只打印用法说明），而应用自身的埋点缓冲永远可用。
+     */
+    @Synchronized
+    fun exportText(timeFormat: (Long) -> String): String {
+        val all = (keyEntries + entries).distinctBy { it.time to it.message }
+            .sortedBy { it.time }
+        return all.joinToString("\n") { entry ->
+            val detail = entry.detail?.takeIf { it.isNotBlank() }?.let { " | $it" }.orEmpty()
+            "${timeFormat(entry.time)} [${entry.level}] [${entry.tag}] ${entry.message}$detail"
+        }
+    }
+
     @Synchronized
     fun clear() {
         entries.clear()

@@ -44,14 +44,25 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun SettingsMaintenanceScreen(
     onBack: () -> Unit,
-    onNavigateToPerformanceDiagnostics: () -> Unit,
-    mainViewModel: MainViewModel,
-    playerViewModel: PlayerViewModel
+    mainViewModel: MainViewModel
 ) {
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     var confirmReset by remember { mutableStateOf(false) }
+    var confirmClearOtherCaches by remember { mutableStateOf(false) }
+    // 「其他缓存」占用在进入页面时统计一次，清理后刷新。
+    var otherCacheBytes by remember { mutableStateOf(mainViewModel.otherCacheBytes()) }
+    val otherCacheSummary = remember(otherCacheBytes) {
+        if (otherCacheBytes <= 0L) {
+            context.getString(R.string.settings_clear_other_caches_summary_empty)
+        } else {
+            context.getString(
+                R.string.settings_clear_other_caches_summary,
+                formatCacheSize(otherCacheBytes)
+            )
+        }
+    }
 
     val settingsBackdrop = rememberLayerBackdrop()
     Box(
@@ -88,15 +99,6 @@ internal fun SettingsMaintenanceScreen(
             SettingsCardGroup {
                 Column {
                     // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_performance_diagnostics) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_performance_diagnostics),
-                        summary = stringResource(R.string.settings_performance_diagnostics_summary),
-                        onClick = onNavigateToPerformanceDiagnostics
-                    )
-                    } // search-anchor:end
-
-                    // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_clear_artist_image_cache) {
                     ArrowPreference(
                         title = stringResource(R.string.settings_clear_artist_image_cache),
@@ -111,6 +113,33 @@ internal fun SettingsMaintenanceScreen(
                                 ).show()
                             }
                         }
+                    )
+                    } // search-anchor:end
+
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_clear_lyrics_cache) {
+                    ArrowPreference(
+                        title = stringResource(R.string.settings_clear_lyrics_cache),
+                        summary = stringResource(R.string.settings_clear_lyrics_cache_summary),
+                        onClick = {
+                            scope.launch {
+                                mainViewModel.clearLyricsCache()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_clear_lyrics_cache_done),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                    } // search-anchor:end
+
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_clear_other_caches) {
+                    ArrowPreference(
+                        title = stringResource(R.string.settings_clear_other_caches),
+                        summary = otherCacheSummary,
+                        onClick = { confirmClearOtherCaches = true }
                     )
                     } // search-anchor:end
 
@@ -146,6 +175,25 @@ internal fun SettingsMaintenanceScreen(
     }
 
     ConfirmDangerDialog(
+        show = confirmClearOtherCaches,
+        title = stringResource(R.string.settings_clear_other_caches),
+        message = stringResource(R.string.settings_clear_other_caches_confirm),
+        onDismiss = { confirmClearOtherCaches = false },
+        onConfirm = {
+            confirmClearOtherCaches = false
+            scope.launch {
+                val freed = mainViewModel.clearOtherCaches()
+                otherCacheBytes = mainViewModel.otherCacheBytes()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.settings_clear_other_caches_done, formatCacheSize(freed)),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    )
+
+    ConfirmDangerDialog(
         show = confirmReset,
         title = stringResource(R.string.settings_restore_defaults),
         message = stringResource(R.string.settings_restore_defaults_confirm),
@@ -154,6 +202,7 @@ internal fun SettingsMaintenanceScreen(
             confirmReset = false
             scope.launch {
                 settingsManager.resetToDefaults()
+                otherCacheBytes = mainViewModel.otherCacheBytes()
                 Toast.makeText(
                     context,
                     context.getString(R.string.settings_restore_defaults_done),
@@ -162,4 +211,21 @@ internal fun SettingsMaintenanceScreen(
             }
         }
     )
+}
+
+/** 把字节数格式化为易读体积（如 12.3 MB）。 */
+private fun formatCacheSize(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val units = arrayOf("B", "KB", "MB", "GB")
+    var value = bytes.toDouble()
+    var unitIndex = 0
+    while (value >= 1024.0 && unitIndex < units.lastIndex) {
+        value /= 1024.0
+        unitIndex++
+    }
+    return if (unitIndex == 0) {
+        bytes.toString() + " " + units[unitIndex]
+    } else {
+        String.format(java.util.Locale.US, "%.1f %s", value, units[unitIndex])
+    }
 }

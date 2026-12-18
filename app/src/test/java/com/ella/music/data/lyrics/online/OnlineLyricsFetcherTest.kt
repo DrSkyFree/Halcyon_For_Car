@@ -51,7 +51,7 @@ class OnlineLyricsFetcherTest {
         assertEquals("lrclib", result!!.source)
         assertTrue(result.lines.isNotEmpty())
         // 三大源关闭，只有 LRCLIB 被调用（阶段事件已上报 lrclib 兜底）
-        assertTrue("应有 LRCLIB 兜底事件，实际: $probe", probe.contains("lrclib:lrclib"))
+        assertTrue("应有 LRCLIB 兜底事件，实际: $probe", probe.any { it.startsWith("lrclib") })
         assertFalse("三大源不应触发搜索", probe.any { it.startsWith("search:") })
     }
 
@@ -74,7 +74,7 @@ class OnlineLyricsFetcherTest {
         // 三大源默认真实实现会尝试网络；断言 LRCLIB 兜底在开关关闭时绝对不触发即可
         val result = fetcher.fetch("zzz-unlikely-title-xyz", "no-artist", "", 0)
         assertFalse("LRCLIB 开关关闭时不得调用", probe.contains("lrclib-should-not-run"))
-        assertFalse("LRCLIB 开关关闭时不得上报兜底事件", probe.any { it.startsWith("lrclib:") })
+        assertFalse("LRCLIB 开关关闭时不得上报兜底事件", probe.any { it.startsWith("lrclib") })
         assertNull(result)
     }
 }

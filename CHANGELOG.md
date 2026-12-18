@@ -1,42 +1,55 @@
-# 0.2.37
+# 0.2.38
 
-本版为歌词链路补齐全链路分段耗时埋点，配合「在线获取歌词」定位歌词卡在哪个环节。
+本版修掉两件事：设置「维护」页按车机版场景重做，以及根治在线歌词「成功率低、匹配差、等待久」的问题。
 
 中文更新日志
 
 ### 变更
 
-- **歌词链路分段埋点**：歌词请求的每个环节都会记录耗时与命中情况，日志标签统一为 LyricTrace，包含：
-  - 缓存命中（cache HIT 及耗时）
-  - 本地来源链逐源结果（内嵌 TTML / 内嵌普通 / 外挂 TTML / 外挂普通，HIT/miss 与耗时）
-  - 远程歌曲本地路径解析耗时（超过 200ms 单独告警，该步骤可能触发整段音频下载）
-  - 在线各源搜索耗时与候选数、评分择优耗时与入选数、各源取词耗时与命中行数、LRCLIB 兜底耗时
-  - 最终汇总（done local/online HIT、MISS 与总耗时）
-- **阶段事件模型**：新增 LyricFetchEvent（纯 Kotlin，不依赖 Android），在线编排器通过事件回调把分段耗时交给宿主记录，编排器本身保持可在 JVM 环境单测。
+- **维护页重做**
+  - 裁掉「界面性能检测」（连同性能诊断页与悬浮帧率工具条整块移除）。
+  - 新增「清除歌词缓存」：清空已解析的歌词与格式缓存，下次播放重新读取。
+  - 新增「清理其他缓存」：清理临时文件、波形/元数据/音质/分析等可再生成的缓存；**不动**远程音源缓存（远程音乐库播放依赖）、艺术家图片缓存、音乐库快照与用户数据；显示当前可清理体积并在清理后刷新。
+  - 其余选项复核后保留：图片缓存与乐库快照在车机版仍有对应功能，「恢复默认配置」仅重置设置不动歌曲与歌单。
+- **在线歌词取词根治**
+  - **日志导出修复**：部分车机 ROM（如 Android 9 的 MTK 定制系统）不支持 logcat 的 `--uid/--pid`，且只打印用法说明而不报错，导致导出的日志里是 usage 文本、没有任何真实记录。现在会自动识别用法输出并依次回退（uid → pid → 不带过滤），实时采集同样修复；导出内容改为**以应用自身日志缓冲为权威**，系统 logcat 仅作补充。
+  - **搜索端点修复**：酷狗搜索接口 `songsearch.kugou.com/song/search/v2` 已下线（404），改用 `msearch.kugou.com/api/v3/search/song`。
+  - **并发取词**：三大源与 LRCLIB 改为并发竞赛、总耗时由最慢的一个决定（原先串行累加）。LRCLIB（无需鉴权、最稳定）作为主力与三大源同时发起，先命中先用；三大源保留以补充逐字歌词、翻译与罗马音。
+  - **匹配算法修正**：相似度由最长公共子序列改为公共子串匹配块口径（更接近 difflib），对「主体相同、前后带修饰词」的候选不再误杀；时长差由 4 秒硬淘汰改为 12 秒上限 + 软扣分（车机本地标签时长常不准确，硬过滤会误杀正确候选）。
+  - **查询策略扩展**：由 2 级扩展为 4 级（歌名+歌手 → 歌手+歌名 → 仅歌名 → 仅歌手），每级准备多组搜索关键词（`歌名 歌手` / `歌手 歌名` / `歌手 - 歌名`），逐个尝试、首个有候选即停。
 
-### 实测结论
+### 实测
 
-车机模拟器上实测一段本地无歌词的歌曲，埋点直接定位到卡点：本地链 4 个来源合计仅约 18ms，**耗时全部耗在在线源串行等待**——酷狗约 6.3s、网易约 4.5s、QQ 约 0.1s、LRCLIB 瞬时返回，整条在线链合计约 21.4s。此前只能看到「没歌词」，现在能精确看到每一步。
+同一首《Imagine》：修改前 **21421ms 且完全取不到歌词**；修改后 **1475ms 成功取回 30 行同步歌词**，提速约 14.5 倍。
 
 ### 回归验证
 
-- 编译通过；全量单元测试零失败（新增 LyricFetchEventTest 覆盖阶段事件上报与回调优先级）。
-- 设备实测：LyricTrace 日志按预期逐条输出，可直接读出卡顿环节。
+- 编译通过；全量单元测试零失败（新增 AppCacheCleanerTest 覆盖缓存清理的安全边界：远程音源/图片/快照/用户数据均不被清理）。
+- 车机模拟器实测：维护页「界面性能检测」已消失，新增两项就位，「清理其他缓存」执行后 cache 目录清空且统计同步刷新，无崩溃。
 
 English changelog
 
 ### Changes
 
-- **Segmented lyric-chain tracing**: every stage of a lyric request now records its duration and outcome under the LyricTrace tag: cache hit, each local source (embedded TTML / embedded plain / external TTML / external plain), remote local-path resolution (warns above 200ms because it may trigger a full audio download), per-source online search duration and candidate count, scoring duration and selected count, per-source fetch duration and returned lines, LRCLIB fallback, and a final summary (done local/online HIT, MISS, total).
-- **Stage event model**: a new pure-Kotlin LyricFetchEvent lets the online orchestrator hand stage timings to the host for logging while the orchestrator stays unit-testable off-device.
+- **Maintenance page rebuilt**
+  - Removed "Performance diagnostics" together with the diagnostics screen and the floating frame-rate toolbar.
+  - Added "Clear lyric cache" (parsed lyrics and format availability caches).
+  - Added "Clean other caches": removes temporary files and regenerable waveform/metadata/quality/analysis caches; it deliberately leaves remote-audio caches (remote library playback depends on them), artist image caches, library snapshots and user data alone, shows the reclaimable size and refreshes it after cleaning.
+  - The remaining entries were reviewed and kept: image and library snapshot caches still back real features, and "restore defaults" only resets settings.
+- **Online lyrics fixed**
+  - **Log export fixed**: some car ROMs (e.g. Android 9 MTK builds) do not support logcat `--uid/--pid` and only print the usage text without failing, so exported logs contained usage text and no real records. The collector now detects usage output and falls back (uid → pid → unfiltered), live capture included; exports now use the app's own log buffer as the authoritative source with system logcat as a supplement.
+  - **Search endpoint fixed**: Kugou's `songsearch.kugou.com/song/search/v2` is gone (404); switched to `msearch.kugou.com/api/v3/search/song`.
+  - **Concurrent fetching**: the three music sources and LRCLIB now race concurrently, so total time is the slowest one instead of the sum. LRCLIB (no auth, most stable) races as the primary source and first hit wins; the three music sources remain for word-level lyrics, translation and romanisation.
+  - **Matching fixed**: similarity now uses a common-substring block measure (closer to difflib) instead of longest-common-subsequence, so "same title with extra decoration" candidates are no longer wrongly rejected; the duration gap became a 12s ceiling plus a soft penalty instead of a hard 4s cutoff (car-side tag durations are often imprecise and were killing correct candidates).
+  - **Query strategy widened**: 2 levels to 4 (title+artist → artist+title → title only → artist only), each with several keyword forms (`title artist` / `artist title` / `artist - title`), stopping at the first one that returns candidates.
 
-### Measured result
+### Measured
 
-On the car emulator, tracing a song with no local lyrics pinpointed the bottleneck: the four local sources took ~18ms in total, while the **whole time was spent waiting on online sources in sequence** — Kugou ~6.3s, NetEase ~4.5s, QQ ~0.1s, LRCLIB instant, ~21.4s for the whole online chain. Previously only "no lyrics" was visible; now each step is readable.
+For the same track ("Imagine"): before **21421ms with no lyrics at all**; after **1475ms returning 30 synced lines** — roughly 14.5x faster.
 
 ### Regression
 
-- Compile passes; full unit-test suite passes (new LyricFetchEventTest covers stage-event reporting and callback precedence).
-- On-device check: LyricTrace lines are emitted as expected and reveal the slow stage directly.
+- Compile passes; full unit-test suite passes (new AppCacheCleanerTest locks the safety boundary: remote audio, images, snapshots and user data are never cleaned).
+- Car emulator check: performance diagnostics is gone, both new entries are present, "clean other caches" empties the cache directory and refreshes the reported size, with no crash.
 
-# 0.2.36
+# 0.2.37

@@ -50,7 +50,6 @@ import com.ella.music.ui.settings.AppearanceSubpageScreen
 import com.ella.music.ui.settings.CoverMediaSettingsScreen
 import com.ella.music.ui.settings.LyricFontScreen
 import com.ella.music.ui.settings.SettingsMaintenanceScreen
-import com.ella.music.ui.settings.PerformanceDiagnosticsScreen
 import com.ella.music.ui.settings.appearanceSubpageForHighlight
 import com.ella.music.ui.settings.LogScreen
 import com.ella.music.ui.settings.SettingsDetailScreen
@@ -171,7 +170,6 @@ sealed class Screen(val route: String) {
         fun createRoute(highlight: String = "") = "cover_media_settings?highlight=${java.net.URLEncoder.encode(highlight, "UTF-8")}"
     }
     data object SettingsMaintenance : Screen("settings_maintenance")
-    data object PerformanceDiagnostics : Screen("performance_diagnostics")
     data object AppearanceSubpage : Screen("appearance_subpage/{page}?highlight={highlight}") {
         fun createRoute(page: String, highlight: String = ""): String {
             val encodedPage = java.net.URLEncoder.encode(page, "UTF-8")
@@ -878,14 +876,8 @@ internal fun AppNavigation(
         navigationPage(Screen.SettingsMaintenance.route) {
             SettingsMaintenanceScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToPerformanceDiagnostics = { navController.navigate(Screen.PerformanceDiagnostics.route) },
-                mainViewModel = mainViewModel,
-                playerViewModel = playerViewModel
+                mainViewModel = mainViewModel
             )
-        }
-
-        navigationPage(Screen.PerformanceDiagnostics.route) {
-            PerformanceDiagnosticsScreen(onBack = { navController.popBackStack() })
         }
 
         navigationPage(

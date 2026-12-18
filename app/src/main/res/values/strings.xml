@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_performance_diagnostics">界面性能检测</string>
-    <string name="settings_performance_diagnostics_summary">采样当前界面的帧率、卡顿帧和内存，类似 gfxinfo</string>
-    <string name="settings_performance_running">正在采样</string>
-    <string name="settings_performance_ready">等待开始</string>
-    <string name="settings_performance_explanation">进入此页后点击开始，并在采样期间操作要检查的界面。</string>
-    <string name="settings_performance_start">开始检测</string>
-    <string name="settings_performance_stop">停止检测</string>
-    <string name="settings_performance_reset">重置</string>
     <string name="app_name">RoadTune</string>
     <string name="tab_home">首页</string>
     <string name="tab_library">音乐库</string>
@@ -116,6 +108,14 @@
     <string name="settings_services">服务与数据</string>
     <string name="settings_maintenance">维护</string>
     <string name="settings_maintenance_summary">缓存清理与恢复默认配置</string>
+    <string name="settings_clear_lyrics_cache">清除歌词缓存</string>
+    <string name="settings_clear_lyrics_cache_summary">清除已解析的歌词与格式缓存，下次播放时重新读取</string>
+    <string name="settings_clear_lyrics_cache_done">歌词缓存已清除</string>
+    <string name="settings_clear_other_caches">清理其他缓存</string>
+    <string name="settings_clear_other_caches_summary">清理临时文件与依赖缓存（当前 %1$s）；不动远程音源、图片与音乐库快照</string>
+    <string name="settings_clear_other_caches_summary_empty">清理临时文件与依赖缓存；当前无可清理内容</string>
+    <string name="settings_clear_other_caches_confirm">确定清理其他缓存吗？将清除临时文件、波形与元数据等可再生成的缓存，不影响歌曲、歌单与设置。</string>
+    <string name="settings_clear_other_caches_done">已清理其他缓存，释放 %1$s</string>
     <string name="settings_clear_artist_image_cache">清除艺术家图片缓存</string>
     <string name="settings_clear_artist_image_cache_summary">清除由网络艺术家图片来源获取的图片缓存</string>
     <string name="settings_clear_artist_image_cache_done">已清除艺术家图片缓存</string>
@@ -170,8 +170,6 @@
     <string name="logs_cleared">日志已清空</string>
     <string name="logs_saved_to_download">已保存成功：%1$s（Download 文件夹）</string>
     <string name="logs_save_failed">日志保存失败，请检查存储权限</string>
-    <string name="logs_empty">暂无日志</string>
-    <string name="logs_empty_filtered">没有匹配的日志</string>
     <string name="logs_clear_message">将清空当前界面中的 %1$d 条 logcat 记录。系统 logcat 缓冲区仍由 Android 管理。</string>
     <string name="logs_field_time">时间</string>
     <string name="logs_field_level">级别</string>

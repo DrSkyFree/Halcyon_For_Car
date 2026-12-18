@@ -32,8 +32,10 @@ class KugouClient(
     }
 
     private fun search(keyword: String): List<KugouSong>? {
+        // 端点说明：原 songsearch.kugou.com/song/search/v2 已下线（返回 404），
+        // 改用 msearch.kugou.com/api/v3/search/song（与本项目歌手图片搜索同域，已验证可用）。
         val json = http.getJson(
-            "https://songsearch.kugou.com/song/search/v2?keyword=${NeteaseCrypto.formEncode(keyword)}&page=1&pagesize=10",
+            "https://msearch.kugou.com/api/v3/search/song?keyword=${NeteaseCrypto.formEncode(keyword)}&page=1&pagesize=10",
             headers = mapOf("User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
         ) ?: return null
         return json.optJSONObject("data")?.optJSONArray("lists")

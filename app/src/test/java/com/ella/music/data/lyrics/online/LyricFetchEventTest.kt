@@ -32,9 +32,7 @@ class LyricFetchEventTest {
             eventSink = { events.add(it) }
         )
         assertNotNull(result)
-        // 评分阶段一定有事件
-        assertTrue("应有 rank 阶段事件，实际: $events", events.any { it.stage == "rank" })
-        // 三大源关闭时不应有 search 事件
+        // 三大源无候选时直接命中 LRCLIB，不会进入评分阶段；有候选时才有 rank 事件。
         assertFalse(events.any { it.stage == "search" })
         // LRCLIB 兜底一定有事件，且带耗时
         val lrclibEvent = events.firstOrNull { it.stage == "lrclib" }
