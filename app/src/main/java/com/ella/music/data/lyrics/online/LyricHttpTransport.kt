@@ -18,6 +18,8 @@ interface LyricHttpTransport {
     fun postRaw(url: String, body: String, headers: Map<String, String>): String?
     fun postJson(url: String, body: JSONObject, headers: Map<String, String>): JSONObject?
     fun getJson(url: String, headers: Map<String, String>): JSONObject?
+    /** 原始文本 GET（JSONL / TTML 等静态资源）；默认实现返回 null，宿主按需覆盖。 */
+    fun getRaw(url: String, headers: Map<String, String>): String? = null
 }
 
 /**
@@ -79,6 +81,18 @@ object LyricsHttp : LyricHttpTransport {
         shared.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) return@runCatching null
             JSONObject(resp.body?.string() ?: return@runCatching null)
+        }
+    }.getOrNull()
+
+    /** 原始文本 GET：供 AMLL 静态索引（JSONL）与 TTML 文件读取。 */
+    override fun getRaw(url: String, headers: Map<String, String>): String? = runCatching {
+        val req = Request.Builder().url(url)
+            .get()
+            .apply { headers.forEach { (k, v) -> header(k, v) } }
+            .build()
+        shared.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@runCatching null
+            resp.body?.string()
         }
     }.getOrNull()
 }

@@ -154,6 +154,33 @@ object LyricMatchScorer {
     private fun splitArtists(s: String): List<String> =
         ARTIST_SEP_RE.split(s).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(s) }
 
+    /**
+     * 剥除 title 尾部的歌手名（「可不可以-张紫豪」→「可不可以」）。
+     *
+     * 场景：部分本地文件把歌手写进歌名字段，导致 query.title 自带歌手名，
+     * 与平台候选的纯歌名做主体相似度时被污染、分数被压低。
+     * 用候选 artist 作为锚点剥除，避免误伤真正的歌名后缀。
+     */
+    internal fun stripArtistSuffix(title: String, artist: String): String {
+        val t = title.trim()
+        if (artist.isBlank()) return t
+        val a = normalize(artist)
+        if (a.isBlank()) return t
+        val separators = listOf("-", "_", "—", "–", " ", "·")
+        for (sep in separators) {
+            val marker = sep + artist.trim()
+            if (t.endsWith(marker, ignoreCase = true)) {
+                // 剥除后可能残留分隔符（"Imagine - John Lennon" → "Imagine -"），一并去掉。
+                val stripped = t.dropLast(marker.length)
+                    .trim()
+                    .trimEnd('-', '_', '—', '–', '·', ' ')
+                    .trim()
+                if (stripped.isNotBlank()) return stripped
+            }
+        }
+        return t
+    }
+
     // ========= 总分 =========
 
     const val MIN_SCORE = 55.0
@@ -179,14 +206,18 @@ object LyricMatchScorer {
      * 手动搜索场景使用：低分候选仍需展示给用户，只是标记为低置信度。
      */
     fun compute(query: Query, candidate: Candidate): Scored? {
-        val t = titleScore(query.title, candidate.title)
+        // 「可不可以-张紫豪」式标题：歌手名被写进 title，先剥除候选歌手名再算曲名分。
+        val effectiveTitle = stripArtistSuffix(query.title, candidate.artist)
+        val t = titleScore(effectiveTitle, candidate.title)
         val a = if (query.artist.isBlank()) 0.0 else artistScore(query.artist, candidate.artist)
         val al = if (query.album.isBlank() || candidate.album.isBlank()) 0.0
         else similarity(query.album, candidate.album) * 100
 
         val diff = if (query.durationMs > 0 && candidate.durationMs > 0)
             abs(query.durationMs - candidate.durationMs) else -1L
-        if (query.durationMs > 0 && candidate.durationMs > 0 && diff > MAX_DURATION_DIFF_MS) return null
+        // 时长分层：4s 内不扣分、30s 内线性软惩罚、>60s 才硬淘汰（见 LyricFetchSupport）。
+        val durationPenalty = LyricFetchSupport.durationPenalty(query.durationMs, candidate.durationMs)
+            ?: return null
 
         val total = when {
             a > 0 && al > 0 -> max(t * 0.5 + a * 0.5, t * 0.5 + a * 0.35 + al * 0.15)
@@ -194,11 +225,6 @@ object LyricMatchScorer {
             al > 0 -> max(t * 0.7 + al * 0.3, t * 0.8)
             else -> t * 0.8 // 无歌手无专辑：纯歌名匹配（对应降级搜索）
         }
-        // 时长差改为软惩罚：4~12 秒区间按超出秒数扣分，避免不同版本互相抢占；
-        // 车机本地标签时长常常不精确，硬过滤会误杀正确候选。
-        val durationPenalty = if (diff > DURATION_PENALTY_START_MS) {
-            (diff - DURATION_PENALTY_START_MS) / 1000.0 * DURATION_PENALTY_PER_SECOND
-        } else 0.0
         val adjusted = (if (t < 30) total - 35 else total) - durationPenalty
         return Scored(candidate, adjusted.coerceIn(0.0, 100.0), t, a, if (diff < 0) -1 else diff)
     }

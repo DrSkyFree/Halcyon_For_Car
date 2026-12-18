@@ -32,12 +32,15 @@ class OnlineLyricsFetcher(
     private val neteaseClient: NeteaseClient = NeteaseClient(),
     private val qqMusicClient: QqMusicClient = QqMusicClient(),
     private val kugouClient: KugouClient = KugouClient(),
+    /** AMLL 静态 TTML 兜底源（零风控）；默认关闭，宿主可注入启用。 */
+    private val amllSource: AmllTtmlSource? = null,
     /** 可选：阶段事件回调，供宿主记录日志或单测断言；生产为 null。 */
     private val onEvent: ((LyricFetchEvent) -> Unit)? = null,
 ) {
     private val neteaseSearchable = neteaseClient.asSearchable()
     private val qqSearchable = qqMusicClient.asSearchable()
     private val kugouSearchable = kugouClient.asSearchable()
+    private val amllSearchable = amllSource
 
     suspend fun fetch(
         title: String,
@@ -52,13 +55,19 @@ class OnlineLyricsFetcher(
             title = title, artist = artist, album = album,
             durationMs = durationMs, fileName = fileName ?: "",
         )
+        emit?.invoke(
+            LyricFetchEvent(
+                "query", "-", 0, resolved.queries.size,
+                "fromFile=" + resolved.parsedFromFile
+            )
+        )
 
         // LRCLIB 无鉴权、最稳定，作为主力与三大源**并发竞赛**，先命中先用。
         // 三大源需要签名/可能随时失效，只作补充（逐字歌词、翻译、罗马音）。
         val lrclibDeferred = async {
             if (!lrclibClient.isEnabled()) return@async null
             val started = System.nanoTime()
-            val raw = runCatching { lrclibClient.fetch(title, artist, durationMs) }.getOrNull()
+            val raw = LyricFetchSupport.nullOnSuspendErrorExceptCancellation { lrclibClient.fetch(title, artist, durationMs) }
             emit?.invoke(LyricFetchEvent("lrclib", "lrclib", elapsedMs(started), 0, "chars=" + (raw?.length ?: 0)))
             raw?.let {
                 val parsed = OnlineLrcParser.parse(it)
@@ -88,7 +97,11 @@ class OnlineLyricsFetcher(
                     if (!kugouClient.isOnlineEnabled()) return@async emptyList()
                     searchWithKeywords(kugouSearchable, "kugou", keywords, emit)
                 }
-                netease.await() + qq.await() + kugou.await()
+                val amll = async {
+                    val src = amllSource ?: return@async emptyList()
+                    searchWithKeywords(amllSearchable!!, "amll", keywords, emit)
+                }
+                netease.await() + qq.await() + kugou.await() + amll.await()
             }
         }
 
@@ -111,6 +124,10 @@ class OnlineLyricsFetcher(
                     }
                     "kugou" -> kugouClient.fetchRichByCandidate(scored.candidate)?.let {
                         SplParser.parseAndMerge(it, null, null).copy(source = "kugou")
+                    }
+                    "amll" -> amllSource?.fetchByCandidate(scored.candidate)?.let {
+                        val parsed = OnlineLrcParser.parse(it)
+                        if (parsed.lines.isNotEmpty()) parsed.copy(source = "amll") else null
                     }
                     else -> null
                 }
@@ -164,7 +181,8 @@ class OnlineLyricsFetcher(
     ): List<LyricMatchScorer.Candidate> {
         for (keyword in keywords) {
             val started = System.nanoTime()
-            val hit = runCatching { source.search(keyword) }.getOrDefault(emptyList())
+            val hit = LyricFetchSupport.nullOnSuspendErrorExceptCancellation { source.search(keyword) }
+                ?: emptyList()
             emit?.invoke(LyricFetchEvent("search", sourceName, elapsedMs(started), hit.size, keyword))
             if (hit.isNotEmpty()) return hit
         }

@@ -11,6 +11,7 @@ import com.ella.music.data.parser.LrcParser
 import com.ella.music.data.parser.mergeLyricCompanions
 import com.ella.music.data.AppLogStore
 import com.ella.music.data.lyrics.online.LrclibClient
+import com.ella.music.data.lyrics.online.AmllTtmlSource
 import com.ella.music.data.lyrics.online.OnlineLyricsFetcher
 import com.ella.music.data.lyrics.online.OnlineLyricConverter
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,8 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 
 internal class MusicLyricsManager(
     private val context: Context,
@@ -31,10 +34,24 @@ internal class MusicLyricsManager(
     private val remoteAudioCacheDir: File,
     private val remoteMetadataHeaderCacheDir: File,
     /** 在线歌词编排器；默认三大源 + LRCLIB，测试可注入 mock。 */
-    private val onlineFetcher: OnlineLyricsFetcher = OnlineLyricsFetcher(LrclibClient { true })
+    private val onlineFetcher: OnlineLyricsFetcher = OnlineLyricsFetcher(
+        lrclibClient = LrclibClient { true },
+        amllSource = AmllTtmlSource(isEnabled = { true })
+    )
 ) {
     private val lyricsCache = ConcurrentHashMap<String, List<LyricLine>>()
     private val lyricFormatAvailabilityCache = ConcurrentHashMap<String, MusicRepository.LyricFormatAvailability>()
+    /** 在线取词请求代次：切歌/重载后旧请求的结果不得写入当前曲目缓存。 */
+    private val lyricRequestSeq = AtomicLong(0)
+    /**
+     * 空结果短 TTL 缓存：避免切歌扫过某首歌时反复触发在线请求，
+     * 但不再像旧实现那样永久锁死（日志里 cache HIT lines=0 再也不重试）。
+     */
+    private val emptyCacheUntil = ConcurrentHashMap<String, Long>()
+    companion object {
+        /** 空结果缓存有效期：3 秒内不重复请求，超时后允许重试。 */
+        private const val EMPTY_CACHE_TTL_MS = 3_000L
+    }
     private val remoteSidecarLyricsDir = File(remoteMetadataHeaderCacheDir, "sidecar_lyrics")
 
     suspend fun getLyrics(
@@ -49,17 +66,21 @@ internal class MusicLyricsManager(
         val ignoreHeaderTags = settingsManager.ignoreLyricHeaderTags.first()
         val cacheKey = "${song.metadataCacheKey()}:lyrics:$safeMode:$sourcePriority:$ignoreHeaderTags:${song.onlineLyrics.hashCode()}:${song.onlineLyricTranslation.hashCode()}:${song.onlineLyricPronunciation.hashCode()}:$onlineEnabled"
         lyricsCache[cacheKey]?.let { cached ->
-            // A WebDAV song can be requested before its cancellable metadata window arrives. Do
-            // not let that transient empty result suppress the later retry after hydration.
-            if (cached.isNotEmpty() || !song.isFileLibraryRemoteSong() || song.hasWebDavMetadataCache()) {
+            // 非空缓存始终有效；空缓存仅在其短 TTL 内有效，超时后允许重试
+            // （修复旧实现「空结果写长期缓存、cache HIT lines=0 从此不再在线请求」的死锁）。
+            val emptyStillValid = cached.isEmpty() &&
+                (emptyCacheUntil[cacheKey] ?: 0L) > System.currentTimeMillis()
+            if (cached.isNotEmpty() || emptyStillValid) {
                 AppLogStore.info(
                     context,
                     "LyricTrace",
-                    "cache HIT (" + lyricElapsedMs(requestStarted) + "ms) lines=" + cached.size
+                    "cache HIT (" + lyricElapsedMs(requestStarted) + "ms) lines=" + cached.size +
+                        (if (cached.isEmpty()) " emptyTtl=true" else "")
                 )
                 return@withContext cached
             }
             lyricsCache.remove(cacheKey)
+            emptyCacheUntil.remove(cacheKey)
         }
 
         val pathStarted = System.nanoTime()
@@ -100,12 +121,15 @@ internal class MusicLyricsManager(
         // 「在线获取歌词」总开关关闭 → 立即停止，返回“无歌词”（空列表），零网络请求。
         // 打开 → 依次从 网易/QQ/酷狗/LRCLIB 获取，命中即停（匹配沿用 core 评分择优）。
         if (safeMode == SettingsManager.LYRIC_SOURCE_AUTO && onlineEnabled) {
+            val mySeq = lyricRequestSeq.incrementAndGet()
             AppLogStore.info(
                 context,
                 "LyricOnline",
-                "Online fetch start: title=${song.title} artist=${song.artist} duration=${song.duration}"
+                "Online fetch start: seq=$mySeq title=${song.title} artist=${song.artist} duration=${song.duration}"
             )
-            val online = runCatching {
+            // 取消安全：CancellationException 原样透传（切歌取消不再被误标为 no source hit），
+            // 业务异常才返回 null；取消单独埋点，不记 MISS、不写空缓存。
+            val online = try {
                 onlineFetcher.fetch(
                     title = song.title, artist = song.artist, album = song.album,
                     durationMs = song.duration, fileName = song.fileName.ifBlank { null },
@@ -113,21 +137,45 @@ internal class MusicLyricsManager(
                         AppLogStore.info(
                             context,
                             "LyricTrace",
-                            "online " + event.stage + " " + event.source + " " + event.elapsedMs + "ms cands=" + event.candidates + " " + event.detail
+                            "online seq=$mySeq " + event.stage + " " + event.source + " " + event.elapsedMs + "ms cands=" + event.candidates + " " + event.detail
                         )
                     }
                 )
-            }.getOrNull()
-            if (online != null && online.lines.isNotEmpty()) {
-                val appLines = OnlineLyricConverter.toAppLines(online)
-                lyricsCache[cacheKey] = appLines
+            } catch (e: CancellationException) {
                 AppLogStore.info(
                     context,
                     "LyricTrace",
-                    "done online HIT total=" + lyricElapsedMs(requestStarted) + "ms source=" + online.source +
-                        " lines=" + appLines.size + " synced=" + online.isSynced +
-                        " wordTiming=" + online.hasWordTiming
+                    "cancel seq=$mySeq stage=online song=" + song.title
                 )
+                throw e
+            } catch (t: Throwable) {
+                AppLogStore.warn(
+                    context,
+                    "LyricTrace",
+                    "failed seq=$mySeq stage=online reason=" + (t.message ?: t.javaClass.simpleName)
+                )
+                null
+            }
+            if (online != null && online.lines.isNotEmpty()) {
+                val appLines = OnlineLyricConverter.toAppLines(online)
+                // 代次校验：只有当前请求的结果才允许写入缓存，避免旧请求覆盖新曲目。
+                if (lyricRequestSeq.get() == mySeq) {
+                    lyricsCache[cacheKey] = appLines
+                    emptyCacheUntil.remove(cacheKey)
+                    AppLogStore.info(
+                        context,
+                        "LyricTrace",
+                        "done online HIT total=" + lyricElapsedMs(requestStarted) + "ms source=" + online.source +
+                            " lines=" + appLines.size + " synced=" + online.isSynced +
+                            " wordTiming=" + online.hasWordTiming
+                    )
+                } else {
+                    AppLogStore.info(
+                        context,
+                        "LyricTrace",
+                        "done online STALE seq=$mySeq cur=" + lyricRequestSeq.get() + " (结果丢弃)"
+                    )
+                }
                 return@withContext appLines
             }
             AppLogStore.warn(
@@ -138,7 +186,9 @@ internal class MusicLyricsManager(
         }
 
         if (!song.isFileLibraryRemoteSong() || song.hasWebDavMetadataCache()) {
+            // 空结果改为短 TTL 缓存：3 秒后允许重试，不再永久锁死。
             lyricsCache[cacheKey] = emptyList()
+            emptyCacheUntil[cacheKey] = System.currentTimeMillis() + EMPTY_CACHE_TTL_MS
         }
         emptyList()
     }
@@ -148,6 +198,8 @@ internal class MusicLyricsManager(
         val metadataPrefix = "${song.metadataCachePrefix()}:"
         lyricsCache.removeKeysMatching { it.startsWith(metadataPrefix) }
         lyricFormatAvailabilityCache.removeKeysMatching { it.startsWith(metadataPrefix) }
+        emptyCacheUntil.entries.removeIf { it.key.startsWith(metadataPrefix) }
+        lyricRequestSeq.incrementAndGet()
         getLyrics(song, safeMode)
     }
 
@@ -207,12 +259,16 @@ internal class MusicLyricsManager(
     fun clearCache() {
         lyricsCache.clear()
         lyricFormatAvailabilityCache.clear()
+        emptyCacheUntil.clear()
+        lyricRequestSeq.incrementAndGet()
     }
 
     fun clearMetadataCache(song: Song) {
         val metadataPrefix = "${song.metadataCachePrefix()}:"
         lyricsCache.removeKeysMatching { it.startsWith(metadataPrefix) || it.startsWith("${song.id}:") }
         lyricFormatAvailabilityCache.removeKeysMatching { it.startsWith(metadataPrefix) || it.startsWith("${song.id}:") }
+        emptyCacheUntil.entries.removeIf { it.key.startsWith(metadataPrefix) || it.key.startsWith("${song.id}:") }
+        lyricRequestSeq.incrementAndGet()
     }
 
     private fun orderedLyricSourceIds(priority: String, sourceMode: Int): List<String> {

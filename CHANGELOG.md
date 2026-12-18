@@ -1,3 +1,40 @@
+# 0.2.40
+
+本版把 core-lrc-fetcher 深度整合的歌词技术嫁接进车机版，并一并修复在线歌词「切歌取消被误判为搜不到、空结果永久锁死、时长硬过滤误伤 Live 版、标题含歌手名污染评分」四个问题。
+
+中文更新日志
+
+### 变更
+
+- **歌词取词技术嫁接（来自 core-lrc-fetcher 深度整合）**
+  - 取消安全：新增 `LyricFetchSupport`，在线取词一律「只吞业务异常、透传切歌取消」，取消不再被误标为 no source hit。
+  - 空结果短 TTL：在线未命中改为 3 秒短缓存，超时后允许重试，不再出现「cache HIT lines=0 从此不再联网」的死锁。
+  - 请求代次校验：每次在线取词带 seq，切歌/重载后旧请求结果不写入当前曲目缓存，避免串台。
+  - 时长分层软惩罚：4 秒内不扣分、30 秒内线性软惩罚、超过 60 秒才硬淘汰，Live/Remix 版不再被误杀。
+  - 标题清洗：剥除「可不可以-张紫豪」式标题尾部的歌手名后再算曲名分，避免歌手名污染主体相似度。
+  - 链路埋点细化：在线阶段追加 query 事件，取消/失败独立埋点（cancel / failed），全部带 seq，便于按一次请求过滤完整时序。
+  - AMLL 静态兜底源：新增零密钥 / 零登录 / 零风控的 AMLL TTML DB 源，与三大源并行参与搜索；`LyricHttp` 增加原始文本 GET 能力。
+
+### 回归验证
+
+- 编译通过；新增 `LyricFetchSupportTest` 12 个离线用例（取消透传、时长分层、标题清洗、AMLL 索引解析）通过。
+
+English changelog
+
+### Changes
+
+- **Grafted core-lrc-fetcher lyric improvements into the car build**
+  - Cancellation safety: added LyricFetchSupport; online fetch now swallows only business errors and propagates track-switch cancellation, no longer mislabeled as no source hit.
+  - Empty result short TTL: online misses cached for 3s only, then retried; no more permanent cache HIT lines=0 deadlock.
+  - Request generation seq: each online fetch carries a seq; stale results never pollute the current song cache.
+  - Tiered duration soft penalty: no penalty within 4s, linear up to 30s, hard reject only beyond 60s; Live/Remix versions no longer rejected.
+  - Title cleaning: strip trailing artist name from titles like "song-artist" before scoring to avoid similarity pollution.
+  - Finer tracing: added query stage event, separate cancel/failed events with seq for filtering a single request timeline.
+  - AMLL static fallback source: keyless/login-free/risk-free AMLL TTML DB source joined the parallel search; LyricHttp gained raw text GET.
+
+### Regression
+
+- Build passes; 12 new offline LyricFetchSupportTest cases pass (cancellation, duration tiers, title cleaning, AMLL index).
 # 0.2.39
 
 本版补齐 U 盘「挂载 → 扫描 → 读取 → 识别」全链路日志埋点，解决 Android 9 车机上导出诊断报告取不全链路、无法分析的问题。
