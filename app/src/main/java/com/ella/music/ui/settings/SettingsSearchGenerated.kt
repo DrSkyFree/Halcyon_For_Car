@@ -106,6 +106,7 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_mini_player_cover_rotation, R.string.settings_mini_player_cover_rotation_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_mini_player_swipe_to_open_player, R.string.settings_mini_player_swipe_to_open_player_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_online_lyrics_enabled, R.string.settings_online_lyrics_enabled_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.equalizer_screen_title, R.string.settings_audio_equalizer_summary, target = SettingsSearchTarget.Audio(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_audio_output_backend, R.string.settings_audio_output_backend_summary, target = SettingsSearchTarget.Audio(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_audio_output_bit_depth, R.string.settings_audio_output_bit_depth_summary, target = SettingsSearchTarget.Audio(""), sheet = ""),

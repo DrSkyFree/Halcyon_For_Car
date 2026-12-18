@@ -920,16 +920,9 @@
     <string name="settings_tag_ignore_case_summary">开启后 LiSA 与 LISA 等大小写不同的标签会合并显示</string>
     <string name="settings_mini_player_lyrics">迷你播放条显示歌词</string>
     <string name="settings_mini_player_lyrics_summary">播放时在迷你播放条显示当前歌词；关闭后显示歌曲标题和歌手</string>
-    <string name="settings_lyric_source_priority">歌词来源优先级</string>
-    <string name="settings_lyric_source_priority_summary">打开后长按条目拖动调整读取顺序</string>
-    <string name="settings_lyric_source_embedded_ttml">内嵌 TTMLLYRIC 字段</string>
-    <string name="settings_lyric_source_embedded_ttml_summary">读取音频标签中的 TTMLLYRIC 字段</string>
-    <string name="settings_lyric_source_embedded_plain">内嵌 LYRICS、SYNCEDLYRICS 歌词字段</string>
-    <string name="settings_lyric_source_embedded_plain_summary">按顺序尝试读取音频标签中的 LYRICS/SYNCEDLYRICS 字段</string>
-    <string name="settings_lyric_source_external_ttml">外部 TTML 歌词文件</string>
-    <string name="settings_lyric_source_external_ttml_summary">读取同名的 .ttml 外挂歌词文件</string>
-    <string name="settings_lyric_source_external_plain">外部 LRC、ELRC 歌词文件</string>
-    <string name="settings_lyric_source_external_plain_summary">按顺序尝试读取同名 .lrc 和 .elrc 外挂歌词文件</string>
+    <!-- 在线获取歌词：前置总开关，默认关闭；本地来源链固定为默认，不再单列排序项 -->
+    <string name="settings_online_lyrics_enabled">在线获取歌词</string>
+    <string name="settings_online_lyrics_enabled_summary">关闭后仅读取本地歌词；打开后本地没有时依次从网易、QQ、酷狗、LRCLIB 获取，命中即停</string>
     <string name="settings_mini_player_secondary">迷你播放条副行内容</string>
     <string name="settings_mini_player_secondary_summary">选择迷你播放条歌词的副行内容</string>
     <string name="settings_mini_player_cover_rotation">迷你播放条封面旋转</string>

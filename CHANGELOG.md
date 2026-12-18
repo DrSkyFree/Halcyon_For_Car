@@ -1,35 +1,41 @@
-# 0.2.35
+# 0.2.36
 
-本版按车机版反馈做两项聚焦优化：移除动态封面整块能力，并根治日志分析页的实时展示、全链路埋点与导出体验。
+本版把 Car-Music 的 core-lrc-fetcher 歌词技术完整嫁接到车机版：本地取词链固定为默认并新增「在线获取歌词」总开关，彻底替换原来的「歌词来源优先级」可拖拽排序项。
 
 中文更新日志
 
 ### 变更
 
-- **动态封面全链路移除**：封面设置页删除「动态封面」开关、「自定义动态封面文件夹」「专辑盒效果」三项及整个分区；配套的本地视频封面解码/下载/WebView 渲染、专辑盒封面组件、权限申请、操作菜单入口、数据键与相关字符串一并清理，无残留。艺术家封面目录、艺术字目录、图片缓存路径、保存位置、自动缓存、Last.fm 地区与图片来源优先级等其余封面能力保持不变。
-- **实时日志根治**：原「实时日志」只靠 logcat 子进程被动读取，车机上常读不到导致列表空白。改为应用内主动内存双缓冲埋点（普通 3000 + 关键 800 条），StateFlow 驱动 UI 真正动态刷新，不依赖 logcat 是否可读。
-- **日志覆盖面扩展**：新增全局交互与性能埋点（界面点击、手势、掉帧监测），并与日志抓取开关联动；结合已有的播放/暂停/音频焦点/通知按钮、媒体扫描入库、闪退堆栈等埋点，覆盖界面点击、UI、按钮、音频播放全生命周期、媒体入库、闪退、掉帧与手势交互。设计借鉴 DrSkyFree/abts_car 的 LogCollector 双缓冲思路。
-- **日志导出**：右上角导出按钮改为直接保存到车机 Android 9.0 系统的 Download 文件夹，成功提示「已保存成功」，不再弹出分享面板。
-- **日志展示简化**：日志列表改为 abts_car 式纯文本连续滚屏（单行等宽文本、按级别着色），取代原来每条一张卡片的复杂展示。
-- **左下角提示**：抓取中的重复提示合并，只保留红色一行并调小字号。
+- **歌词来源优先级彻底移除**：设置「歌词」页不再提供可拖拽排序的来源优先级项。本地取词链（内嵌 TTML → 内嵌普通 → 外挂 TTML → 外挂普通 + SAF 兜底）固定为默认顺序，直接生效。
+- **新增「在线获取歌词」总开关**（默认关闭）：关闭时本地未命中即返回无歌词，零网络请求；打开后本地（含本地混存）没有歌词时，自动依次从网易云、QQ 音乐、酷狗、LRCLIB 公益库获取，命中即停。
+- **多级关键词解析**：优先用「歌名 + 歌手」精确匹配，再降级为仅歌名；无标签时按文件名拆分（剥离轨号、「 - 」分段、括注版式信息）构造关键词。
+- **候选评分择优**：移植 LDDC 评分算法（歌名/歌手/专辑相似度 + 版式 tag 对齐 + 时长差硬过滤），在三大源候选中择优命中，不再出现「评完分又重新搜索」导致评分结果被丢弃的问题。
+- **逐字与翻译支持**：支持 SPL 行内逐字时间轴、网易/QQ 的翻译与罗马音，结果转换为 APP 播放页歌词模型，翻译与逐字可直接渲染。
+- **来源标识**：在线取回的歌词按来源标记（netease / qqmusic / kugou / lrclib），便于排查。
 
-### 回归验证
+### 验证
 
-- 编译通过；全量单元测试零失败；未用字符串/资源零残留；车机模拟器（car720p，1920×720 横屏）跑通。
+- 编译通过；全量单元测试零失败（新增 12 个在线歌词单测，覆盖 LRC/SPL 解析、关键词解析、评分、模型转换、逐源门控与命中即停）。
+- **真实网络验证**：在「在线获取歌词」打开状态下，完整编排器（网易 → QQ → 酷狗 → LRCLIB）真实取回《Imagine》30 行同步歌词（来源 lrclib），链路可用。
+- **设备实测**：车机模拟器上确认「歌词来源优先级」已消失、「在线获取歌词」开关就位且写库生效；本地无歌词时在线链路按预期触发并发出三大源请求（无匹配歌名时返回 0 候选，属正确行为）。
+- 未用字符串/资源零残留；设置搜索索引已重生成。
 
 English changelog
 
 ### Changes
 
-- **Dynamic cover removed end-to-end**: the whole "Dynamic cover" section is gone from cover settings (toggle, custom folders, album-case effect), together with local video-cover decode/download/WebView rendering, album-case cover component, permission flow, action-menu entry, data keys and strings. All other cover capabilities (artist cover folder, wordmark folder, image cache/save paths, auto-cache, Last.fm region, image source priority) stay intact.
-- **Live logs fixed**: live logs previously relied only on a logcat subprocess, which is often unreadable on car head units and left the list empty. Now every app log entry goes into an in-process dual buffer (3000 normal + 800 key) published via StateFlow, so the UI refreshes in real time regardless of logcat availability.
-- **Broader log coverage**: added global interaction/performance logging (taps, gestures, dropped-frame monitoring) tied to the capture switch. Combined with existing playback/pause/audio-focus/notification, media-scan ingestion and crash logging, this covers UI taps and gestures, audio lifecycle, library ingestion, crashes and frame drops. Design inspired by DrSkyFree/abts_car's LogCollector.
-- **Log export**: the export button now writes straight to the car's Android 9.0 Download folder and shows "saved successfully" instead of opening the share sheet.
-- **Simpler log display**: the log list is now a plain continuous text stream (monospace single lines, colour-coded by severity) like abts_car, replacing the per-entry cards.
-- **Bottom-left indicator**: the duplicate capture indicators are merged into a single smaller red line.
+- **Lyric source priority removed**: the drag-to-reorder source priority item is gone from the Lyrics settings page. The local chain (embedded TTML → embedded plain → external TTML → external plain + SAF fallback) is now fixed as the default order.
+- **New "Online lyrics" master switch** (off by default): when off, a local miss returns "no lyrics" with zero network requests; when on, the app fetches from NetEase, QQ Music, Kugou and LRCLIB in turn after the local chain misses, stopping at the first hit.
+- **Multi-level query resolution**: exact "title + artist" first, then title-only fallback; for untagged files the filename is split (track number, " - " segments, bracketed version tags).
+- **Candidate scoring**: LDDC scoring (title/artist/album similarity + version-tag alignment + hard duration filter) picks the best candidate across the three sources; the previous defect where a scored candidate was re-searched and its score discarded is fixed.
+- **Word-level and translation support**: SPL inline word timing plus NetEase/QQ translation and romanisation are parsed and converted into the app's player lyric model.
+- **Source tagging**: online lyrics are tagged by source (netease / qqmusic / kugou / lrclib) for easier diagnostics.
 
-### Regression
+### Verification
 
-- Compile passes; full unit-test suite passes; no unused strings/resources; verified on the car emulator (car720p, 1920×720 landscape).
+- Compile passes; full unit-test suite passes (12 new online-lyric tests covering LRC/SPL parsing, query resolution, scoring, model conversion, per-source gating and stop-on-hit).
+- **Live network check**: with online lyrics enabled, the full orchestrator (NetEase → QQ → Kugou → LRCLIB) actually returned 30 synced lines for "Imagine" (source: lrclib), confirming the chain works.
+- **On-device check**: on the car emulator the "lyric source priority" item is gone, the "online lyrics" switch is present and persists to the preference store, and the online chain is triggered as expected when the local chain misses (0 candidates for a non-existent title is correct behaviour).
+- No unused strings/resources; the settings search index was regenerated.
 
-# 0.2.34
+# 0.2.35

@@ -196,6 +196,7 @@ class SettingsManager(private val context: Context) :
         val KEY_PREVIOUS_BUTTON_ACTION = intPreferencesKey("previous_button_action")
         val KEY_PAUSED_SWITCH_MODE = intPreferencesKey("paused_switch_mode")
         val KEY_LYRIC_SOURCE_MODE = intPreferencesKey("lyric_source_mode")
+        val KEY_ONLINE_LYRICS_ENABLED = booleanPreferencesKey("online_lyrics_enabled")
         val KEY_LYRIC_SOURCE_PRIORITY = stringPreferencesKey("lyric_source_priority")
         val KEY_IGNORE_LYRIC_HEADER_TAGS = booleanPreferencesKey("ignore_lyric_header_tags")
         val KEY_HIDE_LYRIC_EXTRA_INFO = booleanPreferencesKey("hide_lyric_extra_info")
@@ -819,6 +820,8 @@ class SettingsManager(private val context: Context) :
         const val LYRIC_SOURCE_AUTO = 0
         const val LYRIC_SOURCE_EXTERNAL = 1
         const val LYRIC_SOURCE_EMBEDDED = 2
+        /** 「在线获取歌词」总开关默认关闭：只有打开后才允许联网取词。 */
+        const val DEFAULT_ONLINE_LYRICS_ENABLED = false
 
         // Lyric parser engine selection
 
@@ -1394,6 +1397,7 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_STARTUP_PLAY_MODE)
             setInt(KEY_COLOROS_LOCK_SCREEN_LYRIC_MODE)
             setInt(KEY_LYRIC_SOURCE_MODE)
+            setBoolean(KEY_ONLINE_LYRICS_ENABLED)
             setInt(KEY_PLAYER_TITLE_POSITION)
             setInt(KEY_PLAYER_PAGE_STYLE)
             setInt(KEY_PLAYER_LANDSCAPE_STYLE)

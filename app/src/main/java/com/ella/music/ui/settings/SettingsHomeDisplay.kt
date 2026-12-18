@@ -143,8 +143,8 @@ internal fun HomeDisplaySettingsPage(
 internal fun LyricSourcePriorityBlock(
     items: List<LyricSourcePreferenceItem>,
     onOrderChange: (String) -> Unit,
-    title: String = stringResource(R.string.settings_lyric_source_priority),
-    subtitle: String = stringResource(R.string.settings_lyric_source_priority_summary),
+    title: String,
+    subtitle: String,
     defaultOrder: String = SettingsManager.DEFAULT_LYRIC_SOURCE_PRIORITY
 ) {
     var sheetVisible by remember { mutableStateOf(false) }

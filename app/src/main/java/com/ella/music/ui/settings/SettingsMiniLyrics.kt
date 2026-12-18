@@ -23,8 +23,8 @@ internal fun SettingsMiniLyricsControls(highlightKey: String? = null) {
     val miniPlayerCoverRotation by settingsManager.miniPlayerCoverRotation.collectAsStateSeeded(initial = true)
     val miniPlayerRightButton by settingsManager.miniPlayerRightButton.collectAsStateSeeded(initial = 0)
     val miniPlayerLyricsEnabled by settingsManager.miniPlayerLyricsEnabled.collectAsStateSeeded(initial = true)
+    val onlineLyricsEnabled by settingsManager.onlineLyricsEnabled.collectAsStateSeeded(initial = SettingsManager.DEFAULT_ONLINE_LYRICS_ENABLED)
     val miniPlayerSwipeToOpenPlayer by settingsManager.miniPlayerSwipeToOpenPlayer.collectAsStateSeeded(initial = true)
-    val lyricSourcePriority by settingsManager.lyricSourcePriority.collectAsStateSeeded(initial = SettingsManager.DEFAULT_LYRIC_SOURCE_PRIORITY)
 
     val statusLyricSecondaryLabels = listOf(
         stringResource(R.string.settings_status_secondary_off),
@@ -118,31 +118,19 @@ internal fun SettingsMiniLyricsControls(highlightKey: String? = null) {
 
     }
 
-    LyricSourcePriorityBlock(
-        items = listOf(
-            LyricSourcePreferenceItem(
-                id = SettingsManager.LYRIC_SOURCE_EMBEDDED_TTML,
-                title = stringResource(R.string.settings_lyric_source_embedded_ttml),
-                summary = stringResource(R.string.settings_lyric_source_embedded_ttml_summary)
-            ),
-            LyricSourcePreferenceItem(
-                id = SettingsManager.LYRIC_SOURCE_EMBEDDED_PLAIN,
-                title = stringResource(R.string.settings_lyric_source_embedded_plain),
-                summary = stringResource(R.string.settings_lyric_source_embedded_plain_summary)
-            ),
-            LyricSourcePreferenceItem(
-                id = SettingsManager.LYRIC_SOURCE_EXTERNAL_TTML,
-                title = stringResource(R.string.settings_lyric_source_external_ttml),
-                summary = stringResource(R.string.settings_lyric_source_external_ttml_summary)
-            ),
-            LyricSourcePreferenceItem(
-                id = SettingsManager.LYRIC_SOURCE_EXTERNAL_PLAIN,
-                title = stringResource(R.string.settings_lyric_source_external_plain),
-                summary = stringResource(R.string.settings_lyric_source_external_plain_summary)
-            )
-        ).orderedByLyricPriority(lyricSourcePriority),
-        onOrderChange = { priority ->
-            scope.launch { settingsManager.setLyricSourcePriority(priority) }
-        }
-    )
+    // 「在线获取歌词」总开关：关闭时本地未命中即返回无歌词（默认关闭）。
+    // 本地来源链（内嵌TTML→内嵌普通→外挂TTML→外挂普通 + SAF兜底）固定为默认，不再单列排序项。
+    SettingsFocusAnchor(active = highlightKey == "online_lyrics") {
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.settings_online_lyrics_enabled) {
+        SwitchPreference(
+            title = stringResource(R.string.settings_online_lyrics_enabled),
+            summary = stringResource(R.string.settings_online_lyrics_enabled_summary),
+            checked = onlineLyricsEnabled,
+            onCheckedChange = { enabled ->
+                scope.launch { settingsManager.setOnlineLyricsEnabled(enabled) }
+            }
+        )
+        } // search-anchor:end
+    }
 }

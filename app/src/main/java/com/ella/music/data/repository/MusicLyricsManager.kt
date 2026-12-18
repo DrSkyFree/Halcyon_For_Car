@@ -9,6 +9,10 @@ import com.ella.music.data.metadata.AudioTagRepository
 import com.ella.music.data.parser.EllaLyricsParser
 import com.ella.music.data.parser.LrcParser
 import com.ella.music.data.parser.mergeLyricCompanions
+import com.ella.music.data.AppLogStore
+import com.ella.music.data.lyrics.online.LrclibClient
+import com.ella.music.data.lyrics.online.OnlineLyricsFetcher
+import com.ella.music.data.lyrics.online.OnlineLyricConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -25,7 +29,9 @@ internal class MusicLyricsManager(
     private val audioTagRepository: AudioTagRepository,
     private val httpClient: OkHttpClient,
     private val remoteAudioCacheDir: File,
-    private val remoteMetadataHeaderCacheDir: File
+    private val remoteMetadataHeaderCacheDir: File,
+    /** 在线歌词编排器；默认三大源 + LRCLIB，测试可注入 mock。 */
+    private val onlineFetcher: OnlineLyricsFetcher = OnlineLyricsFetcher(LrclibClient { true })
 ) {
     private val lyricsCache = ConcurrentHashMap<String, List<LyricLine>>()
     private val lyricFormatAvailabilityCache = ConcurrentHashMap<String, MusicRepository.LyricFormatAvailability>()
@@ -36,9 +42,11 @@ internal class MusicLyricsManager(
         sourceMode: Int = SettingsManager.LYRIC_SOURCE_AUTO
     ): List<LyricLine> = withContext(Dispatchers.IO) {
         val safeMode = sourceMode.coerceIn(SettingsManager.LYRIC_SOURCE_AUTO, SettingsManager.LYRIC_SOURCE_EMBEDDED)
-        val sourcePriority = settingsManager.lyricSourcePriority.first()
+        // 本地来源顺序固定为默认链（不再暴露可拖拽的“歌词来源优先级”设置项）
+        val sourcePriority = SettingsManager.DEFAULT_LYRIC_SOURCE_PRIORITY
+        val onlineEnabled = settingsManager.onlineLyricsEnabled.first()
         val ignoreHeaderTags = settingsManager.ignoreLyricHeaderTags.first()
-        val cacheKey = "${song.metadataCacheKey()}:lyrics:$safeMode:$sourcePriority:$ignoreHeaderTags:${song.onlineLyrics.hashCode()}:${song.onlineLyricTranslation.hashCode()}:${song.onlineLyricPronunciation.hashCode()}"
+        val cacheKey = "${song.metadataCacheKey()}:lyrics:$safeMode:$sourcePriority:$ignoreHeaderTags:${song.onlineLyrics.hashCode()}:${song.onlineLyricTranslation.hashCode()}:${song.onlineLyricPronunciation.hashCode()}:$onlineEnabled"
         lyricsCache[cacheKey]?.let { cached ->
             // A WebDAV song can be requested before its cancellable metadata window arrives. Do
             // not let that transient empty result suppress the later retry after hydration.
@@ -49,13 +57,7 @@ internal class MusicLyricsManager(
         }
 
         val effectivePath = song.effectiveLocalPathForMetadataBlocking(settingsManager, httpClient, remoteAudioCacheDir, remoteMetadataHeaderCacheDir)
-        val orderedSources = orderedLyricSourceIds(sourcePriority, safeMode).let { ids ->
-            if (safeMode == SettingsManager.LYRIC_SOURCE_AUTO &&
-                com.ella.music.data.lyrics.LyricsSidecarStorage.prefersSidecar(context, song)) {
-                // The user saved an external file for this song: show it ahead of embedded tags.
-                ids.sortedBy { if (it == SettingsManager.LYRIC_SOURCE_EXTERNAL_TTML || it == SettingsManager.LYRIC_SOURCE_EXTERNAL_PLAIN) 0 else 1 }
-            } else ids
-        }
+        val orderedSources = orderedLyricSourceIds(sourcePriority, safeMode)
         for (sourceId in orderedSources) {
             loadLyricsBySourceId(song, effectivePath, sourceId, ignoreHeaderTags)?.let { lyrics ->
                 lyricsCache[cacheKey] = lyrics
@@ -66,11 +68,32 @@ internal class MusicLyricsManager(
         // The server/online lyric is a last-resort source, not a short-circuit: remote songs
         // used to return the Subsonic default plain text before embedded TTML (read through
         // the cached metadata header) or sidecar files were ever consulted (#remote-ttml).
-        if (safeMode == SettingsManager.LYRIC_SOURCE_AUTO) {
-            fetchOnlineLyrics(song, ignoreHeaderTags)?.let { onlineLyrics ->
-                lyricsCache[cacheKey] = onlineLyrics
-                return@withContext onlineLyrics
+        // 在线获取：本地（含本地混存）未命中后才执行。
+        // 「在线获取歌词」总开关关闭 → 立即停止，返回“无歌词”（空列表），零网络请求。
+        // 打开 → 依次从 网易/QQ/酷狗/LRCLIB 获取，命中即停（匹配沿用 core 评分择优）。
+        if (safeMode == SettingsManager.LYRIC_SOURCE_AUTO && onlineEnabled) {
+            AppLogStore.info(
+                context,
+                "LyricOnline",
+                "Online fetch start: title=${song.title} artist=${song.artist} duration=${song.duration}"
+            )
+            val online = runCatching {
+                onlineFetcher.fetch(
+                    title = song.title, artist = song.artist, album = song.album,
+                    durationMs = song.duration, fileName = song.fileName.ifBlank { null }
+                )
+            }.getOrNull()
+            if (online != null && online.lines.isNotEmpty()) {
+                val appLines = OnlineLyricConverter.toAppLines(online)
+                lyricsCache[cacheKey] = appLines
+                AppLogStore.info(
+                    context,
+                    "LyricOnline",
+                    "Online hit: source=${online.source} lines=${appLines.size} synced=${online.isSynced} wordTiming=${online.hasWordTiming}"
+                )
+                return@withContext appLines
             }
+            AppLogStore.warn(context, "LyricOnline", "Online miss: no lyrics from any source")
         }
 
         if (!song.isFileLibraryRemoteSong() || song.hasWebDavMetadataCache()) {

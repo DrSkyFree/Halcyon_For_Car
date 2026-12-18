@@ -88,6 +88,7 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_song_rating_display_stars, R.string.settings_song_rating_display_stars_summary, "评分 星级 五星 列表", SettingsSearchTarget.Appearance("song_rating_display_stars")),
 
     SettingsSearchDefinition(R.string.settings_lyrics, R.string.settings_lyrics_summary, "歌词 逐字 翻译 音译 字体 对齐 大小 黑名单 歌词源", SettingsSearchTarget.Lyrics("lyric_basic")),
+    SettingsSearchDefinition(R.string.settings_online_lyrics_enabled, R.string.settings_online_lyrics_enabled_summary, "在线歌词 联网 获取 网易 QQ 酷狗 LRCLIB 总开关", SettingsSearchTarget.Lyrics("online_lyrics")),
     SettingsSearchDefinition(R.string.settings_font_screen_title, R.string.settings_lyric_font, "字体 歌词字体 原文 翻译 CJK 西文 导入", SettingsSearchTarget.LyricFont),
     SettingsSearchDefinition(R.string.settings_lyric_line_blacklist, R.string.settings_lyric_line_blacklist_summary, "歌词 黑名单 过滤 行", SettingsSearchTarget.Lyrics("lyric_basic")),
     SettingsSearchDefinition(R.string.settings_lyric_word_seek, R.string.settings_lyric_word_seek_summary, "歌词 逐字 精确 定位 点击 跳转", SettingsSearchTarget.Lyrics("lyric_word_seek")),
