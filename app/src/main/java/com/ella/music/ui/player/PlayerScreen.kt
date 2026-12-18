@@ -373,7 +373,8 @@ fun PlayerScreen(
     val audioInfo = songPresentation.audioInfo
     val tagInfo = songPresentation.tagInfo
     val songAnnotation = songPresentation.annotation
-    val displayAnnotation = if (playerSettings.showSongAnnotation) songAnnotation else ""
+    // 车机版裁剪：播放页不再显示任何歌曲注释信息（设置项同步下线）。
+    val displayAnnotation = ""
     val neteaseInfo = songPresentation.neteaseInfo
     fun navigateToArtistOrChoose(artistText: String) {
         val artists = if (song != null && artistText == song.artist) {

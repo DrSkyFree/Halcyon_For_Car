@@ -57,37 +57,11 @@ internal fun SettingsHomeCustomizeSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    val continuePlaybackRowVisible by settingsManager.continuePlaybackRowVisible.collectAsStateSeeded(initial = true)
-    val categoryContinuePlaybackRowVisible by settingsManager.categoryContinuePlaybackRowVisible.collectAsStateSeeded(initial = true)
 
     SmallTitle(text = stringResource(R.string.settings_home_customize))
 
     SettingsCardGroup(highlight = highlightKey == "home_customize") {
         Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_continue_playback_row) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_continue_playback_row),
-                summary = stringResource(R.string.settings_library_continue_playback_row_summary),
-                checked = continuePlaybackRowVisible,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setContinuePlaybackRowVisible(it) }
-                }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_category_continue_playback_row) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_category_continue_playback_row),
-                summary = stringResource(R.string.settings_category_continue_playback_row_summary),
-                checked = categoryContinuePlaybackRowVisible,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setCategoryContinuePlaybackRowVisible(it) }
-                }
-            )
-            } // search-anchor:end
-
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_home_display_items) {
             ArrowPreference(

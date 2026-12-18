@@ -97,9 +97,8 @@ internal fun HomeDisplaySettingsPage(
     }
     val styleContext = androidx.compose.ui.platform.LocalContext.current
     val styleSettings = remember(styleContext) { SettingsManager.getInstance(styleContext) }
-    val customCategories by styleSettings.customMetadataCategories.collectAsStateSeeded(initial = emptyList())
-    CustomCategorySettings(styleSettings)
-    HomeTileEditors(tileItems + customCategories.map { HomePreferenceItem(it.type, it.name, it.tagKey) }, highlightKey)
+    // 车机版裁剪：自定义分类入口整体下线，首页磁贴不再注入自定义分类项。
+    HomeTileEditors(tileItems, highlightKey)
 
 
     val sectionSelectionItems = remember(orderedSections, hiddenSectionIds) {

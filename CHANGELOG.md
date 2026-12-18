@@ -1,3 +1,53 @@
+# 0.2.44
+
+本版集中裁剪一批设置项与功能入口，并重新设计 mini 播放器的按钮排布与质感。
+
+中文更新日志
+
+### 变更
+
+- **列表操作菜单去掉「下一首播放」**：长按歌曲弹出的列表操作菜单不再提供该项。
+- **歌曲信息只保留 7 项**：歌曲、艺术家、专辑、格式、比特率、大小、文件名；其余元数据条目（专辑艺术家、流派、年份、作曲、编曲、作词、版权、语言、自定义字段、注释、网易云 key、时长、播放次数、收听时长、最后播放时间、修改/添加时间、路径、目录、媒体信息）整体下线。
+- **播放页设置项裁减**：「使用 Apple 的收藏按钮」「音质标签轮廓」「进度条下显示信息」「长按切换进度条信息」「播放页显示歌曲注释」「长按封面查看原图」六项不再出现在设置中。
+- **进度条下不再显示任何信息**：音质标签、音频信息、输出设备、ReplayGain 一律不显示，进度条下保持干净。
+- **播放页不显示歌曲注释**：默认不展示任何注释信息。
+- **长按封面查看原图下线**：功能与设置项一并移除。
+- **「更多操作」菜单收敛为 10 项**：播放页封面旁三点与播放队列右上角三点统一只保留均衡器、添加到歌单、添加到队列、歌曲信息、实时音频输出、歌词显示、迷你歌词样式、可视化设置、歌词偏移、永久删除。
+- **首页显示去掉「自定义分类」**：自定义分类入口与首页磁贴中的自定义分类项一并下线。
+- **「继续播放」功能条默认不显示**：音乐库页与各分类详情页的两项「继续播放」设置移除，功能条也不再出现。
+- **播放页移除星形收藏按钮**：标题旁的星形与歌词页的星形都去掉，播放页只保留底部的心形收藏。
+- **播放队列去掉顶部当前播放信息框**：队列面板顶部的当前歌曲信息框整体移除，下方「继续播放」与队列列表直接上移占据该区域。
+- **mini 播放器重新设计**：从左到右依次为上一曲、播放（暂停）、下一曲、心形收藏、歌名（歌手），圆形封面固定在最右侧。
+- **mini 播放器高度与质感**：浮条高度提升到 96dp（大于 76dp 的圆形封面直径），上下留出呼吸空间；表面色与页面画布拉开色差（浅色纯白、夜间蓝灰），并叠加宽幅环境投影形成柔和的悬浮立体感。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1020 个）。
+- 车机模拟器（car1080p，1920x1080，Android 9）实测：列表菜单无「下一首播放」、歌曲信息恰为 7 项、更多操作恰为 10 项、播放页无星形收藏且进度条下无信息、队列顶部信息框消失、mini 播放器新排布与投影在日夜间均正常。
+
+English changelog
+
+### Changes
+
+- **"Play next" removed from the list action menu**: the menu opened by long-pressing a song no longer offers it.
+- **Song info trimmed to seven rows**: song, artist, album, format, bitrate, size and file name. All other metadata rows (album artist, genre, year, composer, arranger, lyricist, copyright, language, custom fields, comment, NetEase key, duration, play count, listened time, last played, modified/added time, path, directory, media info) are removed.
+- **Player settings trimmed**: "Use Apple favourite button", "quality chip outline", "info under the progress bar", "long-press to cycle progress bar info", "show song annotation on the player" and "long-press the cover for the original image" no longer appear in settings.
+- **Nothing is shown under the progress bar**: quality chip, audio info, output device and ReplayGain are all hidden.
+- **No song annotation on the player page**: annotation information is never displayed.
+- **Long-press cover preview removed**: the feature and its setting are both gone.
+- **"More actions" reduced to ten items**: the three-dot menu next to the player cover and the one at the top-right of the queue now only keep equalizer, add to playlist, add to queue, song info, real-time audio output, lyrics display, mini lyrics style, visualizer settings, lyric offset and delete permanently.
+- **"Custom categories" removed from home display**: the custom category entry and its home tiles are gone.
+- **"Continue playing" bar hidden by default**: both continue-playing switches are removed and the bar no longer appears on the library or category detail pages.
+- **Star favourite button removed from the player page**: the header star and the lyrics-page star are gone, leaving only the heart button at the bottom.
+- **Current-song box removed from the queue panel**: the header song info box is dropped so the "continue playing" section and the queue list move up into that space.
+- **Mini player redesigned**: from left to right it now reads previous, play/pause, next, heart favourite and the song title (artist), with the circular cover pinned to the far right.
+- **Mini player height and depth**: the bar is now 96dp tall (larger than the 76dp cover) with breathing room above and below; its surface colour contrasts with the page canvas (white in day mode, blue-grey at night) and a broad ambient shadow gives it a soft, floating look.
+
+### Regression
+
+- Build passes; full unit test suite passes (1020 tests).
+- Verified on the car1080p emulator (1920x1080, Android 9): the list menu has no "play next", song info shows exactly seven rows, "more actions" shows exactly ten items, the player page has no star favourite and shows nothing under the progress bar, the queue header box is gone, and the new mini player layout and shadows render correctly in both day and night modes.
+
 # 0.2.43
 
 本版彻底移除 mini 播放器歌词并全链路清理相关设置，重排 mini 播放器布局、修复暂停态收藏、放大字母索引为两排，并增加拟物悬浮投影。

@@ -223,8 +223,10 @@ fun MiniPlayer(
             // 车机横屏：浮条过长显得松垮，宽度收至原来的 2/3 并居中，
             // 让它与内容区形成稳定的视觉比例。
             .fillMaxWidth(0.66f)
-            .heightIn(max = 128.dp)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            // 车机：浮条高度略大于圆形封面直径（76dp），上下留出呼吸空间，
+            // 视觉上更优雅从容，不再只是刚好裹住封面。
+            .height(96.dp)
+            .padding(horizontal = 16.dp)
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {
                 var dragAmount = 0f
@@ -420,8 +422,35 @@ fun MiniPlayer(
                     }
                 }
 
-                // 歌名/歌手：固定在左侧，1 行省略。
-                Column(modifier = Modifier.width(150.dp)) {
+                // 车机形态顺序：上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
+                // 圆形封面固定在最右侧，浮条整体从左到右依次排开。
+                MiniPlayerTransportControls(
+                    isPlaying = isPlaying,
+                    showPrevious = !showQueueButton,
+                    onPlayPause = onPlayPause,
+                    onPrevious = { onSkipPrevious() },
+                    onNext = { onSkipNext() }
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+
+                // 心形收藏按钮，与播放页底部心形同一套图标。
+                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
+                    Icon(
+                        painter = painterResource(
+                            if (isFavorite) R.drawable.ic_notification_favorite_filled
+                            else R.drawable.ic_notification_favorite
+                        ),
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
+                        ),
+                        tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // 歌名/歌手：占剩余弹性空间，1 行省略。
+                Column(modifier = Modifier.weight(1f)) {
                     top.yukonga.miuix.kmp.basic.Text(
                         text = songInfoTextState.primary,
                         fontSize = 17.sp,
@@ -436,36 +465,6 @@ fun MiniPlayer(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-
-                // 四个按钮（收藏 + 上一曲 + 播放 + 下一曲）分散居中占据封面左侧。
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
-                ) {
-                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            painter = painterResource(
-                                if (isFavorite) R.drawable.ic_notification_favorite_filled
-                                else R.drawable.ic_notification_favorite
-                            ),
-                            contentDescription = stringResource(
-                                if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
-                            ),
-                            tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    MiniPlayerTransportControls(
-                        isPlaying = isPlaying,
-                        showPrevious = !showQueueButton,
-                        onPlayPause = onPlayPause,
-                        onPrevious = { onSkipPrevious() },
-                        onNext = { onSkipNext() }
                     )
                 }
                 if (showQueueButton) {

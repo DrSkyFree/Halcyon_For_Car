@@ -136,26 +136,8 @@ internal fun AppleMusicQueueSessionPage(
     ) {
         Spacer(modifier = Modifier.height(if (compactWindow) 8.dp else 12.dp))
 
-        // 1. Top Mini Current Playing Area (identical to lyrics page header)
-        LyricsPlayerHeader(
-            song = song,
-            embeddedCover = embeddedCover as? Bitmap,
-            annotation = annotation,
-            activeSinger = null,
-            isFavorite = isFavorite,
-            onDismissLyrics = onDismissQueue,
-            onArtist = onArtist,
-            onToggleFavorite = onToggleFavorite,
-            onShowMenu = onSongInfo,
-            // 播放队列面板右上角不显示收藏星标（见图二）。
-            showFavoriteAction = false,
-            fontFamily = fontFamily,
-            coverModifier = coverModifier,
-            artworkPainter = artworkPainter,
-            useAppleIcons = useAppleIcons
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
+        // 车机版裁剪：队列顶部「当前正在播放」信息框整体移除，
+        // 下面的「继续播放」与队列列表直接上移，占据原信息框的位置。
 
         // 2. Queue Section Title ("继续播放" & Counter on left, 4 icon buttons on right)
         Row(

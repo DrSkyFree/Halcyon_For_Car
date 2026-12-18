@@ -52,12 +52,9 @@ fun ContinuePlaybackRow(
     if (songs.isEmpty()) return
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val visibility = if (categoryKey == com.ella.music.data.CategoryResumeKeys.HOME) {
-        settingsManager.continuePlaybackRowVisible
-    } else {
-        settingsManager.categoryContinuePlaybackRowVisible
-    }
-    val visible by visibility.collectAsState(initial = true)
+    // 车机版裁剪：「继续播放」功能条整体下线，设置项已移除，
+    // 此处恒为不可见（不再读取设置，避免旧备份里的 true 让它重新出现）。
+    val visible = false
     if (!visible) return
     // This row is commonly hosted inside a LazyColumn. A plain remember would be lost when the
     // item leaves the viewport, making a dismissed row reappear while scrolling. Key the state by

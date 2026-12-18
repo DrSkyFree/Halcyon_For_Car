@@ -93,14 +93,8 @@ internal fun PlayerActionMenuHeader(
                     onAlbum = onAlbum
                 )
             }
-            if (showHeaderFavorite) androidx.compose.runtime.CompositionLocalProvider(LocalPlayerContentColor provides MiuixTheme.colorScheme.onSurface) {
-                PlayerHeaderAction(
-                    kind = PlayerHeaderActionKind.Favorite,
-                    selected = isFavorite,
-                    useAppleIcons = useAppleIcons,
-                    onClick = onToggleFavorite
-                )
-            }
+            // 车机版裁剪：更多操作弹窗头部不再显示星形收藏入口，
+            // 播放页只保留底部的心形收藏按钮。
         }
     }
 }

@@ -269,10 +269,6 @@ internal fun SettingsAppearanceSection(
         "appleMusicPlayerImmersiveCover",
         false
     )
-    val appleMusicUseAppleFavorite by settingsManager.appleMusicUseAppleFavorite.collectCachedAsState(
-        "appleMusicUseAppleFavorite",
-        true
-    )
     val playerFavoriteHeartPink by settingsManager.playerFavoriteHeartPink.collectCachedAsState(
         "playerFavoriteHeartPink",
         false
@@ -282,17 +278,7 @@ internal fun SettingsAppearanceSection(
         "transportButtonOutlines",
         SettingsManager.DEFAULT_TRANSPORT_BUTTON_OUTLINES
     )
-    val playerQualityChipOutline by settingsManager.playerQualityChipOutline.collectCachedAsState(
-        "playerQualityChipOutline",
-        SettingsManager.DEFAULT_PLAYER_QUALITY_CHIP_OUTLINE
-    )
     val playerTapSeekEnabled by settingsManager.playerTapSeekEnabled.collectCachedAsState("playerTapSeekEnabled", true)
-    val playerProgressInfoPriority by settingsManager.playerProgressInfoPriority.collectCachedAsState(
-        "playerProgressInfoPriority",
-        SettingsManager.DEFAULT_PLAYER_PROGRESS_INFO_PRIORITY
-    )
-    val playerProgressLongPressCycle by settingsManager.playerProgressLongPressCycle.collectCachedAsState("playerProgressLongPressCycle", false)
-    val playerProgressInfoSeparated by settingsManager.playerProgressInfoSeparated.collectCachedAsState("playerProgressInfoSeparated", false)
     val playerProgressStyle by settingsManager.playerProgressStyle.collectCachedAsState(
         "playerProgressStyle",
         SettingsManager.DEFAULT_PLAYER_PROGRESS_STYLE
@@ -317,9 +303,7 @@ internal fun SettingsAppearanceSection(
         "playerShowTotalDuration",
         SettingsManager.DEFAULT_PLAYER_SHOW_TOTAL_DURATION
     )
-    val playerShowSongAnnotation by settingsManager.playerShowSongAnnotation.collectCachedAsState("playerShowSongAnnotation", true)
     val playerCoverSwipeEnabled by settingsManager.playerCoverSwipeEnabled.collectCachedAsState("playerCoverSwipeEnabled", true)
-    val playerCoverLongPressPreviewEnabled by settingsManager.playerCoverLongPressPreviewEnabled.collectCachedAsState("playerCoverLongPressPreviewEnabled", true)
     val playerTitlePosition by settingsManager.playerTitlePosition.collectCachedAsState(
         "playerTitlePosition",
         SettingsManager.PLAYER_TITLE_POSITION_BELOW_COVER
@@ -989,7 +973,7 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            if (playerPageStyle == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_apple_music_player_immersive_cover, R.string.settings_apple_music_use_apple_favorite)) {
+            if (playerPageStyle == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_apple_music_player_immersive_cover)) {
                 SettingsFocusAnchor(active = highlightKey == "player_apple_music_immersive_cover") {
                     // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_apple_music_player_immersive_cover) {
@@ -999,20 +983,6 @@ internal fun SettingsAppearanceSection(
                         checked = appleMusicPlayerImmersiveCover,
                         onCheckedChange = {
                             scope.launch { settingsManager.setAppleMusicPlayerImmersiveCover(it) }
-                        }
-                    )
-                    } // search-anchor:end
-
-                }
-                SettingsFocusAnchor(active = highlightKey == "apple_music_use_apple_favorite") {
-                    // search-anchor:start
-                    SettingsSearchAnchor(R.string.settings_apple_music_use_apple_favorite) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_apple_music_use_apple_favorite),
-                        summary = stringResource(R.string.settings_apple_music_use_apple_favorite_summary),
-                        checked = appleMusicUseAppleFavorite,
-                        onCheckedChange = {
-                            scope.launch { settingsManager.setAppleMusicUseAppleFavorite(it) }
                         }
                     )
                     } // search-anchor:end
@@ -1112,20 +1082,6 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            SettingsFocusAnchor(active = highlightKey == "player_quality_chip_outline") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_player_quality_chip_outline) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_player_quality_chip_outline),
-                    summary = stringResource(R.string.settings_player_quality_chip_outline_summary),
-                    checked = playerQualityChipOutline,
-                    onCheckedChange = {
-                        scope.launch { settingsManager.setPlayerQualityChipOutline(it) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
             SettingsFocusAnchor(active = highlightKey == "player_tap_seek") {
                 // search-anchor:start
                 SettingsSearchAnchor(R.string.settings_player_tap_seek) {
@@ -1139,105 +1095,6 @@ internal fun SettingsAppearanceSection(
                 )
                 } // search-anchor:end
 
-            }
-            LyricSourcePriorityBlock(
-                title = stringResource(R.string.settings_player_progress_info_items),
-                subtitle = stringResource(R.string.settings_player_progress_info_items_summary),
-                defaultOrder = SettingsManager.DEFAULT_PLAYER_PROGRESS_INFO_PRIORITY,
-                items = listOf(
-                    LyricSourcePreferenceItem(
-                        id = SettingsManager.PLAYER_PROGRESS_INFO_QUALITY,
-                        title = stringResource(R.string.settings_player_progress_show_quality),
-                        summary = ""
-                    ),
-                    LyricSourcePreferenceItem(
-                        id = SettingsManager.PLAYER_PROGRESS_INFO_AUDIO,
-                        title = stringResource(R.string.settings_player_progress_show_audio_info),
-                        summary = ""
-                    ),
-                    LyricSourcePreferenceItem(
-                        id = SettingsManager.PLAYER_PROGRESS_INFO_OUTPUT,
-                        title = stringResource(R.string.settings_player_progress_show_output_device),
-                        summary = ""
-                    )
-                ).orderedByEnabledIds(
-                    SettingsManager.normalizePlayerProgressInfoPriority(playerProgressInfoPriority)
-                ),
-                onOrderChange = { priority ->
-                    scope.launch { settingsManager.setPlayerProgressInfoPriority(priority) }
-                }
-            )
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_progress_long_press_cycle) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_player_progress_long_press_cycle),
-                summary = stringResource(R.string.settings_player_progress_long_press_cycle_summary),
-                checked = playerProgressLongPressCycle,
-                onCheckedChange = { scope.launch { settingsManager.setPlayerProgressLongPressCycle(it) } }
-            )
-            } // search-anchor:end
-
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_progress_info_separated) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_player_progress_info_separated),
-                summary = stringResource(R.string.settings_player_progress_info_separated_summary),
-                checked = playerProgressInfoSeparated,
-                onCheckedChange = { scope.launch { settingsManager.setPlayerProgressInfoSeparated(it) } }
-            )
-            } // search-anchor:end
-
-            // Issue #674: only the waveform-type progress styles have bars to tune.
-            if (playerProgressStyle != SettingsManager.PLAYER_PROGRESS_STYLE_GLOW /* search-reveal */ || SettingsSearchFocus.reveals(R.string.player_waveform_scale_animation, R.string.player_waveform_density, R.string.player_waveform_peak_height)) {
-                val waveformDensityRange =
-                    SettingsManager.MIN_PLAYER_WAVEFORM_DENSITY..SettingsManager.MAX_PLAYER_WAVEFORM_DENSITY
-                val waveformPeakHeightRange =
-                    SettingsManager.MIN_PLAYER_WAVEFORM_PEAK_HEIGHT..SettingsManager.MAX_PLAYER_WAVEFORM_PEAK_HEIGHT
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.player_waveform_scale_animation) {
-                SwitchPreference(
-                    title = stringResource(R.string.player_waveform_scale_animation),
-                    summary = stringResource(R.string.player_waveform_scale_animation_summary),
-                    checked = playerWaveformScaleAnimation,
-                    onCheckedChange = { scope.launch { settingsManager.setPlayerWaveformScaleAnimation(it) } }
-                )
-                } // search-anchor:end
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.player_waveform_density) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.player_waveform_density),
-                    summary = stringResource(R.string.player_waveform_density_summary),
-                    valueText = "${playerWaveformDensity.coerceIn(waveformDensityRange)}%",
-                    value = playerWaveformDensity.coerceIn(waveformDensityRange),
-                    valueRange = waveformDensityRange,
-                    steps = WaveformProgressTuning.sliderSteps(
-                        waveformDensityRange,
-                        WaveformProgressTuning.DENSITY_SLIDER_STEP
-                    ),
-                    onValueChange = {
-                        val next = WaveformProgressTuning.snapToStep(it, WaveformProgressTuning.DENSITY_SLIDER_STEP)
-                        scope.launch { settingsManager.setPlayerWaveformDensity(next.coerceIn(waveformDensityRange)) }
-                    }
-                )
-                } // search-anchor:end
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.player_waveform_peak_height) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.player_waveform_peak_height),
-                    summary = stringResource(R.string.player_waveform_peak_height_summary),
-                    valueText = "${playerWaveformPeakHeight.coerceIn(waveformPeakHeightRange)}%",
-                    value = playerWaveformPeakHeight.coerceIn(waveformPeakHeightRange),
-                    valueRange = waveformPeakHeightRange,
-                    steps = WaveformProgressTuning.sliderSteps(
-                        waveformPeakHeightRange,
-                        WaveformProgressTuning.PEAK_HEIGHT_SLIDER_STEP
-                    ),
-                    onValueChange = {
-                        val next = WaveformProgressTuning.snapToStep(it, WaveformProgressTuning.PEAK_HEIGHT_SLIDER_STEP)
-                        scope.launch { settingsManager.setPlayerWaveformPeakHeight(next.coerceIn(waveformPeakHeightRange)) }
-                    }
-                )
-                } // search-anchor:end
             }
 
             val audioVisualizerHeightRange =
@@ -1286,32 +1143,6 @@ internal fun SettingsAppearanceSection(
                 } // search-anchor:end
 
             }
-            SettingsFocusAnchor(active = highlightKey == "player_show_song_annotation") {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_player_show_song_annotation) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_player_show_song_annotation),
-                    summary = stringResource(R.string.settings_player_show_song_annotation_summary),
-                    checked = playerShowSongAnnotation,
-                    onCheckedChange = {
-                        scope.launch { settingsManager.setPlayerShowSongAnnotation(it) }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_cover_long_press_preview) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_player_cover_long_press_preview),
-                summary = stringResource(R.string.settings_player_cover_long_press_preview_summary),
-                checked = playerCoverLongPressPreviewEnabled,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setPlayerCoverLongPressPreviewEnabled(it) }
-                }
-            )
-            } // search-anchor:end
-
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_action_menu) {
             ArrowPreference(

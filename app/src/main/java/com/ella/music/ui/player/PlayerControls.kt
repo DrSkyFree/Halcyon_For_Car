@@ -298,57 +298,6 @@ internal fun PlayerProgressBlock(
                     )
                 }
             }
-            if (showInfo) Row(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val infoItem = infoLabels.getOrNull(infoMode % infoLabels.size.coerceAtLeast(1))
-                val chipText = listOfNotNull(
-                    infoItem?.text,
-                    replayGainLabel.takeIf {
-                        !separateGainChip && infoItem?.kind == PlayerProgressInfoKind.AudioInfo
-                    }
-                ).joinToString(" / ")
-                if (chipText.isNotBlank()) {
-                    PlayerQualityInfoChip(
-                        text = chipText,
-                        showWaveform = infoItem?.kind == PlayerProgressInfoKind.Quality &&
-                            qualitySummary?.showWaveform == true,
-                        showDolbyLogo = infoItem?.kind == PlayerProgressInfoKind.Quality &&
-                            qualitySummary?.showDolbyLogo == true,
-                        showOutline = qualityChipOutline,
-                        isAppleMusic = isAppleMusic,
-                        palette = palette,
-                        fontFamily = fontFamily,
-                        onTap = {
-                            if (!longPressCyclesInfo) cycleInfo()
-                        },
-                        onLongPress = {
-                            if (onInfoLongPress != null) {
-                                onInfoLongPress()
-                            } else if (longPressCyclesInfo) {
-                                cycleInfo()
-                            } else {
-                                handleExistingLongPress(infoItem)
-                            }
-                        }
-                    )
-                }
-                // 音质详情不能只藏在「长按芯片」里 ——
-                // 驾驶中长按既慢又容易误触，必须有一个看得见、点得中的按钮。
-                IconButton(
-                    onClick = { showAudioOutputSheet = true },
-                    modifier = Modifier.size(CarTouchTargets.Minimum)
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Regular.Info,
-                        contentDescription = stringResource(R.string.player_audio_details),
-                        tint = palette.onBackground.copy(alpha = 0.82f),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
             Text(
                 text = if (showTotalDuration || previewProgress != null) {
                     formatTime(duration.coerceAtLeast(0L))

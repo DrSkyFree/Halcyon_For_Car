@@ -67,13 +67,7 @@ object ActionMenuIds {
 
     /** New id -> existing id it is inserted after when migrating an older saved layout. */
     internal val insertAfterAnchors = linkedMapOf(
-        LYRIC_THEATER to LANDSCAPE,
-        CASTING to AUDIO_OUTPUT,
-        MINI_LYRICS_STYLE to LYRICS_DISPLAY,
-        SONG_INFO_PRODUCER to SONG_INFO_LYRICIST,
-        SONG_INFO_COPYRIGHT to SONG_INFO_PRODUCER,
-        SONG_INFO_LANGUAGE to SONG_INFO_COPYRIGHT,
-        SONG_INFO_CUSTOM to SONG_INFO_LANGUAGE
+        MINI_LYRICS_STYLE to LYRICS_DISPLAY
     )
 
     /** Actions that need a local audio file; hidden for NetEase streams ([Song.isNeteaseStream]). */
@@ -85,27 +79,32 @@ object ActionMenuIds {
     fun isAvailableFor(id: String, song: Song?): Boolean =
         song == null || id !in localFileOnlyActions || !song.isNeteaseStream()
 
+    /**
+     * 车机版裁剪：播放页「更多操作」菜单只保留下面 10 项
+     * （均衡器、添加到歌单、添加到队列、歌曲信息、实时音频输出、歌词显示、
+     *  迷你歌词样式、可视化设置、歌词偏移、永久删除），其余动作整体下线。
+     */
     val playerShortcutDefaults = listOf(
-        EQUALIZER, ADD_TO_PLAYLIST, PLAY_NEXT
+        EQUALIZER, ADD_TO_PLAYLIST, ADD_TO_QUEUE
     )
 
     val playerShortcutCatalog = listOf(
-        EQUALIZER, ADD_TO_PLAYLIST, PLAY_NEXT,
-        ADD_TO_QUEUE, INFO, AUDIO_OUTPUT, CASTING,
-        AB_REPEAT, LYRICS_DISPLAY, MINI_LYRICS_STYLE,
-        VISUALIZER, LYRIC_TIMING,
+        EQUALIZER, ADD_TO_PLAYLIST, ADD_TO_QUEUE,
+        INFO, AUDIO_OUTPUT,
+        LYRICS_DISPLAY, MINI_LYRICS_STYLE,
+        VISUALIZER,
         LYRIC_OFFSET, DELETE
     )
 
     val listDefaults = listOf(
-        ADD_TO_PLAYLIST, ADD_TO_QUEUE, PLAY_NEXT, INFO,
+        ADD_TO_PLAYLIST, ADD_TO_QUEUE, INFO,
         REMOVE_FROM_PLAYLIST, REMOVE_FROM_RECENT_PLAYBACK, DELETE
     )
 
     val playerDefaults = listOf(
-        ADD_TO_QUEUE, INFO, AUDIO_OUTPUT, CASTING, AB_REPEAT,
+        ADD_TO_QUEUE, INFO, AUDIO_OUTPUT,
         LYRICS_DISPLAY, MINI_LYRICS_STYLE, VISUALIZER,
-        LYRIC_TIMING, LYRIC_OFFSET, DELETE
+        LYRIC_OFFSET, DELETE
     )
 
     /** The settings editor and the rendered menu must normalize against the same actions. */
@@ -140,14 +139,15 @@ object ActionMenuIds {
     const val SONG_INFO_DIRECTORY = "song_info_directory"
     const val SONG_INFO_MEDIA_INFO = "song_info_media_info"
 
+    /**
+     * 车机版裁剪：歌曲信息条目只保留歌曲、艺术家、专辑、格式、比特率、大小、文件名，
+     * 其余元数据（专辑艺术家、流派、年份、作曲、作词、版权、语言、自定义字段、
+     * 注释、网易云 key、时长、播放次数、收听时长、最后播放时间、修改/添加时间、
+     * 路径、目录、媒体信息）整体下线，设置页的排序编辑器与实际弹窗共用本列表。
+     */
     val songInfoDefaults = listOf(
-        SONG_INFO_TITLE, SONG_INFO_ARTIST, SONG_INFO_ALBUM, SONG_INFO_ALBUM_ARTIST, SONG_INFO_GENRE,
-        SONG_INFO_YEAR, SONG_INFO_COMPOSER, SONG_INFO_ARRANGER, SONG_INFO_LYRICIST,
-        SONG_INFO_PRODUCER, SONG_INFO_COPYRIGHT, SONG_INFO_LANGUAGE, SONG_INFO_CUSTOM,
-        SONG_INFO_COMMENT,
-        SONG_INFO_NETEASE, SONG_INFO_FORMAT, SONG_INFO_BITRATE, SONG_INFO_DURATION, SONG_INFO_PLAY_COUNT,
-        SONG_INFO_LISTENED, SONG_INFO_LAST_PLAYED, SONG_INFO_SIZE, SONG_INFO_MODIFIED, SONG_INFO_ADDED,
-        SONG_INFO_FILE_NAME, SONG_INFO_PATH, SONG_INFO_DIRECTORY, SONG_INFO_MEDIA_INFO
+        SONG_INFO_TITLE, SONG_INFO_ARTIST, SONG_INFO_ALBUM,
+        SONG_INFO_FORMAT, SONG_INFO_BITRATE, SONG_INFO_SIZE, SONG_INFO_FILE_NAME
     )
 
     const val QUEUE_LOCK = "queue_lock"

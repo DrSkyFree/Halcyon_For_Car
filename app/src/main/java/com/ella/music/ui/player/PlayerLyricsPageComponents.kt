@@ -101,14 +101,7 @@ internal fun LyricsPlayerHeader(
                 .widthIn(max = if (favoriteVisible) 230.dp else androidx.compose.ui.unit.Dp.Unspecified)
         )
         Spacer(modifier = Modifier.width(20.dp))
-        if (favoriteVisible) {
-            PlayerHeaderAction(
-                kind = PlayerHeaderActionKind.Favorite,
-                selected = isFavorite,
-                useAppleIcons = useAppleIcons,
-                onClick = onToggleFavorite
-            )
-        }
+        // 车机版裁剪：播放页（含歌词页）不再显示星形收藏入口，只保留底部心形。
         PlayerHeaderAction(
             kind = PlayerHeaderActionKind.More,
             useAppleIcons = useAppleIcons,

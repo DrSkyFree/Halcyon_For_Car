@@ -345,8 +345,8 @@ internal fun CoverPlayerPage(
     // Keep an opened preview as a snapshot.  Changing tracks must update the player behind the
     // dialog, not dismiss or replace the artwork the user is currently inspecting.
     var previewCover by remember { mutableStateOf<PlayerCoverPreview?>(null) }
-    val coverLongPressPreviewEnabled by playerViewModel.settingsManager.playerCoverLongPressPreviewEnabled
-        .collectAsState(initial = true)
+    // 车机版裁剪：长按封面查看原图的功能整体下线，设置项同步移除。
+    val coverLongPressPreviewEnabled = false
     // #781 当前行歌词位置: every cover-page lyric surface anchors the current row at the
     // shared user position (ten-thousandths of its viewport height).
     val lyricFocusPosition by playerViewModel.settingsManager.playerLyricFocusPosition
@@ -805,12 +805,7 @@ internal fun CoverPlayerPage(
                                 .widthIn(min = 0.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        if (!centerTitle) PlayerHeaderAction(
-                            kind = PlayerHeaderActionKind.Favorite,
-                            selected = isFavorite,
-                            useAppleIcons = appleMusicUseAppleFavorite,
-                            onClick = onToggleFavorite
-                        )
+                        // 车机版裁剪：标题旁的星形收藏按钮移除，只保留底部心形收藏。
                         PlayerHeaderAction(
                             kind = PlayerHeaderActionKind.More,
                             useAppleIcons = appleMusicUseAppleFavorite,
@@ -1434,12 +1429,6 @@ internal fun CoverPlayerPage(
                                     .weight(1f)
                                     .widthIn(min = 0.dp)
                             )
-                            if (!centerTitle) PlayerHeaderAction(
-                                kind = PlayerHeaderActionKind.Favorite,
-                                selected = isFavorite,
-                                useAppleIcons = appleMusicUseAppleFavorite,
-                                onClick = onToggleFavorite
-                            )
                                 PlayerHeaderAction(
                                 kind = PlayerHeaderActionKind.More,
                                 useAppleIcons = appleMusicUseAppleFavorite,
@@ -1908,11 +1897,6 @@ internal fun CoverPlayerPage(
                                     )
                             )
                             Spacer(modifier = Modifier.width(20.dp))
-                            if (!centerTitle) PlayerHeaderAction(
-                                kind = PlayerHeaderActionKind.Favorite,
-                                selected = isFavorite,
-                                onClick = onToggleFavorite
-                            )
                                 PlayerHeaderAction(kind = PlayerHeaderActionKind.More, onClick = onToggleMenu)
                         }
 
@@ -2437,11 +2421,6 @@ internal fun PlayerCoverTitleRow(
             modifier = Modifier.weight(1f)
         )
         if (hasTrailingActions) Spacer(modifier = Modifier.width(18.dp))
-        if (!centerTitle) PlayerHeaderAction(
-            kind = PlayerHeaderActionKind.Favorite,
-            selected = isFavorite,
-            onClick = onToggleFavorite
-        )
         onToggleMenu?.let { onClick ->
             PlayerHeaderAction(
                 kind = PlayerHeaderActionKind.More,
