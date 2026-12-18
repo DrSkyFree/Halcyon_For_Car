@@ -109,6 +109,8 @@ fun GlassPill(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape? = null,
     cornerRadiusDp: Float? = null,
+    /** 圆角上限：默认 32f（底栏）；车机 mini 浮条需要更大圆角时单独放宽。 */
+    maxCornerRadiusDp: Float = 32f,
     blurRadius: Float = 34f,
     glassEffect: BottomBarGlassEffect = BottomBarGlassEffect.Blur,
     disableRefraction: Boolean = false,
@@ -127,7 +129,7 @@ fun GlassPill(
     content: @Composable BoxScope.() -> Unit
 ) {
     val resolvedShape = shape ?: RoundedCornerShape(
-        (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current).coerceIn(0f, 32f).dp
+        (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current).coerceIn(0f, maxCornerRadiusDp).dp
     )
     val resolvedLiquidGlassConfig = liquidGlassConfig ?: LocalBottomBarLiquidGlassConfig.current
     val isLight = MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f

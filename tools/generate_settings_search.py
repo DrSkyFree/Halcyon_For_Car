@@ -15,7 +15,7 @@ OWNERS = {
  'SettingsLyrics': 'Lyrics("")', 'SettingsMiniLyrics': 'Lyrics("")',
  'SettingsLyricDelivery': 'Lyrics("")',
  'SettingsAudio': 'Audio("")', 'SettingsBackup': 'Backup("")',
- 'CoverMediaSettingsScreen': 'CoverMedia("")', 'MediaExportSettings': 'CoverMedia("")',
+ 'CoverMediaSettingsScreen': 'CoverMedia("")',
  'SettingsHomeDisplay': 'HomeDisplay("")',
  'SettingsPreferenceSections': 'Library("")',
  'ArtistBiographyRuleSettings': 'Library("")',

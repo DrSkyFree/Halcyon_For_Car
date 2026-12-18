@@ -276,7 +276,7 @@ fun SongItem(
             ) {
                 ExplicitSongTitle(
                     title = titleOverride?.takeIf { it.isNotBlank() } ?: song.title,
-                    fontSize = 17.sp,
+                    fontSize = 15.sp,
                     fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                     color = if (isCurrent) MiuixTheme.colorScheme.primary
                     else MiuixTheme.colorScheme.onBackground,

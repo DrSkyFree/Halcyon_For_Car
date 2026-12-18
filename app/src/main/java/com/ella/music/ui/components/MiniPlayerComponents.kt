@@ -17,6 +17,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.StrokeCap
@@ -852,26 +854,54 @@ internal fun rememberMiniPlayerLyricTextState(
  * 超出两行仍放不下则省略号截断（保证始终显示得下，不左右滚动）。
  * 已唱部分用主题色、未唱部分用常规色，随进度平滑着色。
  */
+/**
+ * 车机 mini 播放器右侧歌词：彩虹渐变 + 淡淡光晕。
+ *
+ * 日间用较深的彩虹色保证浅底可读，夜间用更亮的彩虹色并加强光晕，
+ * 兼顾两种模式下的对比度；两行自适应，超出省略号截断。
+ */
 @Composable
 private fun MiniPlayerCarLyricText(
     text: String,
     progress: Float,
     showingLyric: Boolean
 ) {
-    val baseColor = if (showingLyric) MiuixTheme.colorScheme.onSurface
-        else MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val accentColor = MiuixTheme.colorScheme.primary
+    val isDark = MiuixTheme.colorScheme.background.simpleLuminance() <= 0.5f
+    val fontFamily = MiuixTheme.textStyles.main.fontFamily
     val safeProgress = progress.coerceIn(0f, 1f)
-    // 已唱完用主题色高亮，未唱完用常规色；两行自适应，超出省略号截断。
-    val displayColor = if (showingLyric && safeProgress >= 0.999f) accentColor else baseColor
-    Text(
-        text = text,
+    // 彩虹渐变：粉 -> 橙 -> 黄 -> 绿 -> 青 -> 蓝 -> 紫。
+    // 日间降低饱和与亮度，夜间提亮，保证两种模式下都可读。
+    val rainbow = if (isDark) {
+        listOf(
+            Color(0xFFFF7BAC), Color(0xFFFF9E6B), Color(0xFFFFD85E), Color(0xFF7BE495),
+            Color(0xFF5ED6E0), Color(0xFF6FA8FF), Color(0xFFB98CFF)
+        )
+    } else {
+        listOf(
+            Color(0xFFD81B60), Color(0xFFE05A16), Color(0xFFB8860B), Color(0xFF1B7F3B),
+            Color(0xFF00707A), Color(0xFF1E4FBF), Color(0xFF7A2FBE)
+        )
+    }
+    val brush = Brush.linearGradient(colors = rainbow)
+    val glowColor = rainbow[if (safeProgress >= 0.999f) 0 else 3]
+    // 光晕用 TextStyle.shadow（绘制在文字本身周围），
+    // 不用 graphicsLayer 的 shadowElevation——后者会画出整块矩形阴影。
+    val style = TextStyle(
         fontSize = 18.sp,
         fontWeight = FontWeight.SemiBold,
-        color = displayColor,
+        fontFamily = fontFamily,
+        textAlign = TextAlign.Center,
+        brush = brush,
+        shadow = Shadow(
+            color = glowColor.copy(alpha = if (isDark) 0.75f else 0.35f),
+            blurRadius = if (isDark) 14f else 7f
+        )
+    )
+    BasicText(
+        text = text,
+        style = style,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
         softWrap = true,
         modifier = Modifier.fillMaxWidth()
     )

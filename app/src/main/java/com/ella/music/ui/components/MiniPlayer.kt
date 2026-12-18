@@ -112,13 +112,19 @@ fun MiniPlayer(
     nextSongTitle: String? = null,
     onShowQueue: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    /** 当前歌曲是否已收藏（实心心形）。 */
+    isFavorite: Boolean = false,
+    /** 点击心形收藏按钮。 */
+    onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
     val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
     val lyricTextState = rememberMiniPlayerLyricTextState(song, lyricText, lyricNextText, lyricPrevText)
+    // 车机：浮条圆角弧度与内部圆形封面保持一致（封面直径 76dp -> 半径 38dp），
+    // 两者的圆弧视觉上连成一体。
     val resolvedCornerRadiusDp = (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current)
-        .coerceIn(0f, 32f)
+        .coerceIn(0f, 38f)
     val liquidConfig = liquidGlassConfig ?: LocalBottomBarLiquidGlassConfig.current
     val glassBackdrop = backdrop
     val useGlassLayout = liquidGlass
@@ -193,6 +199,8 @@ fun MiniPlayer(
     val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
     val maxTravelPx = with(LocalDensity.current) { 108.dp.toPx() }
 
+    // 车机横屏：浮条收窄后需要在整行内居中，否则会贴到左侧。
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     ExpandedMiniPlayerSurface(
         glass = useGlassLayout || glassBackdrop != null || true,
         backdrop = glassBackdrop,
@@ -218,7 +226,9 @@ fun MiniPlayer(
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
         // 128dp 高度上限：容纳放大的封面与 68dp 按钮命中区，上下各留充足留白。
         modifier = modifier
-            .fillMaxWidth()
+            // 车机横屏：浮条过长显得松垮，宽度收至原来的 2/3 并居中，
+            // 让它与内容区形成稳定的视觉比例。
+            .fillMaxWidth(0.66f)
             .heightIn(max = 128.dp)
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
@@ -420,6 +430,25 @@ fun MiniPlayer(
                         carCover()
                     }
                     Spacer(modifier = Modifier.width(16.dp))
+                    // 车机：封面与上一曲之间放心形收藏按钮，
+                    // 与播放页心形按钮同一套图标（实心=已收藏，空心=未收藏）。
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isFavorite) R.drawable.ic_notification_favorite_filled
+                                else R.drawable.ic_notification_favorite
+                            ),
+                            contentDescription = stringResource(
+                                if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
+                            ),
+                            tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     MiniPlayerTransportControls(
                         isPlaying = isPlaying,
                         showPrevious = !showQueueButton,
@@ -465,6 +494,7 @@ fun MiniPlayer(
         if (dockedAtBottom) {
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
+    }
     }
 
     if (!isFloating) {
@@ -906,6 +936,8 @@ private fun ExpandedMiniPlayerSurface(
             backdrop = backdrop,
             modifier = modifier,
             cornerRadiusDp = cornerRadius,
+            // 车机 mini：上限跟随传入圆角本身，避免 GlassPill 默认 32f 把 38f 封面弧度压回。
+            maxCornerRadiusDp = cornerRadius,
             glassEffect = glassEffect,
             disableRefraction = disableRefraction,
             liquidGlassConfig = liquidConfig,

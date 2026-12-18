@@ -97,7 +97,6 @@ fun CoverMediaSettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(topBarHeight + 8.dp))
             SettingsArtistCoverSection(highlightKey = highlightKey)
-            SettingsMediaExportSection()
             SettingsArtistImageSection(highlightKey = highlightKey)
 
             Spacer(modifier = Modifier.height(ellaBottomContentPadding()))
@@ -274,172 +273,11 @@ internal fun SettingsArtistCoverSection(highlightKey: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    var confirmRemoveFolder by remember { mutableStateOf(false) }
-    val artistCoverFolderUri by settingsManager.artistCoverFolderUri.collectCachedAsState("artistCoverFolderUri", "")
-    val artistWordmarkFolderUri by settingsManager.artistWordmarkFolderUri.collectCachedAsState("artistWordmarkFolderUri", "")
-    val artistCoverDownloadFolderUri by settingsManager.artistCoverDownloadFolderUri.collectCachedAsState("artistCoverDownloadFolderUri", "")
-    val artistCoverCarousel by settingsManager.artistCoverCarousel.collectCachedAsState("artistCoverCarousel", true)
-    val artistCoverFolderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val readOnly = Intent.FLAG_GRANT_READ_URI_PERMISSION
-        val readWrite = readOnly or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, readWrite)
-        }.recoverCatching {
-            context.contentResolver.takePersistableUriPermission(uri, readOnly)
-        }
-        runCatching {
-            DocumentFile.fromTreeUri(context, uri)?.let { root ->
-                if (root.findFile(".nomedia") == null) {
-                    root.createFile("application/octet-stream", ".nomedia")
-                }
-            }
-        }
-        scope.launch { settingsManager.setArtistCoverFolderUri(uri.toString()) }
-        Toast.makeText(context, context.getString(R.string.settings_artist_cover_folder_saved), Toast.LENGTH_SHORT).show()
-    }
-    val artistWordmarkFolderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-        }
-        scope.launch { settingsManager.setArtistWordmarkFolderUri(uri.toString()) }
-        Toast.makeText(context, context.getString(R.string.settings_artist_wordmark_folder_saved), Toast.LENGTH_SHORT).show()
-    }
-    val artistCoverDownloadFolderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val readWrite = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        runCatching { context.contentResolver.takePersistableUriPermission(uri, readWrite) }
-        runCatching {
-            DocumentFile.fromTreeUri(context, uri)?.let { root ->
-                if (root.findFile(".nomedia") == null) {
-                    root.createFile("application/octet-stream", ".nomedia")
-                }
-            }
-        }
-        scope.launch { settingsManager.setArtistCoverDownloadFolderUri(uri.toString()) }
-        Toast.makeText(context, context.getString(R.string.settings_artist_cover_download_folder_saved), Toast.LENGTH_SHORT).show()
-    }
 
-    SmallTitle(text = stringResource(R.string.settings_artist_cover_folder))
-    SettingsCardGroup(
-        highlight = highlightKey in setOf("artist_cover_folder", "artist_cover_download_folder", "artist_cover_carousel", "artist_wordmark_folder", "cover_export_folder", "cover_media")
-    ) {
-        Column {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_artist_cover_folder) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_artist_cover_folder),
-                summary = if (artistCoverFolderUri.isBlank()) {
-                    stringResource(R.string.settings_artist_cover_folder_summary)
-                } else {
-                    stringResource(R.string.settings_artist_cover_folder_selected)
-                },
-                onClick = { artistCoverFolderPicker.launch(null) }
-            )
-            } // search-anchor:end
 
-            if (artistCoverFolderUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_artist_cover_carousel, R.string.settings_artist_cover_folder_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_artist_cover_carousel) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_artist_cover_carousel),
-                    summary = stringResource(R.string.settings_artist_cover_carousel_summary),
-                    checked = artistCoverCarousel,
-                    onCheckedChange = { scope.launch { settingsManager.setArtistCoverCarousel(it) } }
-                )
-                } // search-anchor:end
 
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_artist_cover_folder_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_artist_cover_folder_remove),
-                    summary = stringResource(R.string.settings_artist_cover_folder_remove_summary),
-                    onClick = {
-                        confirmRemoveFolder = true
-                    }
-                )
-                } // search-anchor:end
 
-            }
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_artist_cover_download_folder) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_artist_cover_download_folder),
-                items = listOf(
-                    DropdownItem(stringResource(R.string.settings_artist_cover_folder)),
-                    DropdownItem(stringResource(R.string.settings_artist_cover_internal_storage)),
-                    DropdownItem(stringResource(R.string.settings_artist_cover_custom_storage))
-                ),
-                selectedIndex = when (artistCoverDownloadFolderUri) {
-                    "" -> 0
-                    com.ella.music.data.ARTIST_IMAGE_INTERNAL_STORAGE -> 1
-                    else -> 2
-                },
-                onSelectedIndexChange = { index ->
-                    when (index) {
-                        0 -> scope.launch { settingsManager.setArtistCoverDownloadFolderUri("") }
-                        1 -> scope.launch { settingsManager.setArtistCoverDownloadFolderUri(com.ella.music.data.ARTIST_IMAGE_INTERNAL_STORAGE) }
-                        else -> artistCoverDownloadFolderPicker.launch(null)
-                    }
-                }
-            )
-            } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_artist_wordmark_folder) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_artist_wordmark_folder),
-                summary = if (artistWordmarkFolderUri.isBlank()) {
-                    stringResource(R.string.settings_artist_wordmark_folder_summary)
-                } else {
-                    stringResource(R.string.settings_artist_wordmark_folder_selected)
-                },
-                onClick = { artistWordmarkFolderPicker.launch(null) }
-            )
-            } // search-anchor:end
 
-            if (artistWordmarkFolderUri.isNotBlank() /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_artist_wordmark_folder_remove)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_artist_wordmark_folder_remove) {
-                ArrowPreference(
-                    title = stringResource(R.string.settings_artist_wordmark_folder_remove),
-                    summary = stringResource(R.string.settings_artist_wordmark_folder_remove_summary),
-                    onClick = {
-                        scope.launch { settingsManager.setArtistWordmarkFolderUri("") }
-                    }
-                )
-                } // search-anchor:end
-
-            }
-
-        }
-    }
-    com.ella.music.ui.components.EllaMiuixDialog(
-        show = confirmRemoveFolder,
-        title = stringResource(R.string.settings_artist_cover_folder_remove),
-        summary = stringResource(R.string.settings_artist_cover_folder_remove_confirm),
-        onDismissRequest = { confirmRemoveFolder = false }
-    ) {
-        com.ella.music.ui.components.EllaMiuixDialogActions(
-            cancelText = stringResource(R.string.common_cancel),
-            confirmText = stringResource(R.string.common_confirm),
-            confirmDangerous = true,
-            onCancel = { confirmRemoveFolder = false },
-            onConfirm = {
-                confirmRemoveFolder = false
-                scope.launch { settingsManager.setArtistCoverFolderUri("") }
-            }
-        )
-    }
 
 }

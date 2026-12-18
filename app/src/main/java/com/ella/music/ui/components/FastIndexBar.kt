@@ -192,13 +192,14 @@ fun FastIndexBar(
         val cellSize = if (indexLetters.isEmpty()) {
             10.dp
         } else {
-            (maxHeight / indexLetters.size.toFloat()).coerceAtMost(20.dp).coerceAtLeast(10.dp)
+            // 车机触摸：字母格子放大到 26dp 上限，触摸目标与视觉字号都更易点按。
+            (maxHeight / indexLetters.size.toFloat()).coerceAtMost(26.dp).coerceAtLeast(14.dp)
         }
         val barHeight = cellSize * indexLetters.size.toFloat()
         val cellFontSize = when {
-            cellSize < 15.dp -> 6.sp
-            cellSize < 20.dp -> 9.sp
-            else -> 10.sp
+            cellSize < 15.dp -> 10.sp
+            cellSize < 20.dp -> 13.sp
+            else -> 15.sp
         }
         Column(
             modifier = Modifier

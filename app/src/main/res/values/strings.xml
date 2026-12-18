@@ -213,16 +213,6 @@
     <string name="settings_parse_featured_artists_summary">将歌曲名中的 feat.、ft.、featuring 艺术家加入艺术家列表，并与 ARTIST 标签去重</string>
     <string name="settings_show_artist_introduction">显示艺术家介绍</string>
     <string name="settings_show_artist_introduction_summary">在艺术家详情页显示“介绍”入口</string>
-    <string name="settings_artist_cover_folder">艺术家封面目录</string>
-    <string name="settings_artist_cover_folder_summary">选择一个文件夹后，将递归检索其中的图片文件，并用“艺术家名称.jpg/png/webp”等文件名匹配对应艺术家封面；支持“艺术家名_01、_02”形式的多张封面</string>
-    <string name="settings_artist_cover_folder_selected">已选择艺术家封面目录</string>
-    <string name="settings_artist_cover_carousel">多张封面轮播</string>
-    <string name="settings_artist_cover_carousel_summary">当某位艺术家有多张封面时，开启后定时轮播切换，关闭则每次随机显示一张</string>
-    <string name="settings_artist_cover_folder_remove">移除艺术家封面目录</string>
-    <string name="settings_artist_cover_folder_remove_summary">清除当前艺术家封面目录设置，艺术家页将回退到现有专辑封面</string>
-    <string name="settings_artist_cover_folder_saved">艺术家封面目录已保存</string>
-    <string name="settings_artist_cover_download_folder">艺术家图片缓存路径</string>
-    <string name="settings_artist_cover_download_folder_saved">艺术家封面下载路径已保存</string>
     <string name="settings_library_song_title_marquee">音乐库双列标题滚动</string>
     <string name="settings_library_song_title_marquee_summary">双列列表中过长的歌名与歌手名来回滚动显示；关闭时单行截断</string>
     <string name="settings_open_player_on_play">播放后进入播放页</string>
@@ -1497,8 +1487,6 @@
     <string name="artist_image_source_kugou">酷狗音乐</string>
     <string name="artist_image_source_qq">QQ音乐</string>
     <string name="settings_home_shortcuts">首页快捷按钮</string>
-    <string name="settings_artist_cover_internal_storage">应用内部存储</string>
-    <string name="settings_artist_cover_custom_storage">自定义目录</string>
     <string name="settings_lyric_sustain_motion">长音上浮与呼吸</string>
     <string name="settings_lyric_sustain_motion_summary">长音随演唱上浮、放大和呼吸；关闭恢复原有歌词动效</string>
     <string name="artist_image_source_kuwo">酷我音乐</string>
@@ -1521,13 +1509,8 @@
     <string name="settings_replay_gain_preamp_summary">叠加到歌曲回放增益。滑块 ±12 dB；手动输入 ±30 dB，精度 0.01 dB。</string>
     <string name="backup_compat_restore_compatible">恢复兼容设置</string>
     <string name="backup_compat_data_only">仅恢复数据</string>
-    <string name="settings_artist_cover_folder_remove_confirm">移除艺术家封面目录的关联？目录中的图片文件会保留。</string>
     <string name="player_mini_lyrics_style">迷你歌词样式</string>
 
-    <string name="settings_media_export">图片保存位置</string>
-    <string name="settings_artist_image_save_location">艺术家图片保存路径</string>
-    <string name="settings_artist_image_save_location_summary">默认：Pictures/Halcyon/artist_images；仅遇到重名时添加序号</string>
-    <string name="settings_media_export_default">默认目录</string>
     <string name="song_more_select_composer">选择作曲家</string>
     <string name="song_more_select_arranger">选择编曲家</string>
     <string name="song_more_select_lyricist">选择作词家</string>
@@ -1580,12 +1563,6 @@
     <string name="settings_player_subtitle_marquee_summary">歌手名等副标题过长时滚动显示；关闭后以省略号截断</string>
     <string name="settings_album_merge_strategy">专辑合并策略</string>
     <string name="settings_album_merge_strategy_summary">所选字段全部相同时视为同一张专辑，仅影响「专辑」默认分类</string>
-    <string name="settings_artist_wordmark_folder">艺术家艺术字目录</string>
-    <string name="settings_artist_wordmark_folder_summary">选择一个文件夹后，当其中存在与艺术家同名的图片时，艺术家页名称将替换为该艺术字图片</string>
-    <string name="settings_artist_wordmark_folder_selected">已选择艺术字目录</string>
-    <string name="settings_artist_wordmark_folder_saved">艺术字目录已保存</string>
-    <string name="settings_artist_wordmark_folder_remove">移除艺术字目录</string>
-    <string name="settings_artist_wordmark_folder_remove_summary">清除当前艺术字目录设置，艺术家页名称恢复为文字显示</string>
 
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>

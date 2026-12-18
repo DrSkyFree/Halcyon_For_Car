@@ -1,3 +1,40 @@
+# 0.2.42
+
+本版裁掉封面页四个目录类设置项，并按反馈调整 mini 播放器与音乐库列表的观感。
+
+中文更新日志
+
+### 变更
+
+- **封面页裁减**：「艺术家封面目录」「艺术家图片缓存路径」「艺术家艺术字目录」「图片保存位置」四项目录类设置整体下线（含各自的移除项与确认弹窗），封面页只保留「自动缓存艺术家图片」「Last.fm 地区」「艺术家图片来源优先级」。底层图片缓存逻辑保留，仅不再暴露路径入口。
+- **mini 播放器收窄**：横屏浮条宽度收至原来的 2/3 并在整行内居中，避免过长显得松垮。
+- **mini 播放器圆角**：浮条圆角上限由 32dp 放宽到 38dp，与内部直径 76dp 的圆形封面弧度一致，两段圆弧视觉连成一体。
+- **mini 播放器心形收藏**：在圆形封面与上一曲之间新增心形按钮，与播放页同一套图标（实心=已收藏、空心=未收藏），收藏色沿用粉红；其余按钮与歌名、歌手随之右移。
+- **mini 播放器彩虹歌词**：歌词改为彩虹渐变并带淡淡光晕；日间用较深的彩虹色保证浅底可读，夜间改用更亮的彩虹色并加强光晕，两种模式都清晰。
+- **字母快速检索放大**：曲库左侧 A-Z 索引格子上限由 20dp 提到 26dp、字号由 6/9/10sp 提到 10/13/15sp，车机触摸更易点按。
+- **曲库歌名字号缩小**：曲库歌名由 17sp 调整为 15sp，一屏信息密度更合理。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1020 个）。
+- 车机模拟器（1920x720）实测：封面页四项已裁减；mini 播放器收窄、圆角、心形按钮、彩虹歌词（日间与夜间两种模式）均正常；字母索引与曲库歌名字号调整生效。
+
+English changelog
+
+### Changes
+
+- **Cover page trimmed**: the four directory-style settings (artist cover folder, artist image cache path, artist wordmark folder, image save location) were removed together with their remove entries and confirmation dialogs; only auto-cache, Last.fm region and image source priority remain. The underlying caching logic is kept, only the path entries are no longer exposed.
+- **Narrower mini player**: the landscape floating bar is now two thirds of its former width and centered in the row.
+- **Matching corner radius**: the bar corner cap was raised from 32dp to 38dp so it matches the 76dp circular cover.
+- **Heart favourite button**: a heart button was added between the circular cover and the previous-track button, using the same icons as the playback page (filled = favourited, outline = not), with the same pink accent; the remaining buttons, title and artist shift right accordingly.
+- **Rainbow lyrics**: mini player lyrics now use a rainbow gradient with a soft glow; deeper colours for legibility on light backgrounds in day mode, brighter colours with a stronger glow at night.
+- **Larger fast-index letters**: the A-Z index cell cap went from 20dp to 26dp and the font from 6/9/10sp to 10/13/15sp, easier to touch on a car head unit.
+- **Smaller library titles**: library song titles reduced from 17sp to 15sp for better information density.
+
+### Regression
+
+- Build passes; full unit test suite passes (1020 tests).
+- Verified on the 1920x720 car emulator: cover page trimmed, narrower mini player, matching corners, heart button and rainbow lyrics (day and night) all correct; fast-index letters and library title sizes adjusted as intended.
 # 0.2.41
 
 本版调整车机 mini 播放器：整体加高更舒适优雅，右侧歌词改为不再向上滚动的单句展示，长句自适应两行。
