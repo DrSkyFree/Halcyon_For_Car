@@ -15,7 +15,7 @@ class OnlineLyricsFetcherTest {
             neteaseClient = NeteaseClient(isEnabled = { false }),
             qqMusicClient = QqMusicClient(isEnabled = { false }),
             kugouClient = KugouClient(isEnabled = { false }),
-            onSourceSearch = { probe.add(it) }
+            onEvent = { probe.add(it.stage + ":" + it.source) }
         )
     }
 
@@ -25,8 +25,9 @@ class OnlineLyricsFetcherTest {
         val fetcher = allSourcesOff(probe)
         val result = fetcher.fetch("Imagine", "John Lennon", "Mind Games", 183_000)
         assertNull(result)
-        // 任一联网源都不应被触发
-        assertTrue("不应发起任何在线请求，实际: $probe", probe.isEmpty())
+        // 任一联网源的搜索/取词都不应被触发（rank 阶段仍会走，但不触网）
+        assertFalse("不应发起任何在线搜索，实际: $probe", probe.any { it.startsWith("search:") || it.startsWith("fetch:") })
+        assertFalse("不应触达 LRCLIB 兜底", probe.any { it.startsWith("lrclib:") })
     }
 
     @Test
@@ -43,14 +44,15 @@ class OnlineLyricsFetcherTest {
             neteaseClient = NeteaseClient(isEnabled = { false }),
             qqMusicClient = QqMusicClient(isEnabled = { false }),
             kugouClient = KugouClient(isEnabled = { false }),
-            onSourceSearch = { probe.add(it) }
+            onEvent = { probe.add(it.stage + ":" + it.source) }
         )
         val result = fetcher.fetch("Imagine", "John Lennon", "", 183_000)
         assertNotNull(result)
         assertEquals("lrclib", result!!.source)
         assertTrue(result.lines.isNotEmpty())
-        // 三大源关闭，只有 LRCLIB 被调用
-        assertEquals(listOf("lrclib"), probe.distinct())
+        // 三大源关闭，只有 LRCLIB 被调用（阶段事件已上报 lrclib 兜底）
+        assertTrue("应有 LRCLIB 兜底事件，实际: $probe", probe.contains("lrclib:lrclib"))
+        assertFalse("三大源不应触发搜索", probe.any { it.startsWith("search:") })
     }
 
     @Test
@@ -67,11 +69,12 @@ class OnlineLyricsFetcherTest {
             neteaseClient = NeteaseClient(isEnabled = { false }),
             qqMusicClient = QqMusicClient(isEnabled = { false }),
             kugouClient = KugouClient(isEnabled = { false }),
-            onSourceSearch = { probe.add(it) }
+            onEvent = { probe.add(it.stage + ":" + it.source) }
         )
         // 三大源默认真实实现会尝试网络；断言 LRCLIB 兜底在开关关闭时绝对不触发即可
         val result = fetcher.fetch("zzz-unlikely-title-xyz", "no-artist", "", 0)
         assertFalse("LRCLIB 开关关闭时不得调用", probe.contains("lrclib-should-not-run"))
+        assertFalse("LRCLIB 开关关闭时不得上报兜底事件", probe.any { it.startsWith("lrclib:") })
         assertNull(result)
     }
 }

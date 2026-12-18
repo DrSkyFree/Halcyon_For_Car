@@ -41,6 +41,7 @@ internal class MusicLyricsManager(
         song: Song,
         sourceMode: Int = SettingsManager.LYRIC_SOURCE_AUTO
     ): List<LyricLine> = withContext(Dispatchers.IO) {
+        val requestStarted = System.nanoTime()
         val safeMode = sourceMode.coerceIn(SettingsManager.LYRIC_SOURCE_AUTO, SettingsManager.LYRIC_SOURCE_EMBEDDED)
         // 本地来源顺序固定为默认链（不再暴露可拖拽的“歌词来源优先级”设置项）
         val sourcePriority = SettingsManager.DEFAULT_LYRIC_SOURCE_PRIORITY
@@ -51,16 +52,43 @@ internal class MusicLyricsManager(
             // A WebDAV song can be requested before its cancellable metadata window arrives. Do
             // not let that transient empty result suppress the later retry after hydration.
             if (cached.isNotEmpty() || !song.isFileLibraryRemoteSong() || song.hasWebDavMetadataCache()) {
+                AppLogStore.info(
+                    context,
+                    "LyricTrace",
+                    "cache HIT (" + lyricElapsedMs(requestStarted) + "ms) lines=" + cached.size
+                )
                 return@withContext cached
             }
             lyricsCache.remove(cacheKey)
         }
 
+        val pathStarted = System.nanoTime()
         val effectivePath = song.effectiveLocalPathForMetadataBlocking(settingsManager, httpClient, remoteAudioCacheDir, remoteMetadataHeaderCacheDir)
+        val pathMs = lyricElapsedMs(pathStarted)
+        if (pathMs > 200) {
+            // 远程歌曲解析本地路径可能触发整段音频下载，是歌词卡顿的高发点。
+            AppLogStore.warn(
+                context,
+                "LyricTrace",
+                "path resolve slow: " + pathMs + "ms (remote=" + song.isFileLibraryRemoteSong() + ")"
+            )
+        }
         val orderedSources = orderedLyricSourceIds(sourcePriority, safeMode)
         for (sourceId in orderedSources) {
-            loadLyricsBySourceId(song, effectivePath, sourceId, ignoreHeaderTags)?.let { lyrics ->
+            val sourceStarted = System.nanoTime()
+            val loaded = loadLyricsBySourceId(song, effectivePath, sourceId, ignoreHeaderTags)
+            AppLogStore.info(
+                context,
+                "LyricTrace",
+                "local " + sourceId + " " + (if (loaded != null) "HIT" else "miss") + " (" + lyricElapsedMs(sourceStarted) + "ms)"
+            )
+            loaded?.let { lyrics ->
                 lyricsCache[cacheKey] = lyrics
+                AppLogStore.info(
+                    context,
+                    "LyricTrace",
+                    "done local HIT total=" + lyricElapsedMs(requestStarted) + "ms lines=" + lyrics.size
+                )
                 return@withContext lyrics
             }
         }
@@ -80,7 +108,14 @@ internal class MusicLyricsManager(
             val online = runCatching {
                 onlineFetcher.fetch(
                     title = song.title, artist = song.artist, album = song.album,
-                    durationMs = song.duration, fileName = song.fileName.ifBlank { null }
+                    durationMs = song.duration, fileName = song.fileName.ifBlank { null },
+                    eventSink = { event ->
+                        AppLogStore.info(
+                            context,
+                            "LyricTrace",
+                            "online " + event.stage + " " + event.source + " " + event.elapsedMs + "ms cands=" + event.candidates + " " + event.detail
+                        )
+                    }
                 )
             }.getOrNull()
             if (online != null && online.lines.isNotEmpty()) {
@@ -88,12 +123,18 @@ internal class MusicLyricsManager(
                 lyricsCache[cacheKey] = appLines
                 AppLogStore.info(
                     context,
-                    "LyricOnline",
-                    "Online hit: source=${online.source} lines=${appLines.size} synced=${online.isSynced} wordTiming=${online.hasWordTiming}"
+                    "LyricTrace",
+                    "done online HIT total=" + lyricElapsedMs(requestStarted) + "ms source=" + online.source +
+                        " lines=" + appLines.size + " synced=" + online.isSynced +
+                        " wordTiming=" + online.hasWordTiming
                 )
                 return@withContext appLines
             }
-            AppLogStore.warn(context, "LyricOnline", "Online miss: no lyrics from any source")
+            AppLogStore.warn(
+                context,
+                "LyricTrace",
+                "done online MISS total=" + lyricElapsedMs(requestStarted) + "ms (no source hit)"
+            )
         }
 
         if (!song.isFileLibraryRemoteSong() || song.hasWebDavMetadataCache()) {
@@ -159,6 +200,9 @@ internal class MusicLyricsManager(
         }
         resolvedLyrics
     }
+
+    /** 毫秒耗时（纯 Kotlin，便于在任意运行环境计时）。 */
+    private fun lyricElapsedMs(startNanos: Long): Long = (System.nanoTime() - startNanos) / 1_000_000
 
     fun clearCache() {
         lyricsCache.clear()
