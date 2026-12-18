@@ -40,6 +40,7 @@ class MusicScanner(private val context: Context) {
         refreshMediaStore: Boolean = false,
         includeExternalVolumes: Boolean = true
     ): List<MediaStoreAudioItem> = withContext(Dispatchers.IO) {
+        val enumStart = System.currentTimeMillis()
         // Normal refreshes stay incremental. A whole-tree MediaScanner pass is reserved for the
         // explicit/full scan path below; byte stamps in MusicRepository catch edits whose mtime
         // was preserved without turning every tap on “scan” into an index rebuild.
@@ -81,6 +82,14 @@ class MusicScanner(private val context: Context) {
         Log.i(
             TAG,
             "enumerateAudioFiles mediaStore=${stats.mediaStoreItemCount} filesystemFallback=${stats.filesystemFallbackItemCount} fs=${fsStats.fsItemCount} fsDuplicated=${fsStats.fsDuplicateCount} merged=${fsStats.mergedItemCount}"
+        )
+        com.ella.music.data.scanner.UsbScanTrace.enumerate(
+            mediaStore = stats.mediaStoreItemCount,
+            filesystemFallback = stats.filesystemFallbackItemCount,
+            fs = fsStats.fsItemCount,
+            fsDuplicated = fsStats.fsDuplicateCount,
+            merged = fsStats.mergedItemCount,
+            timeMs = System.currentTimeMillis() - enumStart
         )
         snapshotted
     }

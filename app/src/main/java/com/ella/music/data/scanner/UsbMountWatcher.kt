@@ -146,17 +146,24 @@ object UsbMountWatcher {
     fun dispatch(intent: Intent) {
         fastPollRequested = true
         val path = intent.data?.path ?: intent.data?.toString().orEmpty()
+        val source = "broadcast:" + (intent.action?.substringAfterLast('.') ?: "unknown")
         when (intent.action) {
-            Intent.ACTION_MEDIA_MOUNTED -> emit(UsbVolumeEvent.Mounted(path))
+            Intent.ACTION_MEDIA_MOUNTED -> emit(UsbVolumeEvent.Mounted(path), source)
             Intent.ACTION_MEDIA_UNMOUNTED,
-            ACTION_MEDIA_EJECTED -> emit(UsbVolumeEvent.Ejected(path))
-            Intent.ACTION_MEDIA_SCANNER_FINISHED -> emit(UsbVolumeEvent.ContentChanged(path))
+            ACTION_MEDIA_EJECTED -> emit(UsbVolumeEvent.Ejected(path), source)
+            Intent.ACTION_MEDIA_SCANNER_FINISHED -> emit(UsbVolumeEvent.ContentChanged(path), source)
             else -> Unit
         }
     }
 
-    private fun emit(event: UsbVolumeEvent) {
+    private fun emit(event: UsbVolumeEvent, source: String = "poll") {
         Log.i(TAG, "Volume event: $event")
+        val (name, path) = when (event) {
+            is UsbVolumeEvent.Mounted -> "Mounted" to event.path
+            is UsbVolumeEvent.Ejected -> "Ejected" to event.path
+            is UsbVolumeEvent.ContentChanged -> "ContentChanged" to event.path
+        }
+        UsbScanTrace.mount(name, path, source)
         _events.tryEmit(event)
     }
 

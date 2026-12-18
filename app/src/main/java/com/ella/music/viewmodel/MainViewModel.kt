@@ -25,6 +25,7 @@ import com.ella.music.data.model.Album
 import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.data.scanner.UsbMountWatcher
+import com.ella.music.data.scanner.UsbScanTrace
 import com.ella.music.data.model.SongTagInfo
 import com.ella.music.data.metadata.AudioTagInfo
 import com.ella.music.data.metadata.AudioCoverInfo
@@ -155,6 +156,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 usbVolumeRescanJob?.cancel()
                 usbVolumeRescanJob = viewModelScope.launch {
                     delay(USB_VOLUME_RESCAN_DEBOUNCE_MS)
+                    UsbScanTrace.trigger("usbVolumeEvent", "debounced=" + USB_VOLUME_RESCAN_DEBOUNCE_MS + "ms")
                     scanMusic(refreshMediaStore = false)
                 }
             }
@@ -209,6 +211,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun rescanUsbLibrary() {
         if (scanJob?.isActive == true || isScanning.value) return
+        UsbScanTrace.trigger("pullToRefresh")
         scanJob = viewModelScope.launch {
             awaitCachedLibraryRestoreBeforeScanning()
             val removableRoots = withContext(Dispatchers.IO) {

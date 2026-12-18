@@ -39,7 +39,16 @@ class DualChannelFs(
         var firstFailure: Throwable? = null
         // 两条通道串行执行：并行会同时抢 U 盘的顺序读带宽，
         // 在 FAT32 上反而比串行更慢，而且串行才能让 seen 集合免加锁。
+        val scanStart = System.currentTimeMillis()
+        var channelRaw = 0
+        var channelDuplicates = 0
         sources.forEach { source ->
+            val started = System.currentTimeMillis()
+            val name = when (source) {
+                is DirectFs -> "direct"
+                is SafFs -> "saf"
+                else -> "unknown"
+            }
             val result = runCatching {
                 when (source) {
                     is DirectFs -> source.scan()
@@ -47,18 +56,26 @@ class DualChannelFs(
                     else -> emptyList()
                 }
             }
+            val elapsed = System.currentTimeMillis() - started
             result.onSuccess { items ->
                 succeeded++
+                var duplicates = 0
                 items.forEach { entry ->
                     val aliases = entry.aliases()
                     if (aliases.isEmpty() || aliases.none { seen.contains(it) }) {
                         aliases.forEach { seen.add(it) }
                         merged += entry
                         onProgress?.invoke(merged.size)
+                    } else {
+                        duplicates++
                     }
                 }
+                com.ella.music.data.scanner.UsbScanTrace.channel(name, 0, items.size - duplicates, elapsed)
+                channelRaw += items.size
+                channelDuplicates += duplicates
             }.onFailure { error ->
                 Log.w(TAG, "FS channel scan failed", error)
+                com.ella.music.data.scanner.UsbScanTrace.channel(name, 0, 0, elapsed, error.message ?: error.javaClass.simpleName)
                 if (firstFailure == null) firstFailure = error
             }
         }
@@ -66,6 +83,12 @@ class DualChannelFs(
             val failure = firstFailure
             if (failure != null) throw failure
         }
+        com.ella.music.data.scanner.UsbScanTrace.merged(
+            raw = channelRaw,
+            kept = merged.size,
+            duplicates = channelDuplicates,
+            timeMs = System.currentTimeMillis() - scanStart
+        )
         return merged
     }
 

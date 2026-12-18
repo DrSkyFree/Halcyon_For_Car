@@ -56,9 +56,19 @@ object StorageRoots {
     /** 枚举当前可直读的卷。 */
     fun discover(context: Context): List<StorageRoot> {
         val merged = LinkedHashMap<String, StorageRoot>()
-        fromStorageManager(context).forEach { merged.putIfAbsent(it.dir.absolutePath, it) }
-        fromMountDirectories(probeAudio = true).forEach { merged.putIfAbsent(it.dir.absolutePath, it) }
-        return merged.values.filter { it.isAvailable }
+        val fromManager = fromStorageManager(context)
+        fromManager.forEach { merged.putIfAbsent(it.dir.absolutePath, it) }
+        val fromDirs = fromMountDirectories(probeAudio = true)
+        fromDirs.forEach { merged.putIfAbsent(it.dir.absolutePath, it) }
+        val result = merged.values.filter { it.isAvailable }
+        val remotes = result.count { !it.primary && it.removable }
+        com.ella.music.data.scanner.UsbScanTrace.roots(
+            fromManager.size,
+            fromDirs.size,
+            remotes,
+            result.joinToString(",") { it.dir.absolutePath + (if (it.primary) ":primary" else "") }
+        )
+        return result
     }
 
     /**

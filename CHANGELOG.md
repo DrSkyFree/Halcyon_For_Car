@@ -1,3 +1,36 @@
+# 0.2.39
+
+本版补齐 U 盘「挂载 → 扫描 → 读取 → 识别」全链路日志埋点，解决 Android 9 车机上导出诊断报告取不全链路、无法分析的问题。
+
+中文更新日志
+
+### 变更
+
+- **U 盘扫描链路埋点补齐**
+  - 新增结构化链路埋点 `UsbScanTrace`，统一写入应用自身日志缓冲（诊断报告的权威来源），车机 logcat 读不到时也能还原完整时序；同时仍回写 logcat。
+  - 覆盖全链路各阶段：`trigger`（扫描触发来源：U 盘插拔 / 下拉刷新）、`mount`（挂载 / 拔出 / 内容变化及来源）、`roots`（系统卷表 + 挂载点兜底枚举明细）、`channel`（直读 / SAF 各通道耗时、条目数、失败原因）、`merged`（跨通道去重统计）、`enumerate`（枚举汇总）、`stage1`/`stage2`（两阶段扫描耗时与缓存命中）、`library`（曲库入库各阶段）、`complete`（整体完成汇总）、`failed`（失败阶段与原因，WARNING 级避免被高频日志挤掉）。
+  - 每条消息为 `阶段 key=value` 格式，便于在导出报告里按 `UsbScanTrace` 关键字过滤出一条完整时序并解析数值。
+  - 关键埋点纳入关键缓冲白名单，熄火 / 崩溃前取证也不会被高频日志覆盖。
+
+### 回归验证
+
+- 编译通过；全量单元测试通过，新增 `UsbScanTraceTest` 3 个离线用例验证所有阶段都落入主动缓冲、失败埋点为 WARNING 级、详情为空时不输出多余字段。
+- 未用字符串 2 个（历史遗留）、未用资源 0、零引用访问器 0。
+
+English changelog
+
+### Changes
+
+- **USB mount-to-scan pipeline tracing completed**
+  - Added structured `UsbScanTrace` instrumentation writing into the app log buffer (authoritative for diagnostic reports); full timeline is reconstructable even when car ROM logcat is unreadable, still mirrored to logcat.
+  - Covers every stage: trigger (USB event / pull-to-refresh), mount (mount/eject/content-changed with source), roots (StorageManager + mount-dir fallback), channel (direct/SAF time, counts, failure reason), merged (cross-channel dedup), enumerate (summary), stage1/stage2 (timings and cache hits), library (publish phases), complete (overall), failed (phase + reason, WARNING level).
+  - Each message uses a stage key=value format, filterable by the UsbScanTrace tag in an exported report and parseable numerically.
+  - Key traces are on the critical-buffer whitelist so they survive pre-shutdown / pre-crash evidence capture.
+
+### Regression
+
+- Build passes; full unit suite passes, with 3 new offline UsbScanTraceTest cases verifying all stages land in the active buffer, failure traces are WARNING level, blank details emit no extra field.
+- 2 unused strings (pre-existing), 0 unused resources, 0 zero-reference accessors.
 # 0.2.38
 
 本版修掉两件事：设置「维护」页按车机版场景重做，以及根治在线歌词「成功率低、匹配差、等待久」的问题。

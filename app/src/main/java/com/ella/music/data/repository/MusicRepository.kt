@@ -36,6 +36,7 @@ import com.ella.music.data.metadata.LyricoAudioTagReaderWriter
 import com.ella.music.data.metadata.WavMetadataReader
 import com.ella.music.data.scanner.MediaStoreAudioItem
 import com.ella.music.data.scanner.MusicScanner
+import com.ella.music.data.scanner.UsbScanTrace
 import com.ella.music.data.scanner.TwoStageScanCoordinator
 import com.ella.music.data.scanner.TwoStageScanEvent
 import java.io.File
@@ -238,6 +239,7 @@ class MusicRepository(private val context: Context) {
 
         val mode = if (includeFolders.isEmpty()) "media_library" else "custom_folders"
         val previousSongs = libraryCacheStore.readLocalScanBaselineSongs().ifEmpty { _songs.value }
+        UsbScanTrace.trigger("scanMusic", "mode=$mode fullRescan=$fullRescan deepRescan=$deepRescan include=${includeFolders.size}")
         AppLogStore.info(
             context,
             "MusicScanner",
@@ -290,6 +292,7 @@ class MusicRepository(private val context: Context) {
                         resolvedQuickSongs,
                         albums
                     )
+                    UsbScanTrace.library("quick", resolvedQuickSongs.size, generation, if (preservePreviousLibrary) "preservedPrevious" else "")
                     AppLogStore.info(
                         context,
                         "MusicScanner",
@@ -303,6 +306,7 @@ class MusicRepository(private val context: Context) {
                     val batchMap = event.enrichedBatch.associateBy { it.path }
                     val updatedSongs = currentSongs.map { song -> batchMap[song.path] ?: song }
                     if (!publishLibrarySnapshot(generation, updatedSongs)) return@collect
+                    UsbScanTrace.library("enrichBatch", updatedSongs.size, generation, "processed=${event.processed}/${event.total}")
                     scanProgressState.update(event.processed)
                 }
                 is TwoStageScanEvent.EnrichProgress -> {
@@ -336,6 +340,8 @@ class MusicRepository(private val context: Context) {
                             .copy(total = resolvedSongs.size)
                     }
                     finalSummary = summary
+                    UsbScanTrace.library("final", resolvedSongs.size, generation)
+                    UsbScanTrace.complete(resolvedSongs.size, event.cacheHits, event.enrichedCount, event.totalTimeMs, preservePreviousLibrary)
                     AppLogStore.info(
                         context,
                         "MusicScanner",
@@ -344,6 +350,7 @@ class MusicRepository(private val context: Context) {
                     )
                 }
                 is TwoStageScanEvent.Error -> {
+                    UsbScanTrace.failed("twoStage", event.message)
                     AppLogStore.warn(
                         context,
                         "MusicScanner",

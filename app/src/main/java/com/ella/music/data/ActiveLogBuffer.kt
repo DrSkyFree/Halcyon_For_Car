@@ -93,7 +93,7 @@ internal class ActiveLogBuffer(
         private val KEY_TAGS = listOf(
             "PlaybackService", "AudioFocus", "BtAutoPlay", "BtAutoPause",
             "Lifecycle", "MediaSession", "Crash", "MusicScanner", "LibraryScan",
-            "LogExport"
+            "UsbScanTrace", "LogExport"
         )
     }
 }

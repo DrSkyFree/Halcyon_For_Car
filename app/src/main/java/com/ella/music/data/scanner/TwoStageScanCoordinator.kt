@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
+import java.util.concurrent.atomic.AtomicInteger
 
 sealed class TwoStageScanEvent {
     data class Started(val totalEstimated: Int) : TwoStageScanEvent()
@@ -97,6 +98,7 @@ internal object TwoStageScanCoordinator {
             )
         } catch (e: Exception) {
             Log.w(TAG, "enumerateAudioFiles failed", e)
+            com.ella.music.data.scanner.UsbScanTrace.failed("enumerate", e.message ?: e.javaClass.simpleName)
             emit(TwoStageScanEvent.Error(e.message ?: "Failed to enumerate audio files"))
             return@flow
         }
@@ -183,6 +185,7 @@ internal object TwoStageScanCoordinator {
 
         val quickTimeMs = System.currentTimeMillis() - startTime
         Log.i(TAG, "Quick scan completed: found=${quickSongs.size} cacheHits=$cacheHits in ${quickTimeMs}ms")
+        com.ella.music.data.scanner.UsbScanTrace.stage1(quickSongs.size, cacheHits, quickTimeMs)
         emit(TwoStageScanEvent.QuickCompleted(quickSongs, quickTimeMs))
 
         // If deep metadata is disabled or no songs found, finish right away
@@ -210,6 +213,7 @@ internal object TwoStageScanCoordinator {
         var processed = 0
         var enrichedCount = 0
         var dirtyCacheCount = 0
+        val enrichFailed = AtomicInteger(0)
         var lastCacheSaveMs = System.currentTimeMillis()
         val semaphore = Semaphore(workerCount)
         val finalMap = quickSongs.associateBy { it.path }.toMutableMap()
@@ -224,6 +228,7 @@ internal object TwoStageScanCoordinator {
                         semaphore.withPermit {
                             coroutineContext.ensureActive()
                             val result = runCatching { enrichSong(song) }
+                            if (result.isFailure) enrichFailed.incrementAndGet()
                             val enriched = result.getOrDefault(song)
                             // With the folder-album setting off, enrichment drops inferred folder
                             // albums, so a surviving one was read from tags (#675).
@@ -278,6 +283,7 @@ internal object TwoStageScanCoordinator {
         val allFinalSongs = quickSongs.map { finalMap[it.path] ?: it }
         val totalTimeMs = System.currentTimeMillis() - startTime
         Log.i(TAG, "TwoStageScan completed: total=${allFinalSongs.size} cacheHits=$cacheHits enriched=$enrichedCount time=${totalTimeMs}ms")
+        com.ella.music.data.scanner.UsbScanTrace.stage2(totalToEnrich, enrichedCount, cacheHits, enrichFailed.get(), totalTimeMs)
         emit(
             TwoStageScanEvent.FullyCompleted(
                 allSongs = allFinalSongs,
