@@ -126,6 +126,10 @@ fun GlassPill(
     shadowAlphaDark: Float = 0.2f,
     edgeAlphaLight: Float? = null,
     edgeAlphaDark: Float? = null,
+    // 拟物悬浮：可选的第二层宽幅环境投影（车机 mini 浮条启用），
+    // 与贴身投影叠加形成「浮在页面之上」的立体层次；默认关闭，其它调用点不受影响。
+    ambientShadowRadius: Dp = 0.dp,
+    ambientShadowAlpha: Float = 0f,
     content: @Composable BoxScope.() -> Unit
 ) {
     val resolvedShape = shape ?: RoundedCornerShape(
@@ -189,6 +193,18 @@ fun GlassPill(
     Box(
         modifier = modifier
             .clip(resolvedShape)
+            .then(
+                if (ambientShadowRadius > 0.dp && ambientShadowAlpha > 0f) {
+                    Modifier.dropShadow(
+                        shape = resolvedShape,
+                        shadow = Shadow(
+                            radius = ambientShadowRadius,
+                            color = Color.Black,
+                            alpha = ambientShadowAlpha,
+                        ),
+                    )
+                } else Modifier
+            )
             .dropShadow(
                 shape = resolvedShape,
                 shadow = Shadow(

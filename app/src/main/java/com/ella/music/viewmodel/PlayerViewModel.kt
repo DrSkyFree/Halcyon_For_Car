@@ -1390,6 +1390,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleCurrentSongFavorite() {
         val song = currentSong.value ?: return
+        toggleFavorite(song)
+    }
+
+    /**
+     * 车机 mini 播放器心形按钮：直接对传入的歌曲切换收藏。
+     * 暂停/停止时不能用 currentSong.value（此时它可能已清空），
+     * 必须让显示中的曲目本身作为收藏对象，否则心形点了没反应。
+     */
+    fun toggleFavorite(song: Song) {
         viewModelScope.launch {
             // 车机版裁剪（D-02/D-03）：在线账号收藏同步下线，只保留本地收藏
             playlistStore.toggleFavorite(song)

@@ -92,7 +92,6 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_lyric_line_blacklist, R.string.settings_lyric_line_blacklist_summary, "歌词 黑名单 过滤 行", SettingsSearchTarget.Lyrics("lyric_basic")),
     SettingsSearchDefinition(R.string.settings_lyric_word_seek, R.string.settings_lyric_word_seek_summary, "歌词 逐字 精确 定位 点击 跳转", SettingsSearchTarget.Lyrics("lyric_word_seek")),
     SettingsSearchDefinition(R.string.settings_lyric_touch_feedback, R.string.settings_lyric_touch_feedback_summary, "歌词 点击 按下 轮廓 泛光 水波纹 触控", SettingsSearchTarget.Lyrics("lyric_touch_feedback")),
-    SettingsSearchDefinition(R.string.settings_mini_player_lyrics, R.string.settings_mini_player_lyrics_summary, "迷你歌词 小窗 翻译 音译 迷你播放器", SettingsSearchTarget.Lyrics("mini_lyrics")),
     SettingsSearchDefinition(R.string.settings_mini_player_swipe_to_open_player, R.string.settings_mini_player_swipe_to_open_player_summary, "迷你播放条 上滑 播放页 手势", SettingsSearchTarget.Lyrics("mini_player_swipe_to_open_player")),
     SettingsSearchDefinition(R.string.settings_mini_player_cover_rotation, R.string.settings_mini_player_cover_rotation_summary, "迷你播放器 封面 旋转", SettingsSearchTarget.Lyrics("mini_player_cover_rotation")),
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, "迷你播放条 右侧 下一首 队列", SettingsSearchTarget.Lyrics("mini_player_right_button")),

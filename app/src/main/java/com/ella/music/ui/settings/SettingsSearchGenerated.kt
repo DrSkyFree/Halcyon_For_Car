@@ -101,8 +101,6 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.player_lyric_secondary_font_size, R.string.settings_lyric_font_size_summary, target = SettingsSearchTarget.Lyrics(""), sheet = "mini"),
     SettingsSearchDefinition(R.string.settings_player_mini_lyrics_line_spacing, R.string.settings_player_mini_lyrics_line_spacing_summary, target = SettingsSearchTarget.Lyrics(""), sheet = "mini"),
     SettingsSearchDefinition(R.string.settings_player_lyric_text_align, R.string.settings_player_lyric_text_align_summary, target = SettingsSearchTarget.Lyrics(""), sheet = "sizing"),
-    SettingsSearchDefinition(R.string.settings_mini_player_lyrics, R.string.settings_mini_player_lyrics_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
-    SettingsSearchDefinition(R.string.settings_mini_player_secondary, R.string.settings_mini_player_secondary_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_mini_player_cover_rotation, R.string.settings_mini_player_cover_rotation_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_mini_player_swipe_to_open_player, R.string.settings_mini_player_swipe_to_open_player_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),
     SettingsSearchDefinition(R.string.settings_mini_player_right_button, R.string.settings_mini_player_right_button_summary, target = SettingsSearchTarget.Lyrics(""), sheet = ""),

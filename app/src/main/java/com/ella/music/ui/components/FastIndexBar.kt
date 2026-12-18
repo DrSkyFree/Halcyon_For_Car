@@ -11,7 +11,9 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -49,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ella.music.ui.display.LocalDisplaySettings
-import com.ella.music.ui.display.touchTargetSize
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
@@ -69,6 +70,9 @@ val ScrollIndicatorListEndPadding: Dp = 16.dp
  * 列表尾部必须让出同样的宽度，否则行尾的「更多」按钮会被压在抓取区下面。
  */
 val CarEdgeIndicatorListEndPadding: Dp = 44.dp
+
+/** 车机横屏左侧两排字母索引条的抓取区宽度，列表首列需让出同等留白。 */
+val CarFastIndexStartPadding: Dp = 64.dp
 
 /** 列表尾部的留白（索引条）。 */
 @Composable
@@ -100,7 +104,7 @@ fun fastIndexEdgeAlignment(): BiasAlignment =
  */
 @Composable
 fun fastIndexListStartPadding(): Dp =
-    CarEdgeIndicatorListEndPadding
+    CarFastIndexStartPadding
 
 @Composable
 fun FastIndexBar(
@@ -113,14 +117,12 @@ fun FastIndexBar(
 ) {
     val view = LocalView.current
     // The pointer coroutine can survive a layout transition when the letter list and bar size
-    // stay the same. Keep the callback current so a drag after switching to the two-column
-    // layout always scrolls the newly active LazyListState rather than the old one.
+    // stay the same. Keep the callback current so a drag always scrolls the active list.
     val currentOnLetterClick by rememberUpdatedState(onLetterClick)
     val indexLetters = remember(letters, reverse) { letters.toFastIndexLetters(reverse) }
-    // The bar hugs the list edge it is given; the drag bubble always opens towards the
-    // list, so it mirrors when the bar moves to the leading edge.
-    val bubbleOffsetX = if (edge.horizontalBias < 0f) 46.dp else (-46).dp
-    var heightPx by remember { mutableStateOf(1) }
+    // 车机横屏：索引条贴左缘，两排时气泡从内容右缘向外弹出。
+    val bubbleOffsetX = if (edge.horizontalBias < 0f) 60.dp else (-60).dp
+    var contentWidthPx by remember { mutableStateOf(1) }
     var contentHeightPx by remember { mutableStateOf(1) }
     var lastSelectedLetter by remember { mutableStateOf<String?>(null) }
     var lastDispatchTimeMs by remember { mutableStateOf(0L) }
@@ -133,15 +135,19 @@ fun FastIndexBar(
         label = "fastIndexBubbleAlpha"
     )
 
-    fun selectAt(y: Float, force: Boolean = false) {
+    // 车机横屏竖向两排：单排字母过多会溢出屏幕，改为两列并排。
+    val columnCount = 2
+    val rowCount = (indexLetters.size + columnCount - 1) / columnCount
+
+    fun selectAt(x: Float, y: Float, force: Boolean = false) {
         if (indexLetters.isEmpty()) return
         val now = SystemClock.uptimeMillis()
         if (!force && now - lastDispatchTimeMs < 80L) return
-        val contentTop = ((heightPx - contentHeightPx) / 2f).coerceAtLeast(0f)
-        val localY = (y - contentTop).coerceIn(0f, contentHeightPx.toFloat() - 1f)
-        val index = floor((localY / contentHeightPx) * indexLetters.size)
-            .toInt()
-            .coerceIn(0, indexLetters.lastIndex)
+        val localY = y.coerceIn(0f, contentHeightPx.toFloat() - 1f)
+        val localX = x.coerceIn(0f, contentWidthPx.toFloat() - 1f)
+        val row = floor((localY / contentHeightPx) * rowCount).toInt().coerceIn(0, rowCount - 1)
+        val col = floor((localX / contentWidthPx) * columnCount).toInt().coerceIn(0, columnCount - 1)
+        val index = (col * rowCount + row).coerceIn(0, indexLetters.lastIndex)
         val letter = indexLetters[index]
         if (letter != lastSelectedLetter) {
             lastSelectedLetter = letter
@@ -153,81 +159,88 @@ fun FastIndexBar(
 
     BoxWithConstraints(
         modifier = modifier
-            .width(touchTargetSize(24.dp, 40.dp))
-            .fillMaxHeight()
-            // The bar is a sibling of the list. Explicitly place it above the list for hit
-            // testing; this changes no dimensions or touch target width.
-            .zIndex(1f)
-            .onSizeChanged { heightPx = it.height.coerceAtLeast(1) }
-            .pointerInput(indexLetters, heightPx, contentHeightPx) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(
-                        requireUnconsumed = false,
-                        pass = PointerEventPass.Initial,
-                    )
-                    try {
-                        // The whole bar is one gesture target. Child clickables used to win the
-                        // hit test in the two-column library and swallowed the vertical drag.
-                        down.consume()
-                        selectAt(down.position.y, force = true)
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull() ?: break
-                            if (change.changedToUpIgnoreConsumed()) {
-                                change.consume()
-                                break
-                            }
-                            if (change.pressed) {
-                                selectAt(change.position.y)
-                                change.consume()
-                            }
-                        }
-                    } finally {
-                        lastSelectedLetter = null
-                    }
-                }
-            },
+            .fillMaxWidth()
+            .zIndex(1f),
         contentAlignment = edge
     ) {
         val cellSize = if (indexLetters.isEmpty()) {
             10.dp
         } else {
-            // 车机触摸：字母格子放大到 26dp 上限，触摸目标与视觉字号都更易点按。
-            (maxHeight / indexLetters.size.toFloat()).coerceAtMost(26.dp).coerceAtLeast(14.dp)
+            // 两排后每排行数减半，单个格子可以更高；车机触摸目标放大。
+            (maxHeight / rowCount.coerceAtLeast(1).toFloat()).coerceAtMost(26.dp).coerceAtLeast(14.dp)
         }
-        val barHeight = cellSize * indexLetters.size.toFloat()
+        val barHeight = cellSize * rowCount.coerceAtLeast(1).toFloat()
+        val barWidth = cellSize * columnCount.toFloat()
         val cellFontSize = when {
             cellSize < 15.dp -> 10.sp
             cellSize < 20.dp -> 13.sp
             else -> 15.sp
         }
-        Column(
+        Row(
             modifier = Modifier
-                .width(cellSize)
+                .width(barWidth)
                 .height(barHeight)
                 .clip(RoundedCornerShape(999.dp))
                 .background(MiuixTheme.colorScheme.primary.copy(alpha = barAlpha))
-                .onSizeChanged { contentHeightPx = it.height.coerceAtLeast(1) },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            indexLetters.forEach { letter ->
-                val selected = letter == lastSelectedLetter
-                Box(
-                    modifier = Modifier
-                        .size(cellSize),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = letter,
-                        fontSize = cellFontSize,
-                        lineHeight = cellFontSize,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (selected) {
-                            MiuixTheme.colorScheme.primary
-                        } else {
-                            MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f)
+                .onSizeChanged {
+                    contentWidthPx = it.width.coerceAtLeast(1)
+                    contentHeightPx = it.height.coerceAtLeast(1)
+                }
+                .pointerInput(indexLetters, rowCount, contentWidthPx, contentHeightPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial,
+                        )
+                        try {
+                            // 整个索引条是一个手势目标，子格子不单独消费点击。
+                            down.consume()
+                            selectAt(down.position.x, down.position.y, force = true)
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull() ?: break
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    change.consume()
+                                    break
+                                }
+                                if (change.pressed) {
+                                    selectAt(change.position.x, change.position.y)
+                                    change.consume()
+                                }
+                            }
+                        } finally {
+                            lastSelectedLetter = null
                         }
-                    )
+                    }
+                }
+        ) {
+            for (col in 0 until columnCount) {
+                Column(
+                    modifier = Modifier.width(cellSize),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val from = col * rowCount
+                    val to = minOf(from + rowCount, indexLetters.size)
+                    for (i in from until to) {
+                        val letter = indexLetters[i]
+                        val selected = letter == lastSelectedLetter
+                        Box(
+                            modifier = Modifier.size(cellSize),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = letter,
+                                fontSize = cellFontSize,
+                                lineHeight = cellFontSize,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (selected) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f)
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -252,7 +265,6 @@ fun FastIndexBar(
         }
     }
 }
-
 fun List<String>.toFastIndexLetters(reverse: Boolean = false): List<String> =
     map { it.trim().ifBlank { "#" } }
         .distinct()

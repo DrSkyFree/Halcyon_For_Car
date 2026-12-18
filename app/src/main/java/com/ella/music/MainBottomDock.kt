@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +77,6 @@ import com.ella.music.ui.components.FloatingBottomBarItem
 import com.ella.music.ui.components.FloatingBottomBarMode
 import com.ella.music.ui.components.EllaSearchBar
 import com.ella.music.ui.components.MiniPlayer
-import com.ella.music.ui.components.MiniPlayerLyricTiming
 import com.ella.music.ui.components.LocalBottomBarCornerRadiusDp
 import com.ella.music.ui.components.LocalBottomBarLiquidGlassConfig
 import com.ella.music.ui.search.LibrarySearchDockState
@@ -125,13 +123,6 @@ internal fun FloatingBottomControls(
     coverRotationEnabled: Boolean,
     currentPosition: Long,
     duration: Long,
-    lyricText: String?,
-    lyricTranslation: String?,
-    lyricNextText: String? = null,
-    lyricPrevText: String? = null,
-    lyricProgress: Float,
-    lyricPositionMs: Long,
-    lyricTiming: MiniPlayerLyricTiming?,
     miniPlayerRightButton: Int = 0,
     miniPlayerSwipeToOpenPlayer: Boolean = true,
     tabs: List<BottomDockTab>,
@@ -297,13 +288,6 @@ internal fun FloatingBottomControls(
                 isPlaying = isPlaying,
                 progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
                 coverRotationEnabled = coverRotationEnabled,
-                lyricText = lyricText,
-                lyricTranslation = lyricTranslation,
-                lyricNextText = lyricNextText,
-                lyricPrevText = lyricPrevText,
-                lyricProgress = lyricProgress,
-                lyricPositionMs = lyricPositionMs,
-                lyricTiming = lyricTiming,
                 miniPlayerRightButton = miniPlayerRightButton,
                 swipeUpToOpenPlayer = miniPlayerSwipeToOpenPlayer,
                 albumArtUri = currentSong?.let { mainViewModel.getAlbumArtUri(it.albumId) },
@@ -323,8 +307,8 @@ internal fun FloatingBottomControls(
                 onShowQueue = { queueSheetExpanded = true },
                 os4Style = bottomBarStyle == BottomBarStyle.FloatingPill,
                 onLongClick = if (miniPlayerLongPressSource) onNavigatePlaybackSource else null,
-                isFavorite = currentSong?.let { playerViewModel.isFavorite(it) } == true,
-                onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
+                isFavorite = currentSong?.let { it.playlistIdentityKey() in favoriteSongKeys } == true,
+                onToggleFavorite = { currentSong?.let { playerViewModel.toggleFavorite(it) } },
                 onExitSearch = onExitSearch,
                 returnTab = searchReturnTab,
                 returnsBack = searchReturnsBack
@@ -334,13 +318,6 @@ internal fun FloatingBottomControls(
                 song = currentSong,
                 isPlaying = isPlaying,
                 progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
-                lyricText = lyricText,
-                lyricTranslation = lyricTranslation,
-                lyricNextText = lyricNextText,
-                lyricPrevText = lyricPrevText,
-                lyricProgress = lyricProgress,
-                lyricPositionMs = lyricPositionMs,
-                lyricTiming = lyricTiming,
                 coverRotationEnabled = coverRotationEnabled,
                 swipeUpToOpenPlayer = miniPlayerSwipeToOpenPlayer,
                 albumArtUri = mainViewModel.getAlbumArtUri(currentSong.albumId),
@@ -378,10 +355,6 @@ internal fun FloatingBottomControls(
                                 isPlaying = isPlaying,
                                 progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
                                 coverRotationEnabled = coverRotationEnabled,
-                                lyricText = lyricText,
-                                lyricTranslation = lyricTranslation,
-                                lyricNextText = lyricNextText,
-                                lyricPrevText = lyricPrevText,
                                 albumArtUri = mainViewModel.getAlbumArtUri(song.albumId),
                                 loadCoverArt = mainViewModel::getMiniPlayerCoverArtBitmap,
                                 backdrop = dockBackdrop,
@@ -403,11 +376,8 @@ internal fun FloatingBottomControls(
                                 nextSongTitle = nextSong?.title,
                                 onShowQueue = { queueSheetExpanded = true },
                                 onLongClick = if (miniPlayerLongPressSource) onNavigatePlaybackSource else null,
-                                isFavorite = playerViewModel.isFavorite(song),
-                                onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
-                                lyricProgress = lyricProgress,
-                                lyricPositionMs = lyricPositionMs,
-                                lyricTiming = lyricTiming,
+                                isFavorite = song.playlistIdentityKey() in favoriteSongKeys,
+                                onToggleFavorite = { playerViewModel.toggleFavorite(song) },
                             )
                         }
                     }
@@ -729,13 +699,6 @@ private fun SearchBottomDock(
     isPlaying: Boolean,
     progress: Float,
     coverRotationEnabled: Boolean,
-    lyricText: String?,
-    lyricTranslation: String?,
-    lyricNextText: String? = null,
-    lyricPrevText: String? = null,
-    lyricProgress: Float,
-    lyricPositionMs: Long,
-    lyricTiming: MiniPlayerLyricTiming?,
     miniPlayerRightButton: Int,
     swipeUpToOpenPlayer: Boolean,
     albumArtUri: Uri?,
@@ -777,10 +740,6 @@ private fun SearchBottomDock(
                     isPlaying = isPlaying,
                     progress = progress,
                     coverRotationEnabled = coverRotationEnabled,
-                    lyricText = lyricText,
-                    lyricTranslation = lyricTranslation,
-                    lyricNextText = lyricNextText,
-                    lyricPrevText = lyricPrevText,
                     albumArtUri = albumArtUri,
                     loadCoverArt = loadCoverArt,
                     backdrop = backdrop,
@@ -799,9 +758,6 @@ private fun SearchBottomDock(
                     onLongClick = onLongClick,
                     isFavorite = isFavorite,
                     onToggleFavorite = onToggleFavorite,
-                    lyricProgress = lyricProgress,
-                    lyricPositionMs = lyricPositionMs,
-                    lyricTiming = lyricTiming,
                     os4Style = os4Style
                 )
             }
@@ -862,13 +818,6 @@ private fun CompactBottomDock(
     song: Song,
     isPlaying: Boolean,
     progress: Float,
-    lyricText: String?,
-    lyricTranslation: String?,
-    lyricNextText: String? = null,
-    lyricPrevText: String? = null,
-    lyricProgress: Float,
-    lyricPositionMs: Long,
-    lyricTiming: MiniPlayerLyricTiming?,
     coverRotationEnabled: Boolean,
     swipeUpToOpenPlayer: Boolean,
     albumArtUri: Uri?,
@@ -900,7 +849,6 @@ private fun CompactBottomDock(
     val compactDockHeight = if (os4Style) 54.dp else 64.dp
     val compactControlSize = if (os4Style) 54.dp else androidx.compose.ui.unit.lerp(64.dp, 60.dp, collapse)
     val compactIconScale = 1f - 0.14f * collapse
-    val showCompactLyrics = mergeSearch || LocalConfiguration.current.smallestScreenWidthDp >= 600
     val isHomeSelected = currentTabRoute == Screen.Home.route
     val leftIcon = currentTab?.icon ?: if (isHomeSelected) MiuixIcons.Regular.Home else MiuixIcons.Regular.Music
     val leftLabel = currentTab?.label ?: if (isHomeSelected) stringResource(R.string.tab_home) else stringResource(R.string.tab_library)
@@ -932,13 +880,6 @@ private fun CompactBottomDock(
                 song = song,
                 isPlaying = isPlaying,
                 progress = progress,
-                lyricText = if (showCompactLyrics) lyricText else null,
-                lyricTranslation = if (showCompactLyrics) lyricTranslation else null,
-                lyricNextText = if (showCompactLyrics) lyricNextText else null,
-                lyricPrevText = if (showCompactLyrics) lyricPrevText else null,
-                lyricProgress = if (showCompactLyrics) lyricProgress else 0f,
-                lyricPositionMs = lyricPositionMs,
-                lyricTiming = if (showCompactLyrics) lyricTiming else null,
                 coverRotationEnabled = coverRotationEnabled,
                 albumArtUri = albumArtUri,
                 loadCoverArt = loadCoverArt,

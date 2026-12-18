@@ -1,3 +1,37 @@
+# 0.2.43
+
+本版彻底移除 mini 播放器歌词并全链路清理相关设置，重排 mini 播放器布局、修复暂停态收藏、放大字母索引为两排，并增加拟物悬浮投影。
+
+中文更新日志
+
+### 变更
+
+- **移除 mini 播放器歌词**：彻底裁剪 mini 播放条（含折叠态）的歌词显示，歌名/歌手常驻显示；同步下线「迷你播放条显示歌词」「迷你播放条副行内容」两项设置及其搜索索引、字符串与底层存储字段。播放页封面下方的迷你歌词样式不受影响。
+- **mini 播放器布局重排**：圆形封面移至浮条最右侧，歌名/歌手固定在左侧，收藏、上一曲、播放/暂停、下一曲四个按钮分散居中排在封面左侧。
+- **修复暂停态收藏**：心形收藏改为直接对 mini 播放器中显示的曲目生效，不再依赖播放器内部当前曲目状态；暂停或停止但有曲目显示时也能正常收藏/取消收藏，实心/空心状态随之切换。
+- **字母索引改两排**：曲库左侧 A-Z 快速检索由单排改为竖向两排（左 A-M、右 N-Z），避免单排溢出页面；列表首列同步让出更宽的留白，不再压住内容。
+- **拟物立体悬浮**：mini 浮条在原有贴身投影之外叠加一层宽幅环境投影，并加强描边高光，形成更明显的悬浮立体感与底层淡投影，日夜间均适用。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1020 个）。
+- 车机模拟器（1920x720）实测：mini 浮条无歌词、封面贴右、四按钮居中、暂停态收藏生效（我喜欢数量与心形状态同步）、字母索引两排不溢出、浮条投影立体感明显。
+
+English changelog
+
+### Changes
+
+- **Mini-player lyrics removed**: lyrics on the mini bar (including its compact form) are fully removed; the song title/artist stay visible. The "show lyrics on mini bar" and "mini bar secondary line" settings, their search entries, strings and backing preferences were also removed. Mini lyrics under the full player cover are unaffected.
+- **Mini-player layout reordered**: the circular cover moved to the far right, song title/artist sit on the left, and the four controls (favourite, previous, play/pause, next) are grouped centred to the left of the cover.
+- **Favourite works while paused**: the heart now toggles the song displayed in the mini player directly instead of relying on the player's internal current-song state, so it works even when playback is paused/stopped with a song shown; filled/outline state updates accordingly.
+- **Two-row fast index**: the A-Z side index on the library page is now two vertical columns (A-M / N-Z) instead of one, so it no longer overflows the screen; the list leading inset was widened so rows are not covered.
+- **Neumorphic floating bar**: the mini bar now layers a broad ambient shadow over its tight contact shadow with stronger edge highlights, giving a clearer floating, three-dimensional look with a soft cast shadow in both day and night modes.
+
+### Regression
+
+- Build passes; full unit test suite passes (1020 tests).
+- Verified on the 1920x720 car emulator: no lyrics on the bar, cover on the right, four centred controls, favourite works while paused (count and heart state in sync), two-row index fits the screen, and the floating shadow reads clearly.
+
 # 0.2.42
 
 本版裁掉封面页四个目录类设置项，并按反馈调整 mini 播放器与音乐库列表的观感。

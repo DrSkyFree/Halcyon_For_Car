@@ -2,9 +2,6 @@ package com.ella.music.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import com.ella.music.data.SettingsManager.Companion.LYRIC_SECONDARY_OFF
-import com.ella.music.data.SettingsManager.Companion.LYRIC_SECONDARY_PRONUNCIATION
-import com.ella.music.data.SettingsManager.Companion.LYRIC_SECONDARY_TRANSLATION
 import com.ella.music.data.SettingsManager.Companion.MINI_PLAYER_RIGHT_NEXT
 import com.ella.music.data.SettingsManager.Companion.MINI_PLAYER_RIGHT_QUEUE
 import com.ella.music.data.SettingsManager.Companion.PLAYER_BG_THEME_DARK
@@ -19,9 +16,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_SYSTEM_BARS_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SYSTEM_BARS_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_SYSTEM_BARS_RESERVE_SPACE
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_COVER_ROTATION
-import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRIC_SECONDARY
-import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRIC_TRANSLATION
-import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_LYRICS_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_RIGHT_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_THEME
@@ -84,9 +78,7 @@ import kotlinx.coroutines.flow.map
  */
 interface PlayerUiSettingsAccess {
     val playerBackgroundTheme: Flow<Int>
-    val miniPlayerLyricSecondary: Flow<Int>
     val miniPlayerCoverRotation: Flow<Boolean>
-    val miniPlayerLyricsEnabled: Flow<Boolean>
     val miniPlayerRightButton: Flow<Int>
     val miniPlayerSwipeToOpenPlayer: Flow<Boolean>
     val miniPlayerLongPressSource: Flow<Boolean>
@@ -157,9 +149,7 @@ interface PlayerUiSettingsAccess {
     val playerBeautifulLyricsBrightness: Flow<Int>
     suspend fun setPlayerBackgroundTheme(mode: Int)
     suspend fun setPlayerCoverContentColor(enabled: Boolean)
-    suspend fun setMiniPlayerLyricSecondary(mode: Int)
     suspend fun setMiniPlayerCoverRotation(enabled: Boolean)
-    suspend fun setMiniPlayerLyricsEnabled(enabled: Boolean)
     suspend fun setMiniPlayerRightButton(mode: Int)
     suspend fun setMiniPlayerSwipeToOpenPlayer(enabled: Boolean)
     suspend fun setPlayerProgressInfoIndex(index: Int)
@@ -225,19 +215,9 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     // 播放页背景跟随主题模式，不再单独设置。
     override val playerBackgroundTheme: Flow<Int> = kotlinx.coroutines.flow.flowOf(PLAYER_BG_THEME_FOLLOW_SYSTEM)
 
-    override val miniPlayerLyricSecondary: Flow<Int> = context.dataStore.data.map {
-        (it[KEY_MINI_PLAYER_LYRIC_SECONDARY]
-            ?: if (it[KEY_MINI_PLAYER_LYRIC_TRANSLATION] == false) {
-                LYRIC_SECONDARY_OFF
-            } else {
-                LYRIC_SECONDARY_TRANSLATION
-            }).coerceIn(LYRIC_SECONDARY_OFF, LYRIC_SECONDARY_PRONUNCIATION)
-    }
     override val miniPlayerCoverRotation: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_MINI_PLAYER_COVER_ROTATION] ?: true }
 
-    override val miniPlayerLyricsEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_MINI_PLAYER_LYRICS_ENABLED] ?: true }
     override val miniPlayerRightButton: Flow<Int> =
         context.dataStore.data.map { it[KEY_MINI_PLAYER_RIGHT_BUTTON] ?: MINI_PLAYER_RIGHT_NEXT }
     override val miniPlayerSwipeToOpenPlayer: Flow<Boolean> =
@@ -428,21 +408,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit { it[KEY_PLAYER_COVER_CONTENT_COLOR] = enabled }
     }
 
-    override suspend fun setMiniPlayerLyricSecondary(mode: Int) {
-        context.dataStore.edit {
-            val safeMode = mode.coerceIn(LYRIC_SECONDARY_OFF, LYRIC_SECONDARY_PRONUNCIATION)
-            it[KEY_MINI_PLAYER_LYRIC_SECONDARY] = safeMode
-            it[KEY_MINI_PLAYER_LYRIC_TRANSLATION] = safeMode == LYRIC_SECONDARY_TRANSLATION
-        }
-    }
-
     override suspend fun setMiniPlayerCoverRotation(enabled: Boolean) {
         context.dataStore.edit { it[KEY_MINI_PLAYER_COVER_ROTATION] = enabled }
     }
 
-    override suspend fun setMiniPlayerLyricsEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_MINI_PLAYER_LYRICS_ENABLED] = enabled }
-    }
 
     override suspend fun setMiniPlayerRightButton(mode: Int) {
         context.dataStore.edit { it[KEY_MINI_PLAYER_RIGHT_BUTTON] = mode.coerceIn(MINI_PLAYER_RIGHT_NEXT, MINI_PLAYER_RIGHT_QUEUE) }

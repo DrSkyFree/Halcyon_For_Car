@@ -619,9 +619,6 @@
     <string name="settings_paused_switch_keep_paused_summary">切歌后停留在新曲目开头，保持暂停</string>
     <string name="settings_paused_switch_play">切歌后播放</string>
     <string name="settings_paused_switch_play_summary">切歌后自动开始播放新曲目</string>
-    <string name="settings_status_secondary_off">关闭</string>
-    <string name="settings_status_secondary_translation">翻译</string>
-    <string name="settings_status_secondary_pronunciation">注音</string>
     <string name="settings_home_display_items">首页显示项目</string>
     <string name="settings_home_display_items_summary">显示项目、首页区块顺序和音乐库宫格顺序</string>
     <string name="settings_home_sections_title">首页区块</string>
@@ -906,13 +903,9 @@
     <string name="settings_genre_protected_names_summary">一行一个；例如带 / 的复合流派名</string>
     <string name="settings_tag_ignore_case">标签忽略大小写</string>
     <string name="settings_tag_ignore_case_summary">开启后 LiSA 与 LISA 等大小写不同的标签会合并显示</string>
-    <string name="settings_mini_player_lyrics">迷你播放条显示歌词</string>
-    <string name="settings_mini_player_lyrics_summary">播放时在迷你播放条显示当前歌词；关闭后显示歌曲标题和歌手</string>
     <!-- 在线获取歌词：前置总开关，默认关闭；本地来源链固定为默认，不再单列排序项 -->
     <string name="settings_online_lyrics_enabled">在线获取歌词</string>
     <string name="settings_online_lyrics_enabled_summary">关闭后仅读取本地歌词；打开后本地没有时依次从网易、QQ、酷狗、LRCLIB 获取，命中即停</string>
-    <string name="settings_mini_player_secondary">迷你播放条副行内容</string>
-    <string name="settings_mini_player_secondary_summary">选择迷你播放条歌词的副行内容</string>
     <string name="settings_mini_player_cover_rotation">迷你播放条封面旋转</string>
     <string name="settings_mini_player_cover_rotation_summary">播放时旋转迷你播放条封面；关闭后保持静态封面</string>
     <string name="settings_lyric_unsung_opacity">未唱词透明度 %1$d%%</string>

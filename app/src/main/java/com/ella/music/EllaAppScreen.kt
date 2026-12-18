@@ -92,7 +92,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import com.ella.music.ui.components.MiniPlayerLyricTiming
 import com.ella.music.ui.components.BottomBarLiquidGlassConfig
 import com.ella.music.ui.about.aboutCardBlendColors
 import com.ella.music.ui.components.LocalSettingsCardFrosting
@@ -153,9 +152,7 @@ fun EllaApp(
     val initialUiSettings = remember(settingsManager) {
         runBlocking(Dispatchers.IO) {
             EllaInitialUiSettings(
-                miniPlayerLyricSecondary = settingsManager.miniPlayerLyricSecondary.first(),
                 miniPlayerCoverRotation = settingsManager.miniPlayerCoverRotation.first(),
-                miniPlayerLyricsEnabled = settingsManager.miniPlayerLyricsEnabled.first(),
                 miniPlayerRightButton = settingsManager.miniPlayerRightButton.first(),
                 miniPlayerSwipeToOpenPlayer = settingsManager.miniPlayerSwipeToOpenPlayer.first(),
                 bottomBarStyle = settingsManager.bottomBarStyle.first(),
@@ -565,11 +562,7 @@ fun EllaApp(
         anchorKey = currentSong?.id
     )
     val duration by playerViewModel.duration.collectAsState()
-    val lyrics by playerViewModel.lyrics.collectAsState()
-    val currentLyricIndex by playerViewModel.currentLyricIndex.collectAsState()
-    val miniPlayerLyricSecondary by settingsManager.miniPlayerLyricSecondary.collectAsState(initial = initialUiSettings.miniPlayerLyricSecondary)
     val miniPlayerCoverRotation by settingsManager.miniPlayerCoverRotation.collectAsState(initial = initialUiSettings.miniPlayerCoverRotation)
-    val miniPlayerLyricsEnabled by settingsManager.miniPlayerLyricsEnabled.collectAsState(initial = initialUiSettings.miniPlayerLyricsEnabled)
     val miniPlayerRightButton by settingsManager.miniPlayerRightButton.collectAsState(initial = initialUiSettings.miniPlayerRightButton)
     val miniPlayerSwipeToOpenPlayer by settingsManager.miniPlayerSwipeToOpenPlayer.collectAsState(
         initial = initialUiSettings.miniPlayerSwipeToOpenPlayer
@@ -595,45 +588,6 @@ fun EllaApp(
     )
     // 侧边栏不再单列搜索，入口收敛到曲库头部；旧备份的合并开关不再生效。
     val bottomDockMergeSearch = true
-    val currentLyricLine = lyrics.getOrNull(currentLyricIndex)
-    val allowTabletExpandedMiniLyrics = bottomDockMode == BottomDockMode.Expanded
-    val miniPlayerLyricsVisible = miniPlayerLyricsEnabled || allowTabletExpandedMiniLyrics
-    val miniPlayerLyricText = if (isPlaying && miniPlayerLyricsVisible) {
-        currentLyricLine?.text?.takeIf { it.isNotBlank() && !it.isMusicSymbolOnly() }
-    } else {
-        null
-    }
-    val miniPlayerLyricSecondaryText = if (isPlaying && miniPlayerLyricsVisible) {
-        com.ella.music.ui.components.miniPlayerBackingText(currentLyricLine)
-            ?: when (miniPlayerLyricSecondary) {
-            SettingsManager.LYRIC_SECONDARY_TRANSLATION -> currentLyricLine?.translation?.takeIf { it.isNotBlank() }
-            SettingsManager.LYRIC_SECONDARY_PRONUNCIATION -> currentLyricLine?.pronunciation?.takeIf { it.isNotBlank() }
-            else -> null
-        }
-    } else {
-        null
-    }
-
-    val nextLyricLine = lyrics.getOrNull(currentLyricIndex + 1)
-    val prevLyricLine = if (currentLyricIndex > 0) lyrics.getOrNull(currentLyricIndex - 1) else null
-    val miniPlayerLyricTiming = if (isPlaying && miniPlayerLyricsVisible && currentLyricLine != null) {
-        val lineStartMs = currentLyricLine.timeMs
-        MiniPlayerLyricTiming(
-            lineStartMs = lineStartMs,
-            lineEndMs = currentLyricLine.endMs
-                ?: nextLyricLine?.timeMs
-                ?: (lineStartMs + 5_000L),
-            words = currentLyricLine.words,
-            agent = currentLyricLine.agent,
-            backgroundWords = currentLyricLine.backgroundWords,
-            backgroundText = currentLyricLine.backgroundText
-        )
-    } else {
-        null
-    }
-
-    val miniPlayerLyricProgress = miniPlayerLyricTiming?.progressAt(currentPosition) ?: 0f
-
     val showMiniPlayer = currentSong != null &&
         // 搜索界面调出时直接隐藏 mini 播放器：搜索框与结果列表占据屏幕下部，
         // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
@@ -853,13 +807,6 @@ fun EllaApp(
                     coverRotationEnabled = miniPlayerCoverRotation,
                     currentPosition = currentPosition,
                     duration = duration,
-                    lyricText = miniPlayerLyricText,
-                    lyricTranslation = miniPlayerLyricSecondaryText,
-                    lyricNextText = nextLyricLine?.text?.takeIf { it.isNotBlank() },
-                    lyricPrevText = prevLyricLine?.text?.takeIf { it.isNotBlank() },
-                    lyricProgress = miniPlayerLyricProgress,
-                    lyricPositionMs = currentPosition,
-                    lyricTiming = miniPlayerLyricTiming,
                     miniPlayerRightButton = miniPlayerRightButton,
                     miniPlayerSwipeToOpenPlayer = miniPlayerSwipeToOpenPlayer,
                     tabs = tabs,
@@ -1050,9 +997,7 @@ private fun playbackSourceRoute(key: String?): String? {
 }
 
 private data class EllaInitialUiSettings(
-    val miniPlayerLyricSecondary: Int,
     val miniPlayerCoverRotation: Boolean,
-    val miniPlayerLyricsEnabled: Boolean,
     val miniPlayerRightButton: Int,
     val miniPlayerSwipeToOpenPlayer: Boolean,
     val bottomBarStyle: BottomBarStyle,

@@ -227,10 +227,7 @@ class SettingsManager(private val context: Context) :
         const val APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_EXTENDED = 0
         const val APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_IMMEDIATE = 1
         const val DEFAULT_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE = APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_EXTENDED
-        val KEY_MINI_PLAYER_LYRIC_TRANSLATION = booleanPreferencesKey("mini_player_lyric_translation")
-        val KEY_MINI_PLAYER_LYRIC_SECONDARY = intPreferencesKey("mini_player_lyric_secondary")
         val KEY_MINI_PLAYER_COVER_ROTATION = booleanPreferencesKey("mini_player_cover_rotation")
-        val KEY_MINI_PLAYER_LYRICS_ENABLED = booleanPreferencesKey("mini_player_lyrics_enabled")
         val KEY_MINI_PLAYER_RIGHT_BUTTON = intPreferencesKey("mini_player_right_button")
         val KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER = booleanPreferencesKey("mini_player_swipe_to_open_player")
         val KEY_PLAYER_PROGRESS_INFO_INDEX = intPreferencesKey("player_progress_info_index")
@@ -1259,9 +1256,7 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_LYRIC_FONT_APPLY_TO_PAGE)
             setBoolean(KEY_LYRIC_PERSPECTIVE_EFFECT)
             setBoolean(KEY_FULL_TAG_SEARCH_ENABLED)
-            setBoolean(KEY_MINI_PLAYER_LYRIC_TRANSLATION)
             setBoolean(KEY_MINI_PLAYER_COVER_ROTATION)
-            setBoolean(KEY_MINI_PLAYER_LYRICS_ENABLED)
             setBoolean(KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER)
             setInt(KEY_MINI_PLAYER_RIGHT_BUTTON)
             setBoolean(KEY_TRANSPORT_BUTTON_OUTLINES)
@@ -1434,7 +1429,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_SORT_FOLDER_DETAIL_SONG)
             setInt(KEY_SORT_PLAYLIST_LIST)
             setInt(KEY_SORT_PLAYLIST_DETAIL_SONG)
-            setInt(KEY_MINI_PLAYER_LYRIC_SECONDARY)
             setInt(KEY_PLAYER_PROGRESS_INFO_INDEX)
             setInt(KEY_LYRIC_NON_CURRENT_BLUR_PERCENT)
             setInt(KEY_LYRIC_INACTIVE_OPACITY)

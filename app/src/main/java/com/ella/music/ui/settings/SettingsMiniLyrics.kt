@@ -19,54 +19,10 @@ internal fun SettingsMiniLyricsControls(highlightKey: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
-    val miniPlayerLyricSecondary by settingsManager.miniPlayerLyricSecondary.collectAsStateSeeded(initial = SettingsManager.LYRIC_SECONDARY_TRANSLATION)
     val miniPlayerCoverRotation by settingsManager.miniPlayerCoverRotation.collectAsStateSeeded(initial = true)
     val miniPlayerRightButton by settingsManager.miniPlayerRightButton.collectAsStateSeeded(initial = 0)
-    val miniPlayerLyricsEnabled by settingsManager.miniPlayerLyricsEnabled.collectAsStateSeeded(initial = true)
     val onlineLyricsEnabled by settingsManager.onlineLyricsEnabled.collectAsStateSeeded(initial = SettingsManager.DEFAULT_ONLINE_LYRICS_ENABLED)
     val miniPlayerSwipeToOpenPlayer by settingsManager.miniPlayerSwipeToOpenPlayer.collectAsStateSeeded(initial = true)
-
-    val statusLyricSecondaryLabels = listOf(
-        stringResource(R.string.settings_status_secondary_off),
-        stringResource(R.string.settings_status_secondary_translation),
-        stringResource(R.string.settings_status_secondary_pronunciation)
-    )
-    val statusLyricSecondaryEntries = remember(statusLyricSecondaryLabels) {
-        statusLyricSecondaryLabels.map { DropdownItem(title = it) }
-    }
-
-    SettingsFocusAnchor(active = highlightKey == "mini_lyrics") {
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.settings_mini_player_lyrics) {
-        SwitchPreference(
-            title = stringResource(R.string.settings_mini_player_lyrics),
-            summary = stringResource(R.string.settings_mini_player_lyrics_summary),
-            checked = miniPlayerLyricsEnabled,
-            onCheckedChange = { enabled ->
-                scope.launch { settingsManager.setMiniPlayerLyricsEnabled(enabled) }
-            }
-        )
-        } // search-anchor:end
-
-    }
-
-    if (miniPlayerLyricsEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_mini_player_secondary)) {
-        SettingsFocusAnchor(active = highlightKey == "mini_player_secondary") {
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_mini_player_secondary) {
-            EllaSpinnerPreference(
-                title = stringResource(R.string.settings_mini_player_secondary),
-                summary = stringResource(R.string.settings_mini_player_secondary_summary),
-                items = statusLyricSecondaryEntries,
-                selectedIndex = miniPlayerLyricSecondary.coerceIn(0, 2),
-                onSelectedIndexChange = { index ->
-                    scope.launch { settingsManager.setMiniPlayerLyricSecondary(index) }
-                }
-            )
-            } // search-anchor:end
-
-        }
-    }
 
     SettingsFocusAnchor(active = highlightKey == "mini_player_cover_rotation") {
         // search-anchor:start

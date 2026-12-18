@@ -80,13 +80,6 @@ fun MiniPlayer(
     song: Song,
     isPlaying: Boolean,
     progress: Float = 0f,
-    lyricText: String? = null,
-    lyricTranslation: String? = null,
-    lyricNextText: String? = null,
-    lyricPrevText: String? = null,
-    lyricProgress: Float = 0f,
-    lyricPositionMs: Long = 0L,
-    lyricTiming: MiniPlayerLyricTiming? = null,
     coverRotationEnabled: Boolean = true,
     albumArtUri: Uri? = null,
     loadCoverArt: ((Song) -> Bitmap?)? = null,
@@ -120,7 +113,6 @@ fun MiniPlayer(
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
     val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
-    val lyricTextState = rememberMiniPlayerLyricTextState(song, lyricText, lyricNextText, lyricPrevText)
     // 车机：浮条圆角弧度与内部圆形封面保持一致（封面直径 76dp -> 半径 38dp），
     // 两者的圆弧视觉上连成一体。
     val resolvedCornerRadiusDp = (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current)
@@ -138,7 +130,6 @@ fun MiniPlayer(
     // 车机形态：mini 播放器需要与页面背景明显区分，单独用一档浮层色。
     val carSurfaceColor = carMiniPlayerSurfaceColor(isLight)
 
-    val textState = rememberMiniPlayerTextState(song, lyricText, lyricTranslation)
     var transitionDirection by remember { mutableIntStateOf(1) }
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -222,6 +213,9 @@ fun MiniPlayer(
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
+        // 拟物立体悬浮：贴身投影之外再叠一层宽幅环境投影，浮条更「浮」。
+        ambientShadowRadius = 60.dp,
+        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight),
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
         // 128dp 高度上限：容纳放大的封面与 68dp 按钮命中区，上下各留充足留白。
@@ -405,37 +399,54 @@ fun MiniPlayer(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 车机形态：封面移到最左侧。
-                // 上滑打开播放页仍是手势入口，点击封面同样可以打开播放页。
-                run {
-                    val carCover: @Composable () -> Unit = {
-                        if (isFloating) {
-                            MiniPlayerCoverProgress(
-                                coverState = coverState,
-                                isPlaying = isPlaying,
-                                progress = progress,
-                                coverRotationEnabled = coverRotationEnabled,
-                                coverSize = 68.dp,
-                                ringSize = 76.dp
-                            )
-                        } else {
-                            MiniPlayerSquareCover(
-                                coverState = coverState,
-                                size = 68.dp,
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                        }
+                // 车机形态：歌名/歌手在左，四个控制按钮分散居中，圆形封面贴近右侧。
+                // mini 播放器歌词功能已整体移除，右侧空间交给圆形封面。
+                val carCover: @Composable () -> Unit = {
+                    if (isFloating) {
+                        MiniPlayerCoverProgress(
+                            coverState = coverState,
+                            isPlaying = isPlaying,
+                            progress = progress,
+                            coverRotationEnabled = coverRotationEnabled,
+                            coverSize = 68.dp,
+                            ringSize = 76.dp
+                        )
+                    } else {
+                        MiniPlayerSquareCover(
+                            coverState = coverState,
+                            size = 68.dp,
+                            shape = RoundedCornerShape(6.dp)
+                        )
                     }
-                    Box(modifier = Modifier.miniPlayerOpeningGesture(song.id, swipeUpToOpenPlayer, onClick)) {
-                        carCover()
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    // 车机：封面与上一曲之间放心形收藏按钮，
-                    // 与播放页心形按钮同一套图标（实心=已收藏，空心=未收藏）。
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier.size(48.dp)
-                    ) {
+                }
+
+                // 歌名/歌手：固定在左侧，1 行省略。
+                Column(modifier = Modifier.width(150.dp)) {
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = songInfoTextState.primary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = songInfoTextState.secondary,
+                        fontSize = 14.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // 四个按钮（收藏 + 上一曲 + 播放 + 下一曲）分散居中占据封面左侧。
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
+                ) {
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
                         Icon(
                             painter = painterResource(
                                 if (isFavorite) R.drawable.ic_notification_favorite_filled
@@ -445,51 +456,35 @@ fun MiniPlayer(
                                 if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
                             ),
                             tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     MiniPlayerTransportControls(
                         isPlaying = isPlaying,
                         showPrevious = !showQueueButton,
                         onPlayPause = onPlayPause,
-                        onPrevious = {
-                            transitionDirection = -1
-                            onSkipPrevious()
-                        },
-                        onNext = {
-                            transitionDirection = 1
-                            onSkipNext()
-                        }
+                        onPrevious = { onSkipPrevious() },
+                        onNext = { onSkipNext() }
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    // 车机形态：左半区歌名/歌手两行左对齐，中线右侧歌词两行右对齐滚动。
-                    MiniPlayerCarDualText(
-                    songInfoState = songInfoTextState,
-                    lyricState = lyricTextState,
-                    previousLyric = lyricPrevText,
-                    transitionDirection = transitionDirection,
-                    lyricProgress = lyricProgress,
-                    lyricPositionMs = lyricPositionMs,
-                    lyricTiming = lyricTiming,
-                    isPlaying = isPlaying,
-                    modifier = Modifier.weight(1f)
-                )
-
+                }
                 if (showQueueButton) {
-                    IconButton(
-                        onClick = onShowQueue,
-                        modifier = Modifier.size(48.dp)
-                    ) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    IconButton(onClick = onShowQueue, modifier = Modifier.size(44.dp)) {
                         PlayerQueueListIcon(
                             contentDescription = stringResource(R.string.player_queue_title),
                             color = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
-                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                // 圆形封面贴右；上滑/点击打开播放页。
+                Box(modifier = Modifier.miniPlayerOpeningGesture(song.id, swipeUpToOpenPlayer, onClick)) {
+                    carCover()
                 }
             }
+
 
         if (dockedAtBottom) {
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -524,13 +519,6 @@ fun CompactMiniPlayer(
     song: Song,
     isPlaying: Boolean,
     progress: Float = 0f,
-    lyricText: String? = null,
-    lyricTranslation: String? = null,
-    lyricNextText: String? = null,
-    lyricPrevText: String? = null,
-    lyricProgress: Float = 0f,
-    lyricPositionMs: Long = 0L,
-    lyricTiming: MiniPlayerLyricTiming? = null,
     coverRotationEnabled: Boolean = true,
     albumArtUri: Uri? = null,
     loadCoverArt: ((Song) -> Bitmap?)? = null,
@@ -553,7 +541,7 @@ fun CompactMiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
-    val textState = rememberMiniPlayerTextState(song, lyricText, lyricTranslation)
+    val songInfoState = rememberMiniPlayerSongInfoTextState(song)
     var transitionDirection by remember { mutableIntStateOf(1) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -810,18 +798,23 @@ fun CompactMiniPlayer(
                     ringSize = ringSize
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                MiniPlayerAnimatedText(
-                    textState = textState,
-                    transitionDirection = transitionDirection,
-                    lyricProgress = lyricProgress,
-                    lyricPositionMs = lyricPositionMs,
-                    lyricTiming = lyricTiming,
-                    isPlaying = isPlaying,
-                    modifier = Modifier.weight(1f),
-                    primaryFontSize = 14,
-                    primaryFontWeight = FontWeight.SemiBold,
-                    secondaryFontSize = 12
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = songInfoState.primary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    top.yukonga.miuix.kmp.basic.Text(
+                        text = songInfoState.secondary,
+                        fontSize = 12.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             IconButton(
                 onClick = onPlayPause,
@@ -868,11 +861,11 @@ private fun MiniPlayerTransportControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val buttonSize = 68.dp
+    val buttonSize = 56.dp
     // 车机：播放/暂停是最高频操作，图标与底圆都要明显大于左右两侧的切歌按钮。
-    val playIconSize = 52.dp
-    val stepIconSize = 30.dp
-    val gap = 12.dp
+    val playIconSize = 42.dp
+    val stepIconSize = 26.dp
+    val gap = 6.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
             Icon(
@@ -887,7 +880,7 @@ private fun MiniPlayerTransportControls(
     IconButton(onClick = onPlayPause, modifier = Modifier.size(buttonSize)) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(46.dp)
                 .clip(CircleShape)
                 .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
@@ -928,6 +921,8 @@ private fun ExpandedMiniPlayerSurface(
     shadowAlphaDark: Float = 0.2f,
     edgeAlphaLight: Float? = null,
     edgeAlphaDark: Float? = null,
+    ambientShadowRadius: androidx.compose.ui.unit.Dp = 0.dp,
+    ambientShadowAlpha: Float = 0f,
     modifier: Modifier,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
 ) {
@@ -949,6 +944,8 @@ private fun ExpandedMiniPlayerSurface(
             shadowAlphaDark = shadowAlphaDark,
             edgeAlphaLight = edgeAlphaLight,
             edgeAlphaDark = edgeAlphaDark,
+            ambientShadowRadius = ambientShadowRadius,
+            ambientShadowAlpha = ambientShadowAlpha,
             content = content
         )
     } else {
