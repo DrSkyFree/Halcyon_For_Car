@@ -214,12 +214,13 @@ fun MiniPlayer(
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
-        // 车机横屏：mini 播放器必须是贴底的横向浮条，不能被内部歌词撑满内容区。
-        // 固定 96dp 高度上限：既容纳 68dp 按钮命中区（上下各留 14dp），又不像之前变成近全屏白块。
+        // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
+        // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
+        // 128dp 高度上限：容纳放大的封面与 68dp 按钮命中区，上下各留充足留白。
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 96.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .heightIn(max = 128.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {
                 var dragAmount = 0f
@@ -404,13 +405,13 @@ fun MiniPlayer(
                                 isPlaying = isPlaying,
                                 progress = progress,
                                 coverRotationEnabled = coverRotationEnabled,
-                                coverSize = 56.dp,
-                                ringSize = 62.dp
+                                coverSize = 68.dp,
+                                ringSize = 76.dp
                             )
                         } else {
                             MiniPlayerSquareCover(
                                 coverState = coverState,
-                                size = 56.dp,
+                                size = 68.dp,
                                 shape = RoundedCornerShape(6.dp)
                             )
                         }

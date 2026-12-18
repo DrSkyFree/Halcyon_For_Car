@@ -1,3 +1,30 @@
+# 0.2.41
+
+本版调整车机 mini 播放器：整体加高更舒适优雅，右侧歌词改为不再向上滚动的单句展示，长句自适应两行。
+
+中文更新日志
+
+### 变更
+
+- **mini 播放器加高**：浮条高度上限由 96dp 提升到 128dp、上下留白加大，圆形封面同步放大（56/62dp 到 68/76dp），不再只是刚好包住封面，视觉更舒展。
+- **右侧歌词去掉向上滚动**：取消原「上一句/当前句/下一句」三行整体上滚的切换方式，改为只显示当前一句、静态居中，切换用淡入淡出（无位移）。
+- **长句自适应两行**：歌词字体 18sp、最多两行自动换行；超出两行仍放不下才省略号截断，保证始终显示得下。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败。
+
+English changelog
+
+### Changes
+
+- **Taller mini player**: raised the floating bar height cap from 96dp to 128dp with larger vertical padding, and enlarged the circular cover (56/62dp to 68/76dp) for a more comfortable, elegant look.
+- **No more scrolling lyrics**: replaced the three-line up-scrolling lyric transition with a single static current line, centered, switching via fade only (no movement).
+- **Two-line adaptive lyrics**: 18sp font, wraps to at most two lines; ellipsis only if still overflowing, so long lyrics always fit.
+
+### Regression
+
+- Build passes; full unit test suite passes.
 # 0.2.40
 
 本版把 core-lrc-fetcher 深度整合的歌词技术嫁接进车机版，并一并修复在线歌词「切歌取消被误判为搜不到、空结果永久锁死、时长硬过滤误伤 Live 版、标题含歌手名污染评分」四个问题。

@@ -72,6 +72,9 @@ import com.ella.music.R
 import com.ella.music.data.model.LyricWord
 import com.ella.music.data.model.Song
 import kotlinx.coroutines.isActive
+import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -163,6 +166,13 @@ internal fun MiniPlayerAnimatedText(
     }
 }
 
+/** 车机 mini 播放器歌词切换：仅淡入淡出，不做任何位移/滚动。 */
+private fun AnimatedContentTransitionScope<*>.miniPlayerLyricFadeTransition(): ContentTransform {
+    val enter = fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+    val exit = fadeOut(animationSpec = tween(180, easing = FastOutLinearInEasing))
+    return enter togetherWith exit using SizeTransform(clip = false)
+}
+
 private fun AnimatedContentTransitionScope<*>.miniPlayerTextTransition(direction: Int): ContentTransform {
     val outOffset = { width: Int -> -direction * width / 3 }
     val inOffset = { width: Int -> direction * width / 3 }
@@ -198,7 +208,9 @@ internal fun MiniPlayerTextRow(
     wordTiming: List<LyricWord>,
     alignEnd: Boolean = false,
     glowAlpha: Float = 0f,
-    centerAlign: Boolean = false
+    centerAlign: Boolean = false,
+    /** true = 占满视口宽度，由 Canvas 根据实际字宽自行跑马灯（车机单句歌词用）。 */
+    marqueeFullWidth: Boolean = false
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val textMeasurer = rememberTextMeasurer()
@@ -227,7 +239,7 @@ internal fun MiniPlayerTextRow(
         val textWidth = measuredTextWidth.coerceAtLeast(1.dp)
             .coerceAtMost((maxWidth - badgeReservation).coerceAtLeast(1.dp))
         Row(
-            modifier = Modifier.width(textWidth + badgeReservation)
+            modifier = (if (marqueeFullWidth) Modifier.fillMaxWidth() else Modifier.width(textWidth + badgeReservation))
                 .align(
                     if (centerAlign) Alignment.Center
                     else if (alignEnd) Alignment.CenterEnd
@@ -247,7 +259,7 @@ internal fun MiniPlayerTextRow(
                 lyricTiming = lyricTiming,
                 wordTiming = wordTiming,
                 glowAlpha = glowAlpha,
-                modifier = Modifier.width(textWidth)
+                modifier = if (marqueeFullWidth) Modifier.weight(1f) else Modifier.width(textWidth)
             )
             if (explicit) {
                 Spacer(modifier = Modifier.width(2.dp))
@@ -836,6 +848,36 @@ internal fun rememberMiniPlayerLyricTextState(
 }
 
 /**
+ * 车机 mini 播放器右侧歌词单句：字体偏大，最多两行自适应；
+ * 超出两行仍放不下则省略号截断（保证始终显示得下，不左右滚动）。
+ * 已唱部分用主题色、未唱部分用常规色，随进度平滑着色。
+ */
+@Composable
+private fun MiniPlayerCarLyricText(
+    text: String,
+    progress: Float,
+    showingLyric: Boolean
+) {
+    val baseColor = if (showingLyric) MiuixTheme.colorScheme.onSurface
+        else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val accentColor = MiuixTheme.colorScheme.primary
+    val safeProgress = progress.coerceIn(0f, 1f)
+    // 已唱完用主题色高亮，未唱完用常规色；两行自适应，超出省略号截断。
+    val displayColor = if (showingLyric && safeProgress >= 0.999f) accentColor else baseColor
+    Text(
+        text = text,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = displayColor,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        softWrap = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
  * 车机形态的 mini 播放器文本双区布局：左半区固定显示歌名/歌手（左对齐），
  * 以内容区宽度 1/2 的中线为界，中线右侧显示歌词两行（右对齐 + 滚动）。
  * 使用自定义 Layout 精确取内容区宽的一半作为分界，避免 weight 近似偏差。
@@ -897,63 +939,24 @@ internal fun MiniPlayerCarDualText(
                     wordTiming = emptyList<LyricWord>()
                 )
             }
-            // 右半区：三行歌词（上一句 / 当前句 / 下一句），左对齐整体上滚，
-            // 当前句垂直居中并高亮，上下两句弱化。右缘留出 24dp 呼吸空间——
+            // 右半区：只显示当前一句歌词，静态居中、不随歌词切换上下滚动。
+            // 切换仅做淡入淡出（无位移），逐字高亮保留。右缘留出呼吸空间，
             // 车机横屏下文字贴边会让远距离阅读非常吃力。
             AnimatedContent(
                 targetState = lyricState,
-                transitionSpec = { miniPlayerTextTransition(transitionDirection) },
+                transitionSpec = { miniPlayerLyricFadeTransition() },
                 label = "MiniPlayerCarLyric"
             ) { state ->
-                Column(
-                    modifier = Modifier.padding(end = 6.dp),
-                    verticalArrangement = Arrangement.Center
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(end = 6.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    MiniPlayerTextRow(
-                        text = previousLyric.orEmpty(),
-                        explicit = false,
-                        fontSize = 14,
-                        fontWeight = FontWeight.Normal,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.78f),
-                        enabled = false,
-                        highlightWithProgress = false,
-                        fallbackProgress = 0f,
-                        smoothedPositionMs = smoothedPositionMs,
-                        lyricTiming = null,
-                        wordTiming = emptyList<LyricWord>(),
-                        alignEnd = false,
-                        centerAlign = true
-                    )
-                    MiniPlayerTextRow(
+                    MiniPlayerCarLyricText(
                         text = state.primary,
-                        explicit = false,
-                        fontSize = 16,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (state.showingLyric) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-                        enabled = state.showingLyric,
-                        highlightWithProgress = state.showingLyric,
-                        fallbackProgress = lyricProgress,
-                        smoothedPositionMs = smoothedPositionMs,
-                        lyricTiming = lyricTiming,
-                        wordTiming = if (state.showingLyric) lyricTiming?.words.orEmpty() else emptyList<LyricWord>(),
-                        alignEnd = false,
-                        glowAlpha = if (state.showingLyric) carMiniPlayerGlowAlpha(MiuixTheme.colorScheme.background.simpleLuminance() > 0.5f) else 0f,
-                        centerAlign = true
-                    )
-                    MiniPlayerTextRow(
-                        text = state.secondary,
-                        explicit = false,
-                        fontSize = 14,
-                        fontWeight = FontWeight.Normal,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.78f),
-                        enabled = false,
-                        highlightWithProgress = false,
-                        fallbackProgress = 0f,
-                        smoothedPositionMs = smoothedPositionMs,
-                        lyricTiming = null,
-                        wordTiming = emptyList<LyricWord>(),
-                        alignEnd = false,
-                        centerAlign = true
+                        progress = lyricProgress,
+                        showingLyric = state.showingLyric,
                     )
                 }
             }
