@@ -117,6 +117,12 @@ fun GlassPill(
     liquidGlassConfig: BottomBarLiquidGlassConfig? = null,
     touchHighlight: Boolean = false,
     containerColor: Color? = null,
+    // 车机 mini 面板材质：上亮下暗的垂直渐变 + 顶棱高光 + 底缘暗边，
+    // 让浮条呈现实体的「上盖」质感而不是一块死白。null 表示仍用纯色面板。
+    panelTopColor: Color? = null,
+    panelBottomColor: Color? = null,
+    panelTopHighlight: Color? = null,
+    panelBottomEdge: Color? = null,
     // 车机 mini：强制画一层不透明实色底，避免 Android 9 无 RenderEffect 时毛玻璃路径失效导致透明。
     opaqueSurface: Boolean = false,
     // 阴影与描边强度：手机形态保持原值，车机形态由调用方加强，
@@ -149,7 +155,37 @@ fun GlassPill(
 
     val glassModifier = if (opaqueSurface && containerColor != null) {
         // Android 9 基底：车机 mini 用不透明实色，完全不依赖 RenderEffect / RuntimeShader。
-        Modifier.background(containerColor, resolvedShape)
+        if (panelTopColor != null && panelBottomColor != null) {
+            // 拟物面板：垂直渐变（顶亮底暗）+ 顶棱高光 + 底缘暗边。
+            Modifier
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(panelTopColor, panelBottomColor)
+                    ),
+                    shape = resolvedShape,
+                )
+                .drawWithContent {
+                    drawContent()
+                    // 顶棱高光：面板上缘一条极淡的亮线。
+                    panelTopHighlight?.let { top ->
+                        drawRect(
+                            color = top,
+                            topLeft = Offset(0f, 0f),
+                            size = androidx.compose.ui.geometry.Size(size.width, 1.5f),
+                        )
+                    }
+                    // 底缘暗边：面板下缘一条压暗的细线，强化厚度。
+                    panelBottomEdge?.let { bottom ->
+                        drawRect(
+                            color = bottom,
+                            topLeft = Offset(0f, size.height - 2f),
+                            size = androidx.compose.ui.geometry.Size(size.width, 2f),
+                        )
+                    }
+                }
+        } else {
+            Modifier.background(containerColor, resolvedShape)
+        }
     } else if (backdrop != null) {
         Modifier.drawBackdrop(
             backdrop = backdrop,

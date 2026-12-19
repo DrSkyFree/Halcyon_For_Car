@@ -9,7 +9,8 @@
 - **mini 播放器拟物重做**：新增 MiniBarMaterial 材质令牌，次级按键改为「浅凹键井」，播放键改为唯一的「微凸球面实体键」作为视觉焦点，心形收藏键同步使用拟物键面。
 - **玻璃唱片窗**：圆形封面外加一圈沟槽与粗进度弧，播放进度只由封面环表达，不再叠加细环；封面放大到 79dp、唱片窗 87dp。
 - **浮条加长**：横向宽度由 66% 屏宽提升到 78%，控件与歌名信息不再挤在中段，整体更舒展。
-- **拟物强度克制**：侧栏与右侧列表为扁平 MIUIX 风格，浮条只做「略微浮起」——投影由双层收敛为单层 24dp（强度 0.18 / 0.46），描边 0.40 / 0.16，避免浮条变成与整页割裂的实体浮雕。
+- **拟物强度克制**：侧栏与右侧列表为扁平 MIUIX 风格，浮条只做「略微浮起」——投影收敛为柔和双层（贴身 24dp 强度 0.18 / 0.46，外加一层很淡的环境光晕），描边 0.40 / 0.16，避免浮条变成与整页割裂的实体浮雕。
+- **面板拟物材质**：浮条不再是死白一块，改为上亮下暗的垂直渐变 + 顶棱高光 + 底缘暗边，呈现实体「上盖」的厚度感。
 - **心形两态同色相**：未收藏为空心红 #E05268，已收藏为实心红 #F2536B，切换时颜色不跳变。
 - **图标配色降饱和**：次级键 #3A3F4B（日）/ #C6CBD6（夜），品牌蓝柔化为 #5A84DE，长时间观看不刺眼。
 - **歌名字号微调**：歌名 17→19sp、歌手 14→15sp；歌名与封面之间加入浅刻隔断分区。
@@ -27,7 +28,8 @@ English changelog
 - **Mini player skeuomorphic rework**: a new MiniBarMaterial token set drives the bar; secondary keys became shallow recessed wells, the play key became the single raised spherical key acting as the visual focus, and the heart key uses the same key treatment.
 - **Glass record window**: the circular cover now sits in a grooved disc with a thick progress arc, so playback progress is expressed only by the cover ring instead of a second thin ring; the cover grew to 79dp inside an 87dp disc.
 - **Longer bar**: the horizontal width grew from 66% to 78% of the screen so controls and song info no longer bunch up in the middle.
-- **Restrained depth**: the sidebar and lists are flat MIUIX surfaces, so the bar only sits slightly raised — the two-layer shadow was reduced to a single 24dp layer (0.18 / 0.46) with 0.40 / 0.16 edges, avoiding a relief that would break the page apart.
+- **Restrained depth**: the sidebar and lists are flat MIUIX surfaces, so the bar only sits slightly raised — the shadow is restrained to a soft pair (a 24dp contact layer at 0.18 / 0.46 plus a very light ambient halo) with 0.40 / 0.16 edges, avoiding a relief that would break the page apart.
+- **Panel material**: the bar is no longer a flat white slab — it now uses a top-lit vertical gradient with a bright top edge and a shaded bottom edge for real thickness.
 - **Same-hue heart**: the unfavourited state is an outline red (#E05268) and the favourited state a filled red (#F2536B), so toggling does not jump colour.
 - **Desaturated icons**: secondary keys use #3A3F4B (day) / #C6CBD6 (night) and the brand blue is softened to #5A84DE, which is easier on the eyes over long drives.
 - **Slightly larger title**: song title 17→19sp and artist 14→15sp, with a shallow engraved divider between the title and the cover.

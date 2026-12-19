@@ -124,7 +124,7 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 ringBar = MiniAccentDark,
                 artSheenTop = Color(0x2EFFFFFF),
                 artSheenBottom = Color(0x57000000),
-                favoriteLine = Color(0xFFE85C72),
+                favoriteLine = MiniFavoriteLine,
                 favoriteFill = MiniFavoriteFill,
                 favoriteGlow = Color(0x4DF2536B),
                 groove = Color(0x33000000)
