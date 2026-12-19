@@ -57,7 +57,8 @@ internal class PlayerLandscapeUiState(
 }
 
 @Composable
-internal fun rememberPlayerScreenUiState(): PlayerScreenUiState = remember { PlayerScreenUiState() }
+internal fun rememberPlayerScreenUiState(defaultShowQueue: Boolean = false): PlayerScreenUiState =
+    remember(defaultShowQueue) { PlayerScreenUiState(queueExpanded = defaultShowQueue) }
 
 @Composable
 internal fun rememberPlayerLandscapeUiState(): PlayerLandscapeUiState {

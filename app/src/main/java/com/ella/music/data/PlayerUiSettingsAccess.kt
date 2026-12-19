@@ -59,6 +59,7 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_PAUSE_CURRENT_ONL
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_IMMERSIVE_LYRIC_SWIPE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHOW_SONG_ANNOTATION
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHOW_TOTAL_DURATION
+import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_DEFAULT_SHOW_QUEUE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_TAP_SEEK_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_TITLE_POSITION
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_QUALITY_CHIP_OUTLINE
@@ -90,6 +91,7 @@ interface PlayerUiSettingsAccess {
     val playerQualityChipOutline: Flow<Boolean>
     val playerTapSeekEnabled: Flow<Boolean>
     val playerShowTotalDuration: Flow<Boolean>
+    val playerDefaultShowQueue: Flow<Boolean>
     val playerShowSongAnnotation: Flow<Boolean>
     val playerCoverSwipeEnabled: Flow<Boolean>
     val playerCoverLongPressPreviewEnabled: Flow<Boolean>
@@ -186,6 +188,7 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerBeautifulLyricsBrightness(value: Int)
     suspend fun setPlayerTapSeekEnabled(enabled: Boolean)
     suspend fun setPlayerShowTotalDuration(enabled: Boolean)
+    suspend fun setPlayerDefaultShowQueue(enabled: Boolean)
     suspend fun setPlayerShowSongAnnotation(enabled: Boolean)
     suspend fun setPlayerCoverSwipeEnabled(enabled: Boolean)
     suspend fun setPlayerCoverLongPressPreviewEnabled(enabled: Boolean)
@@ -251,6 +254,8 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     override val playerTapSeekEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_TAP_SEEK_ENABLED] ?: true }
+    override val playerDefaultShowQueue: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_PLAYER_DEFAULT_SHOW_QUEUE] ?: SettingsManager.DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE }
     override val playerShowTotalDuration: Flow<Boolean> =
         context.dataStore.data.map {
             it[KEY_PLAYER_SHOW_TOTAL_DURATION]
@@ -560,6 +565,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setPlayerTapSeekEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_TAP_SEEK_ENABLED] = enabled }
+    }
+
+    override suspend fun setPlayerDefaultShowQueue(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_PLAYER_DEFAULT_SHOW_QUEUE] = enabled }
     }
 
     override suspend fun setPlayerShowTotalDuration(enabled: Boolean) {

@@ -30,6 +30,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -103,6 +104,7 @@ fun PlayerScreen(
     val playerPageStyle = playerSettings.playerPageStyle
     val defaultAppleMusicShowLyrics = isLargeScreenDevice &&
         SettingsManager.normalizePlayerPageStyle(playerPageStyle) == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
+
     val playerLandscapeStyle = playerSettings.playerLandscapeStyle
     val selectedQueueIndex by playerViewModel.currentQueueIndex.collectAsState()
     val playerKeepScreenOn = playerSettings.playerKeepScreenOn
@@ -197,7 +199,16 @@ fun PlayerScreen(
     val miniLyricLine = currentLyricLine
         ?.takeIf { it.hasMiniLyric() }
         ?: lyrics.firstOrNull { it.hasMiniLyric() }
-    val uiState = rememberPlayerScreenUiState()
+    // 车机：播放页默认开启播放队列（可在设置里关闭）。
+    val playerDefaultShowQueue by playerViewModel.settingsManager.playerDefaultShowQueue
+        .collectAsState(initial = true)
+    // 用户手动收起过播放队列：本次会话不再自动展开。
+    var queueDismissedByUser by rememberSaveable { mutableStateOf(false) }
+    val uiState = rememberPlayerScreenUiState(playerDefaultShowQueue && !queueDismissedByUser)
+    // 车机：播放页默认显示播放队列；用户手动收起后本次会话不再自动展开。
+    val defaultAppleMusicShowQueue = playerDefaultShowQueue &&
+        SettingsManager.normalizePlayerPageStyle(playerPageStyle) == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC &&
+        !queueDismissedByUser
     val landscapeState = rememberPlayerLandscapeUiState()
     var landscapeOverlayFromNaturalLandscape by remember { mutableStateOf(false) }
     val song = currentSong
@@ -537,6 +548,8 @@ fun PlayerScreen(
                         playerTitlePosition = playerTitlePosition,
                         playerPageStyle = playerPageStyle,
                         defaultAppleMusicShowLyrics = defaultAppleMusicShowLyrics,
+                        defaultAppleMusicShowQueue = defaultAppleMusicShowQueue,
+                        onAppleMusicQueueDismissed = { queueDismissedByUser = true },
                         showPlayerKeepScreenOnAction = true,
                         playerKeepScreenOn = playerKeepScreenOn,
                         menuExpanded = uiState.menuExpanded,
@@ -720,8 +733,17 @@ fun PlayerScreen(
                 beautifulLyricsBackground = beautifulLyricsBackground,
                 isFavorite = isCurrentSongFavorite,
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
-                onToggleQueue = { uiState.queueExpanded = !uiState.queueExpanded },
-                onDismissQueue = { uiState.queueExpanded = false },
+                onToggleQueue = {
+                    val next = !uiState.queueExpanded
+                    uiState.queueExpanded = next
+                    // 用户自己收起队列后，不再自动展开。
+                    if (!next) queueDismissedByUser = true
+                },
+                onDismissQueue = {
+                    uiState.queueExpanded = false
+                    // 手动关闭后本次会话不再自动展开。
+                    queueDismissedByUser = true
+                },
                 onLyricLineClick = { line -> playerViewModel.seekTo(line.timeMs) },
                 onLyricLineLongClick = { },
                 onSeekProgress = { progress ->

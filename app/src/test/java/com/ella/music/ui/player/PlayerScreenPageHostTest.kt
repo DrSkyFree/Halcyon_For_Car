@@ -183,9 +183,9 @@ class PlayerScreenPageHostTest {
         try {
             compose.setContent {
                 MiuixTheme {
-                    androidx.compose.foundation.layout.Column(Modifier.size(500.dp, 260.dp).testTag("library-mini-players")) {
+                    androidx.compose.foundation.layout.Column(Modifier.size(1000.dp, 260.dp).testTag("library-mini-players")) {
                         tags.forEachIndexed { index, tag ->
-                            Box(Modifier.size(500.dp, 82.dp).testTag(tag)) {
+                            Box(Modifier.size(1000.dp, 82.dp).testTag(tag)) {
                                 if (index == 2) {
                                     com.ella.music.ui.components.CompactMiniPlayer(songs[selected.value], false,
                                         albumArtUri = android.net.Uri.parse("content://media/external/audio/albumart/41"),

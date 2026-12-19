@@ -198,6 +198,10 @@ internal fun CoverPlayerPage(
     playerTitlePosition: Int,
     playerPageStyle: Int,
     defaultAppleMusicShowLyrics: Boolean = false,
+    /** 车机：播放页默认显示播放队列（Apple Music 布局）。 */
+    defaultAppleMusicShowQueue: Boolean = false,
+    /** 用户手动收起播放队列时回调，本次会话不再自动展开。 */
+    onAppleMusicQueueDismissed: () -> Unit = {},
     showPlayerKeepScreenOnAction: Boolean,
     playerKeepScreenOn: Boolean,
     menuExpanded: Boolean,
@@ -457,7 +461,8 @@ internal fun CoverPlayerPage(
         com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle) ==
         com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
     var appleMusicShowLyrics by remember(defaultAppleMusicLyrics) { mutableStateOf(defaultAppleMusicLyrics) }
-    var appleMusicShowQueue by remember { mutableStateOf(false) }
+    // 车机：播放页默认开启播放队列；用户手动收起后由外部标记，本次会话不再自动展开。
+    var appleMusicShowQueue by remember(defaultAppleMusicShowQueue) { mutableStateOf(defaultAppleMusicShowQueue) }
     // Start hidden while lyrics are on 鈥?show chrome on enter, auto-hide after 3s; bottom third reveals it.
     var appleMusicChromeVisible by remember(defaultAppleMusicLyrics) {
         mutableStateOf(true)
@@ -491,6 +496,7 @@ internal fun CoverPlayerPage(
     ) {
         if (appleMusicShowQueue) {
             appleMusicShowQueue = false
+            onAppleMusicQueueDismissed()
             revealAppleMusicChrome()
         } else {
             appleMusicShowLyrics = false
@@ -620,6 +626,9 @@ internal fun CoverPlayerPage(
                             if (appleMusicShowQueue) {
                                 appleMusicShowLyrics = false
                                 revealAppleMusicChrome()
+                            } else {
+                                // 手动收起队列：本次会话不再自动展开。
+                                onAppleMusicQueueDismissed()
                             }
                         } else {
                             onToggleQueue()
@@ -1098,6 +1107,7 @@ internal fun CoverPlayerPage(
                     onRemoveSong = onRemoveQueueSong,
                     onDismissQueue = {
                         appleMusicShowQueue = false
+                        onAppleMusicQueueDismissed()
                         revealAppleMusicChrome()
                     },
                     modifier = Modifier
@@ -1522,6 +1532,7 @@ internal fun CoverPlayerPage(
                                 onRemoveSong = onRemoveQueueSong,
                                 onDismissQueue = {
                                     appleMusicShowQueue = false
+                                    onAppleMusicQueueDismissed()
                                     revealAppleMusicChrome()
                                 },
                                 modifier = Modifier.fillMaxSize()

@@ -1,3 +1,41 @@
+# 0.2.45
+
+本版重新设计 mini 播放器的按钮与文字排布并强化立体质感，播放页默认开启播放队列，并把可视化设置收进设置页。
+
+中文更新日志
+
+### 变更
+
+- **mini 播放器重新设计**：按钮从左到右依次为上一曲、播放（暂停）、下一曲、心形收藏，歌名（歌手）紧贴右侧圆形封面并右对齐显示。
+- **mini 按钮放大**：切歌按钮由 56dp 放大到 68dp、心形按钮放大到 56dp，图标同步放大，播放键加圆形按钮面与投影，更适合车机触摸。
+- **歌名右对齐**：歌名与歌手改为右对齐并贴近圆形封面；长歌名自动向左延伸显示，不会压到心形收藏按钮，仍放不下时自动换行（最多两行）。
+- **mini 竖向居中**：浮条内容撑满高度，按钮、文字与圆形封面全部竖向居中，不再出现图标偏上。
+- **播放页默认开启播放队列**：进入播放页时默认展开播放队列，可手动收起；新增「播放页默认显示播放队列」设置项可整体关闭该行为。
+- **新增「可视化设置」设置页**：设置 → 外观与主页 → 可视化设置，集中提供音乐可视化开关、彩虹色、可视化样式、进度条样式、可视化高度、模糊程度与透明度等全部选项，与「更多操作 → 可视化设置」弹窗一致。
+- **播放页移除「可视化高度」**：该选项统一迁移到新的「可视化设置」页面。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1022 个）。
+- 车机模拟器（car1080p，1920x1080，Android 9）实测：mini 播放器新排布、放大按钮与竖向居中正常；外观与主页下「可视化设置」入口与子页各项可用；播放页「可视化高度」已移除，「播放页默认显示播放队列」开关可用。
+
+English changelog
+
+### Changes
+
+- **Mini player redesigned**: from left to right the bar now reads previous, play/pause, next and the heart favourite, with the song title (artist) right-aligned next to the circular cover.
+- **Bigger mini buttons**: the transport buttons grew from 56dp to 68dp and the heart button to 56dp with larger icons; the play button gained a round face and a shadow for easier car touch.
+- **Right-aligned title**: the title and artist are right-aligned against the circular cover; long titles extend to the left without running under the heart button and wrap to two lines when they still do not fit.
+- **Vertically centred mini bar**: the bar content now fills the height so buttons, text and the circular cover are all vertically centred instead of sitting high.
+- **Queue open by default on the player**: entering the player now expands the play queue by default and it can be dismissed manually; a new "show play queue by default on the player page" switch turns the behaviour off entirely.
+- **New visualizer settings page**: Settings → Appearance and Home → Visualizer settings gathers the music visualizer switch, rainbow colour, visualizer style, progress bar style, height, blur and opacity, matching the "More actions → Visualizer settings" sheet.
+- **"Visualizer height" removed from the player page**: the option moved to the new visualizer settings page.
+
+### Regression
+
+- Build passes; full unit test suite passes (1022 tests).
+- Verified on the car1080p emulator (1920x1080, Android 9): the new mini bar layout, bigger buttons and vertical centring render correctly; the "Visualizer settings" entry and page work under Appearance and Home; "Visualizer height" is gone from the player page and the new queue switch is present.
+
 # 0.2.44
 
 本版集中裁剪一批设置项与功能入口，并重新设计 mini 播放器的按钮排布与质感。

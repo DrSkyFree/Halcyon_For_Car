@@ -15,10 +15,12 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
@@ -393,11 +395,15 @@ fun MiniPlayer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // 车机：撑满浮条高度，让 Row 内的按钮、文字与封面真正竖向居中，
+                // 否则内容会贴着浮条上沿，看起来图标偏上。
+                .fillMaxHeight()
                 .graphicsLayer { translationX = travelPx }
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight()
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -434,7 +440,7 @@ fun MiniPlayer(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 // 心形收藏按钮，与播放页底部心形同一套图标。
-                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(56.dp)) {
                     Icon(
                         painter = painterResource(
                             if (isFavorite) R.drawable.ic_notification_favorite_filled
@@ -444,25 +450,35 @@ fun MiniPlayer(
                             if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
                         ),
                         tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // 歌名/歌手：占剩余弹性空间，1 行省略。
-                Column(modifier = Modifier.weight(1f)) {
+                // 歌名/歌手：紧贴右侧圆形封面，右对齐显示；
+                // 长歌名自动向左延伸（受 weight 约束，不会压到心形收藏按钮），
+                // 仍放不下时自动换行，最多两行。
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     top.yukonga.miuix.kmp.basic.Text(
                         text = songInfoTextState.primary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     top.yukonga.miuix.kmp.basic.Text(
                         text = songInfoTextState.secondary,
                         fontSize = 14.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -860,11 +876,11 @@ private fun MiniPlayerTransportControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val buttonSize = 56.dp
+    val buttonSize = 68.dp
     // 车机：播放/暂停是最高频操作，图标与底圆都要明显大于左右两侧的切歌按钮。
-    val playIconSize = 42.dp
-    val stepIconSize = 26.dp
-    val gap = 6.dp
+    val playIconSize = 50.dp
+    val stepIconSize = 32.dp
+    val gap = 4.dp
     if (showPrevious) {
         IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
             Icon(
@@ -879,9 +895,15 @@ private fun MiniPlayerTransportControls(
     IconButton(onClick = onPlayPause, modifier = Modifier.size(buttonSize)) {
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(56.dp)
                 .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.18f))
+                // 立体感：按钮面下方投影 + 顶高光描边，浮出圆形面板。
+                .graphicsLayer {
+                    shadowElevation = 6.dp.toPx()
+                    shape = CircleShape
+                    clip = false
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(

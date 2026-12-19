@@ -241,6 +241,7 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_QUALITY_CHIP_OUTLINE = booleanPreferencesKey("player_quality_chip_outline")
         val KEY_PLAYER_TAP_SEEK_ENABLED = booleanPreferencesKey("player_tap_seek_enabled")
         val KEY_PLAYER_SHOW_TOTAL_DURATION = booleanPreferencesKey("player_show_total_duration")
+        val KEY_PLAYER_DEFAULT_SHOW_QUEUE = booleanPreferencesKey("player_default_show_queue")
         val KEY_PLAYER_SHOW_SONG_ANNOTATION = booleanPreferencesKey("player_show_song_annotation")
         val KEY_PLAYER_COVER_SWIPE_ENABLED = booleanPreferencesKey("player_cover_swipe_enabled")
         val KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED = booleanPreferencesKey("player_cover_long_press_preview_enabled")
@@ -807,6 +808,7 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_TRANSPORT_BUTTON_OUTLINES = true
         const val DEFAULT_PLAYER_QUALITY_CHIP_OUTLINE = false
         const val DEFAULT_PLAYER_SHOW_TOTAL_DURATION = true
+        const val DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE = true
         const val PLAYER_CORNER_RADIUS_MIN_DP = 0
         const val PLAYER_CORNER_RADIUS_MAX_DP = 32
         const val DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP = 14
@@ -1263,6 +1265,7 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_QUALITY_CHIP_OUTLINE)
             setBoolean(KEY_PLAYER_TAP_SEEK_ENABLED)
             setBoolean(KEY_PLAYER_SHOW_TOTAL_DURATION)
+            setBoolean(KEY_PLAYER_DEFAULT_SHOW_QUEUE)
             setBoolean(KEY_PLAYER_SHOW_SONG_ANNOTATION)
             setBoolean(KEY_PLAYER_COVER_SWIPE_ENABLED)
             setBoolean(KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED)

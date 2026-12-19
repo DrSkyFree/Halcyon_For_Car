@@ -273,7 +273,10 @@
     <string name="library_refresh_complete">刷新完成</string>
     <string name="player_speed_pitch">变速变调</string>
     <string name="player_equalizer">均衡器</string>
+    <string name="settings_player_default_show_queue">播放页默认显示播放队列</string>
+    <string name="settings_player_default_show_queue_summary">进入播放页时自动展开播放队列；关闭后需手动点队列按钮打开</string>
     <string name="player_visualizer_settings">可视化设置</string>
+    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、模糊、不透明度与高度</string>
     <string name="player_visualizer_style">可视化样式</string>
     <string name="player_visualizer_style_flow">流光曲线</string>
     <string name="player_visualizer_style_raws_spectrum">镜像频谱</string>

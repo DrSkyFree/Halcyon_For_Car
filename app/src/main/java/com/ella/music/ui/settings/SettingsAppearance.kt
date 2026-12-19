@@ -42,6 +42,9 @@ internal const val APPEARANCE_PAGE_LIST_ACTION_MENU = "list_action_menu"
 internal const val APPEARANCE_PAGE_SONG_INFO_LAYOUT = "song_info_layout"
 internal const val APPEARANCE_PAGE_QUEUE_TOOLBAR = "queue_toolbar"
 
+/** 可视化设置子页：承接「更多操作 > 可视化设置」弹窗里的全部选项与操作。 */
+internal const val APPEARANCE_PAGE_VISUALIZER = "visualizer"
+
 /** 分辨率智能适配：按车机屏幕物理分辨率重算界面密度。 */
 internal const val APPEARANCE_PAGE_RESOLUTION = "resolution"
 
@@ -80,6 +83,9 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
         "remove_from_playlist" -> APPEARANCE_PAGE_LIST
 
         "player_action_menu", "player_vertical_actions" -> APPEARANCE_PAGE_PLAYER_ACTION_MENU
+        "player_visualizer_settings", "player_visualizer_height", "player_music_visualizer",
+        "player_visualizer_rainbow", "player_visualizer_style", "player_visualizer_blur",
+        "player_visualizer_opacity" -> APPEARANCE_PAGE_VISUALIZER
         "player_show_total_duration", "player_show_song_annotation", "player_tap_seek",
         "transport_button_outlines", "player_quality_chip_outline", "player_immersive", "player_page",
         "player_apple_music_immersive_cover", "apple_music_use_apple_favorite",
@@ -175,6 +181,24 @@ internal fun SettingsAppearanceSection(
                     showPlayerActionMenuSheet = false
                 }
             }
+        )
+        return
+    }
+    if (page == APPEARANCE_PAGE_VISUALIZER) {
+        // 「更多操作 > 可视化设置」弹窗里的全部选项与操作，在这里做详细设置。
+        val visualizerEnabled by settingsManager.audioVisualizerEnabled.collectAsState(initial = false)
+        val visualizerOpacity by settingsManager.audioVisualizerOpacity.collectAsState(initial = 50)
+        com.ella.music.ui.player.VisualizerSheetContent(
+            enabled = visualizerEnabled,
+            opacity = visualizerOpacity,
+            onBack = onNavigateBack,
+            onEnabledChange = { enabled ->
+                scope.launch { settingsManager.setAudioVisualizerEnabled(enabled) }
+            },
+            onOpacityChange = { opacity ->
+                scope.launch { settingsManager.setAudioVisualizerOpacity(opacity) }
+            },
+            showHeader = false
         )
         return
     }
@@ -299,9 +323,21 @@ internal fun SettingsAppearanceSection(
         "audioVisualizerHeight",
         SettingsManager.DEFAULT_AUDIO_VISUALIZER_HEIGHT
     )
+    val audioVisualizerEnabled by settingsManager.audioVisualizerEnabled.collectCachedAsState(
+        "audioVisualizerEnabled",
+        false
+    )
+    val audioVisualizerOpacity by settingsManager.audioVisualizerOpacity.collectCachedAsState(
+        "audioVisualizerOpacity",
+        50
+    )
     val playerShowTotalDuration by settingsManager.playerShowTotalDuration.collectCachedAsState(
         "playerShowTotalDuration",
         SettingsManager.DEFAULT_PLAYER_SHOW_TOTAL_DURATION
+    )
+    val playerDefaultShowQueue by settingsManager.playerDefaultShowQueue.collectCachedAsState(
+        "playerDefaultShowQueue",
+        SettingsManager.DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE
     )
     val playerCoverSwipeEnabled by settingsManager.playerCoverSwipeEnabled.collectCachedAsState("playerCoverSwipeEnabled", true)
     val playerTitlePosition by settingsManager.playerTitlePosition.collectCachedAsState(
@@ -532,6 +568,14 @@ internal fun SettingsAppearanceSection(
                     title = stringResource(R.string.settings_appearance_list_page),
                     summary = stringResource(R.string.settings_appearance_list_page_summary),
                     onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_LIST) }
+                )
+                } // search-anchor:end
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.player_visualizer_settings) {
+                ArrowPreference(
+                    title = stringResource(R.string.player_visualizer_settings),
+                    summary = stringResource(R.string.player_visualizer_settings_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_VISUALIZER) }
                 )
                 } // search-anchor:end
 
@@ -1097,23 +1141,6 @@ internal fun SettingsAppearanceSection(
 
             }
 
-            val audioVisualizerHeightRange =
-                SettingsManager.MIN_AUDIO_VISUALIZER_HEIGHT..SettingsManager.MAX_AUDIO_VISUALIZER_HEIGHT
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.player_visualizer_height) {
-            SettingsIntSliderPreference(
-                title = stringResource(R.string.player_visualizer_height),
-                summary = stringResource(R.string.player_visualizer_height_summary),
-                valueText = "${audioVisualizerHeight.coerceIn(audioVisualizerHeightRange)}%",
-                value = audioVisualizerHeight.coerceIn(audioVisualizerHeightRange),
-                valueRange = audioVisualizerHeightRange,
-                steps = com.ella.music.ui.player.AUDIO_VISUALIZER_HEIGHT_SLIDER_STEPS,
-                onValueChange = {
-                    val next = com.ella.music.ui.player.snapAudioVisualizerHeight(it)
-                    scope.launch { settingsManager.setAudioVisualizerHeight(next) }
-                }
-            )
-            } // search-anchor:end
 
             SettingsFocusAnchor(active = highlightKey == "player_cover_swipe") {
                 // search-anchor:start
@@ -1149,6 +1176,26 @@ internal fun SettingsAppearanceSection(
                 title = stringResource(R.string.settings_player_action_menu),
                 summary = stringResource(R.string.settings_player_shortcut_items_summary),
                 onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_PLAYER_ACTION_MENU) }
+            )
+            } // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_player_default_show_queue) {
+            SwitchPreference(
+                title = stringResource(R.string.settings_player_default_show_queue),
+                summary = stringResource(R.string.settings_player_default_show_queue_summary),
+                checked = playerDefaultShowQueue,
+                onCheckedChange = {
+                    scope.launch { settingsManager.setPlayerDefaultShowQueue(it) }
+                }
+            )
+            } // search-anchor:end
+
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.player_visualizer_settings) {
+            ArrowPreference(
+                title = stringResource(R.string.player_visualizer_settings),
+                summary = stringResource(R.string.player_visualizer_settings_summary),
+                onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_VISUALIZER) }
             )
             } // search-anchor:end
 
