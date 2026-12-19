@@ -1190,14 +1190,6 @@ internal fun SettingsAppearanceSection(
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.player_visualizer_settings) {
-            ArrowPreference(
-                title = stringResource(R.string.player_visualizer_settings),
-                summary = stringResource(R.string.player_visualizer_settings_summary),
-                onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_VISUALIZER) }
-            )
-            } // search-anchor:end
 
         }
     }

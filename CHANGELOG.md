@@ -1,3 +1,29 @@
+# 0.2.46
+
+本版去掉「外观与主页 → 播放页」里重复的「可视化设置」入口，只保留「外观与主页」下的唯一入口。
+
+中文更新日志
+
+### 变更
+
+- **去掉重复的可视化设置入口**：「可视化设置」现在只在「外观与主页」下出现一次；「播放页」子页里的同名入口已移除，避免两处入口指向同一页面。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1022 个）。
+- 车机模拟器（car1080p，1920x1080，Android 9）实测：外观与主页下「可视化设置」入口唯一，播放页子页不再重复显示。
+
+English changelog
+
+### Changes
+
+- **Removed the duplicate visualizer entry**: "Visualizer settings" now appears only once under Appearance and Home; the same entry in the player page was removed so both did not point at the same page.
+
+### Regression
+
+- Build passes; full unit test suite passes (1022 tests).
+- Verified on the car1080p emulator (1920x1080, Android 9): the "Visualizer settings" entry under Appearance and Home is unique and no longer duplicated in the player page.
+
 # 0.2.45
 
 本版重新设计 mini 播放器的按钮与文字排布并强化立体质感，播放页默认开启播放队列，并把可视化设置收进设置页。

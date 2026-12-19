@@ -54,7 +54,6 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_show_total_duration, R.string.settings_player_show_total_duration_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_action_menu, R.string.settings_player_shortcut_items_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_default_show_queue, R.string.settings_player_default_show_queue_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
-    SettingsSearchDefinition(R.string.player_visualizer_settings, R.string.player_visualizer_settings_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_app_display_scale, R.string.settings_app_display_scale_summary, target = SettingsSearchTarget.AppearancePage("car_display"), sheet = ""),
     SettingsSearchDefinition(R.string.car_display_zoom_effective_title, R.string.car_display_zoom_effective_summary, target = SettingsSearchTarget.AppearancePage("car_display"), sheet = ""),
     SettingsSearchDefinition(R.string.car_display_margin_top, R.string.car_display_margin_top_summary, target = SettingsSearchTarget.AppearancePage("car_display"), sheet = ""),
