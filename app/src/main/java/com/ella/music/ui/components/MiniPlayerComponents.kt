@@ -306,7 +306,14 @@ internal fun MiniPlayerCoverProgress(
     coverRotationEnabled: Boolean,
     coverSize: Dp,
     ringSize: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * 是否绘制内置进度环。
+     *
+     * 车机拟物版封面由外层的玻璃唱片窗（MiniCoverDisc）统一绘制进度，
+     * 这里必须关闭，否则会出现两道进度环。
+     */
+    drawProgressRing: Boolean = true
 ) {
     val coverModel = coverState.model
     var coverRotation by remember(coverModel) { mutableFloatStateOf(0f) }
@@ -357,12 +364,14 @@ internal fun MiniPlayerCoverProgress(
                 DefaultAlbumCover(modifier = Modifier.size(coverSize))
             }
         }
-        CircularProgressRing(
-            progress = progress,
-            color = MiuixTheme.colorScheme.primary,
-            trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            modifier = Modifier.size(ringSize)
-        )
+        if (drawProgressRing) {
+            CircularProgressRing(
+                progress = progress,
+                color = MiuixTheme.colorScheme.primary,
+                trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                modifier = Modifier.size(ringSize)
+            )
+        }
     }
 }
 

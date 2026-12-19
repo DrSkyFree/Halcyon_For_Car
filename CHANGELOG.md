@@ -1,3 +1,43 @@
+# 0.2.47
+
+本版重做车机横屏 mini 播放器的拟物质感：浮条加长、按键改为浅凹键井与微凸球面键、封面改为玻璃唱片窗，并收敛投影强度与图标配色。
+
+中文更新日志
+
+### 变更
+
+- **mini 播放器拟物重做**：新增 MiniBarMaterial 材质令牌，次级按键改为「浅凹键井」，播放键改为唯一的「微凸球面实体键」作为视觉焦点，心形收藏键同步使用拟物键面。
+- **玻璃唱片窗**：圆形封面外加一圈沟槽与粗进度弧，播放进度只由封面环表达，不再叠加细环；封面放大到 79dp、唱片窗 87dp。
+- **浮条加长**：横向宽度由 66% 屏宽提升到 78%，控件与歌名信息不再挤在中段，整体更舒展。
+- **拟物强度克制**：侧栏与右侧列表为扁平 MIUIX 风格，浮条只做「略微浮起」——投影由双层收敛为单层 24dp（强度 0.18 / 0.46），描边 0.40 / 0.16，避免浮条变成与整页割裂的实体浮雕。
+- **心形两态同色相**：未收藏为空心红 #E05268，已收藏为实心红 #F2536B，切换时颜色不跳变。
+- **图标配色降饱和**：次级键 #3A3F4B（日）/ #C6CBD6（夜），品牌蓝柔化为 #5A84DE，长时间观看不刺眼。
+- **歌名字号微调**：歌名 17→19sp、歌手 14→15sp；歌名与封面之间加入浅刻隔断分区。
+- **Android 9.0 兼容**：拟物效果只用基础绘制、渐变与 Canvas 实现，避开 API 31+ 的 RenderEffect / RuntimeShader / BlurModifier。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（1022 个）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：拟物按键、玻璃唱片窗、加长浮条与收敛后的投影均正常渲染。
+
+English changelog
+
+### Changes
+
+- **Mini player skeuomorphic rework**: a new MiniBarMaterial token set drives the bar; secondary keys became shallow recessed wells, the play key became the single raised spherical key acting as the visual focus, and the heart key uses the same key treatment.
+- **Glass record window**: the circular cover now sits in a grooved disc with a thick progress arc, so playback progress is expressed only by the cover ring instead of a second thin ring; the cover grew to 79dp inside an 87dp disc.
+- **Longer bar**: the horizontal width grew from 66% to 78% of the screen so controls and song info no longer bunch up in the middle.
+- **Restrained depth**: the sidebar and lists are flat MIUIX surfaces, so the bar only sits slightly raised — the two-layer shadow was reduced to a single 24dp layer (0.18 / 0.46) with 0.40 / 0.16 edges, avoiding a relief that would break the page apart.
+- **Same-hue heart**: the unfavourited state is an outline red (#E05268) and the favourited state a filled red (#F2536B), so toggling does not jump colour.
+- **Desaturated icons**: secondary keys use #3A3F4B (day) / #C6CBD6 (night) and the brand blue is softened to #5A84DE, which is easier on the eyes over long drives.
+- **Slightly larger title**: song title 17→19sp and artist 14→15sp, with a shallow engraved divider between the title and the cover.
+- **Android 9.0 compatible**: the skeuomorphic rendering uses only basic drawing, gradients and Canvas, avoiding API 31+ RenderEffect / RuntimeShader / BlurModifier.
+
+### Regression
+
+- Build passes; full unit test suite passes (1022 tests).
+- Verified on the car1080p emulator (1920x1080, Android 9.0): the skeuomorphic keys, glass record window, longer bar and the restrained shadow all render correctly.
+
 # 0.2.46
 
 本版去掉「外观与主页 → 播放页」里重复的「可视化设置」入口，只保留「外观与主页」下的唯一入口。

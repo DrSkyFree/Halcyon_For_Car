@@ -93,11 +93,12 @@ internal fun carMiniPlayerSurfaceColor(isLight: Boolean): Color =
     // 深色画布 #101014 -> 浮条用更亮一档的蓝灰 #333B49。
     if (isLight) Color(0xFFFFFFFF) else Color(0xFF333B49)
 
-/** 车机浮条的投影强度：浅底要更深才立得住，暗底要更实才不会糊进背景。 */
-internal fun carMiniPlayerShadowAlpha(isLight: Boolean): Float = if (isLight) 0.34f else 0.72f
+/** 车机浮条的投影强度：浅底要看得见才立得住，暗底要更实才不会糊进背景。
+ *  数值较原实现收敛，配合「单层投影」使用，避免与扁平侧栏割裂。 */
+internal fun carMiniPlayerShadowAlpha(isLight: Boolean): Float = if (isLight) 0.18f else 0.46f
 
 /** 车机浮条的描边高光强度。 */
-internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.55f else 0.22f
+internal fun carMiniPlayerEdgeAlpha(isLight: Boolean): Float = if (isLight) 0.40f else 0.16f
 
 /**
  * 车机浮条四周的柔和光晕强度。

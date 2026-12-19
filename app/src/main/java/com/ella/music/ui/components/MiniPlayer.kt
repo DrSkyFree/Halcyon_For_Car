@@ -115,6 +115,8 @@ fun MiniPlayer(
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
     val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
+    // 车机拟物质感令牌：面板渐变、键井、按键色、收藏红等，统一在此生成。
+    val material = rememberMiniBarMaterial()
     // 车机：浮条圆角弧度与内部圆形封面保持一致（封面直径 76dp -> 半径 38dp），
     // 两者的圆弧视觉上连成一体。
     val resolvedCornerRadiusDp = (cornerRadiusDp ?: LocalBottomBarCornerRadiusDp.current)
@@ -207,24 +209,25 @@ fun MiniPlayer(
         surfaceColor = surfaceColor ?: carSurfaceColor,
         containerColor = carSurfaceColor,
         opaqueSurface = true,
-        // 车机形态：浮条必须明显浮在页面之上，阴影与描边都比手机形态更实，
-        // 否则浅色页面上浮条几乎没有投影，看起来接近透明。
-        // 车机：投影半径拉到 30dp，配更强的投影强度，浮条四周才有柔和的层次感。
-        shadowRadius = 34.dp,
+        // 车机形态：浮条必须明显浮在页面之上，否则浅色页面上几乎没有投影。
+        // 但强度刻意收敛——侧栏与右侧列表都是扁平 MIUIX 风格，
+        // 投影过重会让浮条变成孤立的实体浮雕，与整页割裂。
+        // 单层 24dp 中距阴影已足够表达「浮在页面之上」。
+        shadowRadius = 24.dp,
         shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
-        // 拟物立体悬浮：贴身投影之外再叠一层宽幅环境投影，浮条更「浮」。
-        ambientShadowRadius = 60.dp,
-        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight),
+        // 不再叠加宽幅环境投影：两层投影已足够，再多会过度拟物。
+        ambientShadowRadius = 0.dp,
+        ambientShadowAlpha = 0f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
         // 128dp 高度上限：容纳放大的封面与 68dp 按钮命中区，上下各留充足留白。
         modifier = modifier
-            // 车机横屏：浮条过长显得松垮，宽度收至原来的 2/3 并居中，
-            // 让它与内容区形成稳定的视觉比例。
-            .fillMaxWidth(0.66f)
+            // 车机横屏：浮条横向加长（原 0.66 屏宽偏短，控件与信息挤在中段）。
+            // 0.66 → 0.78 让浮条占据内容区更大的比例，横向更舒展。
+            .fillMaxWidth(0.78f)
             // 车机：浮条高度略大于圆形封面直径（76dp），上下留出呼吸空间，
             // 视觉上更优雅从容，不再只是刚好裹住封面。
             .height(96.dp)
@@ -404,25 +407,34 @@ fun MiniPlayer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 车机形态：歌名/歌手在左，四个控制按钮分散居中，圆形封面贴近右侧。
                 // mini 播放器歌词功能已整体移除，右侧空间交给圆形封面。
                 val carCover: @Composable () -> Unit = {
                     if (isFloating) {
-                        MiniPlayerCoverProgress(
-                            coverState = coverState,
-                            isPlaying = isPlaying,
+                        // 玻璃唱片窗：外圈沟槽 + 粗进度弧，进度不再用细环表达。
+                        MiniCoverDisc(
+                            material = material,
                             progress = progress,
-                            coverRotationEnabled = coverRotationEnabled,
-                            coverSize = 68.dp,
-                            ringSize = 76.dp
-                        )
-                    } else {
+                            discSize = 87.dp,
+                            coverSize = 79.dp,
+                            coverContent = {
+                                MiniPlayerCoverProgress(
+                                    coverState = coverState,
+                                    isPlaying = isPlaying,
+                                    progress = progress,
+                                    coverRotationEnabled = coverRotationEnabled,
+                                    coverSize = 79.dp,
+                                    ringSize = 87.dp,
+                                    drawProgressRing = false
+                                )
+                            }
+                        )                    } else {
                         MiniPlayerSquareCover(
                             coverState = coverState,
-                            size = 68.dp,
+                            size = 79.dp,
                             shape = RoundedCornerShape(6.dp)
                         )
                     }
@@ -430,6 +442,7 @@ fun MiniPlayer(
 
                 // 车机形态顺序：上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
                 // 圆形封面固定在最右侧，浮条整体从左到右依次排开。
+                // 拟物按键：次级键为浅凹井，播放键为微凸球面实体键。
                 MiniPlayerTransportControls(
                     isPlaying = isPlaying,
                     showPrevious = !showQueueButton,
@@ -437,23 +450,16 @@ fun MiniPlayer(
                     onPrevious = { onSkipPrevious() },
                     onNext = { onSkipNext() }
                 )
-                Spacer(modifier = Modifier.width(10.dp))
-
-                // 心形收藏按钮，与播放页底部心形同一套图标。
-                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(56.dp)) {
-                    Icon(
-                        painter = painterResource(
-                            if (isFavorite) R.drawable.ic_notification_favorite_filled
-                            else R.drawable.ic_notification_favorite
-                        ),
-                        contentDescription = stringResource(
-                            if (isFavorite) R.string.common_unfavorite else R.string.common_favorite
-                        ),
-                        tint = if (isFavorite) Color(0xFFFF4D6D) else MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
                 Spacer(modifier = Modifier.width(12.dp))
+
+                // 心形收藏按钮：未收藏为空心红，已收藏为实心红。
+                MiniFavoriteKey(
+                    material = material,
+                    isFavorite = isFavorite,
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(72.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
 
                 // 歌名/歌手：紧贴右侧圆形封面，右对齐显示；
                 // 长歌名自动向左延伸（受 weight 约束，不会压到心形收藏按钮），
@@ -467,7 +473,7 @@ fun MiniPlayer(
                 ) {
                     top.yukonga.miuix.kmp.basic.Text(
                         text = songInfoTextState.primary,
-                        fontSize = 17.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.onSurface,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
@@ -476,7 +482,7 @@ fun MiniPlayer(
                     )
                     top.yukonga.miuix.kmp.basic.Text(
                         text = songInfoTextState.secondary,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         maxLines = 1,
@@ -493,7 +499,10 @@ fun MiniPlayer(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(16.dp))
+                // 歌名与封面之间的浅刻隔断，分区更清晰。
+                MiniMetaDivider(material = material)
+                Spacer(modifier = Modifier.width(16.dp))
                 // 圆形封面贴右；上滑/点击打开播放页。
                 Box(modifier = Modifier.miniPlayerOpeningGesture(song.id, swipeUpToOpenPlayer, onClick)) {
                     carCover()
@@ -867,6 +876,10 @@ fun CompactMiniPlayer(
  *
  * 车机形态：按钮整体放到最左侧（驾驶员一侧），按钮之间拉开间距，
  * 按钮与图标都放大，触屏与旋钮操作都更从容。
+ *
+ * 视觉上采用克制的拟物：次级键为浅凹键井，播放键为微凸球面实体键。
+ * 深度刻意压低——侧栏与右侧列表是扁平 MIUIX 风格，
+ * 浮条若做成实体浮雕会与整页视觉体系割裂。
  */
 @Composable
 private fun MiniPlayerTransportControls(
@@ -876,52 +889,46 @@ private fun MiniPlayerTransportControls(
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
-    val buttonSize = 68.dp
-    // 车机：播放/暂停是最高频操作，图标与底圆都要明显大于左右两侧的切歌按钮。
-    val playIconSize = 50.dp
-    val stepIconSize = 32.dp
-    val gap = 4.dp
+    val material = rememberMiniBarMaterial()
+    val buttonSize = 72.dp
+    val gap = 8.dp
     if (showPrevious) {
-        IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_skip_previous),
-                contentDescription = stringResource(R.string.common_previous),
-                tint = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.size(stepIconSize)
-            )
+        Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
+            MiniKeyWell(material = material, size = buttonSize)
+            IconButton(onClick = onPrevious, modifier = Modifier.size(buttonSize)) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_skip_previous),
+                    contentDescription = stringResource(R.string.common_previous),
+                    tint = material.iconSolid,
+                    modifier = Modifier.size(35.dp)
+                )
+            }
         }
         Spacer(modifier = Modifier.width(gap))
     }
-    IconButton(onClick = onPlayPause, modifier = Modifier.size(buttonSize)) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.18f))
-                // 立体感：按钮面下方投影 + 顶高光描边，浮出圆形面板。
-                .graphicsLayer {
-                    shadowElevation = 6.dp.toPx()
-                    shape = CircleShape
-                    clip = false
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(id = if (isPlaying) R.drawable.ic_player_pause else R.drawable.ic_player_play_legacy),
-                contentDescription = if (isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
-                tint = MiuixTheme.colorScheme.primary,
-                modifier = Modifier.size(playIconSize)
-            )
-        }
+    // 播放键：唯一的凸起实体键，也是视觉焦点。
+    Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
+        MiniKeyWell(material = material, size = buttonSize)
+        MiniPlayKey(
+            material = material,
+            isPlaying = isPlaying,
+            onClick = onPlayPause,
+            modifier = Modifier.size(buttonSize),
+            keySize = 62.dp,
+            iconSize = 54.dp
+        )
     }
     Spacer(modifier = Modifier.width(gap))
-    IconButton(onClick = onNext, modifier = Modifier.size(buttonSize)) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_skip_next),
-            contentDescription = stringResource(R.string.common_next),
-            tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.size(stepIconSize)
-        )
+    Box(modifier = Modifier.size(buttonSize), contentAlignment = Alignment.Center) {
+        MiniKeyWell(material = material, size = buttonSize)
+        IconButton(onClick = onNext, modifier = Modifier.size(buttonSize)) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_skip_next),
+                contentDescription = stringResource(R.string.common_next),
+                tint = material.iconSolid,
+                modifier = Modifier.size(35.dp)
+            )
+        }
     }
 }
 
