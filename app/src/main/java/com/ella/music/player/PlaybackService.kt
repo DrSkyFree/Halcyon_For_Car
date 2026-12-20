@@ -76,19 +76,11 @@ class PlaybackService : MediaLibraryService() {
         private const val PLAYBACK_PREFS = "ella_playback_state"
         private const val KEY_APP_SHUFFLE = "app_shuffle_enabled"
         private const val KEY_APP_REPEAT = "app_repeat_mode"
-        const val ACTION_TOGGLE_TRANSLATION =
-            "io.github.andrealtb.lockscreenlyrics.action.TOGGLE_TRANSLATION"
         const val ACTION_TOGGLE_FAVORITE = "com.ella.music.action.TOGGLE_FAVORITE"
-        const val ACTION_TOGGLE_DESKTOP_LYRIC = "com.ella.music.action.TOGGLE_DESKTOP_LYRIC"
         const val ACTION_TOGGLE_SHUFFLE = "com.ella.music.action.TOGGLE_SHUFFLE"
-        const val ACTION_UPDATE_NOTIFICATION_LYRIC =
-            "com.ella.music.action.UPDATE_NOTIFICATION_LYRIC"
         const val ACTION_SYNC_PLAYBACK_MODE = "com.ella.music.action.SYNC_PLAYBACK_MODE"
         const val EXTRA_PLAYBACK_MODE_SHUFFLE = "playback_mode_shuffle"
         const val EXTRA_PLAYBACK_MODE_REPEAT = "playback_mode_repeat"
-        const val EXTRA_NOTIFICATION_LYRIC_SONG_KEY = "notification_lyric_song_key"
-        const val EXTRA_NOTIFICATION_LYRIC_TEXT = "notification_lyric_text"
-        const val EXTRA_NOTIFICATION_LYRIC_SECONDARY_TEXT = "notification_lyric_secondary_text"
         const val ACTION_SKIP_PREVIOUS = "com.ella.music.action.SKIP_PREVIOUS"
         const val ACTION_PLAY_PAUSE = "com.ella.music.action.PLAY_PAUSE"
         const val ACTION_SKIP_NEXT = "com.ella.music.action.SKIP_NEXT"
@@ -424,7 +416,6 @@ class PlaybackService : MediaLibraryService() {
                         C.WAKE_MODE_LOCAL
                     }
                 )
-                sessionPresentationPlayer?.clearNotificationLyric()
                 updateMediaButtonPreferences()
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
@@ -825,11 +816,6 @@ class PlaybackService : MediaLibraryService() {
                 true
             }
 
-            ACTION_TOGGLE_TRANSLATION -> {
-                AppLogStore.info(this, TAG, "Lockscreen translation action delegated to bridge module")
-                true
-            }
-
             else -> false
         }
     }
@@ -861,23 +847,6 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         return result
-    }
-
-    internal fun updateNotificationLyricPresentation(args: Bundle): Boolean {
-        val presentationPlayer = sessionPresentationPlayer ?: return false
-        val currentSong = presentationPlayer.currentMediaItem?.toSongFromMediaItemExtras() ?: return false
-        val songKey = args.getString(EXTRA_NOTIFICATION_LYRIC_SONG_KEY).orEmpty()
-        if (songKey != currentSong.playbackStackKey()) return false
-
-        presentationPlayer.setNotificationLyric(
-            songKey = songKey,
-            title = args.getString(EXTRA_NOTIFICATION_LYRIC_TEXT),
-            secondaryText = args.getString(EXTRA_NOTIFICATION_LYRIC_SECONDARY_TEXT)
-        )
-        // Flyme's hidden ticker path already refreshes the app notification from the same lyric
-        // snapshot. Other devices still need one explicit refresh for the app-owned media card.
-        if (PlaybackTickerState.current() == null) notificationProvider.refresh()
-        return true
     }
 
     internal fun syncPlaybackModeFromApp(args: Bundle): Boolean {

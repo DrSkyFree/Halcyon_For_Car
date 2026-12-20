@@ -149,7 +149,6 @@ internal fun PlayerActionMenu(
             ActionMenuIds.isAvailableFor(id, song)
         }
     }
-    val lyricNonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsState(initial = 70)
     var internalPage by remember(initialPage) { mutableStateOf(initialPage) }
     val currentPage = page ?: internalPage
     val setPage: (PlayerActionSheetPage) -> Unit = { target ->
@@ -463,7 +462,6 @@ internal fun PlayerActionMenu(
                     onPrimaryTextSize = onLyricPrimaryTextSize,
                     onSecondaryTextSize = onLyricSecondaryTextSize,
                     onBack = { setPage(PlayerActionSheetPage.LyricDisplay) },
-                    initialBlurPercent = lyricNonCurrentBlurPercent,
                     showSheetHeader = false,
                     applyScrollableContainer = false,
                     modifier = Modifier.fillMaxWidth()

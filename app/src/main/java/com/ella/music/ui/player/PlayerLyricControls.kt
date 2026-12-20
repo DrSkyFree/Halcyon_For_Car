@@ -80,7 +80,6 @@ internal fun LyricActionMenu(
     }
     val wordLiftEnabled by settingsManager.appleMusicLyricsWordLift.collectAsState(initial = true)
     val rainbowEnabled by settingsManager.lyricRainbowEnabled.collectAsState(initial = false)
-    val hdrEnabled by settingsManager.lyricHdrHighlightEnabled.collectAsState(initial = false)
     val sustainMotion by settingsManager.lyricSustainMotion.collectAsState(initial = true)
     val sustainTailMode by settingsManager.appleMusicLyricsSustainTailMode.collectAsState(
         initial = SettingsManager.DEFAULT_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE
@@ -139,11 +138,6 @@ internal fun LyricActionMenu(
                 title = stringResource(R.string.settings_lyric_rainbow),
                 checked = rainbowEnabled,
                 onCheckedChange = { enabled -> scope.launch { settingsManager.setLyricRainbowEnabled(enabled) } }
-            )
-            SwitchPreference(
-                title = stringResource(R.string.settings_lyric_hdr_highlight),
-                checked = hdrEnabled,
-                onCheckedChange = { enabled -> scope.launch { settingsManager.setLyricHdrHighlightEnabled(enabled) } }
             )
             SwitchPreference(
                 title = stringResource(R.string.settings_lyric_sustain_motion),
@@ -261,7 +255,6 @@ internal fun LyricStyleSettingsContent(
     onPrimaryTextSize: (Float) -> Unit,
     onSecondaryTextSize: (Float) -> Unit,
     onBack: () -> Unit,
-    initialBlurPercent: Int? = null,
     showSheetHeader: Boolean = true,
     applyScrollableContainer: Boolean = true,
     modifier: Modifier = Modifier
@@ -271,7 +264,6 @@ internal fun LyricStyleSettingsContent(
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val sharedPerspectiveEffect by settingsManager.lyricPerspectiveEffect.collectAsState(initial = perspectiveEffect)
     val sharedPerspectiveYAngle by settingsManager.lyricPerspectiveYAngle.collectAsState(initial = perspectiveYAngle)
-    val nonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsState(initial = initialBlurPercent ?: 70)
     val configuration = LocalConfiguration.current
     val ultraWideLandscape = isUltraWideLandscapePlayerLayout(
         screenWidthDp = configuration.screenWidthDp,
@@ -299,9 +291,6 @@ internal fun LyricStyleSettingsContent(
     var previewPrimaryTextSize by remember(primaryTextSizeRange) { mutableStateOf(safePrimaryTextSize) }
     var previewSecondaryFontScale by remember(secondaryFontScaleRange) { mutableStateOf(safeSecondaryFontScale) }
     var previewSecondaryTextSize by remember(secondaryTextSizeRange) { mutableStateOf(safeSecondaryTextSize) }
-    var previewNonCurrentBlur by remember(nonCurrentBlurPercent) {
-        mutableStateOf(nonCurrentBlurPercent.toFloat())
-    }
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
     val containerModifier = if (applyScrollableContainer) {
         modifier
@@ -335,19 +324,6 @@ internal fun LyricStyleSettingsContent(
                     }
                 )
             }
-            SliderPreference(
-                title = stringResource(R.string.settings_lyric_non_current_blur),
-                summary = stringResource(R.string.settings_lyric_non_current_blur_summary),
-                value = previewNonCurrentBlur.coerceIn(0f, 100f),
-                valueRange = 0f..100f,
-                steps = 100,
-                decimalPlaces = 0,
-                valueText = "${previewNonCurrentBlur.roundToInt()}%",
-                onValueChange = {
-                    previewNonCurrentBlur = it
-                    scope.launch { settingsManager.setLyricNonCurrentBlurPercent(it.roundToInt()) }
-                }
-            )
         }
         SettingsCardGroup {
             SliderPreference(

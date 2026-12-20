@@ -19,14 +19,9 @@ import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_COVER_ROTAT
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_RIGHT_BUTTON
 import com.ella.music.data.SettingsManager.Companion.KEY_MINI_PLAYER_SWIPE_TO_OPEN_PLAYER
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BACKGROUND_THEME
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_CONTENT_COLOR
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_SWIPE_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_NON_CURRENT_BLUR_PERCENT
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_IMMERSIVE_COVER
 import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_PLAYER_IMMERSIVE_COVER
 import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_USE_APPLE_FAVORITE
@@ -59,7 +54,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_PAUSE_CURRENT_ONL
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_IMMERSIVE_LYRIC_SWIPE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHOW_SONG_ANNOTATION
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHOW_TOTAL_DURATION
-import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_DEFAULT_SHOW_QUEUE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_TAP_SEEK_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_TITLE_POSITION
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_QUALITY_CHIP_OUTLINE
@@ -91,11 +85,9 @@ interface PlayerUiSettingsAccess {
     val playerQualityChipOutline: Flow<Boolean>
     val playerTapSeekEnabled: Flow<Boolean>
     val playerShowTotalDuration: Flow<Boolean>
-    val playerDefaultShowQueue: Flow<Boolean>
     val playerShowSongAnnotation: Flow<Boolean>
     val playerCoverSwipeEnabled: Flow<Boolean>
     val playerCoverLongPressPreviewEnabled: Flow<Boolean>
-    val lyricNonCurrentBlurPercent: Flow<Int>
     val lyricWordSeekEnabled: Flow<Boolean>
     val lyricTouchFeedbackEnabled: Flow<Boolean>
     val playerMiniLyricScale: Flow<Int>
@@ -135,8 +127,6 @@ interface PlayerUiSettingsAccess {
     val audioVisualizerRainbow: Flow<Boolean>
     suspend fun setAudioVisualizerRainbow(enabled: Boolean)
     val audioVisualizerEnabled: Flow<Boolean>
-    val audioVisualizerBlur: Flow<Int>
-    suspend fun setAudioVisualizerBlur(radius: Int)
     val audioVisualizerOpacity: Flow<Int>
     val audioVisualizerStyle: Flow<Int>
     val audioVisualizerHeight: Flow<Int>
@@ -145,10 +135,6 @@ interface PlayerUiSettingsAccess {
     val playerWaveformScaleAnimation: Flow<Boolean>
     val playerWaveformDensity: Flow<Int>
     val playerWaveformPeakHeight: Flow<Int>
-    val playerBeautifulLyricsBackground: Flow<Boolean>
-    val playerBeautifulLyricsSpeed: Flow<Int>
-    val playerBeautifulLyricsBlur: Flow<Int>
-    val playerBeautifulLyricsBrightness: Flow<Int>
     suspend fun setPlayerBackgroundTheme(mode: Int)
     suspend fun setPlayerCoverContentColor(enabled: Boolean)
     suspend fun setMiniPlayerCoverRotation(enabled: Boolean)
@@ -182,17 +168,11 @@ interface PlayerUiSettingsAccess {
     suspend fun setPlayerWaveformScaleAnimation(enabled: Boolean)
     suspend fun setPlayerWaveformDensity(percent: Int)
     suspend fun setPlayerWaveformPeakHeight(percent: Int)
-    suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean)
-    suspend fun setPlayerBeautifulLyricsSpeed(value: Int)
-    suspend fun setPlayerBeautifulLyricsBlur(value: Int)
-    suspend fun setPlayerBeautifulLyricsBrightness(value: Int)
     suspend fun setPlayerTapSeekEnabled(enabled: Boolean)
     suspend fun setPlayerShowTotalDuration(enabled: Boolean)
-    suspend fun setPlayerDefaultShowQueue(enabled: Boolean)
     suspend fun setPlayerShowSongAnnotation(enabled: Boolean)
     suspend fun setPlayerCoverSwipeEnabled(enabled: Boolean)
     suspend fun setPlayerCoverLongPressPreviewEnabled(enabled: Boolean)
-    suspend fun setLyricNonCurrentBlurPercent(percent: Int)
     suspend fun setLyricWordSeekEnabled(enabled: Boolean)
     suspend fun setLyricTouchFeedbackEnabled(enabled: Boolean)
     suspend fun setPlayerMiniLyricScale(value: Int)
@@ -254,8 +234,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     override val playerTapSeekEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_TAP_SEEK_ENABLED] ?: true }
-    override val playerDefaultShowQueue: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_PLAYER_DEFAULT_SHOW_QUEUE] ?: SettingsManager.DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE }
     override val playerShowTotalDuration: Flow<Boolean> =
         context.dataStore.data.map {
             it[KEY_PLAYER_SHOW_TOTAL_DURATION]
@@ -267,8 +245,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map { it[KEY_PLAYER_COVER_SWIPE_ENABLED] ?: false }
     override val playerCoverLongPressPreviewEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED] ?: true }
-    override val lyricNonCurrentBlurPercent: Flow<Int> =
-        context.dataStore.data.map { (it[KEY_LYRIC_NON_CURRENT_BLUR_PERCENT] ?: 70).coerceIn(0, 100) }
     override val lyricWordSeekEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LYRIC_WORD_SEEK_ENABLED] ?: false }
     override val lyricTouchFeedbackEnabled: Flow<Boolean> =
@@ -361,12 +337,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     }
     override val audioVisualizerEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_ENABLED] ?: false }
-    override val audioVisualizerBlur: Flow<Int> = context.dataStore.data.map {
-        it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR]?.coerceIn(0, 40) ?: 0
-    }
-    override suspend fun setAudioVisualizerBlur(radius: Int) {
-        context.dataStore.edit { it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] = radius.coerceIn(0, 40) }
-    }
     override val audioVisualizerOpacity: Flow<Int> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_OPACITY]?.coerceIn(20, 100) ?: 50 }
     override val audioVisualizerStyle: Flow<Int> =
@@ -395,15 +365,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map {
             SettingsManager.normalizePlayerWaveformPeakHeight(it[SettingsManager.KEY_PLAYER_WAVEFORM_PEAK_HEIGHT])
         }
-
-    // 背景效果固定 Apple Music（静态），不再单独设置。
-    override val playerBeautifulLyricsBackground: Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
-    override val playerBeautifulLyricsSpeed: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED]?.coerceIn(5, 60) ?: 25 }
-    override val playerBeautifulLyricsBlur: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR]?.coerceIn(0, 80) ?: 32 }
-    override val playerBeautifulLyricsBrightness: Flow<Int> =
-        context.dataStore.data.map { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS]?.coerceIn(30, 120) ?: 70 }
 
     override suspend fun setPlayerBackgroundTheme(mode: Int) {
         context.dataStore.edit { it[KEY_PLAYER_BACKGROUND_THEME] = mode }
@@ -547,29 +508,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         }
     }
 
-    override suspend fun setPlayerBeautifulLyricsBackground(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND] = enabled }
-    }
-
-    override suspend fun setPlayerBeautifulLyricsSpeed(value: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED] = value.coerceIn(5, 60) }
-    }
-
-    override suspend fun setPlayerBeautifulLyricsBlur(value: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR] = value.coerceIn(0, 80) }
-    }
-
-    override suspend fun setPlayerBeautifulLyricsBrightness(value: Int) {
-        context.dataStore.edit { it[KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS] = value.coerceIn(30, 120) }
-    }
-
     override suspend fun setPlayerTapSeekEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_TAP_SEEK_ENABLED] = enabled }
     }
 
-    override suspend fun setPlayerDefaultShowQueue(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_PLAYER_DEFAULT_SHOW_QUEUE] = enabled }
-    }
 
     override suspend fun setPlayerShowTotalDuration(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_SHOW_TOTAL_DURATION] = enabled }
@@ -585,10 +527,6 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
 
     override suspend fun setPlayerCoverLongPressPreviewEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED] = enabled }
-    }
-
-    override suspend fun setLyricNonCurrentBlurPercent(percent: Int) {
-        context.dataStore.edit { it[KEY_LYRIC_NON_CURRENT_BLUR_PERCENT] = percent.coerceIn(0, 100) }
     }
 
     override suspend fun setLyricWordSeekEnabled(enabled: Boolean) {

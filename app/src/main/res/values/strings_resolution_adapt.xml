@@ -11,6 +11,10 @@
     <string name="settings_resolution_adapt_effective_preset_summary">实际按「%1$s」推导界面密度（未手动选择预设时跟随设备形态）</string>
     <string name="settings_resolution_adapt_preset_default">默认</string>
     <string name="settings_resolution_adapt_preset_car_landscape">车机横屏</string>
-    <string name="settings_resolution_adapt_preset_car_portrait">车机竖屏</string>
+    <string name="settings_resolution_adapt_preset_car_real">真实车机（物理安全带）</string>
     <string name="settings_resolution_adapt_preset_car_high_density">高密度屏</string>
+    <string name="car_display_override_status_bar">全屏覆盖状态栏</string>
+    <string name="car_display_override_status_bar_summary">全屏时内容延伸到状态栏区域；关闭则预留其占位空间</string>
+    <string name="car_display_override_nav_bar">全屏覆盖 Dock</string>
+    <string name="car_display_override_nav_bar_summary">全屏时内容延伸到 Dock/导航栏区域；关闭则预留其占位空间</string>
 </resources>

@@ -39,9 +39,6 @@ private const val ARCHIVE_REFERENCE_PREFIX = "archive://"
 private const val EXTRACTED_ASSET_FILES_FIELD = "_portableAssetFiles"
 private const val EXTRACTED_ASSET_DIR_FIELD = "_portableAssetDir"
 
-/** Names of the Lyrico lyric-source plugin directories carried by the archive. */
-internal const val BACKUP_LYRICO_PLUGINS_FIELD = "_lyricoPlugins"
-
 private const val MAX_BACKUP_JSON_BYTES = 16L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_BYTES = 64L * 1024L * 1024L
 private const val MAX_PORTABLE_ASSET_TOTAL_BYTES = 256L * 1024L * 1024L

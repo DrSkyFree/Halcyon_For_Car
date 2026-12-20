@@ -41,8 +41,20 @@ data class AdaptConfig(
     /** 可用画布最小高（dp） */
     val minContentHeightDp: Float = 240f,
 
+    /** 右侧舞台区最小宽（dp），不足时反向压缩左栏卡 */
+    val minStageWidthDp: Float = 240f,
+    /** 内容区最小高（dp），不足时反向压缩顶栏 */
+    val minBodyHeightDp: Float = 220f,
+
     /** 车机触控目标推荐尺寸（dp），供宿主设置 IconButton 尺寸 */
     val recommendedTouchTargetDp: Float = 48f,
+
+    /**
+     * 物理安全带配置；为 null 时走纯 dp 贴合路径（历史行为）。
+     *
+     * 真实车机建议开启：[PhysicalGuardConfig.DEFAULT] 按 1920×1080 / 12~16 寸标定。
+     */
+    val physicalGuard: PhysicalGuardConfig? = null,
 ) {
     companion object {
         /** 默认配置 */
@@ -69,6 +81,36 @@ data class AdaptConfig(
          * 提高 scaleMax，使高 DPI 下仍能保持设计稿比例。
          */
         val CAR_HIGH_DENSITY = AdaptConfig(scaleMin = 0.6f, scaleMax = 1.8f)
+
+        /**
+         * **真实车机预设**（2026-12-19）：1080P~3K / 12~16 寸实测标定。
+         *
+         * 与 CAR_LANDSCAPE 的差别不在 scale 区间，而在**启用物理安全带**：
+         * 纯 dp 贴合在 12.3" 与 15.6" 同分辨率屏上会产出相差 27% 的物理字号，
+         * 且总倍率无界时画布可被压到 647dp 宽导致左栏挤压。
+         */
+        val CAR_REAL = AdaptConfig(
+            scaleMin = 0.6f,
+            scaleMax = 1.6f,
+            physicalGuard = PhysicalGuardConfig.DEFAULT,
+        )
+    }
+}
+
+/**
+ * 四边百分比边距（0~40%），供物理安全带折算可用画布。
+ *
+ * 与宿主 DisplaySettings 的 marginTop/Bottom/Left/Right 语义一致：
+ * 左右按屏宽百分比、上下按屏高百分比。
+ */
+data class EdgeInsetsPercent(
+    val left: Int = 0,
+    val top: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0,
+) {
+    companion object {
+        val ZERO = EdgeInsetsPercent()
     }
 }
 

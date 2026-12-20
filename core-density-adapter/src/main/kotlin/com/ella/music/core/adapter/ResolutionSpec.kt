@@ -59,6 +59,26 @@ data class ResolutionSpec(
 
     // —— 车机触控目标推荐尺寸（dp）——
     val recommendedTouchTargetDp: Float = 48f,
+
+    // —— 物理诊断（guard 模式写入；纯 dp 路径为 0 / NONE）——
+    /** 屏幕物理像素密度下限（最大屏假设下的 PPI） */
+    val physicalPpiMin: Float = 0f,
+    /** 屏幕物理像素密度上限（最小屏假设下的 PPI） */
+    val physicalPpiMax: Float = 0f,
+    /** 16sp 正文物理字高下限（mm） */
+    val textPhysicalHeightMmMin: Float = 0f,
+    /** 16sp 正文物理字高上限（mm） */
+    val textPhysicalHeightMmMax: Float = 0f,
+    /** 48dp 触控目标物理尺寸下限（mm） */
+    val touchTargetPhysicalMmMin: Float = 0f,
+    /** 48dp 触控目标物理尺寸上限（mm） */
+    val touchTargetPhysicalMmMax: Float = 0f,
+    /** 密度来源背离比（应用 density ÷ 系统 density）；1.0 = 同源 */
+    val densityDivergence: Float = 1f,
+    /** 安全带收敛原因 */
+    val clampReason: CarScaleClampReason = CarScaleClampReason.NONE,
+    /** 是否启用了物理安全带 */
+    val physicalGuardActive: Boolean = false,
 ) {
     companion object {
         /** 1080p@2x 基准 */

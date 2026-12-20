@@ -75,9 +75,6 @@ internal fun actionMenuStringRes(id: String): Int = when (id) {
 }
 
 @Composable
-internal fun actionMenuLabel(id: String): String = stringResource(actionMenuStringRes(id))
-
-@Composable
 internal fun ActionMenuReorderableSheet(
     show: Boolean,
     title: String,

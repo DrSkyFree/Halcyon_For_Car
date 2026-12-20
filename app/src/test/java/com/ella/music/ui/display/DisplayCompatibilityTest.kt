@@ -11,10 +11,23 @@ class DisplayCompatibilityTest {
 
     @Test
     fun presetFollowsDeviceProfileWhenUserDidNotChoose() {
+        // 0.2.48：车机横屏默认映射到真实车机预设（物理安全带）。
         assertEquals(
-            ResolutionAdaptPreset.CAR_LANDSCAPE,
+            ResolutionAdaptPreset.CAR_REAL,
             DisplayCompatibility.resolvePreset(
                 ResolutionAdaptPreset.DEFAULT,
+                DeviceProfile.CAR_LANDSCAPE
+            )
+        )
+    }
+
+    @Test
+    fun legacyPortraitPresetValueResolvesToCarReal() {
+        // 旧备份持久化值 2（已裁剪的车机竖屏）由 fromOrdinal 还原为 CAR_REAL。
+        assertEquals(
+            ResolutionAdaptPreset.CAR_REAL,
+            DisplayCompatibility.resolvePreset(
+                ResolutionAdaptPreset.fromOrdinal(2),
                 DeviceProfile.CAR_LANDSCAPE
             )
         )

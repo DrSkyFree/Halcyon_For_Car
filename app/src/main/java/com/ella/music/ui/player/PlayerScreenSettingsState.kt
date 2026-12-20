@@ -26,7 +26,6 @@ internal data class PlayerScreenSettings(
     val audioVisualizerOpacity: Int = 50,
     val immersiveAlbumCover: Boolean = false,
     val coverContentColor: Boolean = false,
-    val beautifulLyricsBackground: Boolean = false,
     val showSongAnnotation: Boolean = true,
     val coverSwipeEnabled: Boolean = true,
     val playerTitlePosition: Int = SettingsManager.PLAYER_TITLE_POSITION_BELOW_COVER,
@@ -58,13 +57,11 @@ private data class PlayerSettingsVisualizer(
 )
 
 private data class PlayerSettingsGroupBFlagsPart1(
-    val beautifulLyricsBackground: Boolean,
     val showSongAnnotation: Boolean,
     val coverSwipeEnabled: Boolean
 )
 
 private data class PlayerSettingsGroupBFlags(
-    val beautifulLyricsBackground: Boolean,
     val showSongAnnotation: Boolean,
     val coverSwipeEnabled: Boolean,
     val playerTitlePosition: Int,
@@ -76,7 +73,6 @@ private data class PlayerSettingsGroupBFlags(
 private data class PlayerSettingsGroupB(
     val immersiveAlbumCover: Boolean,
     val coverContentColor: Boolean,
-    val beautifulLyricsBackground: Boolean,
     val showSongAnnotation: Boolean,
     val coverSwipeEnabled: Boolean,
     val playerTitlePosition: Int,
@@ -124,12 +120,10 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
             )
         }
         val groupBFlagsPart1 = combine(
-            settingsManager.playerBeautifulLyricsBackground,
             settingsManager.playerShowSongAnnotation,
             settingsManager.playerCoverSwipeEnabled
-        ) { beautifulLyrics, showAnnotation, coverSwipe ->
+        ) { showAnnotation, coverSwipe ->
             PlayerSettingsGroupBFlagsPart1(
-                beautifulLyrics,
                 showAnnotation,
                 coverSwipe
             )
@@ -142,7 +136,6 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
             settingsManager.playerKeepScreenOn
         ) { part1, titlePosition, pageStyle, landscapeStyle, keepScreenOn ->
             PlayerSettingsGroupBFlags(
-                beautifulLyricsBackground = part1.beautifulLyricsBackground,
                 showSongAnnotation = part1.showSongAnnotation,
                 coverSwipeEnabled = part1.coverSwipeEnabled,
                 playerTitlePosition = titlePosition,
@@ -159,7 +152,6 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
             PlayerSettingsGroupB(
                 immersiveAlbumCover = immersive,
                 coverContentColor = coverContentColor,
-                beautifulLyricsBackground = flags.beautifulLyricsBackground,
                 showSongAnnotation = flags.showSongAnnotation,
                 coverSwipeEnabled = flags.coverSwipeEnabled,
                 playerTitlePosition = flags.playerTitlePosition,
@@ -200,7 +192,6 @@ internal fun rememberPlayerScreenSettings(settingsManager: SettingsManager): Pla
                 audioVisualizerOpacity = a.audioVisualizerOpacity,
                 immersiveAlbumCover = b.immersiveAlbumCover,
                 coverContentColor = b.coverContentColor,
-                beautifulLyricsBackground = b.beautifulLyricsBackground,
                 showSongAnnotation = b.showSongAnnotation,
                 coverSwipeEnabled = b.coverSwipeEnabled,
                 playerTitlePosition = b.playerTitlePosition,

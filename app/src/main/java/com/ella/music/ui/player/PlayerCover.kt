@@ -41,32 +41,6 @@ import com.ella.music.data.isMediaStoreAlbumArtworkUri
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.DefaultAlbumCover
 
-@Composable
-internal fun FullBleedCover(
-    song: Song?,
-    embeddedCover: Bitmap?,
-    coverModel: Any? = null,
-    cornerRadius: Dp = 0.dp,
-    contentScale: ContentScale = ContentScale.Crop,
-    modifier: Modifier = Modifier
-) {
-    val resolvedCoverModel = coverModel ?: resolveCoverPreviewModel(song, embeddedCover)
-    Box(modifier = modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        if (resolvedCoverModel != null) {
-            PlayerCoverImage(
-                model = resolvedCoverModel,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = contentScale,
-                sizePx = 2048,
-                loadOriginal = true,
-                cornerRadius = cornerRadius
-            )
-        } else {
-            DefaultAlbumCover(modifier = Modifier.fillMaxSize(), fullBleed = cornerRadius == 0.dp)
-        }
-    }
-}
 
 @Composable
 internal fun SmallCover(song: Song?, embeddedCover: Bitmap?, modifier: Modifier = Modifier) {

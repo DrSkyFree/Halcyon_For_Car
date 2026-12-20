@@ -304,16 +304,6 @@ internal fun formatPercent(percent: Float): String {
 
 internal val qualityOrder = listOf("AC3", "EC3", "EAC3", "AC4", "Surround", "MQ", "Hi-Res", "LOSSLESS", "HQ", "LQ", "UNKNOWN", "OTHER")
 
-internal val formatPalette = listOf(
-    Color(0xFF4C6F9F),
-    Color(0xFFA9B98D),
-    Color(0xFFD9B99E),
-    Color(0xFFC13561),
-    Color(0xFFB97784),
-    Color(0xFF6C89C8),
-    Color(0xFF8E8E8E)
-)
-
 internal val qualityPalette = listOf(
     Color(0xFF2FD8FF),
     Color(0xFFE95D38),

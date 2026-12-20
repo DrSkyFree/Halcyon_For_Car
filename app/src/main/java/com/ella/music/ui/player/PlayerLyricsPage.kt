@@ -72,7 +72,6 @@ internal fun LyricsPlayerPage(
     currentPositionMs: Long,
     isPlaying: Boolean,
     isPaused: Boolean = !isPlaying,
-    beautifulLyricsBackground: Boolean,
     isFavorite: Boolean,
     audioSessionId: Int,
     visualizerEnabled: Boolean,
@@ -154,8 +153,7 @@ internal fun LyricsPlayerPage(
                 palette = palette,
                 currentPositionMs = currentPositionMs,
                 isPlaying = isPlaying,
-                beautifulLyricsBackground = beautifulLyricsBackground,
-                useBlurBackground = useBlurBackground,
+                                useBlurBackground = useBlurBackground,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -228,7 +226,6 @@ internal fun LyricsPlayerPage(
                             onLineLongClick = onLineLongClick,
                             onOpeningLyricPreview = onOpeningLyricPreview,
                             onOpeningLyricCommit = onOpeningLyricCommit,
-                            nonCurrentLineBlurEnabled = true,
                             topContentPadding = 72.dp,
                             bottomContentPadding = 72.dp,
                             useFocusLeadingPadding = false,

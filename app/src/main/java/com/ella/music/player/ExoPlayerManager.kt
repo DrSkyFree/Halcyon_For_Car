@@ -176,7 +176,6 @@ class ExoPlayerManager(private val context: Context) {
     private var autoDecoderRetrySongKey: String? = null
     private var artworkAppliedSongKey: String? = null
     private var sessionMetadataSongKey: String? = null
-    private var bluetoothMetadataPatchState = MediaNotificationLyricPatchPolicy.onCleared()
     private var suppressExternalSnapshotsUntilMs = 0L
     private var presentationMetadataPatchSongKey: String? = null
     private var presentationMetadataPatchUntilMs = 0L
@@ -463,7 +462,6 @@ class ExoPlayerManager(private val context: Context) {
             notificationArtworkJob = null
             sessionMetadataSongKey = null
             artworkAppliedSongKey = null
-            clearBluetoothMetadataPatchState()
             delay(650)
             connect()
         }
@@ -512,7 +510,6 @@ class ExoPlayerManager(private val context: Context) {
                 Log.d(TIMING_TAG, "controller media transition reason=$reason mediaId=${mediaItem?.mediaId}")
                 externalSnapshotGuard = null
                 clearPresentationMetadataPatchGuard()
-                resetBluetoothMetadataPatchStateForSong(mediaItem?.toSongFromMediaItemExtras())
                 val previousQueueLast = playlist.lastOrNull()
                 val cycleBoundary = isShuffleQueueCycleBoundary(
                     previousIndex = lastTransitionIndex,
@@ -818,7 +815,6 @@ class ExoPlayerManager(private val context: Context) {
         notificationArtworkJob = null
         sessionMetadataSongKey = null
         artworkAppliedSongKey = null
-        clearBluetoothMetadataPatchState()
         rememberCurrentSongResumePosition()
         // The whole queue is shipped to the playback service over Binder (~1MB transaction limit).
         // Libraries above the safe-mode threshold are reduced to a window around the chosen song.
@@ -938,7 +934,6 @@ class ExoPlayerManager(private val context: Context) {
         notificationArtworkJob = null
         sessionMetadataSongKey = null
         artworkAppliedSongKey = null
-        clearBluetoothMetadataPatchState()
         rememberCurrentSongResumePosition()
         playlist.clear()
         playlist.addAll(songs.mapIndexed { index, song -> if (index == safeIndex) sourceAwareResolvedSong else song })
@@ -1277,7 +1272,6 @@ class ExoPlayerManager(private val context: Context) {
         notificationArtworkJob = null
         sessionMetadataSongKey = null
         artworkAppliedSongKey = null
-        clearBluetoothMetadataPatchState()
         _currentPosition.value = 0L
         _duration.value = 0L
         requestTransportState(target = false, controller = activeController())
@@ -1782,68 +1776,6 @@ class ExoPlayerManager(private val context: Context) {
         if (_currentSong.value != null) savePlaybackState()
     }
 
-    fun updateBluetoothLyric(text: String?, secondaryText: String? = null, force: Boolean = false): Boolean {
-        val controller = mediaController ?: return true
-        val song = _currentSong.value ?: return true
-        val index = controller.currentMediaItemIndex
-
-        if (index < 0 || index >= controller.mediaItemCount) return true
-
-        val currentItem = controller.currentMediaItem ?: return true
-        if (!currentItem.matchesSong(song)) {
-            clearBluetoothMetadataPatchState()
-            return true
-        }
-        val lyricText = text?.takeIf { it.isNotBlank() }
-        val lyricSecondaryText = secondaryText?.takeIf { it.isNotBlank() }
-        val payload = MediaNotificationLyricPayload(lyricText, lyricSecondaryText)
-        val songKey = song.playbackStackKey()
-
-        val decision = MediaNotificationLyricPatchPolicy.actionFor(
-            state = bluetoothMetadataPatchState,
-            songKey = songKey,
-            payload = payload,
-            nowMs = SystemClock.elapsedRealtime(),
-            force = force
-        )
-        when (decision.action) {
-            MediaNotificationLyricPatchAction.Defer -> return false
-            MediaNotificationLyricPatchAction.Skip -> return true
-            MediaNotificationLyricPatchAction.Patch,
-            MediaNotificationLyricPatchAction.RestoreSongMetadata -> Unit
-        }
-
-        val commandArgs = Bundle().apply {
-            putString(PlaybackService.EXTRA_NOTIFICATION_LYRIC_SONG_KEY, songKey)
-            lyricText?.let { putString(PlaybackService.EXTRA_NOTIFICATION_LYRIC_TEXT, it) }
-            lyricSecondaryText?.let {
-                putString(PlaybackService.EXTRA_NOTIFICATION_LYRIC_SECONDARY_TEXT, it)
-            }
-        }
-        runCatching {
-            controller.sendCustomCommand(
-                SessionCommand(PlaybackService.ACTION_UPDATE_NOTIFICATION_LYRIC, Bundle.EMPTY),
-                commandArgs
-            )
-        }.onFailure { error ->
-            Log.w(TIMING_TAG, "media notification lyric presentation update failed", error)
-            return false
-        }
-        bluetoothMetadataPatchState = if (lyricText == null) {
-            MediaNotificationLyricPatchPolicy.onCleared()
-        } else {
-            MediaNotificationLyricPatchPolicy.onPatched(songKey, payload, SystemClock.elapsedRealtime())
-        }
-        Log.d(
-            TIMING_TAG,
-            "media notification lyric presentation ${if (lyricText == null) "cleared" else "updated"} mediaId=${song.id}"
-        )
-        return true
-    }
-
-    fun clearBluetoothLyric() {
-        updateBluetoothLyric(null)
-    }
     fun refreshStateFromController() {
         mediaController?.let(::refreshStateFromController)
     }
@@ -2033,7 +1965,6 @@ class ExoPlayerManager(private val context: Context) {
             notificationArtworkJob = null
             artworkAppliedSongKey = null
             sessionMetadataSongKey = null
-            resetBluetoothMetadataPatchStateForSong(sourceAwareSnapshotSong)
         }
 
         refreshCurrentNotificationArtwork(sourceAwareSnapshotSong)
@@ -2261,7 +2192,6 @@ class ExoPlayerManager(private val context: Context) {
             notificationArtworkJob = null
             artworkAppliedSongKey = null
             sessionMetadataSongKey = null
-            clearBluetoothMetadataPatchState()
         }
         savePlaybackState(force = true)
     }
@@ -2890,17 +2820,6 @@ class ExoPlayerManager(private val context: Context) {
             sessionMetadataSongKey = song.playbackStackKey()
             Log.d(TIMING_TAG, "artwork metadata updated mediaId=${song.id}")
         }
-    }
-
-    private fun clearBluetoothMetadataPatchState() {
-        bluetoothMetadataPatchState = MediaNotificationLyricPatchPolicy.onCleared()
-    }
-
-    private fun resetBluetoothMetadataPatchStateForSong(song: Song?) {
-        bluetoothMetadataPatchState = MediaNotificationLyricPatchPolicy.onSongChanged(
-            songKey = song?.playbackStackKey(),
-            nowMs = SystemClock.elapsedRealtime()
-        )
     }
 
     private fun restoreSavedQueueIfNeeded() {

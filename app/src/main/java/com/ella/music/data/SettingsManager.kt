@@ -211,12 +211,6 @@ class SettingsManager(private val context: Context) :
         val KEY_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE = intPreferencesKey("apple_music_lyrics_sustain_tail_mode")
         val KEY_LYRIC_RAINBOW_ENABLED = booleanPreferencesKey("lyric_rainbow_enabled")
         val KEY_LYRIC_SUSTAIN_MOTION = booleanPreferencesKey("lyric_sustain_motion")
-        val KEY_LYRIC_HDR_HIGHLIGHT_ENABLED = booleanPreferencesKey("lyric_hdr_highlight_enabled")
-        /** HDR highlight brightness in tenths of SDR white (15 = 1.5×, 25 = 2.5×). */
-        val KEY_LYRIC_HDR_BRIGHTNESS = intPreferencesKey("lyric_hdr_brightness_tenths")
-        const val LYRIC_HDR_BRIGHTNESS_MIN = 15
-        const val LYRIC_HDR_BRIGHTNESS_MAX = 25
-        const val DEFAULT_LYRIC_HDR_BRIGHTNESS = 20
         val KEY_LYRIC_OPENING_TEMPLATE = stringPreferencesKey("lyric_opening_template")
         val KEY_LYRIC_OPENING_AS_FALLBACK = booleanPreferencesKey("lyric_opening_as_fallback")
         const val DEFAULT_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS = 1_200
@@ -241,11 +235,9 @@ class SettingsManager(private val context: Context) :
         val KEY_PLAYER_QUALITY_CHIP_OUTLINE = booleanPreferencesKey("player_quality_chip_outline")
         val KEY_PLAYER_TAP_SEEK_ENABLED = booleanPreferencesKey("player_tap_seek_enabled")
         val KEY_PLAYER_SHOW_TOTAL_DURATION = booleanPreferencesKey("player_show_total_duration")
-        val KEY_PLAYER_DEFAULT_SHOW_QUEUE = booleanPreferencesKey("player_default_show_queue")
         val KEY_PLAYER_SHOW_SONG_ANNOTATION = booleanPreferencesKey("player_show_song_annotation")
         val KEY_PLAYER_COVER_SWIPE_ENABLED = booleanPreferencesKey("player_cover_swipe_enabled")
         val KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED = booleanPreferencesKey("player_cover_long_press_preview_enabled")
-        val KEY_LYRIC_NON_CURRENT_BLUR_PERCENT = intPreferencesKey("lyric_non_current_blur_percent")
         val KEY_LYRIC_INACTIVE_OPACITY = intPreferencesKey("lyric_inactive_opacity")
         val KEY_LYRIC_UNSUNG_OPACITY = intPreferencesKey("lyric_unsung_opacity")
         // #781: player-side lyric display overrides (player_lyric_*). They are independent of
@@ -307,7 +299,6 @@ class SettingsManager(private val context: Context) :
         val KEY_HIDE_SYSTEM_BARS = booleanPreferencesKey("hide_system_bars")
         val KEY_AUDIO_VISUALIZER_RAINBOW = booleanPreferencesKey("audio_visualizer_rainbow")
         val KEY_AUDIO_VISUALIZER_ENABLED = booleanPreferencesKey("audio_visualizer_enabled")
-        val KEY_AUDIO_VISUALIZER_BLUR = intPreferencesKey("audio_visualizer_blur")
         val KEY_AUDIO_VISUALIZER_OPACITY = intPreferencesKey("audio_visualizer_opacity")
         val KEY_AUDIO_VISUALIZER_STYLE = intPreferencesKey("audio_visualizer_style")
         val KEY_AUDIO_VISUALIZER_HEIGHT = intPreferencesKey("audio_visualizer_height")
@@ -369,10 +360,6 @@ class SettingsManager(private val context: Context) :
         val KEY_ARTIST_IMAGE_SOURCES = stringPreferencesKey("artist_image_sources")
         val KEY_ARTIST_IMAGE_REGION = stringPreferencesKey("artist_image_region")
 
-            val KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND = booleanPreferencesKey("player_beautiful_lyrics_background")
-        val KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED = intPreferencesKey("player_beautiful_lyrics_speed")
-        val KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR = intPreferencesKey("player_beautiful_lyrics_blur")
-        val KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS = intPreferencesKey("player_beautiful_lyrics_brightness")
         val KEY_PLAYLIST_CUSTOM_ORDER = stringPreferencesKey("playlist_custom_order")
         val KEY_SHOW_PLAY_NEXT_IN_LISTS = booleanPreferencesKey("show_play_next_in_lists")
         val KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON = booleanPreferencesKey("show_remove_from_playlist_button")
@@ -532,11 +519,6 @@ class SettingsManager(private val context: Context) :
         const val LYRIC_WIDE_SECONDARY_TEXT_SIZE_DEFAULT_SP = 16
         const val LYRIC_WIDE_SECONDARY_TEXT_SIZE_MAX_SP = 30
 
-        val KEY_BLUETOOTH_LYRIC_ENABLED = booleanPreferencesKey("bluetooth_lyric_enabled")
-        val KEY_BLUETOOTH_LYRIC_TRANSLATION = booleanPreferencesKey("bluetooth_lyric_translation")
-        val KEY_BLUETOOTH_LYRIC_PRONUNCIATION = booleanPreferencesKey("bluetooth_lyric_pronunciation")
-        val KEY_COLOROS_LOCK_SCREEN_LYRIC_ENABLED = booleanPreferencesKey("coloros_lock_screen_lyric_enabled")
-        val KEY_COLOROS_LOCK_SCREEN_LYRIC_MODE = intPreferencesKey("coloros_lock_screen_lyric_mode")
 
         const val SHUFFLE_MODE_PSEUDO = 0
         const val SHUFFLE_MODE_TRUE_RANDOM = 1
@@ -714,8 +696,8 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_APP_DISPLAY_SCALE_PERCENT = 100
         const val APP_DISPLAY_SCALE_MIN_PERCENT = 80
         const val APP_DISPLAY_SCALE_MAX_PERCENT = 160
-        /** 分辨率智能适配默认关闭：升级用户观感保持不变，需要时手动开启。 */
-        const val DEFAULT_RESOLUTION_ADAPT_ENABLED = false
+        /** 分辨率智能适配默认开启：车机屏 12~16 寸差异大，物理安全带按屏收敛观感。 */
+        const val DEFAULT_RESOLUTION_ADAPT_ENABLED = true
         /** 默认预设（ResolutionAdaptPreset.DEFAULT 的 ordinal）。 */
         const val DEFAULT_RESOLUTION_ADAPT_PRESET = 0
         /** 预设数量，与 ResolutionAdaptPreset.entries.size 一致（有单测守护）。 */
@@ -763,17 +745,6 @@ class SettingsManager(private val context: Context) :
         const val PLAY_NEXT_MODE_FORWARD_STACK = 1
 
 
-        const val LIVE_UPDATE_LYRIC_MODE_ORIGINAL = 0
-        const val LIVE_UPDATE_LYRIC_MODE_TRANSLATION = 1
-        const val LIVE_UPDATE_LYRIC_MODE_PRONUNCIATION = 2
-
-        const val LIVE_UPDATE_LYRIC_DISPLAY_MODE_COMPACT = 0
-        const val LIVE_UPDATE_LYRIC_DISPLAY_MODE_FULL = 1
-
-        const val LIVE_UPDATE_LYRIC_SECONDARY_MODE_SONG = 0
-        const val LIVE_UPDATE_LYRIC_SECONDARY_MODE_TRANSLATION = 1
-        const val LIVE_UPDATE_LYRIC_SECONDARY_MODE_PRONUNCIATION = 2
-
         const val STARTUP_PLAY_OFF = 0
         const val STARTUP_PLAY_RANDOM = 1
         const val STARTUP_PLAY_RESUME = 2
@@ -808,7 +779,6 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_TRANSPORT_BUTTON_OUTLINES = true
         const val DEFAULT_PLAYER_QUALITY_CHIP_OUTLINE = false
         const val DEFAULT_PLAYER_SHOW_TOTAL_DURATION = true
-        const val DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE = true
         const val PLAYER_CORNER_RADIUS_MIN_DP = 0
         const val PLAYER_CORNER_RADIUS_MAX_DP = 32
         const val DEFAULT_PLAYER_ALBUM_COVER_CORNER_RADIUS_DP = 14
@@ -1240,8 +1210,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_APPLE_MUSIC_LYRICS_WORD_LIFT)
             setBoolean(KEY_LYRIC_RAINBOW_ENABLED)
             setBoolean(KEY_LYRIC_SUSTAIN_MOTION)
-            setBoolean(KEY_LYRIC_HDR_HIGHLIGHT_ENABLED)
-            setInt(KEY_LYRIC_HDR_BRIGHTNESS)
             setBoolean(KEY_PLAYER_PROGRESS_SHOW_QUALITY)
             setBoolean(KEY_PLAYER_PROGRESS_SHOW_AUDIO_INFO)
             setBoolean(KEY_PLAYER_PROGRESS_SHOW_OUTPUT_DEVICE)
@@ -1265,7 +1233,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_PLAYER_QUALITY_CHIP_OUTLINE)
             setBoolean(KEY_PLAYER_TAP_SEEK_ENABLED)
             setBoolean(KEY_PLAYER_SHOW_TOTAL_DURATION)
-            setBoolean(KEY_PLAYER_DEFAULT_SHOW_QUEUE)
             setBoolean(KEY_PLAYER_SHOW_SONG_ANNOTATION)
             setBoolean(KEY_PLAYER_COVER_SWIPE_ENABLED)
             setBoolean(KEY_PLAYER_COVER_LONG_PRESS_PREVIEW_ENABLED)
@@ -1300,7 +1267,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_WAVEFORM_DENSITY)
             setInt(KEY_PLAYER_WAVEFORM_PEAK_HEIGHT)
             setBoolean(KEY_ARTIST_COVER_CAROUSEL)
-            setBoolean(KEY_PLAYER_BEAUTIFUL_LYRICS_BACKGROUND)
             setBoolean(KEY_SHOW_PLAY_NEXT_IN_LISTS)
             setBoolean(KEY_SHOW_REMOVE_FROM_PLAYLIST_BUTTON)
             setBoolean(KEY_EXCLUDE_SEARCH_RESULTS_FROM_PLAYLIST)
@@ -1323,10 +1289,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_ALL_FILES_ACCESS_PROMPT_HANDLED)
             setBoolean(KEY_TAG_IGNORE_CASE)
             setBoolean(KEY_PARSE_FEATURED_ARTISTS)
-            setBoolean(KEY_BLUETOOTH_LYRIC_ENABLED)
-            setBoolean(KEY_BLUETOOTH_LYRIC_TRANSLATION)
-            setBoolean(KEY_BLUETOOTH_LYRIC_PRONUNCIATION)
-            setBoolean(KEY_COLOROS_LOCK_SCREEN_LYRIC_ENABLED)
             setBoolean(KEY_BLUETOOTH_AUTO_PLAY)
             setBoolean(KEY_OPEN_PLAYER_ON_PLAY)
             setBoolean(KEY_STARTUP_AUTO_PLAY)
@@ -1393,7 +1355,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PAUSED_SWITCH_MODE)
             setInt(KEY_PLAY_NEXT_MODE)
             setInt(KEY_STARTUP_PLAY_MODE)
-            setInt(KEY_COLOROS_LOCK_SCREEN_LYRIC_MODE)
             setInt(KEY_LYRIC_SOURCE_MODE)
             setBoolean(KEY_ONLINE_LYRICS_ENABLED)
             setInt(KEY_PLAYER_TITLE_POSITION)
@@ -1433,7 +1394,6 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_SORT_PLAYLIST_LIST)
             setInt(KEY_SORT_PLAYLIST_DETAIL_SONG)
             setInt(KEY_PLAYER_PROGRESS_INFO_INDEX)
-            setInt(KEY_LYRIC_NON_CURRENT_BLUR_PERCENT)
             setInt(KEY_LYRIC_INACTIVE_OPACITY)
             setInt(KEY_LYRIC_UNSUNG_OPACITY)
             setInt(KEY_PLAYER_LYRIC_FOCUS_POSITION)
@@ -1442,14 +1402,10 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_LYRIC_DIMMED_OPACITY)
             setInt(KEY_SEARCH_CLICK_PLAYBACK_MODE)
             setInt(KEY_SLEEP_TIMER_CUSTOM_MINUTES)
-            setInt(KEY_AUDIO_VISUALIZER_BLUR)
             setInt(KEY_AUDIO_VISUALIZER_OPACITY)
             setInt(KEY_HOME_RECENT_SECTION_MODE)
             setInt(KEY_RANDOM_SORT_SEED)
             setString(KEY_LIBRARY_SOURCE)
-            setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_SPEED)
-            setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BLUR)
-            setInt(KEY_PLAYER_BEAUTIFUL_LYRICS_BRIGHTNESS)
             setString(KEY_RECENT_PLAYBACK_LIMITS)
             setString(KEY_RECENT_PLAYBACK_SHOW_DATES)
             setString(KEY_RECENT_PLAYBACK_COLLECTION_TYPES)

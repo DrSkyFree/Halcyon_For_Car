@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // 车机显示配置：整体缩放、字号缩放、封面尺寸、四边边距与强制全屏。
+            // 车机显示配置：整体缩放、字号缩放、四边边距、强制全屏与系统栏覆盖。
             // 必须包在 EllaTheme 之外，让所有页面共享同一份 density 与边距。
             val configuration = LocalConfiguration.current
             val screenWidthDp = with(LocalDensity.current) { configuration.screenWidthDp.dp }

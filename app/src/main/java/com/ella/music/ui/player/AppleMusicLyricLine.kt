@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -137,7 +136,6 @@ internal fun AppleMusicSingleLyricLine(
         paused = false,
         distance = 0,
         userScrolling = true,
-        nonCurrentLineBlurEnabled = false,
         currentPositionMs = currentPositionMs,
         showTranslation = showTranslation,
         showPronunciation = showPronunciation,
@@ -188,8 +186,6 @@ internal fun AppleMusicLyricLine(
     paused: Boolean = false,
     distance: Int,
     userScrolling: Boolean,
-    nonCurrentLineBlurEnabled: Boolean,
-    nonCurrentLineBlurPercent: Int = 100,
     currentPositionMs: Long,
     showTranslation: Boolean,
     showPronunciation: Boolean,
@@ -358,21 +354,6 @@ internal fun AppleMusicLyricLine(
                         pivotFractionY = 0.5f
                     )
                 }
-            .then(
-                if (
-                    nonCurrentLineBlurEnabled && nonCurrentLineBlurPercent > 0 &&
-                    // Preserve the feathered focus gradient for every non-current row. The
-                    // distance-dependent blur is part of the lyric visual hierarchy, not merely
-                    // a decoration for the nearest pair.
-                    !userScrolling && !active && abs(distance) >= 2
-                ) {
-                    Modifier.blur(
-                        ((2 + abs(distance)) * nonCurrentLineBlurPercent.coerceIn(0, 100) / 100f).dp
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .then(
                 if (interactive) {
                     Modifier.appleMusicTouchRipple(

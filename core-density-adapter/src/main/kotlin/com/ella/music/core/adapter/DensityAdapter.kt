@@ -17,14 +17,31 @@ class DensityAdapter(
     val zoomFactor: Float = 1.0f,
     /** 是否启用密度重算 */
     val adaptEnabled: Boolean = true,
-    /** 当前系统 Density（Compose LocalDensity.current.density） */
+    /** 当前应用侧 Density（Compose LocalDensity.current.density） */
     val baseDensity: Float = 2f,
     /** 当前系统 fontScale（Compose LocalDensity.current.fontScale） */
     val systemFontScale: Float = 1f,
     /** 安全区遮挡（物理像素），车机挖孔屏 / 厂商常驻状态栏需传入 */
     val safeInsets: SafeInsets = SafeInsets.NONE,
-    /** 适配参数（设计基准 / 缩放上下限 / 触控目标尺寸） */
+    /** 适配参数（设计基准 / 缩放上下限 / 触控目标尺寸 / 物理安全带） */
     val config: AdaptConfig = AdaptConfig.DEFAULT,
+    /**
+     * 系统侧 density（px/dp）——仅用于密度来源背离诊断。
+     * 宿主可用 Resources.getSystem().displayMetrics.density 取得；取不到时传 null。
+     */
+    val systemDensity: Float? = null,
+    /** 宿主已知真实屏幕对角线范围（英寸），可把物理安全带区间收窄 */
+    val diagonalInches: DiagonalRange? = null,
+    /**
+     * 用户界面缩放倍率（guard 模式下参与物理安全带收敛）。
+     * 注意：guard 模式的密度收敛只认 userScale，不认 zoomFactor；
+     * 宿主应与 zoomFactor 传同一个设置值，否则界面缩放在 guard 路径不生效。
+     */
+    val userScale: Float = 1f,
+    /** 用户字号倍率（guard 模式参与字号带收敛） */
+    val userFontScale: Float = 1f,
+    /** 四边百分比边距（guard 模式参与可用画布折算） */
+    val edgeInsets: EdgeInsetsPercent = EdgeInsetsPercent.ZERO,
 ) {
     /**
      * 对给定物理像素约束执行归一化。
@@ -40,6 +57,11 @@ class DensityAdapter(
             adaptEnabled = adaptEnabled,
             safeInsets = safeInsets,
             config = config,
+            systemDensity = systemDensity,
+            diagonalInches = diagonalInches,
+            userScale = userScale,
+            userFontScale = userFontScale,
+            edgeInsets = edgeInsets,
         )
 
     /** 仅 fontScale 钳制 */

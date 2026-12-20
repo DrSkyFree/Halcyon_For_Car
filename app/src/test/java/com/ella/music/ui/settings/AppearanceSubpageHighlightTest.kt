@@ -5,18 +5,6 @@ import org.junit.Test
 
 class AppearanceSubpageHighlightTest {
     @Test
-    fun mapsBackgroundTertiaryKeys() {
-        listOf(
-            "beautiful_lyrics",
-            "beautiful_lyrics_speed",
-            "beautiful_lyrics_blur",
-            "beautiful_lyrics_brightness"
-        ).forEach { key ->
-            assertEquals(key, APPEARANCE_PAGE_THEME, appearanceSubpageForHighlight(key))
-        }
-    }
-
-    @Test
     fun mapsPlayerTertiaryKeys() {
         listOf(
             "player_page",

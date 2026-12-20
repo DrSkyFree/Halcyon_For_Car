@@ -29,7 +29,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_LYRICS_SUST
 import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_LYRICS_SUSTAIN_TAIL_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_RAINBOW_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_SUSTAIN_MOTION
-import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_HDR_HIGHLIGHT_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_CJK_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_NAME
@@ -132,8 +131,6 @@ interface LyricSettingsAccess {
     val appleMusicLyricsSustainTailMode: Flow<Int>
     val lyricRainbowEnabled: Flow<Boolean>
     val lyricSustainMotion: Flow<Boolean>
-    val lyricHdrHighlightEnabled: Flow<Boolean>
-    val lyricHdrBrightness: Flow<Int>
     val lyricOpeningTemplate: Flow<String>
     val lyricOpeningAsFallback: Flow<Boolean>
 
@@ -186,8 +183,6 @@ interface LyricSettingsAccess {
     suspend fun setAppleMusicLyricsSustainTailMode(mode: Int)
     suspend fun setLyricRainbowEnabled(enabled: Boolean)
     suspend fun setLyricSustainMotion(enabled: Boolean)
-    suspend fun setLyricHdrHighlightEnabled(enabled: Boolean)
-    suspend fun setLyricHdrBrightness(tenths: Int)
     suspend fun setLyricOpeningTemplate(template: String)
     suspend fun setLyricOpeningAsFallback(enabled: Boolean)
     suspend fun setLyricPerspectiveEffect(enabled: Boolean)
@@ -286,12 +281,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.data.map { it[KEY_LYRIC_RAINBOW_ENABLED] ?: false }
     override val lyricSustainMotion: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_LYRIC_SUSTAIN_MOTION] ?: true }
-    override val lyricHdrHighlightEnabled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_LYRIC_HDR_HIGHLIGHT_ENABLED] ?: false }
-    override val lyricHdrBrightness: Flow<Int> = context.dataStore.data.map {
-        (it[SettingsManager.KEY_LYRIC_HDR_BRIGHTNESS] ?: SettingsManager.DEFAULT_LYRIC_HDR_BRIGHTNESS)
-            .coerceIn(SettingsManager.LYRIC_HDR_BRIGHTNESS_MIN, SettingsManager.LYRIC_HDR_BRIGHTNESS_MAX)
-    }
     override val lyricOpeningTemplate: Flow<String> =
         context.dataStore.data.map { it[KEY_LYRIC_OPENING_TEMPLATE] ?: "" }
     override val lyricOpeningAsFallback: Flow<Boolean> =
@@ -466,17 +455,6 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
 
     override suspend fun setLyricSustainMotion(enabled: Boolean) {
         context.dataStore.edit { it[KEY_LYRIC_SUSTAIN_MOTION] = enabled }
-    }
-
-    override suspend fun setLyricHdrHighlightEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_LYRIC_HDR_HIGHLIGHT_ENABLED] = enabled }
-    }
-
-    override suspend fun setLyricHdrBrightness(tenths: Int) {
-        context.dataStore.edit {
-            it[SettingsManager.KEY_LYRIC_HDR_BRIGHTNESS] =
-                tenths.coerceIn(SettingsManager.LYRIC_HDR_BRIGHTNESS_MIN, SettingsManager.LYRIC_HDR_BRIGHTNESS_MAX)
-        }
     }
 
     override suspend fun setLyricOpeningTemplate(template: String) {

@@ -37,7 +37,6 @@ internal fun VisualizerSheetContent(
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     val rainbow by settingsManager.audioVisualizerRainbow.collectAsState(initial = false)
-    val blurRadius by settingsManager.audioVisualizerBlur.collectAsState(initial = 0)
     val visualizerStyle by settingsManager.audioVisualizerStyle.collectAsState(
         initial = SettingsManager.DEFAULT_AUDIO_VISUALIZER_STYLE
     )
@@ -128,14 +127,6 @@ internal fun VisualizerSheetContent(
                 val next = snapAudioVisualizerHeight(it)
                 scope.launch { settingsManager.setAudioVisualizerHeight(next) }
             }
-        )
-        SettingsIntSliderPreference(
-            title = stringResource(R.string.player_visualizer_blur),
-            summary = stringResource(R.string.player_visualizer_blur_summary),
-            valueText = "$blurRadius dp",
-            value = blurRadius,
-            valueRange = 0..40,
-            onValueChange = { scope.launch { settingsManager.setAudioVisualizerBlur(it) } }
         )
         SettingsIntSliderPreference(
             title = stringResource(R.string.player_visualizer_opacity),

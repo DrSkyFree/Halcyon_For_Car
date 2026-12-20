@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
@@ -131,10 +132,10 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
             )
         } else {
             MiniBarMaterial(
-                topColor = Color(0xFFFFFFFF),
-                bottomColor = Color(0xFFF5F6F9),
-                topEdgeHighlight = Color(0xB3FFFFFF),
-                bottomEdgeShade = Color(0x140A0E1C),
+                topColor = Color(0xFFF2F4FA),
+                bottomColor = Color(0xFFE6EAF4),
+                topEdgeHighlight = Color(0xCCFFFFFF),
+                bottomEdgeShade = Color(0x1F0A0E1C),
                 outline = Color(0x85FFFFFF),
                 innerTopHighlight = Color(0x47FFFFFF),
                 shadowNear = Color(0x12141A30),
@@ -358,7 +359,9 @@ internal fun MiniCoverDisc(
     coverContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     discSize: Dp = 87.dp,
-    coverSize: Dp = 79.dp
+    coverSize: Dp = 79.dp,
+    /** 封面代表色：流光进度环据此调整色相，既跟随封面又与封面本身区分开。 */
+    coverSeedColor: Color? = null
 ) {
     Box(
         modifier = modifier.size(discSize),
@@ -394,18 +397,25 @@ internal fun MiniCoverDisc(
         ) {
             coverContent()
         }
-        // 进度环：5dp 轨道 + 6dp 发光弧，起点在 12 点方向。
+        // 进度环：细轨道 + 柔和彩虹流光。流光头在已播过的弧尾追赶，
+        // 颜色由封面主色做色相偏移得到——跟随封面变化，但与封面本身明显区分。
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
-                    val stroke = 5.dp.toPx()
+                    val stroke = 2.6.dp.toPx()
                     val inset = stroke / 2f + 1.dp.toPx()
                     val arcSize = androidx.compose.ui.geometry.Size(
                         size.width - inset * 2,
                         size.height - inset * 2
                     )
+                    val p = progress.coerceIn(0f, 1f)
+                    val playedSweep = 360f * p
+                    // 彩虹色带：围绕封面主色做 ±50° 色相偏移，形成柔和的彩色渐变。
+                    val base = coverSeedColor ?: material.ringBar
+                    val flowColors = flowSpectrum(base)
                     onDrawBehind {
+                        // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
                             color = material.ringTrack,
                             startAngle = 0f,
@@ -415,18 +425,68 @@ internal fun MiniCoverDisc(
                             size = arcSize,
                             style = Stroke(width = stroke)
                         )
+                        if (p <= 0.001f) return@onDrawBehind
+                        // 已播过的弧：柔和彩虹渐变，端点带一点透明，避免生硬截断。
                         drawArc(
-                            color = material.ringBar,
+                            brush = Brush.sweepGradient(
+                                0f to flowColors[0].copy(alpha = 0.35f),
+                                0.28f to flowColors[1].copy(alpha = 0.85f),
+                                0.56f to flowColors[2].copy(alpha = 0.95f),
+                                0.78f to flowColors[3].copy(alpha = 0.85f),
+                                1f to flowColors[4].copy(alpha = 0.35f),
+                                center = center,
+                            ),
                             startAngle = 0f,
-                            sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                            sweepAngle = playedSweep,
                             useCenter = false,
                             topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
                             size = arcSize,
-                            style = Stroke(width = stroke + 1.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        )
+                        // 追赶光头：一小段更亮更实的弧紧跟进度端点，营造「流光在追」的感觉。
+                        val headSweep = (playedSweep - 14f).coerceAtLeast(6f)
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                0f to Color.Transparent,
+                                1f to flowColors.last().copy(alpha = 0.95f),
+                                center = center,
+                            ),
+                            startAngle = playedSweep - headSweep,
+                            sweepAngle = headSweep,
+                            useCenter = false,
+                            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(
+                                width = stroke + 1.1.dp.toPx(),
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            )
                         )
                     }
                 }
         )
+    }
+}
+
+/**
+ * 以封面主色为基准生成一圈柔和的彩虹色带。
+ *
+ * 色相在基准色附近做偏移（而不是换成完全无关的彩虹），
+ * 因此进度环既跟随封面动态变化，又能与封面本身明显区分开；
+ * 夜间模式再整体提亮，保证在深色封面上依然可读。
+ */
+private fun flowSpectrum(base: Color): List<Color> {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+    val hue = hsv[0]
+    val sat = hsv[1].coerceIn(0f, 1f)
+    val value = hsv[2].coerceIn(0f, 1f)
+    val offsets = floatArrayOf(-46f, -18f, 0f, 26f, 52f)
+    return offsets.map { off ->
+        val h = ((hue + off) % 360f + 360f) % 360f
+        // 饱和度略降、亮度略提：鲜艳但不过曝，长时间看不刺眼。
+        val s = (sat * 0.86f).coerceIn(0.28f, 0.86f)
+        val v = (value * 0.94f + 0.16f).coerceIn(0.42f, 0.96f)
+        Color.hsv(h, s, v)
     }
 }
 

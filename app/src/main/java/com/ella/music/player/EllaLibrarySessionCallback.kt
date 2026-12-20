@@ -27,11 +27,8 @@ internal class EllaLibrarySessionCallback(
             .buildUpon()
         if (controller.isTrusted) {
             sessionCommandsBuilder
-                .add(SessionCommand(PlaybackService.ACTION_TOGGLE_TRANSLATION, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackService.ACTION_TOGGLE_FAVORITE, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackService.ACTION_TOGGLE_DESKTOP_LYRIC, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackService.ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY))
-                .add(SessionCommand(PlaybackService.ACTION_UPDATE_NOTIFICATION_LYRIC, Bundle.EMPTY))
                 .add(SessionCommand(PlaybackService.ACTION_SYNC_PLAYBACK_MODE, Bundle.EMPTY))
         }
         val sessionCommands = sessionCommandsBuilder.build()
@@ -67,7 +64,6 @@ internal class EllaLibrarySessionCallback(
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
         val handled = when (customCommand.customAction) {
-            PlaybackService.ACTION_UPDATE_NOTIFICATION_LYRIC -> service.updateNotificationLyricPresentation(args)
             PlaybackService.ACTION_SYNC_PLAYBACK_MODE -> service.syncPlaybackModeFromApp(args)
             else -> service.handleNotificationCustomAction(customCommand.customAction)
         }

@@ -23,7 +23,6 @@ import com.ella.music.data.repository.MusicRepository
 import com.ella.music.data.repository.isWebDavRemoteSong
 import com.ella.music.data.repository.isFileLibraryRemoteSong
 import com.ella.music.player.ExoPlayerManager
-import com.ella.music.player.MediaNotificationLyricPatchPolicy
 import com.ella.music.player.PlaybackService
 import com.ella.music.player.adjacentPlaylistIndex
 import com.ella.music.player.isSamePlaybackIdentity
@@ -54,7 +53,6 @@ private const val LYRIC_POSITION_BACKWARD_DRIFT_TOLERANCE_MS = 600L
 // Compose lyrics interpolate between position samples on the display clock. 10 Hz is therefore
 // visually smooth while avoiding a 20 Hz controller query / bridge dispatch loop all day.
 private const val PLAYBACK_POSITION_UPDATE_INTERVAL_MS = 100L
-private const val SEEK_EXTERNAL_LYRIC_SYNC_DEBOUNCE_MS = 80L
 private const val LIVE_UPDATE_ARTWORK_SIZE = 256
 private const val NOTIFICATION_ARTWORK_TIMEOUT_MS = 6_000L
 private const val AB_REPEAT_MIN_LENGTH_MS = 300L
@@ -249,9 +247,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
         }.getOrNull()
     }
-    private var bluetoothLyricEnabled = false
-    private var bluetoothLyricTranslationEnabled = true
-    private var bluetoothLyricPronunciationEnabled = false
     private var lyricSourceMode = SettingsManager.LYRIC_SOURCE_AUTO
     private var lyricOffsetOverrides = emptyMap<String, Long>()
     private var lyricBlacklistRules = emptyList<LyricBlacklistRule>()
@@ -263,9 +258,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var previousButtonAction = SettingsManager.PREVIOUS_BUTTON_PREVIOUS
     private var pausedSwitchMode = SettingsManager.PAUSED_SWITCH_MODE_KEEP_PAUSED
     private var manualSeekAfterPreviousButton = false
-    private var lastBluetoothLyricPayload: Pair<String, String?>? = null
-    private var bluetoothLyricRetryJob: Job? = null
-    private var externalLyricResendJob: Job? = null
     private var loadedLyricSongKey: String? = null
     private var lastLyricPositionSongKey: String? = null
     private var lastLyricPositionMs: Long = 0L
@@ -291,7 +283,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         observeWebDavMetadataRevision()
         observePlayState()
         initLyricPageTranslation()
-        initBluetoothLyric()
         playbackSettingsBridge.initShuffleMode()
         playbackSettingsBridge.initShufflePolicies()
         playbackSettingsBridge.initPlayNextMode()
@@ -311,51 +302,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         playbackSettingsBridge.initExternalPlaybackSync()
     }
 
-    private fun initBluetoothLyric() {
-        viewModelScope.launch {
-            bluetoothLyricTranslationEnabled = settingsManager.bluetoothLyricTranslation.first()
-            bluetoothLyricPronunciationEnabled = settingsManager.bluetoothLyricPronunciation.first()
-            if (bluetoothLyricTranslationEnabled && bluetoothLyricPronunciationEnabled) {
-                bluetoothLyricTranslationEnabled = false
-                settingsManager.setBluetoothLyricTranslation(false)
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.bluetoothLyricEnabled.distinctUntilChanged().collect { enabled ->
-                bluetoothLyricEnabled = enabled
-                lastBluetoothLyricPayload = null
-
-                if (enabled) {
-                    resendBluetoothLyric()
-                } else {
-                    bluetoothLyricRetryJob?.cancel()
-                    playerManager.clearBluetoothLyric()
-                }
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.bluetoothLyricTranslation.distinctUntilChanged().collect { enabled ->
-                bluetoothLyricTranslationEnabled = enabled
-                if (enabled && bluetoothLyricPronunciationEnabled) {
-                    bluetoothLyricPronunciationEnabled = false
-                    settingsManager.setBluetoothLyricPronunciation(false)
-                }
-                lastBluetoothLyricPayload = null
-                if (bluetoothLyricEnabled) resendBluetoothLyric(force = true)
-            }
-        }
-        viewModelScope.launch {
-            settingsManager.bluetoothLyricPronunciation.distinctUntilChanged().collect { enabled ->
-                bluetoothLyricPronunciationEnabled = enabled
-                if (enabled && bluetoothLyricTranslationEnabled) {
-                    bluetoothLyricTranslationEnabled = false
-                    settingsManager.setBluetoothLyricTranslation(false)
-                }
-                lastBluetoothLyricPayload = null
-                if (bluetoothLyricEnabled) resendBluetoothLyric(force = true)
-            }
-        }
-    }
 
     private fun initPreviousButtonAction() {
         viewModelScope.launch {
@@ -418,7 +364,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             settingsManager.lyricOffsetOverrides.distinctUntilChanged().collect { overrides ->
                 lyricOffsetOverrides = overrides
-                applyCurrentLyricOffset(notifyExternal = true)
+                applyCurrentLyricOffset()
             }
         }
     }
@@ -430,10 +376,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 lyricBlacklistRules = rules.map(::LyricBlacklistRule)
                 if (!initialized) {
                     initialized = true
-                    applyCurrentLyricOffset(notifyExternal = false)
+                    applyCurrentLyricOffset()
                     return@collect
                 }
-                applyCurrentLyricOffset(notifyExternal = true)
+                applyCurrentLyricOffset()
             }
         }
     }
@@ -445,10 +391,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 hideLyricExtraInfo = enabled
                 if (!initialized) {
                     initialized = true
-                    applyCurrentLyricOffset(notifyExternal = false)
+                    applyCurrentLyricOffset()
                     return@collect
                 }
-                applyCurrentLyricOffset(notifyExternal = true)
+                applyCurrentLyricOffset()
             }
         }
     }
@@ -466,10 +412,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 lyricOpeningAsFallback = fallback
                 if (!initialized) {
                     initialized = true
-                    applyCurrentLyricOffset(notifyExternal = false)
+                    applyCurrentLyricOffset()
                     return@collect
                 }
-                applyCurrentLyricOffset(notifyExternal = true)
+                applyCurrentLyricOffset()
             }
         }
     }
@@ -487,56 +433,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun sendBluetoothLyric(index: Int, lyrics: List<LyricLine>) {
-        if (!bluetoothLyricEnabled) return
-        if (!playerManager.isPlaying.value) return
-
-        val payload = lyrics.bluetoothPayloadAt(
-            index = index,
-            includeTranslation = bluetoothLyricTranslationEnabled,
-            includePronunciation = bluetoothLyricPronunciationEnabled
-        ) ?: return
-        if (payload == lastBluetoothLyricPayload) return
-
-        if (playerManager.updateBluetoothLyric(payload.first, payload.second)) {
-            lastBluetoothLyricPayload = payload
-            bluetoothLyricRetryJob?.cancel()
-        } else {
-            scheduleBluetoothLyricRetry()
-        }
-    }
-
-    private fun resendBluetoothLyric(force: Boolean = false) {
-        if (!bluetoothLyricEnabled || !isPlaying.value) return
-
-        val index = _currentLyricIndex.value
-        val currentLyrics = loadedLyricsForCurrentSong()
-        if (currentLyrics.isEmpty()) return
-        val payload = currentLyrics.bluetoothPayloadAt(
-            index = index,
-            includeTranslation = bluetoothLyricTranslationEnabled,
-            includePronunciation = bluetoothLyricPronunciationEnabled
-        ) ?: return
-        if (!force && payload == lastBluetoothLyricPayload) return
-
-        if (playerManager.updateBluetoothLyric(payload.first, payload.second, force = force)) {
-            lastBluetoothLyricPayload = payload
-            bluetoothLyricRetryJob?.cancel()
-        } else {
-            scheduleBluetoothLyricRetry()
-        }
-    }
-
-    private fun scheduleBluetoothLyricRetry() {
-        bluetoothLyricRetryJob?.cancel()
-        val scheduledSongKey = currentSong.value?.lyricIdentityKey()
-        bluetoothLyricRetryJob = viewModelScope.launch {
-            delay(MediaNotificationLyricPatchPolicy.MIN_PATCH_INTERVAL_MS)
-            if (currentSong.value?.lyricIdentityKey() != scheduledSongKey) return@launch
-            if (!bluetoothLyricEnabled || !isPlaying.value) return@launch
-            resendBluetoothLyric(force = true)
-        }
-    }
 
     private fun startPositionUpdates() {
         if (positionUpdateJob?.isActive == true) return
@@ -670,7 +566,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     return@collectLatest
                 }
                 loadedLyricSongKey = loadedKey
-                setLoadedLyrics(activeSong, songLyrics, notifyExternal = false)
+                setLoadedLyrics(activeSong, songLyrics)
                 _lyricsLoading.value = false
                 // Artwork is a notification nicety; it must never pin the lyric page in a
                 // loading state, so it gets a bounded fetch after lyrics are committed.
@@ -729,13 +625,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             playerManager.isPlaying.collect { playing ->
                 if (lastSentPlayingState != playing) {
                     lastSentPlayingState = playing
-                    if (!playing) {
-                        playerManager.clearBluetoothLyric()
-                        lastBluetoothLyricPayload = null
-                        bluetoothLyricRetryJob?.cancel()
-                    } else {
-                        resendBluetoothLyric(force = true)
-                    }
                 }
             }
         }
@@ -792,11 +681,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (index != _currentLyricIndex.value) {
             _currentLyricIndex.value = index
-
-            if (index >= 0 && index < currentLyrics.size) {
-                sendBluetoothLyric(index, currentLyrics)
-            }
-
         }
         lastLyricPositionSongKey = songKey
         lastLyricPositionMs = effectivePosition
@@ -845,21 +729,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun setLoadedLyrics(
         song: Song,
-        rawLyrics: List<LyricLine>,
-        notifyExternal: Boolean
+        rawLyrics: List<LyricLine>
     ) {
         // Do not expose the old list while the new list is being transformed. The key is set
         // again only after the display-time offset/blacklist pipeline has completed.
         _lyricsSongKey.value = null
         _currentLyricIndex.value = -1
         _rawLyrics.value = rawLyrics
-        applyCurrentLyricOffset(song = song, notifyExternal = notifyExternal)
+        applyCurrentLyricOffset(song = song)
         _lyricsSongKey.value = song.lyricIdentityKey()
     }
 
     private fun applyCurrentLyricOffset(
-        song: Song? = currentSong.value,
-        notifyExternal: Boolean = false
+        song: Song? = currentSong.value
     ) {
         if (song == null) {
             _lyricsSongKey.value = null
@@ -886,11 +768,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             _currentLyricIndex.value = -1
             suppressLeadingZeroLyric = true
             updateCurrentLyricIndex()
-            lastBluetoothLyricPayload = null
-        }
-        if (!notifyExternal) return
-        if (!loadedLyricsForCurrentSong().isEmpty()) {
-            resendBluetoothLyric(force = true)
         }
     }
 
@@ -1414,8 +1291,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _lyricsSongKey.value = null
         _currentLyricIndex.value = -1
         _lyricsLoading.value = true
-        lastBluetoothLyricPayload = null
-        bluetoothLyricRetryJob?.cancel()
         val songLyrics = try {
             val availability = repository.getLyricFormatAvailability(song)
             _lyricFormatAvailability.value = availability
@@ -1439,19 +1314,15 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             )
             if (currentSong.value?.lyricIdentityKey() == songKey) {
                 loadedLyricSongKey = songKey
-                setLoadedLyrics(song, emptyList(), notifyExternal = false)
+                setLoadedLyrics(song, emptyList())
                 _lyricsLoading.value = false
             }
             return
         }
         if (currentSong.value?.lyricIdentityKey() != songKey) return
         loadedLyricSongKey = songKey
-        setLoadedLyrics(song, songLyrics, notifyExternal = false)
+        setLoadedLyrics(song, songLyrics)
         _lyricsLoading.value = false
-        val displayedLyrics = loadedLyricsForCurrentSong()
-        if (!displayedLyrics.isEmpty() && bluetoothLyricEnabled) {
-            resendBluetoothLyric(force = true)
-        }
     }
 
     fun startSleepTimer(
@@ -1496,46 +1367,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _showLyricPronunciation.value = enabled
     }
 
-    fun setBluetoothLyricEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setBluetoothLyricEnabled(enabled)
-            bluetoothLyricEnabled = enabled
-            lastBluetoothLyricPayload = null
-
-            if (enabled) {
-                resendBluetoothLyric()
-            } else {
-                bluetoothLyricRetryJob?.cancel()
-                playerManager.clearBluetoothLyric()
-            }
-        }
-    }
-
-    fun setBluetoothLyricTranslation(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setBluetoothLyricTranslation(enabled)
-            bluetoothLyricTranslationEnabled = enabled
-            if (enabled && bluetoothLyricPronunciationEnabled) {
-                bluetoothLyricPronunciationEnabled = false
-                settingsManager.setBluetoothLyricPronunciation(false)
-            }
-            lastBluetoothLyricPayload = null
-            if (bluetoothLyricEnabled) resendBluetoothLyric(force = true)
-        }
-    }
-
-    fun setBluetoothLyricPronunciation(enabled: Boolean) {
-        viewModelScope.launch {
-            settingsManager.setBluetoothLyricPronunciation(enabled)
-            bluetoothLyricPronunciationEnabled = enabled
-            if (enabled && bluetoothLyricTranslationEnabled) {
-                bluetoothLyricTranslationEnabled = false
-                settingsManager.setBluetoothLyricTranslation(false)
-            }
-            lastBluetoothLyricPayload = null
-            if (bluetoothLyricEnabled) resendBluetoothLyric(force = true)
-        }
-    }
 
     override fun onCleared() {
         val pendingStatsFlush = playbackStatsTracker.takePendingFlush()
@@ -1549,7 +1380,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         super.onCleared()
-        externalLyricResendJob?.cancel()
         positionUpdateJob?.cancel()
         sleepTimerController.dispose()
         playerManager.disconnect()

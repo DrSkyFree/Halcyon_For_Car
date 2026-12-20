@@ -1,5 +1,7 @@
 package com.ella.music.core.adapter
 
+import kotlin.math.roundToInt
+
 /**
  * 分辨率智能适配核心算法。
  *
@@ -48,6 +50,11 @@ object AdaptAlgorithm {
         adaptEnabled: Boolean,
         safeInsets: SafeInsets = SafeInsets.NONE,
         config: AdaptConfig = AdaptConfig.DEFAULT,
+        systemDensity: Float? = null,
+        diagonalInches: DiagonalRange? = null,
+        userScale: Float = 1f,
+        userFontScale: Float = 1f,
+        edgeInsets: EdgeInsetsPercent = EdgeInsetsPercent.ZERO,
     ): AdapterResult {
         val profile = DisplayProfile.detect(physicalWidthPx, physicalHeightPx)
         val safeBaseDensity = baseDensity.coerceAtLeast(BASE_DENSITY_MIN)
@@ -67,16 +74,49 @@ object AdaptAlgorithm {
         val designH = if (usePortrait) config.portraitDesignHeightDp else config.landscapeDesignHeightDp
 
         // ④ densityScale（适配的本体）
-        val tierScaleMax = tierScaleMax(profile.tier)
-        val scaleUpper = maxOf(config.scaleMax, tierScaleMax)
+        val rawFit = minOf(rawW / designW, rawH / designH)
+        val guard = config.physicalGuard
         val densityScale = if (adaptEnabled) {
-            minOf(rawW / designW, rawH / designH)
-                .coerceIn(config.scaleMin, scaleUpper)
+            if (guard != null) {
+                // guard 模式：贴合系数不做本地钳制，交由物理安全带统一裁决
+                rawFit
+            } else {
+                val tierScaleMax = tierScaleMax(profile.tier)
+                val scaleUpper = maxOf(config.scaleMax, tierScaleMax)
+                rawFit.coerceIn(config.scaleMin, scaleUpper)
+            }
         } else {
             1.0f
         }
 
-        // ⑤ 总缩放有界：界面缩放（zoomFactor）与分辨率适配（densityScale）叠乘后，
+        // ⑤ 物理安全带收敛（guard 模式）：密度回灌后重算排版 spec——
+        //    spec 与渲染必须同源，否则排版会与最终画布脱节。
+        if (guard != null) {
+            return computeGuarded(
+                profile = profile,
+                physicalWidthPx = physicalWidthPx,
+                physicalHeightPx = physicalHeightPx,
+                baseDensity = safeBaseDensity,
+                currentFontScale = currentFontScale,
+                adaptEnabled = adaptEnabled,
+                effectiveInsets = effectiveInsets,
+                usableWidthPx = usableWidthPx,
+                usableHeightPx = usableHeightPx,
+                rawW = rawW,
+                rawH = rawH,
+                usePortrait = usePortrait,
+                fitScale = densityScale,
+                config = config,
+                guard = guard,
+                systemDensity = systemDensity,
+                diagonalInches = diagonalInches,
+                userScale = userScale,
+                userFontScale = userFontScale,
+                edgeInsets = edgeInsets,
+            )
+        }
+
+        // ⑥ 总缩放有界：界面缩放（zoomFactor）与分辨率适配（densityScale）叠乘后，
         //    总量必须仍然落在设备允许的密度区间内。
         //    这是「使用设备 / 屏幕缩放与边距调整 / 分辨率适配」三项同时开启时
         //    界面不会被推到异常偏大或偏小的根因：
@@ -84,51 +124,47 @@ object AdaptAlgorithm {
         //    - effectiveZoom 记录用户缩放真正生效的部分，超限时回落到上限；
         //    - 排版参数在最终密度下重新推导，缩放后画布变窄也不会沿用旧布局。
         val safeZoom = zoomFactor.coerceIn(0.5f, 2f)
+        val tierScaleMax = tierScaleMax(profile.tier)
+        val scaleUpper = maxOf(config.scaleMax, tierScaleMax)
         val totalScale = (densityScale * safeZoom).coerceIn(config.scaleMin, scaleUpper)
         val effectiveZoom = if (densityScale > 0f) totalScale / densityScale else safeZoom
 
-        // ⑥ 新 density + fontScale 钳制
+        // ⑦ 新 density + fontScale 钳制
         val newDensity = safeBaseDensity * totalScale
         val clampedFontScale = currentFontScale.coerceIn(config.fontScaleMin, config.fontScaleMax)
 
-        // ⑦ 有效逻辑画布（应用最终 density 后，已扣安全区与用户边距）
+        // ⑧ 有效逻辑画布（应用最终 density 后，已扣安全区与用户边距）
         val windowW = (usableWidthPx / newDensity).coerceAtLeast(config.minContentWidthDp)
         val windowH = (usableHeightPx / newDensity).coerceAtLeast(config.minContentHeightDp)
 
-        // ⑧ 排版参数（按最终画布推导，缩放后画布变窄也不会沿用旧布局）
+        // ⑨ 排版参数（按最终画布推导，缩放后画布变窄也不会沿用旧布局）
         val layout = if (usePortrait) {
             computePortraitLayout(windowW, windowH, effectiveZoom, config)
         } else {
             computeLandscapeLayout(windowW, windowH, effectiveZoom, config)
         }
 
-        // ⑨ 宽 / 高分级
+        // ⑩ 宽 / 高分级
         val widthClass = classifyWidth(layout.stageWidthDp, effectiveZoom)
         val heightClass = classifyHeight(layout.bodyHeightDp, effectiveZoom)
 
-        val spec = ResolutionSpec(
+        val spec = buildSpec(
+            profile = profile,
             physicalWidthPx = physicalWidthPx,
             physicalHeightPx = physicalHeightPx,
-            rawWidthDp = rawW,
-            rawHeightDp = rawH,
-            windowWidthDp = windowW,
-            windowHeightDp = windowH,
+            baseDensity = safeBaseDensity,
+            newDensity = newDensity,
             densityScale = densityScale,
             totalScale = totalScale,
             effectiveZoom = effectiveZoom,
-            uiScaleFactor = effectiveZoom.coerceIn(0.5f, 2f),
-            stageWidthDp = layout.stageWidthDp,
-            bodyHeightDp = layout.bodyHeightDp,
-            widthClass = widthClass,
-            heightClass = heightClass,
-            displayTier = profile.tier,
-            isPortrait = usePortrait,
-            aspectRatio = profile.aspectRatio,
-            safeInsetLeftDp = effectiveInsets.left / newDensity,
-            safeInsetTopDp = effectiveInsets.top / newDensity,
-            safeInsetRightDp = effectiveInsets.right / newDensity,
-            safeInsetBottomDp = effectiveInsets.bottom / newDensity,
-            recommendedTouchTargetDp = config.recommendedTouchTargetDp,
+            rawW = rawW,
+            rawH = rawH,
+            usableWidthPx = usableWidthPx,
+            usableHeightPx = usableHeightPx,
+            effectiveInsets = effectiveInsets,
+            usePortrait = usePortrait,
+            uiScaleFactor = effectiveZoom,
+            config = config,
         )
         return AdapterResult(
             newDensity = newDensity,
@@ -264,18 +300,214 @@ object AdaptAlgorithm {
         val stageWidthDp: Float,
         val bodyHeightDp: Float,
     )
+    /**
+     * guard 模式主流程：物理安全带裁决 → 回灌密度 → **重算排版 spec**。
+     *
+     * 重算是必须的：安全带会按物理尺寸带与画布带抬升或回压总倍率
+     * （如 density 误报 1.0 的 1080P 车机，dp-fit 倍率 2.0 会被物理下限/全局顶共同收敛；
+     * 720P 小屏冲突时则保物理下限），若沿用旧 spec，
+     * 左栏宽度 / 舞台宽度会与最终画布脱节 → 挤压或拉伸。
+     */
+    private fun computeGuarded(
+        profile: DisplayProfile,
+        physicalWidthPx: Int,
+        physicalHeightPx: Int,
+        baseDensity: Float,
+        currentFontScale: Float,
+        adaptEnabled: Boolean,
+        effectiveInsets: SafeInsets,
+        usableWidthPx: Int,
+        usableHeightPx: Int,
+        rawW: Float,
+        rawH: Float,
+        usePortrait: Boolean,
+        fitScale: Float,
+        config: AdaptConfig,
+        guard: PhysicalGuardConfig,
+        systemDensity: Float?,
+        diagonalInches: DiagonalRange?,
+        userScale: Float,
+        userFontScale: Float,
+        edgeInsets: EdgeInsetsPercent,
+    ): AdapterResult {
+        val screenProfile = CarScreenProfile(
+            physicalWidthPx = physicalWidthPx,
+            physicalHeightPx = physicalHeightPx,
+            baseDensity = baseDensity,
+            systemDensity = systemDensity,
+            diagonalInches = diagonalInches,
+        )
+
+        // 百分比边距（设置页滑动值）进一步收窄可用画布
+        val bandUsableW = usableWidthPx * (100 - edgeInsets.left.coerceIn(0, 40) -
+            edgeInsets.right.coerceIn(0, 40)).coerceIn(20, 100) / 100f
+        val bandUsableH = usableHeightPx * (100 - edgeInsets.top.coerceIn(0, 40) -
+            edgeInsets.bottom.coerceIn(0, 40)).coerceIn(20, 100) / 100f
+
+        val carScale = CarScalePolicy.resolve(
+            input = CarScaleInput(
+                physicalWidthPx = physicalWidthPx,
+                physicalHeightPx = physicalHeightPx,
+                baseDensity = baseDensity,
+                adaptScale = fitScale,
+                userScale = userScale,
+                systemFontScale = currentFontScale,
+                userFontScale = userFontScale,
+                usableWidthPx = bandUsableW,
+                usableHeightPx = bandUsableH,
+                systemDensity = systemDensity,
+                diagonalInches = diagonalInches,
+                profile = screenProfile,
+            ),
+            guard = guard,
+        )
+
+        // 系统字号层：安全带内部已按系统字号区间钳制，此处保持与纯 dp 路径同构
+        val clampedFontScale = currentFontScale.coerceIn(config.fontScaleMin, config.fontScaleMax)
+
+        val spec = buildSpec(
+            profile = profile,
+            physicalWidthPx = physicalWidthPx,
+            physicalHeightPx = physicalHeightPx,
+            baseDensity = baseDensity,
+            newDensity = carScale.finalDensity,
+            densityScale = fitScale,
+            totalScale = carScale.guardedTotalScale,
+            effectiveZoom = carScale.effectiveUserScale,
+            rawW = rawW,
+            rawH = rawH,
+            usableWidthPx = bandUsableW.roundToInt(),
+            usableHeightPx = bandUsableH.roundToInt(),
+            effectiveInsets = effectiveInsets,
+            usePortrait = usePortrait,
+            uiScaleFactor = carScale.effectiveUserScale,
+            config = config,
+            extra = SpecDiagnostics(
+                ppiMin = screenProfile.ppiMin,
+                ppiMax = screenProfile.ppiMax,
+                textMmMin = carScale.textHeightMmMin,
+                textMmMax = carScale.textHeightMmMax,
+                touchMmMin = carScale.touchTargetMmMin,
+                touchMmMax = carScale.touchTargetMmMax,
+                densityDivergence = screenProfile.densityDivergence ?: 1f,
+                clampReason = carScale.clampReason,
+                guardActive = true,
+            ),
+        )
+
+        return AdapterResult(
+            newDensity = carScale.finalDensity,
+            clampedFontScale = carScale.finalFontScale,
+            spec = spec,
+            profile = profile,
+            carScale = carScale,
+        )
+    }
+
+    // ================= spec 构建（纯 dp 路径与 guard 路径共用） =================
+
+    /**
+     * 依最终生效密度构建排版 spec。
+     *
+     * 抽成独立函数是为了让 guard 路径能在密度回灌后**重算**——
+     * spec 与渲染必须同源。
+     *
+     * @param totalScale 总缩放（适配 × 界面缩放，收敛后）。spec 内部不变量
+     *   `newDensity == baseDensity × totalScale`、`totalScale == densityScale × effectiveZoom`
+     *   在纯 dp 路径与 guard 路径下都成立，宿主展示与回归测试依赖它。
+     * @param effectiveZoom 用户界面缩放真正生效的比例（= totalScale / densityScale）
+     */
+    private fun buildSpec(
+        profile: DisplayProfile,
+        physicalWidthPx: Int,
+        physicalHeightPx: Int,
+        baseDensity: Float,
+        newDensity: Float,
+        densityScale: Float,
+        totalScale: Float,
+        effectiveZoom: Float,
+        rawW: Float,
+        rawH: Float,
+        usableWidthPx: Int,
+        usableHeightPx: Int,
+        effectiveInsets: SafeInsets,
+        usePortrait: Boolean,
+        uiScaleFactor: Float,
+        config: AdaptConfig,
+        extra: SpecDiagnostics? = null,
+    ): ResolutionSpec {
+        // 有效逻辑画布（应用新 density 后，已扣安全区）
+        val windowW = (usableWidthPx / newDensity).coerceAtLeast(config.minContentWidthDp)
+        val windowH = (usableHeightPx / newDensity).coerceAtLeast(config.minContentHeightDp)
+
+        // 排版参数
+        val layout = if (usePortrait) {
+            computePortraitLayout(windowW, windowH, uiScaleFactor, config)
+        } else {
+            computeLandscapeLayout(windowW, windowH, uiScaleFactor, config)
+        }
+
+        // 宽/高分级
+        val widthClass = classifyWidth(layout.stageWidthDp, uiScaleFactor)
+        val heightClass = classifyHeight(layout.bodyHeightDp, uiScaleFactor)
+
+        return ResolutionSpec(
+            physicalWidthPx = physicalWidthPx,
+            physicalHeightPx = physicalHeightPx,
+            rawWidthDp = rawW,
+            rawHeightDp = rawH,
+            windowWidthDp = windowW,
+            windowHeightDp = windowH,
+            densityScale = densityScale,
+            totalScale = totalScale,
+            effectiveZoom = effectiveZoom,
+            uiScaleFactor = uiScaleFactor.coerceIn(0.5f, 2f),
+            stageWidthDp = layout.stageWidthDp,
+            bodyHeightDp = layout.bodyHeightDp,
+            widthClass = widthClass,
+            heightClass = heightClass,
+            displayTier = profile.tier,
+            isPortrait = usePortrait,
+            aspectRatio = profile.aspectRatio,
+            safeInsetLeftDp = effectiveInsets.left / newDensity,
+            safeInsetTopDp = effectiveInsets.top / newDensity,
+            safeInsetRightDp = effectiveInsets.right / newDensity,
+            safeInsetBottomDp = effectiveInsets.bottom / newDensity,
+            recommendedTouchTargetDp = config.recommendedTouchTargetDp,
+            physicalPpiMin = extra?.ppiMin ?: 0f,
+            physicalPpiMax = extra?.ppiMax ?: 0f,
+            textPhysicalHeightMmMin = extra?.textMmMin ?: 0f,
+            textPhysicalHeightMmMax = extra?.textMmMax ?: 0f,
+            touchTargetPhysicalMmMin = extra?.touchMmMin ?: 0f,
+            touchTargetPhysicalMmMax = extra?.touchMmMax ?: 0f,
+            densityDivergence = extra?.densityDivergence ?: 1f,
+            clampReason = extra?.clampReason ?: CarScaleClampReason.NONE,
+            physicalGuardActive = extra?.guardActive ?: false,
+        )
+    }
+
+    /** guard 路径写入 spec 的物理诊断字段。 */
+    private data class SpecDiagnostics(
+        val ppiMin: Float,
+        val ppiMax: Float,
+        val textMmMin: Float,
+        val textMmMax: Float,
+        val touchMmMin: Float,
+        val touchMmMax: Float,
+        val densityDivergence: Float,
+        val clampReason: CarScaleClampReason,
+        val guardActive: Boolean,
+    )
+
 }
 
-/**
- * 适配结果。
- *
- * @param profile 屏幕画像（档位 / 方向 / 宽高比）
- */
 data class AdapterResult(
     val newDensity: Float,
     val clampedFontScale: Float,
     val spec: ResolutionSpec,
     val profile: DisplayProfile = DisplayProfile.detect(spec.physicalWidthPx, spec.physicalHeightPx),
+    /** guard 模式的物理安全带完整诊断；纯 dp 路径为 null */
+    val carScale: CarScaleResult? = null,
 ) {
     /** 密度重算系数（= spec.densityScale，便于宿主直接取用） */
     val densityScale: Float get() = spec.densityScale
@@ -286,3 +518,4 @@ data class AdapterResult(
     /** 用户界面缩放真正生效的比例（叠乘超限时小于请求值） */
     val effectiveZoom: Float get() = spec.effectiveZoom
 }
+

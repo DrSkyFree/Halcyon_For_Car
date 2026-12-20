@@ -103,7 +103,6 @@ internal fun LandscapeCoverPlaybackOverlay(
     visualizerEnabled: Boolean,
     visualizerOpacity: Float,
     coverSwipeEnabled: Boolean,
-    beautifulLyricsBackground: Boolean,
     hideNeighborCoversInitially: Boolean,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
@@ -211,9 +210,8 @@ internal fun LandscapeCoverPlaybackOverlay(
             duration = duration,
             isPlaying = isPlaying,
             // The MV landscape style keeps this focused layout even when no local MV exists.
-            // In that case the background falls back to the animated Apple Music flow (or the
-            // selected Beautiful Lyrics flow) instead of becoming a static flat colour.
-            beautifulLyricsBackground = beautifulLyricsBackground,
+            // In that case the background falls back to the palette gradient instead of becoming
+            // a static flat colour.
             videoDimAlpha = 0.24f,
             modifier = Modifier.fillMaxSize()
         )
@@ -358,30 +356,6 @@ internal fun LandscapeCoverPlaybackOverlay(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LandscapeOverlayIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = if (selected) 0.54f else 0.32f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = if (selected) Color(0xFF62E968) else LocalPlayerContentColor.current.copy(alpha = 0.92f),
-            modifier = Modifier.size(23.dp)
-        )
     }
 }
 

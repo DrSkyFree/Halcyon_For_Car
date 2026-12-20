@@ -7,6 +7,7 @@ import androidx.compose.runtime.compositionLocalOf
 import com.ella.music.core.adapter.AdaptConfig
 import com.ella.music.core.adapter.AdapterResult
 import com.ella.music.core.adapter.DensityAdapter
+import com.ella.music.core.adapter.EdgeInsetsPercent
 import com.ella.music.core.adapter.ResolutionSpec
 import com.ella.music.core.adapter.SafeInsets
 import com.ella.music.core.adapter.android.CarSafeInsetsProvider
@@ -23,8 +24,12 @@ enum class ResolutionAdaptPreset(val config: AdaptConfig) {
     /** 车机横屏：允许更大的密度下调幅度，2K 屏上元素不至于相对过小 */
     CAR_LANDSCAPE(AdaptConfig.CAR_LANDSCAPE),
 
-    /** 车机竖屏：按 540×960dp 竖屏基准推导 */
-    CAR_PORTRAIT(AdaptConfig.CAR_PORTRAIT),
+    /**
+     * 真实车机（物理安全带）：按 1080P~3K / 12~16 寸实测标定，
+     * 画布带 + 物理尺寸带（触控 11mm / 正文 4mm 硬下限）收敛总倍率，
+     * 画布与排版 spec 与最终生效密度同源重算。
+     */
+    CAR_REAL(AdaptConfig.CAR_REAL),
 
     /** 高密度屏：2.8K / 3K 车机放宽缩放上限 */
     CAR_HIGH_DENSITY(AdaptConfig.CAR_HIGH_DENSITY);
@@ -68,6 +73,9 @@ internal fun computeResolutionAdapt(
     adaptEnabled: Boolean,
     safeInsets: SafeInsets,
     preset: ResolutionAdaptPreset,
+    userScale: Float = zoomFactor,
+    userFontScale: Float = 1f,
+    edgeInsets: EdgeInsetsPercent = EdgeInsetsPercent.ZERO,
 ): AdapterResult {
     return DensityAdapter(
         zoomFactor = zoomFactor,
@@ -76,6 +84,9 @@ internal fun computeResolutionAdapt(
         systemFontScale = systemFontScale,
         safeInsets = safeInsets,
         config = preset.config,
+        userScale = userScale,
+        userFontScale = userFontScale,
+        edgeInsets = edgeInsets,
     ).adapt(
         physicalWidthPx.coerceAtLeast(1),
         physicalHeightPx.coerceAtLeast(1)

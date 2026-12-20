@@ -60,7 +60,6 @@ internal fun PlayerDetailPage(
     palette: PlayerPalette,
     currentPositionMs: Long,
     isPlaying: Boolean,
-    beautifulLyricsBackground: Boolean,
     useBlurBackground: Boolean,
     drawBackground: Boolean = true,
     onAlbum: () -> Unit,
@@ -189,8 +188,7 @@ internal fun PlayerDetailPage(
                 palette = palette,
                 currentPositionMs = currentPositionMs,
                 isPlaying = isPlaying,
-                beautifulLyricsBackground = beautifulLyricsBackground,
-                useBlurBackground = useBlurBackground,
+                                useBlurBackground = useBlurBackground,
                 modifier = Modifier.fillMaxSize()
             )
         }

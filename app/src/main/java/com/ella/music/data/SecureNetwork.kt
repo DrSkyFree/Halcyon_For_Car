@@ -39,19 +39,6 @@ internal fun isInsecureHttpUrl(rawUrl: String): Boolean =
 internal fun refusesCleartextDowngrade(startedSecure: Boolean, requestIsHttps: Boolean): Boolean =
     startedSecure && !requestIsHttps
 
-/**
- * Accepts the cleartext server the user configured while refusing HTTPS-to-HTTP downgrades.
- * Used by the remote library clients and the playback / cache paths that talk to them.
- */
-internal fun OkHttpClient.Builder.allowUserConfiguredCleartext(): OkHttpClient.Builder =
-    addNetworkInterceptor { chain ->
-        val request = chain.request()
-        if (refusesCleartextDowngrade(chain.call().request().url.isHttps, request.url.isHttps)) {
-            throw IOException("HTTPS requests must not be redirected to cleartext HTTP")
-        }
-        chain.proceed(request)
-    }
-
 internal fun String.requireHttpsUrl(label: String): String {
     val parsed = trim().toHttpUrlOrNull()
         ?: throw IllegalArgumentException("$label URL is invalid")
@@ -67,14 +54,6 @@ internal fun HttpUrl.requireHttpsUrl(label: String = "Request"): HttpUrl {
     }
     return this
 }
-
-/** Rejects HTTPS-to-HTTP redirects as well as initially configured cleartext URLs. */
-internal fun OkHttpClient.Builder.requireHttpsRequests(): OkHttpClient.Builder =
-    addNetworkInterceptor { chain ->
-        val request = chain.request()
-        if (!request.url.isHttps) throw IOException("HTTPS is required for this request")
-        chain.proceed(request)
-    }
 
 /** Keeps ordinary cleartext media endpoints usable without putting auth data on the wire. */
 internal fun OkHttpClient.Builder.blockCredentialedHttpRequests(): OkHttpClient.Builder =

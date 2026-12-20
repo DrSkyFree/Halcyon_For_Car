@@ -43,35 +43,6 @@ import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.icon.extended.Unpin
 import top.yukonga.miuix.kmp.icon.extended.VolumeUp
 
-// HyperOS 风格星星图标（对应 drawable/ic_rating_star_fill）
-private val MenuRatingStarIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "MenuRatingStar",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 960f,
-        viewportHeight = 960f
-    ).apply {
-        addPath(
-            pathData = listOf(
-                PathNode.MoveTo(233f, 840f),
-                PathNode.LineTo(326f, 536f),
-                PathNode.LineTo(80f, 360f),
-                PathNode.LineTo(384f, 360f),
-                PathNode.LineTo(480f, 40f),
-                PathNode.LineTo(576f, 360f),
-                PathNode.LineTo(880f, 360f),
-                PathNode.LineTo(634f, 536f),
-                PathNode.LineTo(727f, 840f),
-                PathNode.LineTo(480f, 652f),
-                PathNode.LineTo(233f, 840f),
-                PathNode.Close
-            ),
-            fill = SolidColor(Color.Black)
-        )
-    }.build()
-}
-
 // Visualizer icon supplied by the product design (three vertical faders).
 private val MenuVisualizerIcon: ImageVector by lazy {
     ImageVector.Builder(

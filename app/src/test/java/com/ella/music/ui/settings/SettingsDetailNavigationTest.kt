@@ -55,7 +55,7 @@ class SettingsDetailNavigationTest {
         compose.onAllNodesWithText(scanFolders).assertCountEquals(1)
 
         // 远程曲库入口一律不存在。
-        compose.onAllNodesWithText(context.getString(R.string.remote_server_manage_title, context.getString(R.string.remote_source_navidrome))).assertCountEquals(0)
+        compose.onAllNodesWithText("远程音乐库 配置").assertCountEquals(0)
     }
 
     @Test fun legacyLibrarySourceValuesAreNormalizedToLocal() {

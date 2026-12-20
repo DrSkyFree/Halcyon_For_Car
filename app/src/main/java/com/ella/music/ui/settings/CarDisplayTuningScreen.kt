@@ -33,8 +33,8 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
  *
  * 键名与取值范围与 abts_car 保持一致，便于两套实现互面对照：
  * - 界面缩放 80% - 160%
- * - 封面尺寸 0.60 - 1.30
  * - 四边边距 0 - 30%
+ * - 全屏（可分别覆盖状态栏 / Dock 占位）
  *
  * 界面缩放自「主题与界面」移入本页：它与封面、边距一样属于「屏幕缩放」，
  * 和「分辨率适配」「使用设备」叠乘后的总量由 [com.ella.music.ui.display.DisplayCompatibility] 收敛，
@@ -157,46 +157,31 @@ internal fun CarDisplayTuningScreen(
             onCheckedChange = { value -> scope.launch { store.setFullscreen(value) } }
         )
         } // search-anchor:end
+
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_override_status_bar) {
+        SwitchPreference(
+            title = stringResource(R.string.car_display_override_status_bar),
+            summary = stringResource(R.string.car_display_override_status_bar_summary),
+            checked = settings.overrideStatusBar,
+            onCheckedChange = { value -> scope.launch { store.setOverrideStatusBar(value) } }
+        )
+        } // search-anchor:end
+
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_override_nav_bar) {
+        SwitchPreference(
+            title = stringResource(R.string.car_display_override_nav_bar),
+            summary = stringResource(R.string.car_display_override_nav_bar_summary),
+            checked = settings.overrideNavigationBar,
+            onCheckedChange = { value -> scope.launch { store.setOverrideNavigationBar(value) } }
+        )
+        } // search-anchor:end
     }
 }
 
-
-/** 缩放档位数据。 */
-private data class CarScaleItem(val value: Float, val percent: Int, val label: String)
-
-/**
- * 生成封面缩放档位选项，覆盖设置项允许的完整区间。
- */
-private fun scaleItems(): List<CarScaleItem> = buildList {
-    var percent = (DisplaySettingsStore.MIN_COVER_SCALE * 100).toInt()
-    val maxPercent = (DisplaySettingsStore.MAX_COVER_SCALE * 100).toInt()
-    while (percent <= maxPercent) {
-        val value = percent / 100f
-        add(CarScaleItem(value, percent, "$percent%"))
-        percent += 5
-    }
-}
 
 /** 生成边距档位选项（0-30 的整数百分比）。 */
 private fun marginItems(): List<DropdownItem> =
     (0..DisplaySettingsStore.MAX_MARGIN_PERCENT).map { percent -> DropdownItem(text = "$percent%") }
 
-/**
- * 找到与当前值最接近的档位索引。
- *
- * 用户可能在旧版本里保存过任意浮点值，这里做一次就近映射，
- * 保证下拉框始终有选中项。
- */
-private fun nearestIndex(percents: List<Int>, target: Int): Int {
-    if (percents.isEmpty()) return 0
-    var best = 0
-    var bestDelta = Int.MAX_VALUE
-    percents.forEachIndexed { index, percent ->
-        val delta = kotlin.math.abs(percent - target)
-        if (delta < bestDelta) {
-            bestDelta = delta
-            best = index
-        }
-    }
-    return best
-}

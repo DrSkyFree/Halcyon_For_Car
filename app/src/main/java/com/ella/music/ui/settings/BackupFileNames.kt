@@ -16,11 +16,3 @@ internal fun String.isHalcyonBackupFileName(): Boolean =
         startsWith("ella_backup_") ||
         startsWith("halcyon_settings_") ||
         matches(BACKUP_DATE_TIME_REGEX)
-
-internal fun String.toBackupDisplayName(): String =
-    removePrefix("halcyon_backup_")
-        .removePrefix("ella_backup_")
-        .removePrefix("halcyon_settings_")
-        .removeSuffix(".json")
-        .removeSuffix(".zip")
-        .ifBlank { this }

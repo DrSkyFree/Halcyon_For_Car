@@ -20,10 +20,3 @@ fun ellaPageCanvasColor(): Color = ellaCanvasToken()
 
 @Composable
 fun ellaPageBackground(): Color = ellaPageCanvasColor()
-
-@Composable
-fun wallpaperAwareCardColor(defaultAlpha: Float = 0.42f): Color = MiuixTheme.colorScheme.surface
-
-@Composable
-fun wallpaperAwareCardColors(defaultAlpha: Float = 0.42f) =
-    CardDefaults.defaultColors(color = wallpaperAwareCardColor(defaultAlpha))

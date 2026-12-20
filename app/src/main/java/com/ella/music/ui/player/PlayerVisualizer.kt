@@ -19,8 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
@@ -54,7 +52,6 @@ internal fun AudioVisualizer(
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val rainbow by settingsManager.audioVisualizerRainbow.collectAsState(initial = false)
-    val blurRadius by settingsManager.audioVisualizerBlur.collectAsState(initial = 0)
     val selectedStyle by settingsManager.audioVisualizerStyle.collectAsState(
         initial = SettingsManager.DEFAULT_AUDIO_VISUALIZER_STYLE
     )
@@ -76,7 +73,6 @@ internal fun AudioVisualizer(
         coverHost.active = coverSlotsActive
         coverHost.playing = isPlaying
         coverHost.opacity = opacity
-        coverHost.blurRadiusDp = blurRadius
     }
     DisposableEffect(coverHost) {
         onDispose { coverHost.active = false }
@@ -189,7 +185,6 @@ internal fun AudioVisualizer(
     // by the user's visualizer-height percentage. Styles draw relative to this box.
     val visualizerModifier = modifier.fillMaxWidth().fillMaxHeight(audioVisualizerHeightFraction(heightPercent))
     Canvas(modifier = visualizerModifier.rainbowVisualizer(rainbow)
-        .then(if (blurRadius > 0) Modifier.blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded) else Modifier)
         .onSizeChanged { viewport = it }.graphicsLayer {
         alpha = (if (isPlaying) 1f else 0.42f) * opacity.coerceIn(0f, 1f)
     }) {

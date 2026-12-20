@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,11 +33,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -66,10 +70,12 @@ import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.BottomBarGlassEffect
 import com.ella.music.data.model.Song
+import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
@@ -114,6 +120,14 @@ fun MiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val coverState = rememberMiniPlayerCoverModel(song, albumArtUri, loadCoverArt)
+    // 流光进度环的配色基准：取封面代表色，色相在它附近偏移，
+    // 于是进度环跟随封面动态变化，又不会和封面本身混成一片。
+    val coverSeedColor by produceState<androidx.compose.ui.graphics.Color?>(initialValue = null, song.id) {
+        value = withContext(Dispatchers.Default) {
+            val bitmap = loadCoverArt?.invoke(song)
+            if (bitmap != null) com.ella.music.ui.player.PlayerPalette.seedColor(bitmap) else null
+        }
+    }
     val songInfoTextState = rememberMiniPlayerSongInfoTextState(song)
     // 车机拟物质感令牌：面板渐变、键井、按键色、收藏红等，统一在此生成。
     val material = rememberMiniBarMaterial()
@@ -420,10 +434,11 @@ fun MiniPlayer(
                 // mini 播放器歌词功能已整体移除，右侧空间交给圆形封面。
                 val carCover: @Composable () -> Unit = {
                     if (isFloating) {
-                        // 玻璃唱片窗：外圈沟槽 + 粗进度弧，进度不再用细环表达。
+                        // 玻璃唱片窗：外圈沟槽 + 细彩虹流光进度环，进度不再用细环表达。
                         MiniCoverDisc(
                             material = material,
                             progress = progress,
+                            coverSeedColor = coverSeedColor,
                             discSize = 87.dp,
                             coverSize = 79.dp,
                             coverContent = {
@@ -446,9 +461,26 @@ fun MiniPlayer(
                     }
                 }
 
-                // 车机形态顺序：上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
+                // 车机形态顺序：向上箭头（弹出当前播放列表）/ 上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
                 // 圆形封面固定在最右侧，浮条整体从左到右依次排开。
                 // 拟物按键：次级键为浅凹井，播放键为微凸球面实体键。
+                // 向上箭头：纯箭头无键井与阴影，点击弹出当前播放列表，位置尽量靠左。
+                IconButton(
+                    onClick = onShowQueue,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .offset(x = (-4).dp)
+                ) {
+                    Icon(
+                        imageVector = GlassChevronBackwardIcon,
+                        contentDescription = stringResource(R.string.player_queue_title),
+                        tint = material.iconSolid,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .rotate(90f)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 MiniPlayerTransportControls(
                     isPlaying = isPlaying,
                     showPrevious = !showQueueButton,

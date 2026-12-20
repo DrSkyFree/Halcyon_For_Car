@@ -416,9 +416,3 @@ private fun ImportModeItem(
         }
     }
 }
-
-@Composable
-internal fun wallpaperAwarePlaylistCardColor(alpha: Float = 0.42f): Color {
-    val frosting = LocalSettingsCardFrosting.current
-    return frostedCardColor(frosting = frosting, defaultAlpha = alpha)
-}

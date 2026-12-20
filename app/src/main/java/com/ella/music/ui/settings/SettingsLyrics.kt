@@ -64,13 +64,10 @@ internal fun SettingsLyricsSection(
     val lyricOpeningAsFallback by settingsManager.lyricOpeningAsFallback.collectAsStateSeeded(initial = false)
     val lyricRainbowEnabled by settingsManager.lyricRainbowEnabled.collectAsStateSeeded(initial = false)
     val lyricSustainMotion by settingsManager.lyricSustainMotion.collectAsStateSeeded(initial = true)
-    val lyricHdrHighlightEnabled by settingsManager.lyricHdrHighlightEnabled.collectAsStateSeeded(initial = false)
-    val lyricHdrBrightness by settingsManager.lyricHdrBrightness.collectAsStateSeeded(initial = SettingsManager.DEFAULT_LYRIC_HDR_BRIGHTNESS)
     val lyricWordSeekEnabled by settingsManager.lyricWordSeekEnabled.collectAsStateSeeded(initial = false)
     val lyricTouchFeedbackEnabled by settingsManager.lyricTouchFeedbackEnabled.collectAsStateSeeded(initial = false)
     val lyricPauseCurrentOnly by settingsManager.lyricPauseCurrentOnly.collectAsStateSeeded(initial = true)
     val immersiveLyricSwipe by settingsManager.playerImmersiveLyricSwipe.collectAsStateSeeded(initial = false)
-    val lyricNonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsStateSeeded(initial = 70)
     var showBlacklistSheet by remember { mutableStateOf(false) }
     var showLyricSizingSheet by remember { mutableStateOf(false) }
     var showPlayerMiniLyricsSheet by remember { mutableStateOf(false) }
@@ -250,33 +247,6 @@ internal fun SettingsLyricsSection(
             )
             } // search-anchor:end
 
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_lyric_hdr_highlight) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_lyric_hdr_highlight),
-                summary = stringResource(R.string.settings_lyric_hdr_highlight_summary),
-                checked = lyricHdrHighlightEnabled,
-                onCheckedChange = { enabled ->
-                    scope.launch { settingsManager.setLyricHdrHighlightEnabled(enabled) }
-                }
-            )
-            } // search-anchor:end
-
-            if (lyricHdrHighlightEnabled /* search-reveal */ || SettingsSearchFocus.reveals(R.string.settings_lyric_hdr_brightness)) {
-                // search-anchor:start
-                SettingsSearchAnchor(R.string.settings_lyric_hdr_brightness) {
-                SettingsIntSliderPreference(
-                    title = stringResource(R.string.settings_lyric_hdr_brightness),
-                    summary = stringResource(R.string.settings_lyric_hdr_brightness_summary),
-                    value = lyricHdrBrightness,
-                    valueRange = SettingsManager.LYRIC_HDR_BRIGHTNESS_MIN..SettingsManager.LYRIC_HDR_BRIGHTNESS_MAX,
-                    valueText = String.format(java.util.Locale.US, "%.1f×", lyricHdrBrightness / 10f),
-                    steps = SettingsManager.LYRIC_HDR_BRIGHTNESS_MAX - SettingsManager.LYRIC_HDR_BRIGHTNESS_MIN - 1,
-                    onValueChange = { value -> scope.launch { settingsManager.setLyricHdrBrightness(value) } }
-                )
-                } // search-anchor:end
-            }
-
         }
     }
 
@@ -341,7 +311,7 @@ internal fun SettingsLyricsSection(
                 .heightIn(max = sheetContentMaxHeight())
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsPlayerLyricSizingControls(initialBlurPercent = lyricNonCurrentBlurPercent)
+            SettingsPlayerLyricSizingControls()
         }
     }
 
@@ -419,7 +389,7 @@ internal fun SettingsLyricsSection(
 }
 
 @Composable
-private fun SettingsPlayerLyricSizingControls(initialBlurPercent: Int? = null) {
+private fun SettingsPlayerLyricSizingControls() {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
@@ -451,7 +421,6 @@ private fun SettingsPlayerLyricSizingControls(initialBlurPercent: Int? = null) {
     val secondaryTextSizeRange = remember(layoutProfile) { layoutProfile.secondaryTextSizeRangeSp() }
     val lyricFontScale by settingsManager.lyricFontScale.collectAsStateSeeded(initial = 100)
     val lyricSecondaryFontScale by settingsManager.lyricSecondaryFontScale.collectAsStateSeeded(initial = 100)
-    val lyricNonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsStateSeeded(initial = initialBlurPercent ?: 70)
     val lyricUnsungOpacity by settingsManager.lyricUnsungOpacity.collectAsStateSeeded(initial = 36)
     val lyricPrimaryTextSize by when (layoutProfile) {
         PlayerLyricLayoutProfile.Compact -> settingsManager.lyricCompactPrimaryTextSize
@@ -465,20 +434,6 @@ private fun SettingsPlayerLyricSizingControls(initialBlurPercent: Int? = null) {
         PlayerLyricLayoutProfile.Wide -> settingsManager.lyricWideSecondaryTextSize
             .collectAsStateSeeded(initial = SettingsManager.LYRIC_WIDE_SECONDARY_TEXT_SIZE_DEFAULT_SP)
     }
-    // search-anchor:start
-    SettingsSearchAnchor(R.string.settings_lyric_non_current_blur) {
-    SettingsIntSliderPreference(
-        title = stringResource(R.string.settings_lyric_non_current_blur),
-        summary = stringResource(R.string.settings_lyric_non_current_blur_summary),
-        value = lyricNonCurrentBlurPercent,
-        valueRange = 0..100,
-        valueText = "$lyricNonCurrentBlurPercent%",
-        onValueChange = { value ->
-            scope.launch { settingsManager.setLyricNonCurrentBlurPercent(value) }
-        }
-    )
-    } // search-anchor:end
-
     // search-anchor:start
     SettingsSearchAnchor(R.string.settings_lyric_unsung_opacity) {
     SettingsIntSliderPreference(

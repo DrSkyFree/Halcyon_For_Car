@@ -13,12 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.dp
 
 /**
  * Shared state between the player's single [AudioVisualizer] (which owns the FFT capture and the
@@ -34,7 +31,6 @@ internal class PlayerCoverVisualizerHost {
     var active by mutableStateOf(false)
     var playing by mutableStateOf(false)
     var opacity by mutableFloatStateOf(1f)
-    var blurRadiusDp by mutableIntStateOf(0)
 
     /** Bumped once per display frame; read only inside draw lambdas. */
     var frame by mutableIntStateOf(0)
@@ -85,7 +81,6 @@ internal fun BoxScope.PlayerCoverVisualizerSlot() {
             }
         }
     }
-    val blurRadius = host.blurRadiusDp
     Canvas(
         modifier = Modifier
             .matchParentSize()
@@ -105,7 +100,6 @@ internal fun BoxScope.PlayerCoverVisualizerSlot() {
                 scaleX = 1.08f
                 alpha = (if (host.playing) 1f else 0.42f) * host.opacity.coerceIn(0f, 1f)
             }
-            .then(if (blurRadius > 0) Modifier.blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded) else Modifier)
     ) {
         @Suppress("UNUSED_VARIABLE") val frameDependency = host.frame
         drawRawSArtworkSpectrum(host.motion.levels, host.playing)

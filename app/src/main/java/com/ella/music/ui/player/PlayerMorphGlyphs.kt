@@ -129,20 +129,3 @@ internal fun AppleQueueIcon(
         modifier = modifier
     )
 }
-
-/**
- * Apple Music 风格底部中间投放图标（AirPlay / 投放设备）：
- * 替换原来的 Chromecast 图标。
- */
-@Composable
-internal fun AppleChromecastIcon(
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Icon(
-        painter = painterResource(R.drawable.ic_nowplaying_airplay),
-        contentDescription = stringResource(R.string.casting_system_output),
-        tint = color,
-        modifier = modifier
-    )
-}

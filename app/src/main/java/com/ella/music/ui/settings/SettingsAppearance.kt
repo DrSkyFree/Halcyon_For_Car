@@ -84,7 +84,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
 
         "player_action_menu", "player_vertical_actions" -> APPEARANCE_PAGE_PLAYER_ACTION_MENU
         "player_visualizer_settings", "player_visualizer_height", "player_music_visualizer",
-        "player_visualizer_rainbow", "player_visualizer_style", "player_visualizer_blur",
+        "player_visualizer_rainbow", "player_visualizer_style",
         "player_visualizer_opacity" -> APPEARANCE_PAGE_VISUALIZER
         "player_show_total_duration", "player_show_song_annotation", "player_tap_seek",
         "transport_button_outlines", "player_quality_chip_outline", "player_immersive", "player_page",
@@ -139,6 +139,7 @@ internal fun SettingsAppearanceSection(
     val resolutionAdaptPresetLabels = listOf(
         stringResource(R.string.settings_resolution_adapt_preset_default),
         stringResource(R.string.settings_resolution_adapt_preset_car_landscape),
+        stringResource(R.string.settings_resolution_adapt_preset_car_real),
         stringResource(R.string.settings_resolution_adapt_preset_car_high_density)
     )
     val resolutionAdaptPresetEntries = remember(resolutionAdaptPresetLabels) {
@@ -280,13 +281,6 @@ internal fun SettingsAppearanceSection(
         "systemBarsReserveSpace",
         SettingsManager.DEFAULT_SYSTEM_BARS_RESERVE_SPACE
     )
-    val beautifulLyricsBackground by settingsManager.playerBeautifulLyricsBackground.collectCachedAsState("beautifulLyricsBackground", false)
-    val beautifulLyricsSpeed by settingsManager.playerBeautifulLyricsSpeed.collectCachedAsState("beautifulLyricsSpeed", 25)
-    val beautifulLyricsBlur by settingsManager.playerBeautifulLyricsBlur.collectCachedAsState("beautifulLyricsBlur", 32)
-    val beautifulLyricsBrightness by settingsManager.playerBeautifulLyricsBrightness.collectCachedAsState(
-        "beautifulLyricsBrightness",
-        70
-    )
     val playerCenterTitle by settingsManager.playerCenterTitle.collectCachedAsState("playerCenterTitle", false)
     val playerImmersiveCover by settingsManager.playerImmersiveCover.collectCachedAsState("playerImmersiveCover", true)
     val appleMusicPlayerImmersiveCover by settingsManager.appleMusicPlayerImmersiveCover.collectCachedAsState(
@@ -334,10 +328,6 @@ internal fun SettingsAppearanceSection(
     val playerShowTotalDuration by settingsManager.playerShowTotalDuration.collectCachedAsState(
         "playerShowTotalDuration",
         SettingsManager.DEFAULT_PLAYER_SHOW_TOTAL_DURATION
-    )
-    val playerDefaultShowQueue by settingsManager.playerDefaultShowQueue.collectCachedAsState(
-        "playerDefaultShowQueue",
-        SettingsManager.DEFAULT_PLAYER_DEFAULT_SHOW_QUEUE
     )
     val playerCoverSwipeEnabled by settingsManager.playerCoverSwipeEnabled.collectCachedAsState("playerCoverSwipeEnabled", true)
     val playerTitlePosition by settingsManager.playerTitlePosition.collectCachedAsState(
@@ -1178,18 +1168,6 @@ internal fun SettingsAppearanceSection(
                 onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_PLAYER_ACTION_MENU) }
             )
             } // search-anchor:end
-            // search-anchor:start
-            SettingsSearchAnchor(R.string.settings_player_default_show_queue) {
-            SwitchPreference(
-                title = stringResource(R.string.settings_player_default_show_queue),
-                summary = stringResource(R.string.settings_player_default_show_queue_summary),
-                checked = playerDefaultShowQueue,
-                onCheckedChange = {
-                    scope.launch { settingsManager.setPlayerDefaultShowQueue(it) }
-                }
-            )
-            } // search-anchor:end
-
 
         }
     }
@@ -1227,10 +1205,4 @@ internal fun SettingsAppearanceSection(
             scope.launch { settingsManager.setQueueToolbarLayout(value) }
         }
     )
-}
-
-private fun Int.formatBeautifulLyricsSpeed(): String {
-    val whole = this / 10
-    val decimal = this % 10
-    return if (decimal == 0) "${whole}x" else "$whole.${decimal}x"
 }

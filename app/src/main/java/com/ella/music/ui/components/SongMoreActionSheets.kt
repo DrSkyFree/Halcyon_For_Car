@@ -117,23 +117,3 @@ internal fun SongMoreActionSheet(
         }
     }
 }
-
-@Composable
-internal fun SongTagEditorSheet(
-    song: Song,
-    options: List<TagEditorOption>,
-    onDismiss: () -> Unit,
-    onOptionClick: (TagEditorOption) -> Unit
-) {
-    EllaMiuixSheetColumn(
-        verticalPadding = 8.dp,
-        spacing = 0.dp,
-        showHandle = false
-    ) {
-        EllaMiuixActionMenuGroup {
-            options.forEach { option ->
-                SongMenuItem(option.label, onClick = { onOptionClick(option) })
-            }
-        }
-    }
-}

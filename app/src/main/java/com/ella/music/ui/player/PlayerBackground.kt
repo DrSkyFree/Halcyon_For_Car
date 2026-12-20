@@ -71,19 +71,11 @@ internal fun SharedPlayerPageBackground(
     palette: PlayerPalette,
     currentPositionMs: Long,
     isPlaying: Boolean,
-    beautifulLyricsBackground: Boolean,
     useBlurBackground: Boolean,
     modifier: Modifier = Modifier
 ) {
     val flowCover = rememberRetainedFlowCover(embeddedCover ?: paletteBitmap)
     when {
-        beautifulLyricsBackground -> BeautifulLyricsDynamicBackground(
-            palette = palette,
-            coverBitmap = flowCover,
-            positionMs = currentPositionMs,
-            isPlaying = isPlaying,
-            modifier = modifier
-        )
         useBlurBackground -> PlayerBlurBackground(
             song = song,
             embeddedCover = flowCover,

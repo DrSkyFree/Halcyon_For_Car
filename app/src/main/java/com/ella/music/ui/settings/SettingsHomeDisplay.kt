@@ -28,18 +28,6 @@ internal data class HomePreferenceItem(
     val summary: String
 )
 
-internal data class LyricSourcePreferenceItem(
-    val id: String,
-    val title: String,
-    val summary: String,
-    val enabled: Boolean = true
-)
-
-@Composable
-internal fun <T> Flow<T>.collectSettingsState(initialValue: T): State<T> {
-    return collectAsState(initial = initialValue)
-}
-
 @Composable
 internal fun HomeDisplaySettingsPage(
     sectionItems: List<HomePreferenceItem>,
@@ -138,92 +126,10 @@ internal fun HomeDisplaySettingsPage(
 
 }
 
-@Composable
-internal fun LyricSourcePriorityBlock(
-    items: List<LyricSourcePreferenceItem>,
-    onOrderChange: (String) -> Unit,
-    title: String,
-    subtitle: String,
-    defaultOrder: String = SettingsManager.DEFAULT_LYRIC_SOURCE_PRIORITY
-) {
-    var sheetVisible by remember { mutableStateOf(false) }
-
-    val enabledItems = items.filter { it.enabled }
-    val summaryText = if (enabledItems.isNotEmpty()) {
-        enabledItems.joinToString(" / ") { it.title }
-    } else {
-        stringResource(R.string.custom_sort_or_hide_summary)
-    }
-
-    ArrowPreference(
-        title = title,
-        summary = summaryText,
-        onClick = { sheetVisible = true }
-    )
-
-    val selectionItems = remember(items) {
-        items.map {
-            ReorderableSelectionItem(
-                id = it.id,
-                title = it.title,
-                summary = it.summary,
-                enabled = it.enabled
-            )
-        }
-    }
-
-    val defaultItems = remember(items, defaultOrder) {
-        val byId = items.associateBy { it.id }
-        val defaultIds = defaultOrder.split(',')
-        (defaultIds.mapNotNull { byId[it] } + items.filterNot { it.id in defaultIds }).map {
-            ReorderableSelectionItem(
-                id = it.id,
-                title = it.title,
-                summary = it.summary,
-                enabled = true
-            )
-        }
-    }
-
-    ReorderableSelectionSheet(
-        show = sheetVisible,
-        title = title,
-        subtitle = subtitle,
-        items = selectionItems,
-        defaultItems = defaultItems,
-        onDismissRequest = { sheetVisible = false },
-        onSave = { updatedItems ->
-            val priority = updatedItems.filter { it.enabled }.joinToString(",") { it.id }
-            onOrderChange(priority)
-        }
-    )
-}
-
-private fun <T> List<T>.moveItem(from: Int, to: Int): List<T> {
-    if (from !in indices || to !in indices || from == to) return this
-    return toMutableList().apply {
-        add(to, removeAt(from))
-    }
-}
-
 private fun List<HomePreferenceItem>.orderedByCsv(order: String, defaultOrder: String): List<HomePreferenceItem> {
     val byId = associateBy { it.id }
     val orderIds = order.csvIds(defaultOrder)
     return (orderIds.mapNotNull { byId[it] } + filterNot { it.id in orderIds }).distinctBy { it.id }
-}
-
-internal fun List<LyricSourcePreferenceItem>.orderedByLyricPriority(priority: String): List<LyricSourcePreferenceItem> =
-    orderedByEnabledIds(SettingsManager.normalizeLyricSourcePriority(priority))
-
-internal fun List<LyricSourcePreferenceItem>.orderedByEnabledIds(enabledCsv: String): List<LyricSourcePreferenceItem> {
-    val byId = associateBy { it.id }
-    val enabledIds = enabledCsv
-        .split(',')
-        .map { it.trim() }
-        .filter { it.isNotBlank() }
-    val enabled = enabledIds.mapNotNull { id -> byId[id]?.copy(enabled = true) }
-    val disabled = filterNot { it.id in enabledIds }.map { it.copy(enabled = false) }
-    return enabled + disabled
 }
 
 private fun String.csvIdSet(): Set<String> =

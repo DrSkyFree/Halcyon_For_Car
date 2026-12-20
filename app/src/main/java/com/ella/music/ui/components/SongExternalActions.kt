@@ -25,11 +25,6 @@ import com.ella.music.data.model.Song
 import java.io.File
 import kotlin.math.roundToInt
 
-private const val ASPECT_PRO_PACKAGE = "com.andrewkhandr.aspectpro"
-private const val ASPECT_PRO_ACTIVITY = "com.andrewkhandr.aspectpro.MainActivity"
-private const val KASPEK_PACKAGE = "ka.spek"
-private const val SALT_PACKAGE = "com.xuncorp.saltaudioanalyzer"
-private const val SALT_ACTIVITY = "com.xuncorp.saltaudioanalyzer.MainActivity"
 private const val MEDIA_INFO_PACKAGE = "net.mediaarea.mediainfo"
 private const val MEDIA_INFO_ACTIVITY = "net.mediaarea.mediainfo.ReportListActivity"
 private const val TAG = "SongExternalActions"
@@ -39,80 +34,6 @@ private fun independentExternalTaskFlags(): Int =
         Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
         Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
         Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
-
-fun openSongSpectrumWithAspectPro(context: Context, song: Song) {
-    openSongSpectrumWithExternalApp(context, song, SpectrumExternalApp.AspectPro)
-}
-
-fun openSongSpectrumWithKaspek(context: Context, song: Song) {
-    openSongSpectrumWithExternalApp(context, song, SpectrumExternalApp.Kaspek)
-}
-
-fun openSongSpectrumWithSalt(context: Context, song: Song) {
-    openSongSpectrumWithExternalApp(context, song, SpectrumExternalApp.Salt)
-}
-
-private enum class SpectrumExternalApp {
-    AspectPro,
-    Kaspek,
-    Salt
-}
-
-private fun openSongSpectrumWithExternalApp(
-    context: Context,
-    song: Song,
-    target: SpectrumExternalApp
-) {
-    if (song.path.isHttpAudioSource() || song.path.startsWith("smb://", true) ||
-        song.path.startsWith("ftp://", true) || song.path.startsWith("ftps://", true) || song.path.startsWith("sftp://", true)) {
-        Toast.makeText(context, context.getString(R.string.aspect_pro_requires_local_audio), Toast.LENGTH_SHORT).show()
-        return
-    }
-    if (target == SpectrumExternalApp.Kaspek) {
-        // Kaspek does not declare an ACTION_VIEW intent filter, so an external file URI cannot
-        // be delivered to it. Launch its public entry point instead of showing a false failure.
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(KASPEK_PACKAGE)
-        if (launchIntent == null) {
-            Toast.makeText(context, context.getString(R.string.kaspek_open_failed), Toast.LENGTH_SHORT).show()
-        } else {
-            launchIntent.addFlags(independentExternalTaskFlags())
-            runCatching { context.startActivity(launchIntent) }.onFailure {
-                Toast.makeText(context, R.string.kaspek_open_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-        return
-    }
-
-    val (targetPackage, targetActivity, failureMessage) = when (target) {
-        SpectrumExternalApp.AspectPro -> Triple(
-            ASPECT_PRO_PACKAGE,
-            ASPECT_PRO_ACTIVITY,
-            R.string.aspect_pro_open_failed
-        )
-        SpectrumExternalApp.Salt -> Triple(
-            SALT_PACKAGE,
-            SALT_ACTIVITY,
-            R.string.salt_open_failed
-        )
-        SpectrumExternalApp.Kaspek -> error("Kaspek is handled above")
-    }
-    runCatching {
-        val uri = song.aspectProUri(context)
-        val mimeType = song.aspectMimeType()
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            component = ComponentName(targetPackage, targetActivity)
-            setDataAndType(uri, mimeType)
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(independentExternalTaskFlags())
-            clipData = ClipData.newUri(context.contentResolver, song.title, uri)
-        }
-        allowFileUriForLegacyAudioApp(uri)
-        context.startActivity(intent)
-    }.onFailure {
-        Toast.makeText(context, context.getString(failureMessage), Toast.LENGTH_SHORT).show()
-    }
-}
 
 /** Opens the installed MediaInfo viewer with the same scoped-storage read grant. */
 fun openSongWithMediaInfo(context: Context, song: Song) {
@@ -153,43 +74,6 @@ fun openSongWithMediaInfo(context: Context, song: Song) {
         .onFailure {
         Toast.makeText(context, context.getString(R.string.media_info_open_failed), Toast.LENGTH_SHORT).show()
     }
-}
-
-/** Opens a local or document-backed video in the installed MediaInfo viewer. */
-fun openVideoWithMediaInfo(context: Context, uri: Uri, title: String, mimeType: String = "video/*") {
-    val shareUri = uri.externalShareUri(context)
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(shareUri, mimeType.ifBlank { "video/*" })
-        putExtra(Intent.EXTRA_STREAM, shareUri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        addFlags(independentExternalTaskFlags())
-        clipData = ClipData.newUri(context.contentResolver, title, shareUri)
-    }
-    val packageManager = context.packageManager
-    val resolved = packageManager.queryIntentActivities(intent, 0)
-        .firstOrNull { it.activityInfo.packageName == MEDIA_INFO_PACKAGE }
-        ?.activityInfo
-    val launchIntent = if (resolved != null) {
-        Intent(intent).setComponent(ComponentName(resolved.packageName, resolved.name))
-    } else {
-        Intent(intent).setComponent(ComponentName(MEDIA_INFO_PACKAGE, MEDIA_INFO_ACTIVITY))
-    }
-    launchIntent.addFlags(independentExternalTaskFlags())
-    runCatching { context.startActivity(launchIntent) }
-        .recoverCatching {
-            context.packageManager.getLaunchIntentForPackage(MEDIA_INFO_PACKAGE)
-                ?.also { fallback ->
-                    fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    fallback.addFlags(independentExternalTaskFlags())
-                    fallback.putExtra(Intent.EXTRA_STREAM, shareUri)
-                    fallback.setDataAndType(shareUri, mimeType.ifBlank { "video/*" })
-                    context.startActivity(fallback)
-                }
-                ?: error("MediaInfo is not installed")
-        }
-        .onFailure {
-            Toast.makeText(context, context.getString(R.string.media_info_open_failed), Toast.LENGTH_SHORT).show()
-        }
 }
 
 fun shareLocalSong(context: Context, song: Song) {
@@ -338,16 +222,6 @@ private fun Uri.isReadableForDrag(context: Context): Boolean {
     }.getOrDefault(false)
 }
 
-private fun Uri.externalShareUri(context: Context): Uri {
-    if (!scheme.equals("file", ignoreCase = true)) return this
-    val file = File(path.orEmpty())
-    return if (file.exists()) {
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    } else {
-        this
-    }
-}
-
 private fun Song.localShareUri(context: Context): Uri {
     if (path.isContentAudioSource()) {
         return Uri.parse(path)
@@ -384,13 +258,6 @@ private fun Song.dragShareUri(context: Context): Uri {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", localFile)
         }.getOrNull()?.let { return it }
     }
-    return localShareUri(context)
-}
-
-private fun Song.aspectProUri(context: Context): Uri {
-    mediaStoreUriByPath(context)?.let { return it }
-    val file = File(path)
-    if (file.exists() && file.isFile) return Uri.fromFile(file)
     return localShareUri(context)
 }
 
@@ -434,27 +301,5 @@ private fun Song.shareMimeType(): String {
         lowerName.endsWith(".wav") || lowerName.endsWith(".wave") -> "audio/wav"
         lowerName.endsWith(".ape") -> "audio/x-ape"
         else -> "audio/*"
-    }
-}
-
-private fun Song.aspectMimeType(): String {
-    val lowerName = fileName.ifBlank { path.substringAfterLast('/') }.lowercase()
-    return when {
-        lowerName.endsWith(".flac") -> "application/flac"
-        lowerName.endsWith(".ape") -> "application/ape"
-        lowerName.endsWith(".ogg") || lowerName.endsWith(".oga") -> "application/ogg"
-        lowerName.endsWith(".mp3") -> "application/mpeg"
-        lowerName.endsWith(".m4a") || lowerName.endsWith(".alac") -> "application/itunes"
-        mimeType.isNotBlank() -> mimeType
-        else -> "audio/*"
-    }
-}
-
-private fun allowFileUriForLegacyAudioApp(uri: Uri) {
-    if (uri.scheme != "file") return
-    runCatching {
-        StrictMode::class.java
-            .getMethod("disableDeathOnFileUriExposure")
-            .invoke(null)
     }
 }

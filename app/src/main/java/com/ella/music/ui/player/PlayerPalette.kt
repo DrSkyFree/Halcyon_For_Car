@@ -70,10 +70,6 @@ private object PaletteCoverBitmapCache {
     }
 }
 
-internal fun clearPlayerPaletteMemoryCache() {
-    PaletteCoverBitmapCache.clear()
-}
-
 private fun Bitmap.bitmapSizeInKb(): Int {
     val bytes = runCatching { allocationByteCount }.getOrElse { rowBytes * height }
     return (bytes / 1024).coerceAtLeast(1)

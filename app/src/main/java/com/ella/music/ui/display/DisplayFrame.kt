@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -31,7 +31,8 @@ val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CA
  * - 界面缩放通过 [LocalDensity] 的 density 放大，不使用 graphicsLayer.scale，
  *   这样文字与矢量图标都会重新按新密度栅格化，不会出现模糊；
  * - 字号缩放通过 fontScale 叠加在系统 fontScale 之上；
- * - 四边边距用百分比换算为 dp，并在全屏开启时整体跳过。
+ * - 四边边距用百分比换算为 dp，并在全屏开启时整体跳过；
+ *   全屏时默认预留状态栏 / Dock 占位，可用「全屏覆盖」开关取消预留。
  *
  * @param settings 当前显示设置
  * @param statusBarInsetPx 状态栏实际高度（像素）。车机 ROM 常把状态栏做成固定层，
@@ -57,8 +58,21 @@ fun ProvideDisplaySettings(
         LocalDisplaySettings provides settings,
         LocalDeviceProfileMetrics provides metrics
     ) {
+        // 全屏默认预留系统栏占位（避让状态栏 / Dock）；
+        // 设置页「全屏覆盖状态栏 / 全屏覆盖 Dock」开启后内容才延伸覆盖。
+        // Dock/导航栏高度 ROM 不上报，暂以状态栏高度近似预留底部占位。
+        val reservedTop = if (settings.fullscreen && !settings.overrideStatusBar) {
+            with(LocalDensity.current) { statusBarInsetPx.toDp() }
+        } else {
+            0.dp
+        }
+        val reservedBottom = if (settings.fullscreen && !settings.overrideNavigationBar) {
+            with(LocalDensity.current) { statusBarInsetPx.toDp() }
+        } else {
+            0.dp
+        }
         val padding = if (settings.fullscreen) {
-            PaddingValues(0.dp)
+            PaddingValues(top = reservedTop, bottom = reservedBottom)
         } else {
             PaddingValues(
                 start = (screenWidthDp * settings.marginLeftPercent / 100f).coerceAtLeast(0.dp),
@@ -75,28 +89,5 @@ fun ProvideDisplaySettings(
     }
 }
 
-/**
- * 读取当前形态参数，无副作用。
- */
-@Composable
-@ReadOnlyComposable
-fun currentDeviceMetrics(): DeviceProfileMetrics = LocalDeviceProfileMetrics.current
 
-/**
- * 按封面系数缩放封面尺寸，并保证结果落在合理区间内。
- *
- * @param baseDp 基准封面尺寸（dp）
- * @param coverScale 封面系数
- */
-@Composable
-@ReadOnlyComposable
-fun scaledCoverSize(baseDp: Dp, coverScale: Float): Dp {
-    val value = baseDp.value * coverScale
-    return value.coerceIn(MIN_COVER_DP, MAX_COVER_DP).dp
-}
 
-/** 封面缩放后的最小尺寸，避免用户把封面缩到不可见。 */
-private const val MIN_COVER_DP = 120f
-
-/** 封面缩放后的最大尺寸，避免超出屏幕。 */
-private const val MAX_COVER_DP = 960f

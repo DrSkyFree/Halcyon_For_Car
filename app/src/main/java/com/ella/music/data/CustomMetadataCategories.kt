@@ -218,16 +218,6 @@ internal fun Map<String, List<String>>.libraryCustomTags(): Map<String, List<Str
         "----:COM.APPLE.ITUNES:LYRICS")
 }
 
-fun metadataCategoryEditKey(type: String): String? = when (type) {
-    "genre" -> "GENRE"
-    "year" -> "DATE"
-    "composer" -> "COMPOSER"
-    "arranger" -> "ARRANGER"
-    "lyricist" -> "LYRICIST"
-    "producer" -> "PRODUCER"
-    else -> customCategoryTagKey(type)
-}
-
 private val BATCH_TAG_PLACEHOLDER = Regex("<([A-Za-z0-9_]+(?: [A-Za-z0-9_]+)?)>")
 
 /** Batch edits accept <TAG> placeholders that copy another tag's value per song. */

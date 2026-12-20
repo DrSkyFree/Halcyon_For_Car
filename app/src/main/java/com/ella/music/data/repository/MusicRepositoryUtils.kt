@@ -54,37 +54,6 @@ internal fun Song.isFileLibraryRemoteSong(): Boolean = isWebDavRemoteSong() ||
     path.startsWith("smb://", true) || path.startsWith("ftp://", true) ||
     path.startsWith("ftps://", true) || path.startsWith("sftp://", true)
 
-internal fun Song.webDavCacheExtension(): String =
-    fileName.substringAfterLast('.', path.substringBefore('?').substringBefore('#').substringAfterLast('.', "audio"))
-        .ifBlank { "audio" }
-
-internal fun Song.isLikelyWavAudio(): Boolean =
-    webDavCacheExtension().lowercase() in setOf("wav", "wave") ||
-        mimeType.contains("wav", ignoreCase = true) ||
-        mimeType.contains("wave", ignoreCase = true)
-
-internal fun Song.isLikelyFlacAudio(): Boolean =
-    webDavCacheExtension().equals("flac", ignoreCase = true) ||
-        mimeType.contains("flac", ignoreCase = true)
-
-/**
- * Formats for which a head/tail WebDAV cache can be handed to TagLib. Formats whose metadata
- * needs a different layout (for example block-addressed files) are deliberately excluded: a
- * sparse file with a zero-filled middle can make their native parsers seek into fabricated data
- * and was a plausible source of the intermittent WebDAV crashes. FLAC has its own contiguous-
- * prefix validation path.
- */
-internal fun Song.supportsSparseWebDavMetadataWindow(): Boolean =
-    webDavCacheExtension().lowercase() in setOf(
-        "mp3", "mp2", "aac", "ogg", "oga", "opus", "spx",
-        "m4a", "m4b", "m4r", "m4p", "mp4", "wma", "asf"
-    )
-
-internal fun Song.webDavFullCacheFile(cacheDir: File): File =
-    File(cacheDir, "${path.sha256()}.${webDavCacheExtension()}")
-
-internal fun Song.webDavHeaderCacheFile(cacheDir: File): File =
-    File(cacheDir, "${path.sha256()}.${webDavCacheExtension()}")
 
 /**
  * 车机版裁剪（D-02）：远程曲库（Navidrome / Emby / WebDAV 曲库 / SMB / FTP / SFTP）下线后，
@@ -98,52 +67,6 @@ internal fun Song.effectiveLocalPathForMetadataBlocking(
     allowFullDownload: Boolean = false
 ): String = path
 
-internal fun downloadHttpMetadataHeader(song: Song, httpClient: OkHttpClient, cacheDir: File): File? {
-    val target = song.webDavHeaderCacheFile(cacheDir)
-    if (target.exists() && target.length() > 0L) return target
-    return downloadHttpToFile(song.path, httpClient, target, maxBytes = 512 * 1024L)
-}
-
-private fun downloadHttpToFile(
-    url: String,
-    httpClient: OkHttpClient,
-    target: File,
-    maxBytes: Long? = null
-): File? {
-    return runCatching {
-        val request = Request.Builder()
-            .url(url)
-            .get()
-            .apply {
-                maxBytes?.let { header("Range", "bytes=0-${it.coerceAtLeast(16 * 1024L) - 1}") }
-            }
-            .build()
-        httpClient.newCall(request).execute().use { response ->
-            if (response.code !in 200..399) return@use null
-            val body = response.body ?: return@use null
-            target.parentFile?.mkdirs()
-            target.outputStream().use { output ->
-                body.byteStream().use { input ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var remaining = maxBytes
-                    while (true) {
-                        val limit = remaining?.coerceAtMost(buffer.size.toLong())?.toInt() ?: buffer.size
-                        if (limit <= 0) break
-                        val read = input.read(buffer, 0, limit)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        remaining = remaining?.minus(read)
-                    }
-                }
-            }
-            if (target.length() > 0L) target else null
-        }
-    }.getOrElse {
-        android.util.Log.w("MusicRepo", "Failed to cache HTTP metadata header for ${url.take(96)}", it)
-        target.delete()
-        null
-    }
-}
 
 internal fun AudioTagInfo.embeddedLyricsContent(preferTtml: Boolean): String? {
     if (preferTtml) {
@@ -281,17 +204,6 @@ internal fun Map<String, List<String>>.flattenForSearch(): String =
         .take(80)
         .joinToString(" ")
 
-internal fun Int?.normalizeTagRatingToStars(): Int {
-    val raw = this ?: return 0
-    return when {
-        raw <= 0 -> 0
-        raw <= 5 -> raw
-        raw <= 100 -> kotlin.math.round(raw / 20f).toInt()
-        raw <= 255 -> kotlin.math.round(raw / 255f * 5f).toInt()
-        else -> 0
-    }.coerceIn(0, 5)
-}
-
 internal fun String.isIgnoredSearchTagKey(): Boolean {
     val normalized = trim().lowercase()
     return normalized in setOf(
@@ -376,13 +288,6 @@ internal fun Song.audioFormatLabel(
 internal fun MediaFormat.getIntOrZero(key: String): Int {
     return if (containsKey(key)) runCatching { getInteger(key) }.getOrDefault(0) else 0
 }
-
-internal fun String.webDavSafeLogUrl(): String =
-    runCatching {
-        val uri = java.net.URI(this)
-        if (uri.userInfo == null) this
-        else java.net.URI(uri.scheme, "***", uri.host, uri.port, uri.path, uri.query, uri.fragment).toString()
-    }.getOrDefault(this)
 
 internal fun <K, V> java.util.concurrent.ConcurrentHashMap<K, V>.removeKeysMatching(predicate: (K) -> Boolean) {
     keys.toList().forEach { key ->

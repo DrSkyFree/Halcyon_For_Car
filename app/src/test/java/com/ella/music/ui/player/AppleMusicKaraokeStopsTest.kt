@@ -60,6 +60,5 @@ class AppleMusicKaraokeStopsTest {
             violetish.blue >= violetish.green * 0.5f || (violetish.red > 0.25f && violetish.blue > 0.25f)
         )
         assertTrue("mid should differ from ends", mid != redish && mid != violetish)
-        assertTrue("HDR ratio within the 1.5x-2.5x setting range", LyricHdrBrightnessRatio in 1.5f..2.5f)
     }
 }

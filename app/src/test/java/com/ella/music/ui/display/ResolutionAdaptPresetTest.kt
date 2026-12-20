@@ -22,7 +22,9 @@ class ResolutionAdaptPresetTest {
     fun presetOrdinalsAreStable() {
         assertEquals(0, ResolutionAdaptPreset.DEFAULT.ordinal)
         assertEquals(1, ResolutionAdaptPreset.CAR_LANDSCAPE.ordinal)
-        assertEquals(2, ResolutionAdaptPreset.CAR_PORTRAIT.ordinal)
+        // 0.2.48：ordinal 2 由已裁剪的 CAR_PORTRAIT 改为 CAR_REAL（物理安全带），
+        // 持久化值不变——旧备份里的 2 直接升级为真实车机预设。
+        assertEquals(2, ResolutionAdaptPreset.CAR_REAL.ordinal)
         assertEquals(3, ResolutionAdaptPreset.CAR_HIGH_DENSITY.ordinal)
     }
 

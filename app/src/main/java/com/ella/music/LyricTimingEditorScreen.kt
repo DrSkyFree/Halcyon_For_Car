@@ -1116,5 +1116,3 @@ private fun EditorTransportTextButton(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     )
 }
-
-private val ttmlTagAliases = listOf("TTML LYRICS", "TTML LYRIC", "TTMLLYRICS", "TTMLLYRIC", "TTML")

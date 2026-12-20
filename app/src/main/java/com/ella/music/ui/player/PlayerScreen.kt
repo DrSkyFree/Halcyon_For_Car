@@ -169,7 +169,6 @@ fun PlayerScreen(
     val audioVisualizerOpacity = playerSettings.audioVisualizerOpacity / 100f
     val immersiveAlbumCover = playerSettings.immersiveAlbumCover
     val coverContentColor = playerSettings.coverContentColor
-    val beautifulLyricsBackground = playerSettings.beautifulLyricsBackground
     val metadataEditorId = playerSettings.metadataEditorId
     val lyricTimingEditorId = playerSettings.lyricTimingEditorId
     val sleepTimerCustomMinutes = playerSettings.sleepTimerCustomMinutes
@@ -199,16 +198,8 @@ fun PlayerScreen(
     val miniLyricLine = currentLyricLine
         ?.takeIf { it.hasMiniLyric() }
         ?: lyrics.firstOrNull { it.hasMiniLyric() }
-    // 车机：播放页默认开启播放队列（可在设置里关闭）。
-    val playerDefaultShowQueue by playerViewModel.settingsManager.playerDefaultShowQueue
-        .collectAsState(initial = true)
-    // 用户手动收起过播放队列：本次会话不再自动展开。
-    var queueDismissedByUser by rememberSaveable { mutableStateOf(false) }
-    val uiState = rememberPlayerScreenUiState(playerDefaultShowQueue && !queueDismissedByUser)
-    // 车机：播放页默认显示播放队列；用户手动收起后本次会话不再自动展开。
-    val defaultAppleMusicShowQueue = playerDefaultShowQueue &&
-        SettingsManager.normalizePlayerPageStyle(playerPageStyle) == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC &&
-        !queueDismissedByUser
+    // 车机：进入播放页不再自动弹出播放队列；队列由播放页队列按钮或 mini 播放器向上箭头打开。
+    val uiState = rememberPlayerScreenUiState()
     val landscapeState = rememberPlayerLandscapeUiState()
     var landscapeOverlayFromNaturalLandscape by remember { mutableStateOf(false) }
     val song = currentSong
@@ -320,21 +311,6 @@ fun PlayerScreen(
         } else {
             uiState.pendingWriteRetry = null
         }
-    }
-    val lyricHdrWindowEnabled by remember(context) {
-        SettingsManager.getInstance(context).lyricHdrHighlightEnabled
-    }.collectAsState(initial = false)
-    val lyricHdrBrightness by remember(context) {
-        SettingsManager.getInstance(context).lyricHdrBrightness
-    }.collectAsState(initial = SettingsManager.DEFAULT_LYRIC_HDR_BRIGHTNESS)
-    LaunchedEffect(lyricHdrBrightness) { LyricHdrWindow.userRatio.floatValue = lyricHdrBrightness / 10f }
-    androidx.compose.runtime.DisposableEffect(context, playerVisible, lyricHdrWindowEnabled, lyricHdrBrightness) {
-        val activity = context.findActivityForHdr()
-        if (activity != null) {
-            if (playerVisible && lyricHdrWindowEnabled) LyricHdrWindow.apply(activity, true, lyricHdrBrightness / 10f)
-            else LyricHdrWindow.release(activity)
-        }
-        onDispose { if (activity != null) LyricHdrWindow.release(activity) }
     }
     if (playerVisible) {
         PlayerSystemBarsEffect(
@@ -454,8 +430,8 @@ fun PlayerScreen(
               LocalPlayerSeekPreviewOverride provides remember { mutableStateOf<Float?>(null) },
               LocalAppleMusicLyricsViewPreferences provides appleMusicLyricsViewPreferences
           ) {
-            // Keep one background composed for both pages. Recreating Apple/Beautiful Lyrics
-            // backgrounds while opening lyrics was the white flash seen on immersive players.
+            // Keep one background composed for both pages. Recreating the player background
+            // while opening lyrics was the white flash seen on immersive players.
             SharedPlayerPageBackground(
                 song = song,
                 embeddedCover = embeddedCover,
@@ -463,7 +439,6 @@ fun PlayerScreen(
                 palette = palette,
                 currentPositionMs = currentPosition,
                 isPlaying = isPlaying,
-                beautifulLyricsBackground = beautifulLyricsBackground,
                 useBlurBackground = false,
                 modifier = Modifier.fillMaxSize()
             )
@@ -510,8 +485,7 @@ fun PlayerScreen(
 
                         immersiveAlbumCover = immersiveAlbumCover,
                         coverContentColor = coverContentColor,
-                        beautifulLyricsBackground = beautifulLyricsBackground,
-                        isPlaying = isPlaying,
+                                isPlaying = isPlaying,
                         currentPosition = currentPosition,
                         duration = duration,
                         shuffleEnabled = shuffleEnabled,
@@ -548,8 +522,6 @@ fun PlayerScreen(
                         playerTitlePosition = playerTitlePosition,
                         playerPageStyle = playerPageStyle,
                         defaultAppleMusicShowLyrics = defaultAppleMusicShowLyrics,
-                        defaultAppleMusicShowQueue = defaultAppleMusicShowQueue,
-                        onAppleMusicQueueDismissed = { queueDismissedByUser = true },
                         showPlayerKeepScreenOnAction = true,
                         playerKeepScreenOn = playerKeepScreenOn,
                         menuExpanded = uiState.menuExpanded,
@@ -601,6 +573,8 @@ fun PlayerScreen(
                         onNavigateToArtist = onNavigateToArtist,
                         navigateToArtistOrChoose = ::navigateToArtistOrChoose,
                         onShowLyrics = onShowLyrics,
+            // 车机：播放页左上角的最小化按钮，收起播放页回到主界面，播放继续。
+            onMinimizePlayer = onBack,
                         onSwipePrevious = { playerViewModel.skipToPreviousTrack() },
                         drawBackground = false,
                         modifier = pageModifier
@@ -637,8 +611,7 @@ fun PlayerScreen(
                         lyricTextAlign = playerLyricTextAlign,
                         lyricPalette = palette,
                         isPlaying = isPlaying,
-                        beautifulLyricsBackground = beautifulLyricsBackground,
-                        isCurrentSongFavorite = isCurrentSongFavorite,
+                                isCurrentSongFavorite = isCurrentSongFavorite,
                         audioSessionId = audioSessionId,
                         effectiveAudioVisualizerEnabled = effectiveAudioVisualizerEnabled,
                         audioVisualizerOpacity = audioVisualizerOpacity,
@@ -671,8 +644,7 @@ fun PlayerScreen(
                         lyricPalette = palette,
                         currentPosition = currentPosition,
                         isPlaying = isPlaying,
-                        beautifulLyricsBackground = beautifulLyricsBackground,
-                        immersiveAlbumCover = immersiveAlbumCover,
+                                immersiveAlbumCover = immersiveAlbumCover,
                         onNavigateToAlbum = onNavigateToAlbum,
                         onNavigateToArtist = onNavigateToArtist,
                         onNavigateToMetadataCategory = onNavigateToMetadataCategory,
@@ -730,20 +702,10 @@ fun PlayerScreen(
                 // regardless of the "swipe cover to switch song" setting (which only
                 // applies to the portrait player cover page).
                 coverSwipeEnabled = true,
-                beautifulLyricsBackground = beautifulLyricsBackground,
                 isFavorite = isCurrentSongFavorite,
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
-                onToggleQueue = {
-                    val next = !uiState.queueExpanded
-                    uiState.queueExpanded = next
-                    // 用户自己收起队列后，不再自动展开。
-                    if (!next) queueDismissedByUser = true
-                },
-                onDismissQueue = {
-                    uiState.queueExpanded = false
-                    // 手动关闭后本次会话不再自动展开。
-                    queueDismissedByUser = true
-                },
+                onToggleQueue = { uiState.queueExpanded = !uiState.queueExpanded },
+                onDismissQueue = { uiState.queueExpanded = false },
                 onLyricLineClick = { line -> playerViewModel.seekTo(line.timeMs) },
                 onLyricLineLongClick = { },
                 onSeekProgress = { progress ->
@@ -849,48 +811,4 @@ fun PlayerScreen(
             )
         }
     }
-}
-
-private fun isLyricVideoShareUnsupported(
-    song: Song?,
-    audioInfo: AudioInfo?
-): Boolean {
-    if (isLikelyLosslessM4aLyricVideoSource(song, audioInfo)) return true
-
-    // Master / Hi-Res 24-bit 192kHz+ audio — transcode pipeline produces pitch-shifted output
-    // due to PCM buffer size miscalculation at very high sample rates.
-    // Disable video sharing for these until the encoder is fixed.
-    val sampleRate = audioInfo?.sampleRate ?: 0
-    val bitDepth = audioInfo?.bitDepth ?: 0
-    if (sampleRate >= 192_000 && bitDepth >= 24) return true
-
-    return false
-}
-
-private fun isLikelyLosslessM4aLyricVideoSource(
-    song: Song?,
-    audioInfo: AudioInfo?
-): Boolean {
-    if (normalizedAudioFormat(audioInfo?.format.orEmpty()) == "ALAC") return true
-
-    val mimeType = song?.mimeType.orEmpty().lowercase()
-    if ("alac" in mimeType) return true
-
-    val path = song?.path.orEmpty().lowercase()
-    if (path.endsWith(".alac")) return true
-
-    val isM4aContainer = path.endsWith(".m4a") ||
-        path.endsWith(".mp4") ||
-        "audio/mp4" in mimeType ||
-        "audio/x-m4a" in mimeType ||
-        "mp4a" in mimeType
-    if (!isM4aContainer) return false
-
-    val sampleRate = audioInfo?.sampleRate ?: 0
-    val bitRate = audioInfo?.bitRate ?: 0
-    val bitDepth = audioInfo?.let(::normalizedBitDepth) ?: 0
-    return sampleRate >= 44_100 && (
-        bitDepth >= 24 ||
-            (bitDepth >= 16 && bitRate >= 450_000)
-        )
 }

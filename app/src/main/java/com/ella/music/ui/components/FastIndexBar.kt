@@ -61,10 +61,6 @@ import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-val SideIndexListEndPadding: Dp = 8.dp
-// Song actions may have a 48 dp minimum touch target even when their visible icon is smaller.
-val ScrollIndicatorListEndPadding: Dp = 16.dp
-
 /**
  * 车机形态：索引条与滚动指示器的抓取区都加宽到 40dp（见 [touchTargetSize]），
  * 列表尾部必须让出同样的宽度，否则行尾的「更多」按钮会被压在抓取区下面。

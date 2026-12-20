@@ -368,21 +368,6 @@ internal fun String.categoryTitle(): String {
     }
 }
 
-@Composable
-internal fun String.categoryCountSummary(count: Int): String {
-    val context = LocalContext.current
-    return when (this) {
-        "genre" -> context.getString(R.string.category_count_genres, count)
-        "composer" -> context.getString(R.string.category_count_composers, count)
-        "arranger" -> context.getString(R.string.category_count_arrangers, count)
-        "lyricist" -> context.getString(R.string.category_count_lyricists, count)
-        "producer" -> context.getString(R.string.category_count_producers, count)
-        "folder" -> context.getString(R.string.category_count_folders, count)
-        "year" -> context.getString(R.string.category_count_years, count)
-        else -> context.getString(R.string.category_count_general, count)
-    }
-}
-
 internal fun String.usesSingleColumnCategory(): Boolean {
     return this in PERSON_METADATA_CATEGORY_TYPES || this == "folder"
 }

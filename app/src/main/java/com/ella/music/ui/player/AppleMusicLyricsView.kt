@@ -103,7 +103,6 @@ internal fun AppleMusicLyricsView(
     focusOffsetNudgeDp: Dp = 0.dp,
     focusOffsetDp: Dp? = null,
     useFocusLeadingPadding: Boolean = true,
-    nonCurrentLineBlurEnabled: Boolean = true,
     edgeFeatherEnabled: Boolean = true,
     perspectiveEffectEnabled: Boolean = false,
     perspectiveYAngle: Int = 25,
@@ -141,9 +140,6 @@ internal fun AppleMusicLyricsView(
     val sustainThresholdMs by remember(context) {
         SettingsManager.getInstance(context).appleMusicLyricsSustainThresholdMs
     }.collectAsState(initial = SettingsManager.DEFAULT_APPLE_MUSIC_LYRICS_SUSTAIN_THRESHOLD_MS)
-    val nonCurrentLineBlurPercent by remember(context) {
-        SettingsManager.getInstance(context).lyricNonCurrentBlurPercent
-    }.collectAsState(initial = residentPreferences?.nonCurrentLineBlurPercent ?: 40)
     val wordSeekEnabled by remember(context) {
         SettingsManager.getInstance(context).lyricWordSeekEnabled
     }.collectAsState(initial = false)
@@ -188,7 +184,6 @@ internal fun AppleMusicLyricsView(
                         paused = true,
                         distance = 0,
                         userScrolling = true,
-                        nonCurrentLineBlurEnabled = false,
                         currentPositionMs = Long.MIN_VALUE,
                         showTranslation = presentation?.showTranslation ?: showTranslation,
                         showPronunciation = presentation?.showPronunciation ?: showPronunciation,
@@ -537,10 +532,6 @@ internal fun AppleMusicLyricsView(
                         paused = isPaused && revealAllLinesWhilePaused,
                         distance = (index - activeIndex).coerceIn(-4, 4),
                         userScrolling = userDragging || keepLinesSharp,
-                        // Compact previews soften only at their viewport edges. A row's timeline
-                        // distance must not blur it while it is still inside the visible area.
-                        nonCurrentLineBlurEnabled = nonCurrentLineBlurEnabled && isPlaying && userScrollEnabled,
-                        nonCurrentLineBlurPercent = nonCurrentLineBlurPercent,
                         // Do not invalidate every retained LazyColumn row for every playback tick.
                         // Only the active (or simultaneous duet) line needs a changing karaoke position.
                         currentPositionMs = Long.MIN_VALUE,
@@ -611,7 +602,6 @@ internal fun AppleMusicLyricsView(
 internal data class AppleMusicLyricsViewPreferences(
     val sustainMotion: Boolean,
     val pronunciationBelow: Boolean,
-    val nonCurrentLineBlurPercent: Int,
     val pauseCurrentOnly: Boolean,
     val dimmedOpacityTenths: Int,
     val focusPosition: Int,
@@ -632,7 +622,6 @@ internal fun rememberAppleMusicLyricsViewPreferences(
             listOf<Flow<Any>>(
                 settingsManager.lyricSustainMotion,
                 settingsManager.lyricPronunciationBelow,
-                settingsManager.lyricNonCurrentBlurPercent,
                 settingsManager.lyricPauseCurrentOnly,
                 settingsManager.playerLyricDimmedOpacity,
                 settingsManager.playerLyricFocusPosition,
@@ -644,13 +633,12 @@ internal fun rememberAppleMusicLyricsViewPreferences(
             AppleMusicLyricsViewPreferences(
                 sustainMotion = values[0] as Boolean,
                 pronunciationBelow = values[1] as Boolean,
-                nonCurrentLineBlurPercent = values[2] as Int,
-                pauseCurrentOnly = values[3] as Boolean,
-                dimmedOpacityTenths = values[4] as Int,
-                focusPosition = values[5] as Int,
-                blockAlign = values[6] as Int,
-                unsungOpacityTenths = values[7] as Int,
-                fauxWordTiming = values[8] as Boolean
+                pauseCurrentOnly = values[2] as Boolean,
+                dimmedOpacityTenths = values[3] as Int,
+                focusPosition = values[4] as Int,
+                blockAlign = values[5] as Int,
+                unsungOpacityTenths = values[6] as Int,
+                fauxWordTiming = values[7] as Boolean
             )
         }
     }

@@ -215,24 +215,3 @@ private fun PlayerDetailStaticInfo(
         )
     }
 }
-
-@Composable
-internal fun PlayerDetailArtistPickerRow(
-    title: String,
-    onClick: () -> Unit
-) {
-    Text(
-        text = title,
-        color = MiuixTheme.colorScheme.onSurface,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Medium,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .background(MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f))
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-    )
-}

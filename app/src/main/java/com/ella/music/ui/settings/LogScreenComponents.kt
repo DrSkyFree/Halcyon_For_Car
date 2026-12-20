@@ -34,80 +34,6 @@ import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun AppLogItem(
-    entry: AppLogEntry,
-    onClick: () -> Unit
-) {
-    DiagnosticsCard {
-        BasicComponent(
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            onClick = onClick
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    SeverityBadge(entry.level)
-                    Text(
-                        text = stringResource(entry.detectType().labelRes),
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
-                }
-                Text(
-                    text = formatDiagnosticsTimeOnly(entry.time),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = entry.message,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = entry.tag,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun SeverityBadge(level: String) {
-    val normalized = level.uppercase(Locale.ROOT)
-    val background = when (normalized) {
-        "ERROR", "CRASH" -> MiuixTheme.colorScheme.error
-        "WARN", "WARNING" -> MiuixTheme.colorScheme.tertiaryContainer
-        "DEBUG" -> MiuixTheme.colorScheme.secondaryContainer
-        else -> MiuixTheme.colorScheme.primary
-    }
-    val content = when (normalized) {
-        "ERROR", "CRASH" -> MiuixTheme.colorScheme.onError
-        "INFO" -> MiuixTheme.colorScheme.onPrimary
-        else -> MiuixTheme.colorScheme.onSurface
-    }
-    EllaMiuixBadge(
-        text = if (normalized == "WARN") "WARNING" else normalized,
-        color = background,
-        contentColor = content
-    )
-}
-
-@Composable
 internal fun AppLogDetailSheet(
     show: Boolean,
     entry: AppLogEntry?,
@@ -203,16 +129,6 @@ private fun DetailRow(
     }
 }
 
-internal enum class EllaLogLevelFilter(val labelRes: Int, private val aliases: Set<String>) {
-    DEBUG(R.string.logs_level_debug, setOf("DEBUG")),
-    INFO(R.string.logs_level_info, setOf("INFO")),
-    WARNING(R.string.logs_level_warning, setOf("WARN", "WARNING")),
-    ERROR(R.string.logs_level_error, setOf("ERROR")),
-    CRASH(R.string.logs_level_crash, setOf("CRASH"));
-
-    fun matches(entry: AppLogEntry): Boolean = entry.level.uppercase(Locale.ROOT) in aliases
-}
-
 internal enum class EllaLogTypeFilter(val storageNames: Set<String>, val keywords: Set<String>) {
     APP(setOf("APP"), emptySet()),
     PLAYBACK(setOf("PLAYBACK"), setOf("player", "playback", "play", "exo", "media", "audio", "decoder", "queue", "播放", "播放器", "解码", "队列")),
@@ -253,15 +169,6 @@ internal fun AppLogEntry.detectType(): EllaLogTypeFilter {
         .filter { it != EllaLogTypeFilter.APP }
         .firstOrNull { type -> type.keywords.any { it.lowercase(Locale.ROOT) in haystack } }
         ?: EllaLogTypeFilter.APP
-}
-
-internal fun AppLogEntry.matchesKeyword(context: Context, keyword: String): Boolean {
-    return level.contains(keyword, ignoreCase = true) ||
-        tag.contains(keyword, ignoreCase = true) ||
-        message.contains(keyword, ignoreCase = true) ||
-        throwable.orEmpty().contains(keyword, ignoreCase = true) ||
-        AppLogStore.formatTime(time).contains(keyword, ignoreCase = true) ||
-        detectType().label(context).contains(keyword, ignoreCase = true)
 }
 
 internal fun AppLogEntry.formatForCopy(context: Context): String = buildString {

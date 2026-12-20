@@ -225,4 +225,92 @@ class AdaptAlgorithmTest {
         val result = compute(1920, 1080)
         assertEquals(48f, result.spec.recommendedTouchTargetDp, 0.01f)
     }
+
+    // ========= 物理安全带（guard 路径集成） =========
+
+    @Test
+    fun guard_realCarAnchor_convergesWithinBand() {
+        val r = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.83125f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = true,
+            config = AdaptConfig.CAR_REAL,
+            systemDensity = 1.1625f,
+        )
+        val scale = r.carScale!!
+        assertFalse(scale.bandConflict)
+        // 不变量：newDensity == baseDensity × totalScale（spec 与最终密度同源）
+        assertEquals(1.83125f * r.totalScale, r.newDensity, 0.01f)
+        assertEquals(1920f / r.newDensity, r.spec.windowWidthDp, 1f)
+        // 用户未请求缩放时，生效缩放为 1
+        assertEquals(1.0f, r.effectiveZoom, 0.02f)
+        assertEquals(1.0f, r.clampedFontScale, 0.01f)
+        assertEquals(CarScaleClampReason.NONE, scale.clampReason)
+    }
+
+    @Test
+    fun guard_densityMismatch_normalizesCanvasIntoBand() {
+        // 密度误报 1.0 的 1080P 车机：安全带把画布归一到设计基准附近
+        val r = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.0f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = true,
+            config = AdaptConfig.CAR_REAL,
+        )
+        assertTrue(r.carScale != null)
+        assertTrue("w=${r.spec.windowWidthDp}", r.spec.windowWidthDp <= 1441f)
+        assertTrue("h=${r.spec.windowHeightDp}", r.spec.windowHeightDp >= 359f)
+        // 物理字高下限：16sp 正文 ≥ 4mm（按区间内最高 PPI 验证）
+        assertTrue(r.spec.textPhysicalHeightMmMin >= 3.99f)
+    }
+
+    @Test
+    fun guard_userZoomConverged_effectiveZoomReflectsClamp() {
+        val r = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.83125f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = true,
+            config = AdaptConfig.CAR_REAL,
+            userScale = 1.6f,
+        )
+        val scale = r.carScale!!
+        assertTrue(scale.effectiveUserScale < 1.6f)
+        assertEquals(scale.effectiveUserScale, r.effectiveZoom, 0.001f)
+        // 不变量：totalScale == densityScale（贴合层）× effectiveZoom
+        assertEquals(scale.adaptScale * scale.effectiveUserScale, r.totalScale, 0.01f)
+        assertEquals(CarScaleClampReason.TOO_LARGE, scale.clampReason)
+    }
+
+    @Test
+    fun guard_adaptDisabled_guardStillActive() {
+        // 安全带是安全层：即使关闭适配，也不允许画布被压出物理带
+        val r = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.0f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = false,
+            config = AdaptConfig.CAR_REAL,
+        )
+        assertTrue("w=${r.spec.windowWidthDp}", r.spec.windowWidthDp <= 1441f)
+        assertTrue(r.spec.textPhysicalHeightMmMin >= 3.99f)
+        assertEquals(CarScaleClampReason.TOO_SMALL, r.carScale!!.clampReason)
+    }
+
+    @Test
+    fun guard_marginInsets_shrinkSpecCanvas() {
+        val plain = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.83125f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = true,
+            config = AdaptConfig.CAR_REAL,
+        )
+        val margined = AdaptAlgorithm.compute(
+            physicalWidthPx = 1920, physicalHeightPx = 1080,
+            baseDensity = 1.83125f, currentFontScale = 1f,
+            zoomFactor = 1f, adaptEnabled = true,
+            config = AdaptConfig.CAR_REAL,
+            edgeInsets = EdgeInsetsPercent(top = 7),
+        )
+        assertTrue(margined.spec.windowHeightDp < plain.spec.windowHeightDp)
+        assertEquals(plain.spec.windowWidthDp, margined.spec.windowWidthDp, 0.5f)
+    }
 }

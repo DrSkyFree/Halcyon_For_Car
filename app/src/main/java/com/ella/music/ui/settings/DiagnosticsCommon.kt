@@ -76,41 +76,6 @@ fun DiagnosticsCard(
 }
 
 /**
- * Reusable search bar for filtering logs and diagnostic items.
- */
-@Composable
-fun DiagnosticsSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.logs_search_label)
-) {
-    com.ella.music.ui.components.EllaSearchBar(
-        query = query,
-        onQueryChange = onQueryChange,
-        placeholder = label,
-        onSearch = {},
-        autoFocus = false,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-    )
-}
-
-/**
- * Reusable empty state card for diagnostics and log screens.
- */
-@Composable
-fun DiagnosticsEmptyCard(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    DiagnosticsCard(modifier = modifier) {
-        BasicComponent(title = text)
-    }
-}
-
-/**
  * Shares a generated text file (logs or performance report) via system share sheet.
  */
 fun shareDiagnosticsTextFile(

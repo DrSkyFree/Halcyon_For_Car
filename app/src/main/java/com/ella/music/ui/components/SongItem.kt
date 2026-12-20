@@ -66,12 +66,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** Lazily loaded per-row extras (audio quality + rating) resolved in a single IO pass. */
-internal data class RowExtras(
-    val audioInfo: AudioInfo? = null,
-    val rating: Int = 0
-)
-
 @Composable
 fun SongItem(
     song: Song,
@@ -443,10 +437,6 @@ fun SongItem(
             trailingContent()
         }
     }
-}
-
-internal fun openSongExternalUrl(context: android.content.Context, url: String) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }
 
 @Composable

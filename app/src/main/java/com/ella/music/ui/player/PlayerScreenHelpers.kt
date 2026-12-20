@@ -179,13 +179,6 @@ internal fun String.toPlayerLyricFontFamily(weight: Int, italic: Boolean): FontF
     }.getOrNull()
 }
 
-internal fun String.toPlayerLyricTypeface(weight: Int): Typeface? {
-    if (isBlank()) return null
-    return runCatching {
-        loadAndroidTypeface(this, weight, italic = false, boldFallback = false)
-    }.getOrNull()
-}
-
 internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

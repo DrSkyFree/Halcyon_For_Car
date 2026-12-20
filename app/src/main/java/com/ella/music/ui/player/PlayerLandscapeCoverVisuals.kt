@@ -60,35 +60,20 @@ internal fun LandscapeCoverModeBackground(
     currentPosition: Long,
     duration: Long,
     isPlaying: Boolean,
-    beautifulLyricsBackground: Boolean = false,
     videoDimAlpha: Float = 0.24f,
     modifier: Modifier = Modifier
 ) {
-    // Same retention as SharedPlayerPageBackground: a null cover mid-swap must not collapse the
-    // flow surface, or every track change restarts it on a blank frame.
-    val retainedFlowCover = rememberRetainedFlowCover(embeddedCover ?: paletteBitmap)
     Box(modifier = modifier.background(palette.middle)) {
-        if (beautifulLyricsBackground) {
-            BeautifulLyricsDynamicBackground(
-                palette = palette,
-                coverBitmap = retainedFlowCover,
-                positionMs = currentPosition,
-                isPlaying = isPlaying,
-                animate = true,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            // 流光背景裁剪后，横屏播放页用调色板渐变兜底。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(palette.top, palette.middle, palette.bottom)
-                        )
+        // 流光背景裁剪后，横屏播放页用调色板渐变兜底。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(palette.top, palette.middle, palette.bottom)
                     )
-            )
-        }
+                )
+        )
     }
 }
 

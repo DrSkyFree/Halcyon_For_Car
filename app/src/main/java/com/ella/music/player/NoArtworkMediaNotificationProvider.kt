@@ -34,8 +34,6 @@ internal class NoArtworkMediaNotificationProvider(
     private companion object {
         const val NOTIFICATION_ID = 1001
         const val CHANNEL_ID = "ella_music_playback"
-        const val FLAG_ALWAYS_SHOW_TICKER_FALLBACK = 0x1000000
-        const val FLAG_ONLY_UPDATE_TICKER_FALLBACK = 0x2000000
         const val LARGE_ICON_MAX_SIZE = 512
     }
     private data class PlaybackModeAction(
@@ -61,30 +59,14 @@ internal class NoArtworkMediaNotificationProvider(
         lastMediaButtonPreferences = mediaButtonPreferences
         lastActionFactory = actionFactory
         lastCallback = onNotificationChangedCallback
-        PlaybackTickerState.setRefreshCallback {
-            onNotificationChangedCallback.onNotificationChanged(
-                createNotification(
-                    mediaSession,
-                    mediaButtonPreferences,
-                    actionFactory,
-                    onNotificationChangedCallback
-                )
-            )
-        }
         service.appShuffleEnabled = service.loadAppShuffleEnabled()
         ensureChannel()
         val player = mediaSession.player
         val metadata = player.mediaMetadata
-        val tickerPayload = PlaybackTickerState.current()
         val largeIcon = resolveLargeIcon(metadata)
-        // Render the app-owned card from the ticker snapshot. Session metadata is published
-        // separately for MiPlay/Flyme/Bluetooth clients. Reading the session copy here caused
-        // two card rebuilds for each line and visible flashing on ColorOS media controls.
-        val contentTitle = tickerPayload?.text
-            ?: metadata.title?.takeIf { it.isNotBlank() }
+        val contentTitle = metadata.title?.takeIf { it.isNotBlank() }
             ?: service.getString(R.string.app_name)
-        val contentText = tickerPayload?.translation
-            ?: metadata.artist?.takeIf { it.isNotBlank() }
+        val contentText = metadata.artist?.takeIf { it.isNotBlank() }
             ?: metadata.albumTitle
             ?: ""
         val builder = NotificationCompat.Builder(service, CHANNEL_ID)
@@ -92,7 +74,6 @@ internal class NoArtworkMediaNotificationProvider(
             .setLargeIcon(largeIcon)
             .setContentTitle(contentTitle)
             .setContentText(contentText)
-            .setTicker(tickerPayload?.text)
             .setContentIntent(mediaSession.sessionActivity)
             .setDeleteIntent(actionFactory.createNotificationDismissalIntent(mediaSession))
             .setOnlyAlertOnce(true)
@@ -191,17 +172,6 @@ internal class NoArtworkMediaNotificationProvider(
             }
         }
         Log.d(PlaybackService.TIMING_TAG, "notification update mediaId=${player.currentMediaItem?.mediaId}")
-        if (tickerPayload != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-                notification.extras.putBoolean("ticker_icon_switch", false)
-                notification.extras.putInt("ticker_icon", R.drawable.ic_flyme_ticker)
-                notification.extras.putString("ticker_text", tickerPayload.text)
-                notification.extras.putString("lyric", tickerPayload.text)
-                tickerPayload.translation?.let { notification.extras.putString("ticker_translation", it) }
-            }
-            notification.flags = notification.flags or FLAG_ALWAYS_SHOW_TICKER_FALLBACK
-            notification.flags = notification.flags or FLAG_ONLY_UPDATE_TICKER_FALLBACK
-        }
         return MediaNotification(NOTIFICATION_ID, notification)
     }
 

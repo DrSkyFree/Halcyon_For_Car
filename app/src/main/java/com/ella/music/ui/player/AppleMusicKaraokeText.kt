@@ -243,9 +243,6 @@ internal fun TimedLyricText(
         SettingsManager.getInstance(context).lyricRainbowEnabled
     }.collectAsState(initial = false)
     val rainbowEnabled = LocalKaraokeRainbowOverride.current ?: savedRainbowEnabled
-    val hdrHighlightEnabled by remember(context) {
-        SettingsManager.getInstance(context).lyricHdrHighlightEnabled
-    }.collectAsState(initial = false)
     val sharedUnsungOpacity by remember(context) {
         SettingsManager.getInstance(context).lyricUnsungOpacity
     }.collectAsState(initial = 36)
@@ -269,7 +266,6 @@ internal fun TimedLyricText(
                 glowColor = glowColor,
                 glowRadius = glowRadius,
                 rainbowEnabled = rainbowEnabled,
-                hdrHighlightEnabled = hdrHighlightEnabled,
                 ruby = rubies.getOrNull(index).orEmpty(),
                 rubyStyle = rubyStyle,
                 rubyBelow = rubyBelow,
@@ -558,7 +554,6 @@ private fun AppleMusicKaraokeWord(
     glowColor: Color? = null,
     glowRadius: Float = 0f,
     rainbowEnabled: Boolean = false,
-    hdrHighlightEnabled: Boolean = false,
     ruby: String = "",
     rubyStyle: TextStyle? = null,
     rubyBelow: Boolean = false,
@@ -675,7 +670,6 @@ private fun AppleMusicKaraokeWord(
                 glowColor = glowColor,
                 glowRadius = glowRadius,
                 rainbowEnabled = rainbowEnabled,
-                hdrHighlightEnabled = hdrHighlightEnabled,
                 lineGeometry = lineGeometry
             )
             rubyContent()
@@ -770,7 +764,6 @@ private fun AppleMusicKaraokeGlyphs(
     glowColor: Color? = null,
     glowRadius: Float = 0f,
     rainbowEnabled: Boolean = false,
-    hdrHighlightEnabled: Boolean = false,
     lineGeometry: KaraokeLineGeometry? = null
 ) {
     val referenceMotion = LocalReferenceLyricMotion.current
@@ -786,27 +779,8 @@ private fun AppleMusicKaraokeGlyphs(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl || word.text.isRtlText()
     val useRainbow = rainbowEnabled && active
     val maskedGlow = if (glowColor != null && glowRadius > 0f) rememberGraphicsLayer() else null
-    val trailSustainGlowScale = sustainGlowScale
-    // lyric_hdr_highlight_enabled: ~1.5× sustain glow / bright highlight (settings summary).
-    val effectiveSustainGlowScale = if (hdrHighlightEnabled) {
-        (trailSustainGlowScale * LyricHdrBrightnessRatio).coerceAtMost(2.2f)
-    } else {
-        trailSustainGlowScale
-    }
-    val glowCap = if (hdrHighlightEnabled) 2.2f else 1.5f
-    val hdrHalo = remember { HdrGlyphHalo() }
-    val fontFamilyResolver = androidx.compose.ui.platform.LocalFontFamilyResolver.current
-    // The HDR halo draws the real glyphs natively, so it needs the same typeface as the text.
-    val hdrTypeface = remember(fontFamilyResolver, baseStyle.fontFamily, baseStyle.fontWeight, baseStyle.fontStyle, baseStyle.fontSynthesis) {
-        runCatching {
-            fontFamilyResolver.resolve(
-                baseStyle.fontFamily,
-                baseStyle.fontWeight ?: androidx.compose.ui.text.font.FontWeight.Normal,
-                baseStyle.fontStyle ?: androidx.compose.ui.text.font.FontStyle.Normal,
-                baseStyle.fontSynthesis ?: androidx.compose.ui.text.font.FontSynthesis.All
-            ).value as? android.graphics.Typeface
-        }.getOrNull()
-    }
+    val effectiveSustainGlowScale = sustainGlowScale
+    val glowCap = 1.5f
 
     // Body of one full-word karaoke draw; reused per letter by the Flamingo sustain wave below.
     val drawKaraokeWord: androidx.compose.ui.graphics.drawscope.DrawScope.(androidx.compose.ui.text.TextLayoutResult) -> Unit = { layout ->
@@ -861,40 +835,19 @@ private fun AppleMusicKaraokeGlyphs(
                     // Only the sung letters contribute to a held-note halo.
                     val durationScale = ((sustainDurationMs - 600L).coerceAtLeast(0L) / 2_400f)
                         .coerceIn(0f, 1f)
-                    val hdrGain = if (hdrHighlightEnabled && active) LyricHdrWindow.gain.floatValue else 1f
-                    if (hdrGain > 1.01f) {
-                        // Real HDR: Compose text shadows are clamped to 8-bit sRGB, so draw the halo from the
-                        // glyph outlines with an extended-range colour that exceeds SDR white.
-                        hdrHalo.draw(
-                            scope = this,
-                            layout = layout,
-                            typeface = hdrTypeface,
-                            fontSizePx = baseStyle.fontSize.toPx(),
-                            letterSpacingEm = if (baseStyle.letterSpacing.isEm) baseStyle.letterSpacing.value
-                                else if (baseStyle.letterSpacing.isSp && baseStyle.fontSize.isSp && baseStyle.fontSize.value > 0f)
-                                    baseStyle.letterSpacing.value / baseStyle.fontSize.value
-                                else 0f,
-                            color = contentColor,
-                            alpha = ((0.32f + durationScale * 0.14f) * glow * baseAlpha).coerceIn(0f, 1f),
-                            blurRadius = (8f + durationScale * 6f) * glow,
-                            gain = hdrGain
-                        )
-                    } else {
-                        val haloColor = contentColor.withHdrHighlightBoost(hdrHighlightEnabled && active)
-                        drawText(
-                            textLayoutResult = layout,
-                            color = haloColor.copy(
-                                alpha = ((0.05f + durationScale * 0.08f) * glow * baseAlpha).coerceIn(0f, 1f)
+                    drawText(
+                        textLayoutResult = layout,
+                        color = contentColor.copy(
+                            alpha = ((0.05f + durationScale * 0.08f) * glow * baseAlpha).coerceIn(0f, 1f)
+                        ),
+                        shadow = Shadow(
+                            color = contentColor.copy(
+                                alpha = ((0.32f + durationScale * 0.14f) * glow * baseAlpha).coerceIn(0f, 1f)
                             ),
-                            shadow = Shadow(
-                                color = haloColor.copy(
-                                    alpha = ((0.32f + durationScale * 0.14f) * glow * baseAlpha).coerceIn(0f, 1f)
-                                ),
-                                offset = Offset.Zero,
-                                blurRadius = (8f + durationScale * 6f) * glow
-                            )
+                            offset = Offset.Zero,
+                            blurRadius = (8f + durationScale * 6f) * glow
                         )
-                    }
+                    )
                     if (progress < 1f) {
                         drawRect(
                             brush = Brush.horizontalGradient(
@@ -910,7 +863,7 @@ private fun AppleMusicKaraokeGlyphs(
                 }
             }
             val glowShadow = glow.takeIf { it > 0.05f }?.let { glowAlpha ->
-                val shadowBase = contentColor.withHdrHighlightBoost(hdrHighlightEnabled && active)
+                val shadowBase = contentColor
                 Shadow(
                     color = shadowBase.copy(alpha = 0.24f * baseAlpha * glowAlpha),
                     offset = Offset.Zero,
@@ -933,15 +886,11 @@ private fun AppleMusicKaraokeGlyphs(
                 0f
             }
             val fillColor = if (useRainbow) {
-                karaokeRainbowColor(0.5f, baseAlpha).withHdrHighlightBoost(hdrHighlightEnabled)
+                karaokeRainbowColor(0.5f, baseAlpha)
             } else {
-                bright.withHdrHighlightBoost(hdrHighlightEnabled && active)
+                bright
             }
-            val rainbowAlpha = if (hdrHighlightEnabled) {
-                (baseAlpha * LyricHdrBrightnessRatio).coerceAtMost(1f)
-            } else {
-                baseAlpha
-            }
+            val rainbowAlpha = baseAlpha
             when {
                 progress <= 0f -> drawText(textLayoutResult = layout, color = dim)
                 progress >= 1f -> {
@@ -1105,9 +1054,6 @@ internal val LyricSpectrumRainbowColors: List<Color> = listOf(
     Color(0xFFAF52DE)  // 紫 violet
 )
 
-/** Lyricon-style HDR highlight brightness ratio (BasicStyle hdrBrightnessRatio default). */
-internal val LyricHdrBrightnessRatio: Float get() = LyricHdrWindow.userRatio.floatValue
-
 /**
  * Sample a continuous 七彩 spectrum at position t in 0..1.
  * HSV hue sweeps 0°→300° (red→violet) so karaoke fill looks like a real rainbow.
@@ -1163,21 +1109,6 @@ internal fun karaokeRainbowLineBrush(
         colorStops = stops,
         startX = -lineOffsetX,
         endX = span - lineOffsetX
-    )
-}
-
-/**
- * SDR stand-in for Lyricon HDR highlight boost (~1.5× luminance).
- * Compose text does not practically wire DesiredHdrHeadroom; we brighten toward white.
- */
-internal fun Color.withHdrHighlightBoost(enabled: Boolean, ratio: Float = LyricHdrBrightnessRatio): Color {
-    if (!enabled || ratio <= 1f) return this
-    val t = (1f - 1f / ratio).coerceIn(0f, 1f)
-    return Color(
-        red = (red + (1f - red) * t).coerceIn(0f, 1f),
-        green = (green + (1f - green) * t).coerceIn(0f, 1f),
-        blue = (blue + (1f - blue) * t).coerceIn(0f, 1f),
-        alpha = alpha
     )
 }
 
@@ -1847,52 +1778,6 @@ internal fun List<LyricWord>.splitForAppleMusicRuby(): List<LyricWord> {
                     startMs = start,
                     endMs = end.coerceAtLeast(start + 1L)
                 )
-            }
-        }
-    }
-}
-
-/**
- * Extended-range sustain halo. Draws the word's real glyphs (same typeface, size and line layout
- * as the Compose text) with a blur mask and a colour above SDR white. Compose text shadows are
- * clamped to 8-bit sRGB, and TextLayoutResult.getPathForRange returns selection boxes, not glyphs.
- */
-internal class HdrGlyphHalo {
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private var blurKey = -1
-
-    fun draw(
-        scope: androidx.compose.ui.graphics.drawscope.DrawScope,
-        layout: androidx.compose.ui.text.TextLayoutResult,
-        typeface: android.graphics.Typeface?,
-        fontSizePx: Float,
-        letterSpacingEm: Float,
-        color: Color,
-        alpha: Float,
-        blurRadius: Float,
-        gain: Float
-    ) {
-        if (alpha <= 0f || fontSizePx <= 0f) return
-        val text = layout.layoutInput.text.text
-        if (text.isEmpty()) return
-        val key = (blurRadius * 2f).toInt()
-        if (key != blurKey) {
-            blurKey = key
-            paint.maskFilter = if (blurRadius >= 0.5f) {
-                android.graphics.BlurMaskFilter(blurRadius, android.graphics.BlurMaskFilter.Blur.NORMAL)
-            } else null
-        }
-        paint.typeface = typeface
-        paint.textSize = fontSizePx
-        paint.letterSpacing = letterSpacingEm
-        paint.setColor(LyricHdrWindow.extendedColor(color.red, color.green, color.blue, alpha, gain))
-        scope.drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            for (line in 0 until layout.lineCount) {
-                val start = layout.getLineStart(line)
-                val end = layout.getLineEnd(line, visibleEnd = true)
-                if (end <= start) continue
-                native.drawText(text, start, end, layout.getLineLeft(line), layout.getLineBaseline(line), paint)
             }
         }
     }

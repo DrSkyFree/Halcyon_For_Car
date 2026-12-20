@@ -152,66 +152,6 @@ internal fun SettingsFocusAnchor(
 }
 
 @Composable
-internal fun SplitSettingTextField(
-    label: String,
-    value: String,
-    summary: String,
-    singleLine: Boolean = false,
-    isPassword: Boolean = false,
-    endAction: @Composable (() -> Unit)? = null,
-    onValueChange: (String) -> Unit
-) {
-    var localValue by remember(label) { mutableStateOf(value) }
-    var pendingValue by remember(label) { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(value) {
-        if (pendingValue == value) {
-            pendingValue = null
-            if (localValue != value) localValue = value
-        } else if (pendingValue == null && value != localValue) {
-            localValue = value
-        }
-    }
-
-    LaunchedEffect(localValue) {
-        if (pendingValue == localValue || localValue == value) return@LaunchedEffect
-        delay(360)
-        if (localValue != value) {
-            pendingValue = localValue
-            onValueChange(localValue)
-        }
-    }
-
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextField(
-                value = localValue,
-                onValueChange = {
-                    localValue = it
-                },
-                label = label,
-                useLabelAsPlaceholder = false,
-                singleLine = singleLine,
-                visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
-                modifier = Modifier.weight(1f)
-            )
-            endAction?.invoke()
-        }
-        if (summary.isNotBlank()) {
-            Text(
-                text = summary,
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
 internal fun SettingsIntSliderPreference(
     title: String,
     summary: String,
@@ -356,46 +296,4 @@ internal fun parseSecondsInputToMs(text: String, minMs: Int, maxMs: Int): Int? {
     val ms = (seconds * 1_000f).toInt()
     if (ms !in minMs..maxMs) return null
     return ms
-}
-
-@Composable
-internal fun SettingsSecondsInputDialog(
-    show: Boolean,
-    title: String,
-    valueMs: Int,
-    minMs: Int,
-    maxMs: Int,
-    onDismissRequest: () -> Unit,
-    onSave: (Int) -> Unit,
-    summary: String? = null
-) {
-    var text by remember(show, valueMs) { mutableStateOf(formatMsAsSecondsInput(valueMs)) }
-    val parsedMs = parseSecondsInputToMs(text, minMs, maxMs)
-    EllaMiuixDialog(
-        show = show,
-        title = title,
-        summary = summary,
-        onDismissRequest = onDismissRequest
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-            )
-            EllaMiuixDialogActions(
-                cancelText = stringResource(R.string.common_cancel),
-                confirmText = stringResource(R.string.common_confirm),
-                onCancel = onDismissRequest,
-                onConfirm = {
-                    val next = parsedMs ?: return@EllaMiuixDialogActions
-                    onSave(next)
-                    onDismissRequest()
-                }
-            )
-        }
-    }
 }

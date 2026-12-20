@@ -89,9 +89,10 @@ internal fun bottomBarGlassHighlightAlpha(isLight: Boolean, glassEffect: BottomB
  */
 internal fun carMiniPlayerSurfaceColor(isLight: Boolean): Color =
     // 车机：浮条必须与页面画布拉开明显色差，否则看起来像画在页面上而不是浮在上面。
-    // 浅色画布 #F4F4F7 -> 浮条用更亮更冷的 #FFFFFF 并加强描边与投影分层；
+    // 浅色画布 #F4F4F7 -> 浮条用更冷更亮的 #FFFFFF 仍不足以分离，
+    // 因此浅色下改用略深的冷白 #EAEDF4（比画布深一档），靠明度差 + 描边 + 双层投影立起来；
     // 深色画布 #101014 -> 浮条用更亮一档的蓝灰 #333B49。
-    if (isLight) Color(0xFFFFFFFF) else Color(0xFF333B49)
+    if (isLight) Color(0xFFEAEDF4) else Color(0xFF333B49)
 
 /** 车机浮条的投影强度：浅底要看得见才立得住，暗底要更实才不会糊进背景。
  *  数值较原实现收敛，配合「单层投影」使用，避免与扁平侧栏割裂。 */

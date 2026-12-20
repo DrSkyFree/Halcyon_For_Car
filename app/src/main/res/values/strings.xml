@@ -56,7 +56,6 @@
     <string name="common_favorite">收藏</string>
     <string name="common_unfavorite">取消收藏</string>
     <string name="common_unknown">未知</string>
-    <string name="common_all">全部</string>
     <string name="common_add_to_queue">添加到队列</string>
     <string name="common_pin_to_top">置顶</string>
     <string name="common_unpin">取消置顶</string>
@@ -273,10 +272,8 @@
     <string name="library_refresh_complete">刷新完成</string>
     <string name="player_speed_pitch">变速变调</string>
     <string name="player_equalizer">均衡器</string>
-    <string name="settings_player_default_show_queue">播放页默认显示播放队列</string>
-    <string name="settings_player_default_show_queue_summary">进入播放页时自动展开播放队列；关闭后需手动点队列按钮打开</string>
     <string name="player_visualizer_settings">可视化设置</string>
-    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、模糊、不透明度与高度</string>
+    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、不透明度与高度</string>
     <string name="player_visualizer_style">可视化样式</string>
     <string name="player_visualizer_style_flow">流光曲线</string>
     <string name="player_visualizer_style_raws_spectrum">镜像频谱</string>
@@ -817,7 +814,6 @@
     <string name="library_select_songs_first">请先选择歌曲</string>
 
     <string name="settings_home_display">首页显示</string>
-    <string name="settings_duration_input_range">输入 %1$.2f 到 %2$.2f</string>
     <string name="settings_number_input_range">输入 %1$s 到 %2$s</string>
     <string name="settings_player_immersive_cover">沉浸专辑封面</string>
     <string name="settings_player_immersive_cover_summary">开启后播放页封面延伸到顶部；关闭后使用收敛的圆角封面布局</string>
@@ -836,8 +832,6 @@
     <string name="settings_player_landscape_style_cover_flow">CoverFlow 封面墙</string>
     <string name="settings_player_tap_seek">点击进度条跳转播放进度</string>
     <string name="settings_player_tap_seek_summary">关闭后仅支持拖动进度条跳转；开启后可直接点击播放页进度条任意位置跳转</string>
-    <string name="settings_lyric_non_current_blur">非当前歌词模糊程度</string>
-    <string name="settings_lyric_non_current_blur_summary">调节当前句附近歌词的景深模糊；设为 0 可完全关闭</string>
     <string name="settings_player_cover_swipe">封面左右滑动切歌</string>
     <string name="settings_player_cover_swipe_summary">关闭后播放页封面不再响应左右滑动切歌，避免误触</string>
     <string name="settings_player_show_total_duration">进度条显示歌曲播放的总时长</string>
@@ -1443,6 +1437,7 @@
     <string name="settings_home_sections_custom_title">首页模块显示与排序</string>
     <string name="common_restore">还原</string>
     <string name="player_queue_up_next">继续播放</string>
+    <string name="player_minimize">最小化播放页</string>
     <string name="player_queue">播放队列</string>
     <string name="recent_playback_multi_select">多选</string>
     <string name="recent_playback_search">搜索</string>
@@ -1461,8 +1456,6 @@
     <string name="recent_playback_count_arranger">%1$d 位编曲家</string>
     <string name="recent_playback_count_lyricist">%1$d 位作词家</string>
     <string name="recent_playback_count_producer">%1$d 位制作人</string>
-    <string name="settings_lyric_hdr_highlight">歌词 HDR 高亮（长音）</string>
-    <string name="settings_lyric_hdr_highlight_summary">开启后提亮卡拉 OK 高亮、长音发光与辉光进度条；支持 HDR 的屏幕（Android 14+）会真正超出普通白色亮度，其他设备为 SDR 提亮；默认关闭</string>
 
 
     <string name="artist_image_source_kugou">酷狗音乐</string>
@@ -1475,8 +1468,6 @@
     <string name="artist_biography_read_more_qq">在QQ音乐上查看更多</string>
     <string name="artist_biography_read_more_kugou">在酷狗音乐上查看更多</string>
     <string name="artist_biography_read_more_kuwo">在酷我音乐上查看更多</string>
-    <string name="player_visualizer_blur">可视化模糊程度</string>
-    <string name="player_visualizer_blur_summary">仅模糊可视化图层，0 为关闭</string>
     <string name="settings_player_center_title">播放页标题居中</string>
     <string name="settings_player_center_title_summary">标题与艺术家居中，收藏按钮移至更多菜单顶部</string>
     <string name="update_channel_stable">稳定版</string>
@@ -1547,7 +1538,7 @@
 
     <!-- Account-source plugins (user-supplied JS account/library sources) -->
     <string name="car_display_tuning_title">屏幕缩放与边距调整</string>
-    <string name="car_display_tuning_summary">界面缩放、封面尺寸与四边边距</string>
+    <string name="car_display_tuning_summary">界面缩放、四边边距与全屏覆盖</string>
     <string name="car_display_zoom_group">整体缩放</string>
     <string name="car_display_zoom_effective_title">当前生效缩放</string>
     <string name="car_display_zoom_effective_summary">请求 %1$d%%，当前设备实际生效 %2$d%%（总量受分辨率适配上限约束）</string>
@@ -1564,6 +1555,4 @@
     <string name="car_display_fullscreen">强制全屏</string>
     <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
-    <string name="remote_source_navidrome">远程音乐库</string>
-    <string name="remote_server_manage_title">%1$s 配置</string>
 </resources>

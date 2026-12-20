@@ -592,8 +592,8 @@ fun EllaApp(
         // 搜索界面调出时直接隐藏 mini 播放器：搜索框与结果列表占据屏幕下部，
         // 浮条会压住输入区，驾驶中也会把注意力从路面上带走。
         !currentRoute.isSearchRoute() &&
-        // 进入设置页后不再浮动显示 mini 播放器，避免遮挡设置项与开关。
-        !currentRoute.isSettingsGraphRoute() &&
+        // 车机：进入设置页后 mini 播放器不再直接隐藏，改由右侧内容区的滚动方向控制
+        // （上滑隐藏、下滑恢复），避免切换页面时浮条突然消失。
         currentRoute != Screen.Player.route &&
         currentRoute != Screen.Update.route &&
         currentRoute != Screen.About.route
@@ -602,18 +602,34 @@ fun EllaApp(
     }
 
     val inSearchDock = currentRoute.isSearchRoute()
+    // 车机横屏有左侧导航栏时没有底部 dock，mini 播放器的显隐改由右侧内容区滚动方向控制：
+    // 上滑隐藏、下滑恢复。这样在设置页等长列表里切换页面时浮条不会突然消失。
+    var miniPlayerCollapsed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showMiniPlayer) {
+        if (!showMiniPlayer) miniPlayerCollapsed = false
+    }
     val dockScrollConnection = remember(showMiniPlayer, canCompactBottomDock, inSearchDock) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (inSearchDock || !showMiniPlayer || !canCompactBottomDock || source != NestedScrollSource.UserInput) return Offset.Zero
-                when {
-                    available.y < -12f -> bottomDockMode = BottomDockMode.Compact
-                    available.y > 16f -> bottomDockMode = BottomDockMode.Expanded
+                if (inSearchDock || !showMiniPlayer || source != NestedScrollSource.UserInput) return Offset.Zero
+                if (canCompactBottomDock) {
+                    when {
+                        available.y < -12f -> bottomDockMode = BottomDockMode.Compact
+                        available.y > 16f -> bottomDockMode = BottomDockMode.Expanded
+                    }
+                } else {
+                    // 导航栏模式：滚动收起 / 展开 mini 播放器浮条。
+                    when {
+                        available.y < -12f -> miniPlayerCollapsed = true
+                        available.y > 16f -> miniPlayerCollapsed = false
+                    }
                 }
                 return Offset.Zero
             }
         }
     }
+    // 导航栏模式下把折叠状态传给 dock，让浮条真正隐藏 / 恢复。
+    val miniPlayerVisible = showMiniPlayer && !miniPlayerCollapsed
 
     val miuixBackdrop = rememberMiuixLayerBackdrop()
     val useGlass = true
@@ -800,7 +816,7 @@ fun EllaApp(
             }
             }
                 FloatingBottomControls(
-                    showMiniPlayer = showMiniPlayer,
+                    showMiniPlayer = miniPlayerVisible,
                     showBottomBar = showBottomBar && !showNavigationRail,
                     currentSong = currentSong,
                     isPlaying = isPlaying,

@@ -19,9 +19,6 @@ internal fun isMissingAlbumTag(value: String?, fileName: String? = null): Boolea
     return LibraryNormalizer.isMissingAlbumTag(value, fileName)
 }
 
-internal fun firstNonBlank(vararg values: String?): String? =
-    values.firstOrNull { !it.isNullOrBlank() }
-
 internal fun AudioTagInfo.customTagValue(vararg keys: String): String? {
     keys.forEach { key ->
         customTags.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
@@ -97,24 +94,6 @@ internal fun String.parseR128Gain(): Float? {
     val raw = trim().toFloatOrNull() ?: return parseReplayGain()
     return raw / 256f
 }
-
-internal fun String.isUsableSynchronizedLyrics(): Boolean {
-    if (isBlank()) return false
-    return LrcParser.parse(this).lyrics.any { it.text.trim().isNotBlank() }
-}
-
-internal fun String.extractPrefixedNeteaseCommentKey(): String {
-    val text = cleanTagText()
-    return text.takeIf {
-        neteaseCommentPrefixRegex.containsMatchIn(it) &&
-            it.looksLikeNeteaseKeyValue()
-    }.orEmpty()
-}
-
-private val neteaseCommentPrefixRegex = Regex(
-    """^\s*163\s+key\s*\(\s*don't\s+modify\s*\)\s*:""",
-    RegexOption.IGNORE_CASE
-)
 
 internal fun Int.normalizedTrackNumber(): Int =
     if (this > 1000) this % 1000 else this

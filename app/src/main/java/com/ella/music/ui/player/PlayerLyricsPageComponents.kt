@@ -143,7 +143,6 @@ internal fun LyricsPlayerMenuSheet(
     if (!show) return
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
-    val lyricNonCurrentBlurPercent by settingsManager.lyricNonCurrentBlurPercent.collectAsState(initial = 70)
     var page by remember(show) { mutableStateOf(LyricsPlayerMenuPage.Main) }
     LaunchedEffect(show) {
         if (show) page = LyricsPlayerMenuPage.Main
@@ -217,7 +216,6 @@ internal fun LyricsPlayerMenuSheet(
                     onPrimaryTextSize = onPrimaryTextSize,
                     onSecondaryTextSize = onSecondaryTextSize,
                     onBack = { page = LyricsPlayerMenuPage.Main },
-                    initialBlurPercent = lyricNonCurrentBlurPercent,
                     showSheetHeader = false,
                     applyScrollableContainer = true,
                     modifier = modifier

@@ -14,17 +14,16 @@ import kotlinx.coroutines.flow.map
  * 车机显示与缩放设置。
  *
  * 持久化键名沿用 abts_car 已真机验证的语义，便于两套实现对照：
- * display_device / display_scale / display_text_scale / display_cover_scale /
+ * display_device / display_scale / display_text_scale /
  * display_margin_top / display_margin_bottom / display_margin_left / display_margin_right /
- * display_fullscreen。
+ * display_fullscreen / display_override_status_bar / display_override_nav_bar。
+ * （display_cover_scale 已在 0.2.48 移除：封面随整体缩放，不再单独调。）
  *
  * 全部数值都带范围保护，损坏或越界的备份数据会被收敛到合法区间，
  * 保证旧版本升级后设置页不会崩溃。
  */
 data class DisplaySettings(
     val deviceProfile: DeviceProfile = DeviceProfile.CAR_LANDSCAPE,
-    /** 封面尺寸系数，大于 1 时封面更大、每行列数更少。 */
-    val coverScale: Float = 1.00f,
     /** 上边距，按屏高百分比，0-30。 */
     val marginTopPercent: Int = 0,
     /** 下边距，按屏高百分比，0-30。 */
@@ -34,7 +33,16 @@ data class DisplaySettings(
     /** 右边距，按屏宽百分比，0-30。 */
     val marginRightPercent: Int = 0,
     /** 强制全屏，开启后四周边距不生效。 */
-    val fullscreen: Boolean = false
+    val fullscreen: Boolean = false,
+    /**
+     * 全屏时是否由应用覆盖状态栏占位（默认关 = 预留避让）。
+     * 开启后全屏内容延伸到状态栏区域，关闭则保留其占位空间。
+     */
+    val overrideStatusBar: Boolean = false,
+    /**
+     * 全屏时是否由应用覆盖 Dock/导航栏占位（默认关 = 预留避让）。
+     */
+    val overrideNavigationBar: Boolean = false
 ) {
     /** 是否处于车机形态（用于全局判断隐藏手机专属交互）。 */
     val isCar: Boolean get() = deviceProfile.isCar
@@ -50,24 +58,26 @@ class DisplaySettingsStore(private val context: Context) {
 
     private object Keys {
         val DEVICE = stringPreferencesKey("display_device")
-        val COVER_SCALE = floatPreferencesKey("display_cover_scale")
         val MARGIN_TOP = floatPreferencesKey("display_margin_top")
         val MARGIN_BOTTOM = floatPreferencesKey("display_margin_bottom")
         val MARGIN_LEFT = floatPreferencesKey("display_margin_left")
         val MARGIN_RIGHT = floatPreferencesKey("display_margin_right")
         val FULLSCREEN = booleanPreferencesKey("display_fullscreen")
+        val OVERRIDE_STATUS_BAR = booleanPreferencesKey("display_override_status_bar")
+        val OVERRIDE_NAV_BAR = booleanPreferencesKey("display_override_nav_bar")
     }
 
     /** 监听显示设置变化，供 Compose 根容器实时响应。 */
     val settings: Flow<DisplaySettings> = context.dataStore.data.map { prefs ->
         DisplaySettings(
             deviceProfile = DeviceProfile.fromKey(prefs[Keys.DEVICE]),
-            coverScale = (prefs[Keys.COVER_SCALE] ?: 1.00f).coerceIn(MIN_COVER_SCALE, MAX_COVER_SCALE),
             marginTopPercent = (prefs[Keys.MARGIN_TOP] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             marginBottomPercent = (prefs[Keys.MARGIN_BOTTOM] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             marginLeftPercent = (prefs[Keys.MARGIN_LEFT] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             marginRightPercent = (prefs[Keys.MARGIN_RIGHT] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
-            fullscreen = prefs[Keys.FULLSCREEN] ?: false
+            fullscreen = prefs[Keys.FULLSCREEN] ?: false,
+            overrideStatusBar = prefs[Keys.OVERRIDE_STATUS_BAR] ?: false,
+            overrideNavigationBar = prefs[Keys.OVERRIDE_NAV_BAR] ?: false
         )
     }
 
@@ -88,20 +98,16 @@ class DisplaySettingsStore(private val context: Context) {
         val preset = presetFor(profile)
         update { prefs ->
             prefs[Keys.DEVICE] = profile.key
-            prefs[Keys.COVER_SCALE] = preset.coverScale
             prefs[Keys.MARGIN_TOP] = preset.marginTopPercent.toFloat()
             prefs[Keys.MARGIN_BOTTOM] = preset.marginBottomPercent.toFloat()
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
+            prefs[Keys.OVERRIDE_STATUS_BAR] = false
+            prefs[Keys.OVERRIDE_NAV_BAR] = false
             prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
             prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }
-    }
-
-    /** 设置封面尺寸系数。 */
-    suspend fun setCoverScale(value: Float) {
-        update { it[Keys.COVER_SCALE] = value.coerceIn(MIN_COVER_SCALE, MAX_COVER_SCALE) }
     }
 
     /** 设置上边距百分比。 */
@@ -129,28 +135,33 @@ class DisplaySettingsStore(private val context: Context) {
         update { it[Keys.FULLSCREEN] = enabled }
     }
 
+    /** 设置全屏时是否覆盖状态栏占位。 */
+    suspend fun setOverrideStatusBar(enabled: Boolean) {
+        update { it[Keys.OVERRIDE_STATUS_BAR] = enabled }
+    }
+
+    /** 设置全屏时是否覆盖 Dock/导航栏占位。 */
+    suspend fun setOverrideNavigationBar(enabled: Boolean) {
+        update { it[Keys.OVERRIDE_NAV_BAR] = enabled }
+    }
+
     /** 恢复当前设备形态的预设值（并退出全屏）。 */
     suspend fun restoreDefaults(profile: DeviceProfile) {
         val preset = presetFor(profile)
         update { prefs ->
-            prefs[Keys.COVER_SCALE] = preset.coverScale
             prefs[Keys.MARGIN_TOP] = preset.marginTopPercent.toFloat()
             prefs[Keys.MARGIN_BOTTOM] = preset.marginBottomPercent.toFloat()
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
+            prefs[Keys.OVERRIDE_STATUS_BAR] = false
+            prefs[Keys.OVERRIDE_NAV_BAR] = false
             prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
             prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }
     }
 
     companion object {
-        /** 封面系数下限。 */
-        const val MIN_COVER_SCALE = 0.60f
-
-        /** 封面系数上限。 */
-        const val MAX_COVER_SCALE = 1.30f
-
         /** 单边边距最大百分比。 */
         const val MAX_MARGIN_PERCENT = 30
 
@@ -163,7 +174,6 @@ class DisplaySettingsStore(private val context: Context) {
         fun presetFor(profile: DeviceProfile): DisplaySettings =
             DisplaySettings(
                 deviceProfile = profile,
-                coverScale = 0.85f,
                 marginTopPercent = 7,
                 marginBottomPercent = 0,
                 marginLeftPercent = 0,

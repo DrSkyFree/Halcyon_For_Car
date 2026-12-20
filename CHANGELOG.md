@@ -1,3 +1,41 @@
+# 0.2.48
+
+本版围绕车机安卓 9.0 / 14 寸 1080P 横屏做深度适配与全量审计：移植分辨率智能适配与屏幕缩放/边距算法，清理不再调用的歌词翻译与死代码，移除全部安卓 9.0 不兼容的可视化/歌词特效，并修正播放页最小化箭头、默认队列展开和进度条样式选项。
+
+中文更新日志
+
+### 变更
+
+- **分辨率智能适配**：移植 Car-Music core-car-display 的 CarScreenProfile / CarScalePolicy 与容错路径到 core-density-adapter，新增「真实车机（物理安全带）」预设并默认开启；1080P 横屏下屏幕缩放、边距与界面密度推导统一生效。
+- **屏幕显示与字体设置**：移除封面缩放系数；新增「全屏覆盖状态栏」「全屏覆盖 Dock」两个开关，可控制全屏时内容是否延伸到系统栏区域。
+- **安卓 9.0 不兼容全链路清理**：移除可视化模糊、非当前歌词模糊、歌词 HDR 高亮与亮度、BeautifulLyrics 流光动态背景（含设置项、播放页/更多操作入口、渲染路径、字符串与测试），设置页、播放页和更多操作不再残留无效选项。
+- **进度条样式恢复 3 项**：流光 / 波形 / 分段刻度，默认流光；流光进度条去掉 HDR 增强，安卓 9.0 使用圆角回退渲染不崩溃。
+- **播放页队列默认收起**：重启或重新打开 APP 后进入播放页不再自动展开右侧播放队列，队列按钮可手动开/关。
+- **播放页左上角最小化按钮**：箭头方向修正为向下，点击收起播放页回到主界面，播放继续。
+- **全量审计裁剪**：裁剪歌词翻译全链路（蓝牙歌词、通知歌词 patch、ticker、空转翻译动作），清理死变量、死符号与冗余字符串资源，删除不再调用的代码与测试。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1007 项 + core-density-adapter 61 项，4 项跳过）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：进度条样式 3 项（流光/波形/分段刻度）可切换且流光渲染正常，可视化设置无「可视化模糊」；设置→歌词/歌词样式与播放页更多操作无 HDR/模糊残留；播放页最小化箭头向下；冷启动进入播放页队列默认收起，手动开关正常。
+
+English changelog
+
+### Changes
+
+- **Smart resolution adaptation**: ported Car-Music core-car-display CarScreenProfile / CarScalePolicy with the guard path into core-density-adapter, added the "Real car (physical seat belt)" preset and enabled it by default; screen scaling, margins and UI density derivation now work uniformly on 1080P landscape.
+- **Display & fonts settings**: removed the cover scale factor; added "Fullscreen overlay status bar" and "Fullscreen overlay dock" switches so fullscreen content can extend into or reserve the system bar areas.
+- **Android 9.0 incompatibility cleanup**: removed visualizer blur, non-current lyric blur, lyric HDR highlight and brightness, and the BeautifulLyrics dynamic glow background across settings, player/more-actions entries, rendering paths, string resources and tests, so no unusable options remain.
+- **Three progress bar styles restored**: Glow / Waveform / Segmented ticks, defaulting to Glow; the glow bar drops the HDR boost and falls back to a rounded bar on Android 9.0 without crashing.
+- **Player queue collapsed by default**: opening the player page after a restart or relaunch no longer expands the right-side queue automatically, while the queue button still toggles it manually.
+- **Top-left minimize button**: corrected to a downward arrow; tapping collapses the player back to the main screen while playback continues.
+- **Full audit cleanup**: removed the lyric translation chain (Bluetooth lyrics, notification lyric patch, ticker, idle translation actions), dead variables/symbols and redundant string resources, and deleted unused code and tests.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1007 + core-density-adapter 61, 4 skipped).
+- Verified on the car1080p emulator (1920x1080, Android 9.0): the three progress bar styles (Glow / Waveform / Segmented ticks) switch correctly and Glow renders normally; no "Visualizer blur" remains in visualizer settings; lyrics settings/style and player more-actions contain no HDR/blur leftovers; the minimize arrow points down; the queue starts collapsed after a cold start and toggles normally.
+
 # 0.2.47
 
 本版重做车机横屏 mini 播放器的拟物质感：浮条加长、按键改为浅凹键井与微凸球面键、封面改为玻璃唱片窗，并收敛投影强度与图标配色。

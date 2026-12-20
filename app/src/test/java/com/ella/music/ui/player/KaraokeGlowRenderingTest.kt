@@ -125,34 +125,6 @@ class KaraokeGlowRenderingTest {
         assertTrue("The top must fade and soften into its background", edgeChanges > 100)
     }
 
-    @Test fun miniLyricRowsRemainSharpRegardlessOfTheirTimelineDistance() {
-        val blur = mutableStateOf(true)
-        val lines = (0 until 6).map { LyricLine(it * 10000L, "VISIBLE ROW $it", endMs = (it + 1) * 10000L) }
-        compose.setContent {
-            MiuixTheme {
-                Box(Modifier.size(360.dp, 300.dp).background(Color.Black).testTag("mini-sharp-rows")) {
-                    // Freeze the frame clock while retaining the playing-row styling.
-                    AppleMusicLyricsView(lines, 0, 1000, isPlaying = true, pageVisible = false,
-                        showTranslation = false, showPronunciation = false,
-                        fontFamily = null, fontWeight = FontWeight.Bold, fontScale = 1f, secondaryFontScale = 1f,
-                        primaryTextSizeSp = 24f, secondaryTextSizeSp = 18f,
-                        lyricTextAlign = SettingsManager.PLAYER_LYRIC_ALIGN_LEFT,
-                        contentColor = Color.White, wordLiftEnabled = false,
-                        onLineClick = {}, onLineLongClick = {},
-                        topContentPadding = 0.dp, bottomContentPadding = 0.dp, focusOffsetDp = 0.dp,
-                        useFocusLeadingPadding = false, lineSpacing = 16.dp,
-                        nonCurrentLineBlurEnabled = blur.value, edgeFeatherEnabled = false,
-                        userScrollEnabled = false)
-                }
-            }
-        }
-        compose.onNodeWithText("VISIBLE ROW 2").assertIsDisplayed()
-        val normal = compose.onNodeWithTag("mini-sharp-rows").captureToImage().asAndroidBitmap()
-        compose.runOnIdle { blur.value = false }
-        val sharp = compose.onNodeWithTag("mini-sharp-rows").captureToImage().asAndroidBitmap()
-        assertTrue("Visible mini rows must not acquire distance-based blur", normal.sameAs(sharp))
-    }
-
     @Test fun reorderEdgesScrollBothWaysAtABoundedSpeedAndStopWhenPulledBack() {
         lateinit var listState: androidx.compose.foundation.lazy.LazyListState
         var rowHeightPx = 0
@@ -273,7 +245,6 @@ class KaraokeGlowRenderingTest {
         boundedSettings {
             settings.setAppleMusicLyricsSustainThresholdMs(1053)
             settings.setLyricRainbowEnabled(false)
-            settings.setLyricHdrHighlightEnabled(false)
             settings.setLyricSustainMotion(false)
             settings.setLyricPerspectiveEffect(false)
             settings.setLyricPerspectiveYAngle(15)
@@ -300,7 +271,6 @@ class KaraokeGlowRenderingTest {
         }
         for ((title, flow) in listOf(
             R.string.settings_lyric_rainbow to settings.lyricRainbowEnabled,
-            R.string.settings_lyric_hdr_highlight to settings.lyricHdrHighlightEnabled,
             R.string.settings_lyric_sustain_motion to settings.lyricSustainMotion,
             R.string.player_enable_perspective_effect to settings.lyricPerspectiveEffect
         )) {

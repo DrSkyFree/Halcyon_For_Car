@@ -14,11 +14,3 @@ package com.ella.music.data.lyrics.online
 fun interface OnlineLyricsGate {
     fun isOnlineLyricsEnabled(): Boolean
 }
-
-/** 库默认：启用。保持无宿主场景（如历史单测）行为；产品宿主应注入持久化实现。 */
-@JvmField
-val ALWAYS_ONLINE: OnlineLyricsGate = OnlineLyricsGate { true }
-
-/** 默认：离线。「在线获取歌词」默认关闭，只有宿主显式打开才启用联网取词。 */
-@JvmField
-val ALWAYS_OFFLINE: OnlineLyricsGate = OnlineLyricsGate { false }

@@ -20,11 +20,6 @@ class AppleMusicLyricSpacingTest {
     }
 
     @Test
-    fun miniLyricsDoNotReserveBlankRowsForInactiveXbg() {
-        assertFalse(MINI_LYRICS_RESERVE_EXTRA_LYRIC_SPACE)
-    }
-
-    @Test
     fun lineDoubleTapOnlyOwnsTheGestureWhenWordSeekIsDisabled() {
         assertTrue(lyricLineDoubleTapEnabled(wordSeekEnabled = false))
         assertFalse(lyricLineDoubleTapEnabled(wordSeekEnabled = true))
