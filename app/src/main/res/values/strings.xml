@@ -273,7 +273,7 @@
     <string name="player_speed_pitch">变速变调</string>
     <string name="player_equalizer">均衡器</string>
     <string name="player_visualizer_settings">可视化设置</string>
-    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、不透明度与高度</string>
+    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、模糊、不透明度与高度</string>
     <string name="player_visualizer_style">可视化样式</string>
     <string name="player_visualizer_style_flow">流光曲线</string>
     <string name="player_visualizer_style_raws_spectrum">镜像频谱</string>
@@ -287,6 +287,8 @@
     <string name="player_progress_style_segments">分段刻度</string>
     <string name="player_visualizer_opacity">可视化透明度</string>
     <string name="player_visualizer_opacity_summary">调整播放器可视化波形的显示透明度</string>
+    <string name="player_visualizer_blur">可视化模糊程度</string>
+    <string name="player_visualizer_blur_summary">仅模糊可视化图层，0 为关闭</string>
 
     <string name="about_update">软件更新</string>
     <string name="update_checking">正在检查更新</string>
@@ -423,7 +425,6 @@
     <string name="player_add_to_playlist">添加到歌单</string>
     <string name="player_cancel_sleep_timer">取消定时播放</string>
     <string name="player_no_song_playing">当前没有正在播放的歌曲</string>
-    <string name="player_visualizer_permission_summary">开启时会请求录音权限，用来读取当前播放音频的频谱。</string>
     <string name="settings_audio_screen_title">音频</string>
     <string name="settings_audio_equalizer_summary">均衡器</string>
     <string name="equalizer_screen_title">均衡器</string>

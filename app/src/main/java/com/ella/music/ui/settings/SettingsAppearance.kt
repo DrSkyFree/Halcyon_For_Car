@@ -84,7 +84,7 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
 
         "player_action_menu", "player_vertical_actions" -> APPEARANCE_PAGE_PLAYER_ACTION_MENU
         "player_visualizer_settings", "player_visualizer_height", "player_music_visualizer",
-        "player_visualizer_rainbow", "player_visualizer_style",
+        "player_visualizer_rainbow", "player_visualizer_style", "player_visualizer_blur",
         "player_visualizer_opacity" -> APPEARANCE_PAGE_VISUALIZER
         "player_show_total_duration", "player_show_song_annotation", "player_tap_seek",
         "transport_button_outlines", "player_quality_chip_outline", "player_immersive", "player_page",
@@ -189,13 +189,18 @@ internal fun SettingsAppearanceSection(
         // 「更多操作 > 可视化设置」弹窗里的全部选项与操作，在这里做详细设置。
         val visualizerEnabled by settingsManager.audioVisualizerEnabled.collectAsState(initial = false)
         val visualizerOpacity by settingsManager.audioVisualizerOpacity.collectAsState(initial = 50)
+        val visualizerPermissionState = com.ella.music.ui.player.rememberPlayerVisualizerPermissionState(
+            context = context,
+            scope = scope,
+            settingsManager = settingsManager,
+            audioVisualizerEnabled = visualizerEnabled,
+            isPlaying = true
+        )
         com.ella.music.ui.player.VisualizerSheetContent(
-            enabled = visualizerEnabled,
+            enabled = visualizerPermissionState.effectiveEnabled,
             opacity = visualizerOpacity,
             onBack = onNavigateBack,
-            onEnabledChange = { enabled ->
-                scope.launch { settingsManager.setAudioVisualizerEnabled(enabled) }
-            },
+            onEnabledChange = visualizerPermissionState.setEnabled,
             onOpacityChange = { opacity ->
                 scope.launch { settingsManager.setAudioVisualizerOpacity(opacity) }
             },

@@ -175,7 +175,6 @@ internal fun PlayerActionMenu(
     Column(
         modifier = modifier
             .verticalScroll(pageScrollState)
-            .navigationBarsPadding()
             .padding(vertical = 8.dp)
     ) {
         when (currentPage) {

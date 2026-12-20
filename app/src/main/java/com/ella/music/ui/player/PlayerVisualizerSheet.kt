@@ -2,7 +2,6 @@ package com.ella.music.ui.player
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,17 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.settings.SettingsCardGroup
 import com.ella.music.ui.settings.SettingsIntSliderPreference
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.ella.music.ui.components.EllaSpinnerPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun VisualizerSheetContent(
@@ -37,6 +33,7 @@ internal fun VisualizerSheetContent(
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     val rainbow by settingsManager.audioVisualizerRainbow.collectAsState(initial = false)
+    val blurRadius by settingsManager.audioVisualizerBlur.collectAsState(initial = 0)
     val visualizerStyle by settingsManager.audioVisualizerStyle.collectAsState(
         initial = SettingsManager.DEFAULT_AUDIO_VISUALIZER_STYLE
     )
@@ -89,7 +86,6 @@ internal fun VisualizerSheetContent(
         )
         EllaSpinnerPreference(
             title = stringResource(R.string.player_visualizer_style),
-            summary = visualizerStyleLabels[visualizerStyle.coerceIn(visualizerStyleLabels.indices)],
             items = visualizerStyleLabels.map { DropdownItem(title = it) },
             selectedIndex = visualizerStyle.coerceIn(visualizerStyleLabels.indices),
             onSelectedIndexChange = { index ->
@@ -98,7 +94,6 @@ internal fun VisualizerSheetContent(
         )
         EllaSpinnerPreference(
             title = stringResource(R.string.player_progress_style),
-            summary = progressStyleLabels[progressStyle.coerceIn(progressStyleLabels.indices)],
             items = progressStyleLabels.map { DropdownItem(title = it) },
             selectedIndex = progressStyle.coerceIn(progressStyleLabels.indices),
             onSelectedIndexChange = { index ->
@@ -129,6 +124,14 @@ internal fun VisualizerSheetContent(
             }
         )
         SettingsIntSliderPreference(
+            title = stringResource(R.string.player_visualizer_blur),
+            summary = stringResource(R.string.player_visualizer_blur_summary),
+            valueText = "$blurRadius dp",
+            value = blurRadius,
+            valueRange = 0..40,
+            onValueChange = { scope.launch { settingsManager.setAudioVisualizerBlur(it) } }
+        )
+        SettingsIntSliderPreference(
             title = stringResource(R.string.player_visualizer_opacity),
             summary = stringResource(R.string.player_visualizer_opacity_summary),
             valueText = "$opacity%",
@@ -138,13 +141,6 @@ internal fun VisualizerSheetContent(
             onValueChange = { onOpacityChange(it.coerceIn(20, 100)) }
         )
     }
-    Spacer(modifier = Modifier.height(6.dp))
-    Text(
-        text = stringResource(R.string.player_visualizer_permission_summary),
-        fontSize = 13.sp,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.padding(horizontal = 4.dp)
-    )
 }
 
 /** Issue #674: waveform-style progress tuning, shown only for the waveform/segments styles. */

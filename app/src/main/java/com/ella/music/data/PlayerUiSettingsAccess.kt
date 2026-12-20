@@ -127,6 +127,8 @@ interface PlayerUiSettingsAccess {
     val audioVisualizerRainbow: Flow<Boolean>
     suspend fun setAudioVisualizerRainbow(enabled: Boolean)
     val audioVisualizerEnabled: Flow<Boolean>
+    val audioVisualizerBlur: Flow<Int>
+    suspend fun setAudioVisualizerBlur(radius: Int)
     val audioVisualizerOpacity: Flow<Int>
     val audioVisualizerStyle: Flow<Int>
     val audioVisualizerHeight: Flow<Int>
@@ -337,6 +339,12 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     }
     override val audioVisualizerEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_ENABLED] ?: false }
+    override val audioVisualizerBlur: Flow<Int> = context.dataStore.data.map {
+        it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR]?.coerceIn(0, 40) ?: 0
+    }
+    override suspend fun setAudioVisualizerBlur(radius: Int) {
+        context.dataStore.edit { it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] = radius.coerceIn(0, 40) }
+    }
     override val audioVisualizerOpacity: Flow<Int> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_OPACITY]?.coerceIn(20, 100) ?: 50 }
     override val audioVisualizerStyle: Flow<Int> =

@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -52,6 +54,7 @@ internal fun AudioVisualizer(
     val context = LocalContext.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }
     val rainbow by settingsManager.audioVisualizerRainbow.collectAsState(initial = false)
+    val blurRadius by settingsManager.audioVisualizerBlur.collectAsState(initial = 0)
     val selectedStyle by settingsManager.audioVisualizerStyle.collectAsState(
         initial = SettingsManager.DEFAULT_AUDIO_VISUALIZER_STYLE
     )
@@ -73,55 +76,80 @@ internal fun AudioVisualizer(
         coverHost.active = coverSlotsActive
         coverHost.playing = isPlaying
         coverHost.opacity = opacity
+        coverHost.blurRadiusDp = blurRadius
     }
     DisposableEffect(coverHost) {
         onDispose { coverHost.active = false }
     }
-    val centered = remember(audioSessionId, style) { CenteredSpectrumMotion() }
+    val centered = remember(audioSessionId) { CenteredSpectrumMotion() }
     var centeredTargets by remember { mutableStateOf(FloatArray(64)) }
-    val motion = remember(audioSessionId, style) { ConeVisualizerMotion() }
+    val motion = remember(audioSessionId) { ConeVisualizerMotion() }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var frame by remember { mutableIntStateOf(0) }
     var levels by remember { mutableStateOf<List<Float>>(emptyList()) }
     var visualizerFailed by remember { mutableStateOf(false) }
     val playingState by rememberUpdatedState(isPlaying)
+    val styleState by rememberUpdatedState(style)
     // Release the Visualizer and stop capturing FFT while the player surface is hidden but resident;
     // otherwise it keeps polling audio and redrawing the spectrum behind the visible screen.
     val surfaceActive = LocalPlayerSurfaceActive.current
 
-    LaunchedEffect(enabled, audioSessionId, surfaceActive, coneStyle, defaultStyle, coverStyle) {
+    // Switching styles must not recreate the native Visualizer: Android rejects a second
+    // instance on the same audio session while the previous one is still being released,
+    // which silently stopped every later style. Keep one capture loop and read the style live.
+    LaunchedEffect(enabled, audioSessionId, surfaceActive) {
         levels = emptyList()
         centeredTargets = FloatArray(64)
-        coverMotion.reset()
         visualizerFailed = false
         if (!enabled || audioSessionId <= 0 || !surfaceActive) return@LaunchedEffect
-        val visualizer = runCatching {
-            Visualizer(audioSessionId).apply {
-                captureSize = Visualizer.getCaptureSizeRange()[1]
-                    .coerceAtMost(if (coneStyle || defaultStyle || coverStyle) 1024 else 512)
-                scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                this.enabled = true
+        var visualizer: Visualizer? = null
+        while (isActive && visualizer == null) {
+            visualizer = runCatching {
+                Visualizer(audioSessionId).apply {
+                    captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(1024)
+                    scalingMode = Visualizer.SCALING_MODE_NORMALIZED
+                    this.enabled = true
+                }
+            }.getOrNull()
+            if (visualizer == null) {
+                visualizerFailed = true
+                delay(250L)
             }
-        }.onFailure { visualizerFailed = true }.getOrNull() ?: return@LaunchedEffect
-
-        val buffer = ByteArray(visualizer.captureSize)
-        val samplingRateHz = visualizer.samplingRate / 1000
+        }
+        val activeVisualizer = visualizer ?: return@LaunchedEffect
+        visualizerFailed = false
+        val buffer = ByteArray(activeVisualizer.captureSize)
+        // Android reports the Visualizer sampling rate in millihertz (44100000 -> 44100 Hz).
+        val samplingRateHz = activeVisualizer.samplingRate / 1000
         var smoothedLevels = emptyList<Float>()
         var lastCaptureNanos = 0L
+        var captureStyle = -1
         try {
             while (isActive) {
+                val activeStyle = styleState
+                if (activeStyle != captureStyle) {
+                    captureStyle = activeStyle
+                    smoothedLevels = emptyList()
+                    lastCaptureNanos = 0L
+                }
+                val isFlowStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW
+                val isRawsStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
+                val isCoverOverlayStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY
                 if (playingState) {
-                    if (visualizer.getFft(buffer) == Visualizer.SUCCESS) {
-                        if (defaultStyle) {
+                    if (activeVisualizer.getFft(buffer) == Visualizer.SUCCESS) {
+                        if (isFlowStyle) {
                             centeredTargets = centeredSpectrumTargets(buffer, samplingRateHz)
-                        } else if (coverStyle) {
+                        } else if (isCoverOverlayStyle) {
                             val now = System.nanoTime()
                             val seconds = if (lastCaptureNanos == 0L) 1f / 60f
                                 else (now - lastCaptureNanos) / 1_000_000_000f
                             lastCaptureNanos = now
                             coverMotion.submit(rawsArtworkSpectrumTargets(buffer, samplingRateHz), seconds)
+                        } else if (isRawsStyle) {
+                            smoothedLevels = mapFftToLogBars(buffer, smoothedLevels, barCount = 64)
+                            levels = smoothedLevels
                         } else {
-                            smoothedLevels = if (coneStyle) coneSpectrumTargets(buffer) else mapFftToLogBars(buffer, smoothedLevels, barCount = 64)
+                            smoothedLevels = coneSpectrumTargets(buffer)
                             levels = smoothedLevels
                         }
                     }
@@ -132,17 +160,25 @@ internal fun AudioVisualizer(
                     delay(120L)
                     continue
                 }
-                delay(if (coneStyle || defaultStyle || coverStyle) 16L else 50L)
+                delay(if (isRawsStyle) 50L else 16L)
             }
         } finally {
-            runCatching { visualizer.enabled = false }
-            visualizer.release()
+            runCatching { activeVisualizer.enabled = false }
+            runCatching { activeVisualizer.release() }
         }
+    }
+
+    LaunchedEffect(style) {
+        levels = emptyList()
+        centeredTargets = FloatArray(64)
+        centered.reset()
+        motion.reset()
+        coverMotion.reset()
     }
 
     val latestLevels by rememberUpdatedState(levels)
     val silentLevels = remember { List(64) { 0f } }
-    LaunchedEffect(coneStyle, surfaceActive, isPlaying, motion) {
+    LaunchedEffect(coneStyle, surfaceActive, isPlaying, motion, style) {
         if (!coneStyle || !surfaceActive || !isPlaying) { motion.reset(); frame++; return@LaunchedEffect }
         var previous = 0L
         while (isActive) {
@@ -155,7 +191,7 @@ internal fun AudioVisualizer(
         }
     }
     val currentCenteredTargets by rememberUpdatedState(centeredTargets)
-    LaunchedEffect(defaultStyle, surfaceActive, isPlaying, centered) {
+    LaunchedEffect(defaultStyle, surfaceActive, isPlaying, centered, style) {
         if (!defaultStyle || !surfaceActive || !isPlaying) { centered.reset(); frame++; return@LaunchedEffect }
         var previous = 0L
         while (isActive) {
@@ -185,6 +221,7 @@ internal fun AudioVisualizer(
     // by the user's visualizer-height percentage. Styles draw relative to this box.
     val visualizerModifier = modifier.fillMaxWidth().fillMaxHeight(audioVisualizerHeightFraction(heightPercent))
     Canvas(modifier = visualizerModifier.rainbowVisualizer(rainbow)
+        .then(if (blurRadius > 0) Modifier.blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded) else Modifier)
         .onSizeChanged { viewport = it }.graphicsLayer {
         alpha = (if (isPlaying) 1f else 0.42f) * opacity.coerceIn(0f, 1f)
     }) {
