@@ -1,3 +1,37 @@
+# 0.2.49
+
+本版解决车机播放页的两个体验问题：音乐可视化改为直接读取本机解码出来的音频频谱，设备静音或音量调低时同样有画面；播放页的播放队列恢复为默认展开。
+
+中文更新日志
+
+### 变更
+
+- **可视化脱离设备音量**：音乐可视化不再使用系统 `Visualizer`。官方文档写明其采集模式 `SCALING_MODE_AS_PLAYED` 下「播放音量会影响采集数据的范围」，静音时采集到的是全零信号，因此画面会随音量消失。改为在 Media3 播放管线中挂载自研 `AudioProcessor`，直接对解码后的 PCM 做 1024 点 Hann 窗 FFT，画面跟随音乐本身，与设备音量和静音状态无关。
+- **不再需要麦克风权限**：可视化数据全部来自应用自身的解码音频，因此移除 `RECORD_AUDIO` 权限声明与整套授权流程；设置页与「更多操作 → 可视化设置」的开关直接生效，不再弹出系统录音授权框。
+- **频谱按内容归一**：频谱以实时峰值为基准归一并保留短时衰减，弱奏段落同样有稳定画面；同时不再受不同机型 `Visualizer` 归一化差异影响，各车机表现一致。
+- **7 种可视化样式全部可用**：流光曲线 / 镜像频谱 / 律动粒子 / 共鸣琴弦 / 经典柱状 / 律动水波 / 封面覆盖逐个实测，均随音乐实时变化，并在播放页底部左右连贯全宽显示、不被播放控制区遮挡。
+- **播放页队列默认展开**：每次重启或重新打开 APP 后进入播放页，右侧播放队列默认展开；手动收起后本次会话保持收起状态，重启后重新展开。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1011 项 + core-density-adapter 61 项，4 项跳过），其中新增频谱 FFT 与静音场景单测 4 项。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：音乐音量设为 0 且系统标记 Muted 时，播放页可视化仍持续动画（两帧差异 173586 像素）；7 种样式逐一截图确认正常渲染；可视化设置弹层中「可视化模糊程度」「可视化透明度」两行完整可见、不被底部裁切；开关关闭/开启不再弹出录音授权框，且清单中已无录音权限声明；冷启动进入播放页队列默认展开，手动收起后本次会话保持收起。
+
+English changelog
+
+### Changes
+
+- **Visualizer decoupled from the device volume**: the player no longer uses the platform `Visualizer`. Its capture mode `SCALING_MODE_AS_PLAYED` scales the captured range with the playback volume, so a muted device yields an all-zero signal and the picture fades away. Halcyon now taps the decoded PCM inside the Media3 pipeline and runs a 1024-point Hann-windowed FFT on it, so the picture follows the music itself and stays alive at any volume, muted included.
+- **No microphone permission any more**: every sample comes from the app's own decoded audio, so the `RECORD_AUDIO` permission and its whole authorization flow were removed; the switch in the settings and in "More actions → Visualizer settings" applies immediately and no longer shows a system recording dialog.
+- **Content-normalized spectrum**: the spectrum is normalized against the running peak with a short decay, so quiet passages still show a stable picture, and the result no longer depends on the per-device normalization of the platform Visualizer.
+- **All 7 visualizer styles work**: Flowing curves / Mirrored spectrum / Rhythmic particles / Resonant strings / Classic bars / Rhythmic ripples / Cover overlay were verified one by one; all react to the music and span the player page seamlessly at the bottom without being covered by the transport controls.
+- **Player queue expanded by default**: opening the player page after a restart or relaunch expands the right-hand play queue again; closing it manually keeps it closed for the rest of the session and it expands again after a restart.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1011 + core-density-adapter 61, 4 skipped), including 4 new spectrum FFT and muted-playback tests.
+- Verified on the car1080p emulator (1920x1080, Android 9.0): with the music volume at 0 and the system reporting Muted, the player visualizer keeps animating (173586 changed pixels between two frames); all 7 styles render correctly; "Visualizer blur" and "Visualizer opacity" are fully visible in the visualizer sheet without bottom clipping; toggling the switch shows no recording permission dialog and the manifest no longer declares the recording permission; the queue starts expanded after a cold start and stays closed after a manual close within the session.
+
 # 0.2.48
 
 本版围绕车机安卓 9.0 / 14 寸 1080P 横屏做深度适配与全量审计：移植分辨率智能适配与屏幕缩放/边距算法，清理不再调用的歌词翻译与死代码，移除安卓 9.0 不兼容的歌词特效，修正播放页最小化箭头、默认队列展开和进度条样式选项，并收尾修复播放页可视化（模糊/透明度设置、7 种样式、全宽显示与权限链路）。

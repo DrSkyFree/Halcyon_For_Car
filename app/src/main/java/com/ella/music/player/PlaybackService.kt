@@ -228,9 +228,14 @@ class PlaybackService : MediaLibraryService() {
         equalizerAudioProcessor = EqualizerAudioProcessor()
         karaokeAccompanimentProcessor = CenterChannelSuppressorAudioProcessor()
         val primaryWaveformProbe = WaveformLevelAudioProcessor()
+        // The visualizer reads the spectrum of the decoded PCM, so it stays alive while the
+        // device is muted and it no longer needs the microphone permission.
+        val primarySpectrumProbe = VisualizerSpectrumAudioProcessor()
         val primaryTransitionGain = CrossfadeGainAudioProcessor()
         renderersFactory.setEqualizerAudioProcessor(equalizerAudioProcessor)
-        renderersFactory.setExtraAudioProcessors(listOf(karaokeAccompanimentProcessor, primaryWaveformProbe))
+        renderersFactory.setExtraAudioProcessors(
+            listOf(karaokeAccompanimentProcessor, primaryWaveformProbe, primarySpectrumProbe)
+        )
         renderersFactory.setTransitionGainAudioProcessor(primaryTransitionGain)
         renderersFactory.setPlaybackOutputSettings(playbackOutputSettings)
         AppLogStore.info(this, TAG, "Decoder mode=${decoderMode.decoderModeLabel()}")

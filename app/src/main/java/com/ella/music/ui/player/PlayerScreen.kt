@@ -198,8 +198,10 @@ fun PlayerScreen(
     val miniLyricLine = currentLyricLine
         ?.takeIf { it.hasMiniLyric() }
         ?: lyrics.firstOrNull { it.hasMiniLyric() }
-    // 车机：进入播放页不再自动弹出播放队列；队列由播放页队列按钮或 mini 播放器向上箭头打开。
-    val uiState = rememberPlayerScreenUiState()
+    // 车机：进入播放页默认展开右侧播放队列；用户手动收起后本次会话保持收起，
+    // 重启或重新打开 APP 后重新展开。
+    var queueDismissedByUser by rememberSaveable { mutableStateOf(false) }
+    val uiState = rememberPlayerScreenUiState(defaultShowQueue = !queueDismissedByUser)
     val landscapeState = rememberPlayerLandscapeUiState()
     var landscapeOverlayFromNaturalLandscape by remember { mutableStateOf(false) }
     val song = currentSong
@@ -289,15 +291,11 @@ fun PlayerScreen(
             landscapeOverlayFromNaturalLandscape = false
         }
     }
-    val visualizerPermissionState = rememberPlayerVisualizerPermissionState(
-        context = context,
-        scope = scope,
-        settingsManager = settingsManager,
-        audioVisualizerEnabled = audioVisualizerEnabled,
-        isPlaying = isPlaying
-    )
-    val effectiveAudioVisualizerEnabled = visualizerPermissionState.effectiveEnabled
-    val setAudioVisualizerEnabled = visualizerPermissionState.setEnabled
+    // 可视化直接使用本机解码出来的音频频谱，不再依赖系统录音权限：设备静音时同样有画面。
+    val effectiveAudioVisualizerEnabled = audioVisualizerEnabled && isPlaying
+    val setAudioVisualizerEnabled: (Boolean) -> Unit = { enabled ->
+        scope.launch { settingsManager.setAudioVisualizerEnabled(enabled) }
+    }
     // Shared by the bottom visualizer and the cover artwork slots of the RawS cover-overlay style.
     val coverVisualizerHost = remember { PlayerCoverVisualizerHost() }
     val deletePermissionLauncher = rememberLauncherForActivityResult(
@@ -527,7 +525,11 @@ fun PlayerScreen(
                         menuExpanded = uiState.menuExpanded,
                         onMenuExpandedChange = { uiState.menuExpanded = it },
                         queueExpanded = uiState.queueExpanded,
-                        onQueueExpandedChange = { uiState.queueExpanded = it },
+                        onQueueExpandedChange = { expanded ->
+                            uiState.queueExpanded = expanded
+                            // 用户自己收起队列后，本次会话不再自动展开。
+                            if (!expanded) queueDismissedByUser = true
+                        },
                         playlist = playlist,
                         librarySongs = librarySongs,
                         favoriteSongKeys = favoriteSongKeys,
@@ -704,8 +706,15 @@ fun PlayerScreen(
                 coverSwipeEnabled = true,
                 isFavorite = isCurrentSongFavorite,
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
-                onToggleQueue = { uiState.queueExpanded = !uiState.queueExpanded },
-                onDismissQueue = { uiState.queueExpanded = false },
+                onToggleQueue = {
+                    val next = !uiState.queueExpanded
+                    uiState.queueExpanded = next
+                    if (!next) queueDismissedByUser = true
+                },
+                onDismissQueue = {
+                    uiState.queueExpanded = false
+                    queueDismissedByUser = true
+                },
                 onLyricLineClick = { line -> playerViewModel.seekTo(line.timeMs) },
                 onLyricLineLongClick = { },
                 onSeekProgress = { progress ->
@@ -755,7 +764,6 @@ fun PlayerScreen(
             // expanded landscape host, without reserving a row below the transport controls.
             AudioVisualizer(
                 enabled = effectiveAudioVisualizerEnabled && playerVisible,
-                audioSessionId = audioSessionId,
                 isPlaying = isPlaying,
                 positionMs = currentPosition,
                 opacity = audioVisualizerOpacity,

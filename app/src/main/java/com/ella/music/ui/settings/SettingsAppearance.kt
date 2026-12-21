@@ -189,18 +189,14 @@ internal fun SettingsAppearanceSection(
         // 「更多操作 > 可视化设置」弹窗里的全部选项与操作，在这里做详细设置。
         val visualizerEnabled by settingsManager.audioVisualizerEnabled.collectAsState(initial = false)
         val visualizerOpacity by settingsManager.audioVisualizerOpacity.collectAsState(initial = 50)
-        val visualizerPermissionState = com.ella.music.ui.player.rememberPlayerVisualizerPermissionState(
-            context = context,
-            scope = scope,
-            settingsManager = settingsManager,
-            audioVisualizerEnabled = visualizerEnabled,
-            isPlaying = true
-        )
         com.ella.music.ui.player.VisualizerSheetContent(
-            enabled = visualizerPermissionState.effectiveEnabled,
+            // 可视化基于本机解码的音频频谱，无需录音权限即可开启。
+            enabled = visualizerEnabled,
             opacity = visualizerOpacity,
             onBack = onNavigateBack,
-            onEnabledChange = visualizerPermissionState.setEnabled,
+            onEnabledChange = { enabled ->
+                scope.launch { settingsManager.setAudioVisualizerEnabled(enabled) }
+            },
             onOpacityChange = { opacity ->
                 scope.launch { settingsManager.setAudioVisualizerOpacity(opacity) }
             },

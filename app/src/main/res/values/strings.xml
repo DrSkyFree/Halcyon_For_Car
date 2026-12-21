@@ -247,7 +247,6 @@
     <string name="kaspek_open_failed">未能打开 Kaspek，请确认已安装</string>
     <string name="media_info_open_failed">未能打开 MediaInfo，请确认已安装</string>
 
-    <string name="player_need_record_audio_permission">需要录音权限才能开启音频可视化</string>
     <string name="player_no_artist_jump">这首歌没有可跳转的歌手信息</string>
     <string name="player_no_album_jump">这首歌没有可跳转的专辑信息</string>
     <string name="player_download_started">已开始下载</string>
@@ -273,7 +272,7 @@
     <string name="player_speed_pitch">变速变调</string>
     <string name="player_equalizer">均衡器</string>
     <string name="player_visualizer_settings">可视化设置</string>
-    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、模糊、不透明度与高度</string>
+    <string name="player_visualizer_settings_summary">调整播放页音乐可视化的开关、样式、彩虹、模糊、不透明度与高度；可视化基于本机解码的音频频谱，静音时同样有画面</string>
     <string name="player_visualizer_style">可视化样式</string>
     <string name="player_visualizer_style_flow">流光曲线</string>
     <string name="player_visualizer_style_raws_spectrum">镜像频谱</string>

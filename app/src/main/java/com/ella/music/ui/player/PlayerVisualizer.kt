@@ -1,6 +1,5 @@
 package com.ella.music.ui.player
 
-import android.media.audiofx.Visualizer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
@@ -32,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.ella.music.data.SettingsManager
+import com.ella.music.player.VisualizerSpectrumBus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.ln
@@ -41,7 +41,6 @@ import kotlin.math.sqrt
 @Composable
 internal fun AudioVisualizer(
     enabled: Boolean,
-    audioSessionId: Int,
     isPlaying: Boolean,
     positionMs: Long,
     opacity: Float = 1f,
@@ -81,77 +80,56 @@ internal fun AudioVisualizer(
     DisposableEffect(coverHost) {
         onDispose { coverHost.active = false }
     }
-    val centered = remember(audioSessionId) { CenteredSpectrumMotion() }
+    val centered = remember { CenteredSpectrumMotion() }
     var centeredTargets by remember { mutableStateOf(FloatArray(64)) }
-    val motion = remember(audioSessionId) { ConeVisualizerMotion() }
+    val motion = remember { ConeVisualizerMotion() }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var frame by remember { mutableIntStateOf(0) }
     var levels by remember { mutableStateOf<List<Float>>(emptyList()) }
-    var visualizerFailed by remember { mutableStateOf(false) }
     val playingState by rememberUpdatedState(isPlaying)
     val styleState by rememberUpdatedState(style)
-    // Release the Visualizer and stop capturing FFT while the player surface is hidden but resident;
-    // otherwise it keeps polling audio and redrawing the spectrum behind the visible screen.
+    // Stop consuming spectrum frames while the player surface is hidden but resident;
+    // otherwise the spectrum keeps updating behind the visible screen.
     val surfaceActive = LocalPlayerSurfaceActive.current
 
-    // Switching styles must not recreate the native Visualizer: Android rejects a second
-    // instance on the same audio session while the previous one is still being released,
-    // which silently stopped every later style. Keep one capture loop and read the style live.
-    LaunchedEffect(enabled, audioSessionId, surfaceActive) {
+    // The spectrum is computed from the decoded PCM of the Media3 pipeline
+    // (VisualizerSpectrumBus), so it follows the media itself instead of the post-volume
+    // output mix: the visualizer keeps animating while the device is muted and it needs
+    // no microphone permission. One capture loop serves every style, because switching
+    // styles must not tear down the audio tap.
+    LaunchedEffect(enabled, surfaceActive) {
         levels = emptyList()
         centeredTargets = FloatArray(64)
-        visualizerFailed = false
-        if (!enabled || audioSessionId <= 0 || !surfaceActive) return@LaunchedEffect
-        var visualizer: Visualizer? = null
-        while (isActive && visualizer == null) {
-            visualizer = runCatching {
-                Visualizer(audioSessionId).apply {
-                    captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(1024)
-                    scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                    this.enabled = true
-                }
-            }.getOrNull()
-            if (visualizer == null) {
-                visualizerFailed = true
-                delay(250L)
-            }
-        }
-        val activeVisualizer = visualizer ?: return@LaunchedEffect
-        visualizerFailed = false
-        val buffer = ByteArray(activeVisualizer.captureSize)
-        // Android reports the Visualizer sampling rate in millihertz (44100000 -> 44100 Hz).
-        val samplingRateHz = activeVisualizer.samplingRate / 1000
+        if (!enabled || !surfaceActive) return@LaunchedEffect
         var smoothedLevels = emptyList<Float>()
         var lastCaptureNanos = 0L
         var captureStyle = -1
-        try {
-            while (isActive) {
-                val activeStyle = styleState
-                if (activeStyle != captureStyle) {
-                    captureStyle = activeStyle
-                    smoothedLevels = emptyList()
-                    lastCaptureNanos = 0L
-                }
-                val isFlowStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW
-                val isRawsStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
-                val isCoverOverlayStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY
+        var lastFrameStamp = 0L
+        var idleSinceNanos = 0L
+        while (isActive) {
+            val activeStyle = styleState
+            if (activeStyle != captureStyle) {
+                captureStyle = activeStyle
+                smoothedLevels = emptyList()
+                lastCaptureNanos = 0L
+            }
+            val isRawsStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
+            val frame = if (playingState) VisualizerSpectrumBus.latest() else null
+            if (frame == null || frame.timestampNanos == lastFrameStamp) {
                 if (playingState) {
-                    if (activeVisualizer.getFft(buffer) == Visualizer.SUCCESS) {
-                        if (isFlowStyle) {
-                            centeredTargets = centeredSpectrumTargets(buffer, samplingRateHz)
-                        } else if (isCoverOverlayStyle) {
-                            val now = System.nanoTime()
-                            val seconds = if (lastCaptureNanos == 0L) 1f / 60f
-                                else (now - lastCaptureNanos) / 1_000_000_000f
-                            lastCaptureNanos = now
-                            coverMotion.submit(rawsArtworkSpectrumTargets(buffer, samplingRateHz), seconds)
-                        } else if (isRawsStyle) {
-                            smoothedLevels = mapFftToLogBars(buffer, smoothedLevels, barCount = 64)
-                            levels = smoothedLevels
-                        } else {
-                            smoothedLevels = coneSpectrumTargets(buffer)
-                            levels = smoothedLevels
-                        }
+                    // The pipeline delivers a frame roughly every 23 ms; a longer gap means
+                    // the spectrum is gone (track ended, pipeline restarted) and the
+                    // motions have to fall back to rest.
+                    val now = System.nanoTime()
+                    if (idleSinceNanos == 0L) {
+                        idleSinceNanos = now
+                    } else if (now - idleSinceNanos > 1_500_000_000L) {
+                        idleSinceNanos = now
+                        smoothedLevels = emptyList()
+                        levels = emptyList()
+                        centered.reset()
+                        motion.reset()
+                        coverMotion.reset()
                     }
                 } else {
                     smoothedLevels = emptyList()
@@ -161,10 +139,30 @@ internal fun AudioVisualizer(
                     continue
                 }
                 delay(if (isRawsStyle) 50L else 16L)
+                continue
             }
-        } finally {
-            runCatching { activeVisualizer.enabled = false }
-            runCatching { activeVisualizer.release() }
+            lastFrameStamp = frame.timestampNanos
+            idleSinceNanos = 0L
+            val buffer = frame.fft
+            val samplingRateHz = frame.samplingRateHz
+            val isFlowStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW
+            val isCoverOverlayStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY
+            if (isFlowStyle) {
+                centeredTargets = centeredSpectrumTargets(buffer, samplingRateHz)
+            } else if (isCoverOverlayStyle) {
+                val now = System.nanoTime()
+                val seconds = if (lastCaptureNanos == 0L) 1f / 60f
+                    else (now - lastCaptureNanos) / 1_000_000_000f
+                lastCaptureNanos = now
+                coverMotion.submit(rawsArtworkSpectrumTargets(buffer, samplingRateHz), seconds)
+            } else if (isRawsStyle) {
+                smoothedLevels = mapFftToLogBars(buffer, smoothedLevels, barCount = 64)
+                levels = smoothedLevels
+            } else {
+                smoothedLevels = coneSpectrumTargets(buffer)
+                levels = smoothedLevels
+            }
+            delay(if (isRawsStyle) 50L else 16L)
         }
     }
 
