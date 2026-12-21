@@ -54,6 +54,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
@@ -427,10 +428,11 @@ internal fun CoverPlayerPage(
     val defaultAppleMusicLyrics = defaultAppleMusicShowLyrics &&
         com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle) ==
         com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
-    var appleMusicShowLyrics by remember(defaultAppleMusicLyrics) { mutableStateOf(defaultAppleMusicLyrics) }
-    // 车机：队列按钮默认开启，重启或重新打开 APP 后进入播放页时右侧「继续播放」面板直接展开；
-    // 用户手动收起后，本次会话保持收起，重新打开 APP 后再次默认展开。
-    var appleMusicShowQueue by remember { mutableStateOf(!PlayerQueuePanelState.dismissedByUser) }
+    // 车机：播放页右侧只有「队列面板」与「歌词面板」两种形态，二选一。
+    // 进入播放页默认展开队列面板；手动收起队列时自动切到歌词面板，不再保留第三种空白形态。
+    val rightPaneState = LocalPlayerRightPane.current
+    val appleMusicShowQueue = rightPaneState.value == PlayerRightPane.Queue
+    val appleMusicShowLyrics = !appleMusicShowQueue
     // Start hidden while lyrics are on 鈥?show chrome on enter, auto-hide after 3s; bottom third reveals it.
     var appleMusicChromeVisible by remember(defaultAppleMusicLyrics) {
         mutableStateOf(true)
@@ -455,16 +457,13 @@ internal fun CoverPlayerPage(
         delay(3_000)
         appleMusicChromeVisible = false
     }
-    BackHandler(
-        enabled = appleMusicShowQueue || shouldInterceptAppleMusicLyricsBack(
-            showLyrics = appleMusicShowLyrics,
-            playerPageStyle = playerPageStyle,
-            preserveLyricsOnBack = defaultAppleMusicLyrics
-        )
-    ) {
-        // 车机：返回手势不再关闭播放队列，而是在「封面 / 歌词」两种主布局之间切换。
-        // 队列的开启与关闭只由播放页上的队列按钮控制，避免滑动误关队列。
-        appleMusicShowLyrics = !appleMusicShowLyrics
+    val isAppleMusicLayout = com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle) ==
+        com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
+    BackHandler(enabled = isAppleMusicLayout) {
+        // 车机：返回手势在「队列面板 / 歌词面板」两种形态之间切换，不退出播放页。
+        val showQueue = !appleMusicShowQueue
+        rightPaneState.value = if (showQueue) PlayerRightPane.Queue else PlayerRightPane.Lyrics
+        PlayerQueuePanelState.dismissedByUser = !showQueue
         revealAppleMusicChrome()
     }
 
@@ -545,14 +544,13 @@ internal fun CoverPlayerPage(
                 Box(contentAlignment = Alignment.Center) {
                     PlayerTransportIconButton(onClick = {
                         if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
-                            // 车机：队列的开启与关闭只由这一个队列按钮控制。
-                            appleMusicShowQueue = !appleMusicShowQueue
+                            // 车机：队列按钮在「队列面板 / 歌词面板」之间切换；
+                            // 收起队列即自动切到歌词面板，右侧不会留空。
+                            val showQueue = !appleMusicShowQueue
+                            rightPaneState.value = if (showQueue) PlayerRightPane.Queue else PlayerRightPane.Lyrics
                             // 手动收起后本次会话不再自动展开；重新展开即恢复默认开启。
-                            PlayerQueuePanelState.dismissedByUser = !appleMusicShowQueue
-                            if (appleMusicShowQueue) {
-                                appleMusicShowLyrics = false
-                                revealAppleMusicChrome()
-                            }
+                            PlayerQueuePanelState.dismissedByUser = !showQueue
+                            revealAppleMusicChrome()
                         } else {
                             onToggleQueue()
                         }
@@ -604,11 +602,11 @@ internal fun CoverPlayerPage(
                 }
                 PlayerTransportIconButton(onClick = {
                     if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
-                        appleMusicShowLyrics = !appleMusicShowLyrics
-                        if (appleMusicShowLyrics) {
-                            appleMusicShowQueue = false
-                            revealAppleMusicChrome()
-                        }
+                        // 车机：歌词按钮在「歌词面板 / 队列面板」之间切换。
+                        val showQueue = appleMusicShowQueue
+                        rightPaneState.value = if (showQueue) PlayerRightPane.Lyrics else PlayerRightPane.Queue
+                        PlayerQueuePanelState.dismissedByUser = showQueue
+                        revealAppleMusicChrome()
                     } else {
                         onShowLyrics()
                     }
@@ -747,7 +745,16 @@ internal fun CoverPlayerPage(
                         AppleMusicFooterActions(height = 72.dp)
                     }
                 }
-                if (appleMusicShowQueue) {
+                // 车机：右侧只有「队列面板 / 歌词面板」两种形态，用 AnimatedContent 平滑切换。
+                AnimatedContent(
+                    targetState = appleMusicShowQueue,
+                    transitionSpec = {
+                        (fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 8 })
+                            .togetherWith(fadeOut(tween(160)))
+                    },
+                    label = "appleMusicRightPane"
+                ) { showQueue ->
+                    if (showQueue) {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
@@ -792,8 +799,8 @@ internal fun CoverPlayerPage(
                                 onMoveSong = onMoveQueueSong,
                                 onRemoveSong = onRemoveQueueSong,
                                 onDismissQueue = {
-                                    appleMusicShowQueue = false
-                                    // 面板自带的关闭同样算手动收起，本次会话不再自动展开。
+                                    // 关闭队列即自动切到歌词面板，本次会话不再自动展开队列。
+                                    rightPaneState.value = PlayerRightPane.Lyrics
                                     PlayerQueuePanelState.dismissedByUser = true
                                     revealAppleMusicChrome()
                                 },
@@ -801,7 +808,7 @@ internal fun CoverPlayerPage(
                             )
                         }
                     }
-                } else if (appleMusicShowLyrics) {
+                    } else {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
@@ -890,21 +897,6 @@ internal fun CoverPlayerPage(
                             }
                         }
                     }
-                } else {
-                    // 车机：无队列/无歌词时保持与歌词会话一致的左列布局，右侧留白。
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppleMusicWideNowPlayingColumn(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .weight(0.40f),
-                            extraTopPadding = 20.dp
-                        )
-                        Spacer(modifier = Modifier.weight(0.60f))
                     }
                 }
                 onMinimizePlayer?.let { onClick ->

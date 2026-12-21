@@ -16,7 +16,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -104,6 +106,13 @@ fun PlayerScreen(
     val playerPageStyle = playerSettings.playerPageStyle
     val defaultAppleMusicShowLyrics = isLargeScreenDevice &&
         SettingsManager.normalizePlayerPageStyle(playerPageStyle) == SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
+    // 播放页右侧形态（队列面板 / 歌词面板）由播放页与可视化层共享：
+    // 歌词形态下底部波形只画在左半区，避免盖住歌词。
+    val rightPaneState = remember {
+        mutableStateOf(
+            if (PlayerQueuePanelState.dismissedByUser) PlayerRightPane.Lyrics else PlayerRightPane.Queue
+        )
+    }
 
     val playerLandscapeStyle = playerSettings.playerLandscapeStyle
     val selectedQueueIndex by playerViewModel.currentQueueIndex.collectAsState()
@@ -425,7 +434,8 @@ fun PlayerScreen(
               // #727: lyric-driven scrubs (the opening blank row) write their preview
               // fraction here so every seek bar inside the player shows it.
               LocalPlayerSeekPreviewOverride provides remember { mutableStateOf<Float?>(null) },
-              LocalAppleMusicLyricsViewPreferences provides appleMusicLyricsViewPreferences
+              LocalAppleMusicLyricsViewPreferences provides appleMusicLyricsViewPreferences,
+              LocalPlayerRightPane provides rightPaneState
           ) {
             // Keep one background composed for both pages. Recreating the player background
             // while opening lyrics was the white flash seen on immersive players.
@@ -750,18 +760,31 @@ fun PlayerScreen(
             }
             // A draw-only overlay: shared by portrait, AM/Halcyon wide layouts and the
             // expanded landscape host, without reserving a row below the transport controls.
-            AudioVisualizer(
-                enabled = effectiveAudioVisualizerEnabled && playerVisible,
-                isPlaying = isPlaying,
-                positionMs = currentPosition,
-                opacity = audioVisualizerOpacity,
-                accent = palette.onBackground,
-                // The landscape host hides the portrait cover; draw the cover style at the bottom.
-                coverOverlayAllowed = !landscapeState.expanded,
+            // 右侧是歌词面板时，波形只占左侧栏宽度，避免盖住歌词内容。
+            val lyricsPaneVisible = rightPaneState.value == PlayerRightPane.Lyrics
+            Box(
                 modifier = Modifier
-                    .align(androidx.compose.ui.Alignment.BottomCenter)
-
-            )
+                    .align(
+                        if (lyricsPaneVisible) {
+                            androidx.compose.ui.Alignment.BottomStart
+                        } else {
+                            androidx.compose.ui.Alignment.BottomCenter
+                        }
+                    )
+                    .fillMaxWidth(if (lyricsPaneVisible) 0.40f else 1f)
+                    .fillMaxHeight()
+            ) {
+                AudioVisualizer(
+                    enabled = effectiveAudioVisualizerEnabled && playerVisible,
+                    isPlaying = isPlaying,
+                    positionMs = currentPosition,
+                    opacity = audioVisualizerOpacity,
+                    accent = palette.onBackground,
+                    // The landscape host hides the portrait cover; draw the cover style at the bottom.
+                    coverOverlayAllowed = !landscapeState.expanded,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
           }
 
             PlayerScreenSheetHost(

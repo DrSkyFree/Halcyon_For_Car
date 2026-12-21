@@ -5,7 +5,6 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -14,7 +13,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * One spectrum frame computed from the decoded PCM of the Media3 audio pipeline.
+ * One spectrum frame computed from the decoded PCM.
  *
  * [fft] keeps the byte layout of [android.media.audiofx.Visualizer.getFft]: interleaved
  * signed (real, imaginary) byte pairs, one pair per bin, scaled so that a full-scale sine
@@ -129,9 +128,9 @@ internal class PcmFft(private val size: Int) {
 /**
  * Taps the decoded PCM on the primary audio pipeline and publishes its spectrum.
  *
- * The processor is a pass-through: it copies the input to the output untouched and only
- * observes the samples. Because the tap sits in the Media3 pipeline, the spectrum reflects
- * the media itself instead of the post-volume output mix.
+ * The audio thread only writes mono samples into a pre-allocated ring buffer: it never
+ * allocates and never runs the FFT. The transform runs on a dedicated worker thread, so
+ * a GC pause triggered by the UI can no longer stall the audio output.
  */
 @UnstableApi
 internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
@@ -140,16 +139,22 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     private val window = FloatArray(fftSize) { index ->
         (0.5 * (1.0 - cos(2.0 * PI * index / (fftSize - 1)))).toFloat()
     }
-    private val ring = FloatArray(fftSize)
     private val frameSamples = FloatArray(fftSize)
     private val magnitudes = FloatArray(fftSize / 2)
-    private var aliasCopyBuffer = ByteArray(0)
-    private var writeIndex = 0
-    private var filled = 0
-    private var peakEnvelope = 0f
-    private var encoding: Int = C.ENCODING_INVALID
-    private var channelCount = 2
+    // Ring buffer shared with the audio thread. Only the write cursor is written there.
+    private val ring = FloatArray(RING_SIZE)
+    @Volatile
+    private var writeCursor = 0
+    @Volatile
     private var sampleRateHz = 44100
+    @Volatile
+    private var channelCount = 2
+    @Volatile
+    private var encoding: Int = C.ENCODING_INVALID
+    @Volatile
+    private var workerRunning = false
+    private var workerThread: Thread? = null
+    private val workerLock = Object()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         return if (inputAudioFormat.encoding in SUPPORTED_ENCODINGS) {
@@ -160,20 +165,89 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
-        // BaseAudioProcessor may hand back the very buffer instance it returned before, so the
-        // samples are read from a duplicate and the payload is copied out defensively.
-        val input = inputBuffer.duplicate()
-        val byteCount = input.remaining()
-        consumeSpectrum(input)
+        // Audio thread: read samples with absolute gets (no buffer copies) and push them
+        // into the ring. Nothing here allocates, so the audio thread stays allocation free.
+        val position = inputBuffer.position()
+        val limit = inputBuffer.limit()
+        val channels = channelCount.coerceAtLeast(1)
+        when (encoding) {
+            C.ENCODING_PCM_16BIT -> {
+                val frameBytes = channels * 2
+                var index = position
+                while (index + frameBytes <= limit) {
+                    var mono = 0f
+                    for (channel in 0 until channels) {
+                        val offset = index + channel * 2
+                        val low = inputBuffer.get(offset).toInt() and 0xff
+                        val high = inputBuffer.get(offset + 1).toInt()
+                        mono += ((high shl 8) or low) / 32768f
+                    }
+                    pushMono(mono / channels)
+                    index += frameBytes
+                }
+            }
+            C.ENCODING_PCM_FLOAT -> {
+                val frameBytes = channels * 4
+                var index = position
+                while (index + frameBytes <= limit) {
+                    var mono = 0f
+                    for (channel in 0 until channels) {
+                        val offset = index + channel * 4
+                        val bits = (inputBuffer.get(offset).toInt() and 0xff) or
+                            ((inputBuffer.get(offset + 1).toInt() and 0xff) shl 8) or
+                            ((inputBuffer.get(offset + 2).toInt() and 0xff) shl 16) or
+                            ((inputBuffer.get(offset + 3).toInt() and 0xff) shl 24)
+                        mono += Float.fromBits(bits).coerceIn(-1f, 1f)
+                    }
+                    pushMono(mono / channels)
+                    index += frameBytes
+                }
+            }
+            C.ENCODING_PCM_24BIT -> {
+                val frameBytes = channels * 3
+                var index = position
+                while (index + frameBytes <= limit) {
+                    var mono = 0f
+                    for (channel in 0 until channels) {
+                        val offset = index + channel * 3
+                        val raw = (inputBuffer.get(offset).toInt() and 0xff) or
+                            ((inputBuffer.get(offset + 1).toInt() and 0xff) shl 8) or
+                            ((inputBuffer.get(offset + 2).toInt() and 0xff) shl 16)
+                        mono += raw / 8_388_608f
+                    }
+                    pushMono(mono / channels)
+                    index += frameBytes
+                }
+            }
+            C.ENCODING_PCM_32BIT -> {
+                val frameBytes = channels * 4
+                var index = position
+                while (index + frameBytes <= limit) {
+                    var mono = 0f
+                    for (channel in 0 until channels) {
+                        val offset = index + channel * 4
+                        val bits = (inputBuffer.get(offset).toInt() and 0xff) or
+                            ((inputBuffer.get(offset + 1).toInt() and 0xff) shl 8) or
+                            ((inputBuffer.get(offset + 2).toInt() and 0xff) shl 16) or
+                            ((inputBuffer.get(offset + 3).toInt() and 0xff) shl 24)
+                        mono += bits.toDouble().toFloat() / 2_147_483_648f
+                    }
+                    pushMono(mono / channels)
+                    index += frameBytes
+                }
+            }
+        }
+        // Pass the payload through untouched.
+        val byteCount = inputBuffer.remaining()
         val output = replaceOutputBuffer(byteCount)
         if (output === inputBuffer) {
             if (aliasCopyBuffer.size < byteCount) {
                 aliasCopyBuffer = ByteArray(byteCount)
             }
-            input.get(aliasCopyBuffer, 0, byteCount)
+            inputBuffer.get(aliasCopyBuffer, 0, byteCount)
             output.put(aliasCopyBuffer, 0, byteCount)
         } else {
-            output.put(input)
+            output.put(inputBuffer)
         }
         inputBuffer.position(inputBuffer.limit())
         output.flip()
@@ -185,71 +259,82 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
         channelCount = inputAudioFormat.channelCount.coerceAtLeast(1)
         sampleRateHz = inputAudioFormat.sampleRate
         resetSpectrum()
+        startWorker()
     }
 
     override fun onReset() {
         encoding = C.ENCODING_INVALID
         aliasCopyBuffer = ByteArray(0)
+        stopWorker()
         resetSpectrum()
     }
 
+    private var aliasCopyBuffer = ByteArray(0)
+
     private fun resetSpectrum() {
-        writeIndex = 0
-        filled = 0
+        writeCursor = 0
         peakEnvelope = 0f
         ring.fill(0f)
         VisualizerSpectrumBus.clear()
     }
 
-    private fun consumeSpectrum(buffer: ByteBuffer) {
-        val sample = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
-        val channels = channelCount.coerceAtLeast(1)
-        when (encoding) {
-            C.ENCODING_PCM_16BIT -> while (sample.remaining() >= channels * 2) {
-                var mono = 0f
-                for (channel in 0 until channels) {
-                    mono += sample.short / 32768f
+    /** Audio thread: one store into the ring, no allocation, no locks. */
+    private fun pushMono(sample: Float) {
+        val cursor = writeCursor
+        ring[cursor] = sample
+        writeCursor = if (cursor + 1 == RING_SIZE) 0 else cursor + 1
+    }
+
+    private fun startWorker() {
+        if (workerRunning) return
+        workerRunning = true
+        val thread = Thread({ runSpectrumWorker() }, "visualizer-spectrum")
+        thread.isDaemon = true
+        thread.priority = Thread.NORM_PRIORITY - 1
+        workerThread = thread
+        thread.start()
+    }
+
+    private fun stopWorker() {
+        workerRunning = false
+        synchronized(workerLock) { workerLock.notifyAll() }
+        workerThread = null
+    }
+
+    private fun runSpectrumWorker() {
+        var consumed = 0
+        while (workerRunning) {
+            val cursor = writeCursor
+            val available = (cursor - consumed + RING_SIZE) % RING_SIZE
+            if (available < fftSize) {
+                synchronized(workerLock) {
+                    if (workerRunning) {
+                        try {
+                            workerLock.wait(60L)
+                        } catch (interrupted: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            break
+                        }
+                    }
                 }
-                push(mono / channels)
+                continue
             }
-            C.ENCODING_PCM_FLOAT -> while (sample.remaining() >= channels * 4) {
-                var mono = 0f
-                for (channel in 0 until channels) {
-                    mono += sample.float.coerceIn(-1f, 1f)
-                }
-                push(mono / channels)
+            // Take the newest window. The writer is at least one window ahead, so the copy
+            // is stable; a lapping writer would only mix a few boundary samples.
+            val start = (cursor - fftSize + RING_SIZE) % RING_SIZE
+            for (index in 0 until fftSize) {
+                val ringIndex = start + index
+                frameSamples[index] = ring[if (ringIndex >= RING_SIZE) ringIndex - RING_SIZE else ringIndex] *
+                    window[index]
             }
-            C.ENCODING_PCM_24BIT -> while (sample.remaining() >= channels * 3) {
-                var mono = 0f
-                for (channel in 0 until channels) {
-                    val raw = (sample.get().toInt() and 0xff) or
-                        ((sample.get().toInt() and 0xff) shl 8) or
-                        (sample.get().toInt() shl 16)
-                    mono += raw / 8_388_608f
-                }
-                push(mono / channels)
-            }
-            C.ENCODING_PCM_32BIT -> while (sample.remaining() >= channels * 4) {
-                var mono = 0f
-                for (channel in 0 until channels) {
-                    mono += sample.int.toDouble().toFloat() / 2_147_483_648f
-                }
-                push(mono / channels)
-            }
+            consumed = cursor
+            publishFrame()
         }
     }
 
-    private fun push(sample: Float) {
-        ring[writeIndex] = sample
-        writeIndex = (writeIndex + 1) % fftSize
-        if (filled < fftSize) filled++
-        if (filled >= fftSize) publishFrame()
-    }
+    private var peakEnvelope = 0f
 
     private fun publishFrame() {
-        for (index in 0 until fftSize) {
-            frameSamples[index] = ring[(writeIndex + index) % fftSize] * window[index]
-        }
         fft.magnitudes(frameSamples, magnitudes)
         var peak = 0f
         for (bin in magnitudes) {
@@ -278,6 +363,8 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
 
     private companion object {
         const val FFT_SIZE = 1024
+        /** Four windows of headroom so the worker always finds a complete frame. */
+        const val RING_SIZE = FFT_SIZE * 4
         /** Peak decay per frame (~0.2 s at 44.1 kHz), so a short drop does not flatten the picture. */
         const val PEAK_DECAY = 0.92f
         /** Below this content peak the bins keep their absolute scale instead of being boosted. */

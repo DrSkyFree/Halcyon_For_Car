@@ -84,6 +84,11 @@ internal fun AudioVisualizer(
     var centeredTargets by remember { mutableStateOf(FloatArray(64)) }
     val motion = remember { ConeVisualizerMotion() }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
+    // Reused draw objects: building a Brush and a Path per frame fed the GC on the head unit.
+    val curveBrush = remember(accent) {
+        Brush.verticalGradient(listOf(accent.copy(alpha = 0f), accent.copy(alpha = .65f)))
+    }
+    val curvePath = remember { Path() }
     var frame by remember { mutableIntStateOf(0) }
     var levels by remember { mutableStateOf<List<Float>>(emptyList()) }
     val playingState by rememberUpdatedState(isPlaying)
@@ -234,7 +239,7 @@ internal fun AudioVisualizer(
             if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) drawRawSSpectrum(displayLevels, accent)
             else {
                 @Suppress("UNUSED_VARIABLE") val frameDependency = frame
-                drawBetterLyricsSpectrumCurve(centered.levels, accent)
+                drawBetterLyricsSpectrumCurve(centered.levels, curveBrush, curvePath)
             }
         }
     }
@@ -250,6 +255,14 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
     val minimumHalfHeight = 1.1f * density
     val radius = CornerRadius(barWidth * 0.5f, barWidth * 0.5f)
 
+    // One brush for all bars: building it per bar allocated 64 brushes per frame.
+    val barBrush = Brush.verticalGradient(
+        0f to accent.copy(alpha = 0.62f),
+        0.5f to Color.White.copy(alpha = 0.86f),
+        1f to accent.copy(alpha = 0.62f),
+        startY = axisY - maximumHalfHeight,
+        endY = axisY + maximumHalfHeight
+    )
     levels.forEachIndexed { index, rawLevel ->
         val shaped = sqrt(rawLevel.coerceIn(0f, 1f))
         val halfHeight = minimumHalfHeight + maximumHalfHeight * shaped
@@ -261,13 +274,7 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
             cornerRadius = radius
         )
         drawRoundRect(
-            brush = Brush.verticalGradient(
-                0f to accent.copy(alpha = 0.62f),
-                0.5f to Color.White.copy(alpha = 0.86f),
-                1f to accent.copy(alpha = 0.62f),
-                startY = axisY - maximumHalfHeight,
-                endY = axisY + maximumHalfHeight
-            ),
+            brush = barBrush,
             topLeft = Offset(x - barWidth * 0.5f, axisY - halfHeight),
             size = Size(barWidth, halfHeight * 2f),
             cornerRadius = radius
@@ -276,7 +283,11 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
 }
 
 /** One continuous Catmull-Rom envelope, with the bottom-anchored gradient of BetterLyrics. */
-private fun DrawScope.drawBetterLyricsSpectrumCurve(levels: FloatArray, accent: Color) {
+private fun DrawScope.drawBetterLyricsSpectrumCurve(
+    levels: FloatArray,
+    curveBrush: Brush,
+    curvePath: Path
+) {
     if (levels.size < 2 || size.width <= 0f || size.height <= 0f) return
     val spacing = size.width / levels.lastIndex
     // The canvas is already the visualizer box (25% of the player surface at 100% height),
@@ -286,7 +297,9 @@ private fun DrawScope.drawBetterLyricsSpectrumCurve(levels: FloatArray, accent: 
         val i = index.coerceIn(0, levels.lastIndex)
         return Offset(i * spacing, size.height - height * levels[i])
     }
-    val curve = Path().apply {
+    // The path is reused across frames: allocating a new one every frame fed the GC.
+    curvePath.reset()
+    val curve = curvePath.apply {
         val first = point(0)
         moveTo(first.x, first.y)
         for (index in 0 until levels.lastIndex) {
@@ -302,10 +315,7 @@ private fun DrawScope.drawBetterLyricsSpectrumCurve(levels: FloatArray, accent: 
         lineTo(0f, size.height)
         close()
     }
-    drawPath(curve, Brush.verticalGradient(
-        colors = listOf(accent.copy(alpha = 0f), accent.copy(alpha = .65f)),
-        startY = 0f, endY = size.height
-    ))
+    drawPath(curve, curveBrush)
 }
 
 private fun mapFftToLogBars(

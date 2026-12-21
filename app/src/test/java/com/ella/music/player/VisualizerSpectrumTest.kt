@@ -32,6 +32,17 @@ class VisualizerSpectrumTest {
         }
     }
 
+    /** The transform runs on a worker thread, so the frame arrives a moment later. */
+    private fun awaitFrame(timeoutMs: Long = 3000L): VisualizerSpectrumFrame? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val frame = VisualizerSpectrumBus.latest()
+            if (frame != null) return frame
+            Thread.sleep(20L)
+        }
+        return null
+    }
+
     @Test fun fullScaleSinePeaksAtItsOwnBin() {
         val fft = PcmFft(fftSize)
         val magnitudes = FloatArray(fftSize / 2)
@@ -68,7 +79,7 @@ class VisualizerSpectrumTest {
         buffer.flip()
         processor.queueInput(buffer)
 
-        val frame = VisualizerSpectrumBus.latest()
+        val frame = awaitFrame()
         assertNotNull("no spectrum frame was published", frame)
         assertEquals(sampleRate, frame!!.samplingRateHz)
         assertTrue("peak ${frame.peak}", frame.peak > 0.5f)
@@ -103,7 +114,7 @@ class VisualizerSpectrumTest {
         }
         buffer.flip()
         processor.queueInput(buffer)
-        val frame = VisualizerSpectrumBus.latest()
+        val frame = awaitFrame()
         assertNotNull(frame)
         assertTrue(frame!!.peak > 0.3f)
     }
