@@ -9,12 +9,13 @@
 - **播放卡顿修复（音频线程零分配）**：可视化频谱探针改为在音频线程上只把解码后的 PCM 写入预分配环形缓冲，不再做 FFT、也不再每帧新建数组；FFT 与频谱发布移到后台专用线程。GC 暂停再频繁也不会挂起音频线程，播放不再出现断续。
 - **绘制层去掉每帧分配**：彩虹渐变 Brush 改为全局复用（原先每帧重建），柱状模式 64 根柱子共用一个渐变（原先每帧建 64 个），频谱曲线复用 Path 与渐变。
 - **播放页右侧只有两种形态**：右侧固定为「队列面板」或「歌词面板」二选一，进入播放页默认展开队列面板；关闭队列自动切到歌词面板，两个按钮在两种形态间手动切换，切换用淡入加横向滑动做平滑过渡；原先「右侧留白」的第三种布局已删除。
-- **歌词模式下可视化只占左半区**：右侧显示歌词时，底部波形限制在左侧栏宽度，不再盖住歌词内容；队列面板下仍保持原来的全宽效果。
+- **可视化保持左右全宽贯通**：无论右侧是队列面板还是歌词面板，底部波形始终铺满整行，不随右侧面板收窄；需要压暗可用「可视化透明度」与「可视化模糊程度」调节。
+- **每个样式记住自己的手动值**：首次切到某个样式时套用它的最佳观感预设（流光曲线 150%/彩虹/85%、镜像频谱 130%/彩虹/90%、律动粒子 120%/彩虹/80%、共鸣琴弦 140%/彩虹/85%、经典柱状 110%/单色/90%、律动水波 130%/彩虹/85%、封面覆盖 100%/单色/90%）；之后你手动调过的高度、彩虹、透明度、模糊会记在该样式名下，来回切换样式互不覆盖，也不会因为打开设置就被冲掉。
 
 ### 回归验证
 
 - 编译通过；全量单元测试零失败（app 1011 项 + core-density-adapter 61 项，4 项跳过），频谱用例改为等待后台线程发布帧。
-- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：进入播放页右侧默认展开队列面板，点队列按钮即切到歌词面板、点歌词按钮切回；歌词面板下底部波形只占左侧栏宽度；播放全程无断续。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：进入播放页右侧默认展开队列面板，点队列按钮即切到歌词面板、点歌词按钮切回；两种面板下底部波形都保持左右全宽贯通；手动调整过的高度在切换样式再切回来后仍然保留；播放全程无断续。
 - 说明：模拟器上应用级 GC 事件为 0（模拟器硬件与堆都强于车机，无法复现车机上的 GC 风暴），因此卡顿改善的量化指标以车机诊断日志中的 GC 行频次为准，需要在车机上复测。
 
 English changelog
@@ -24,7 +25,8 @@ English changelog
 - **Playback stutter fixed (allocation-free audio thread)**: the visualizer spectrum tap now only writes decoded PCM into a pre-allocated ring buffer on the audio thread; it no longer runs the FFT there and no longer allocates per frame. The transform and the spectrum publishing moved to a dedicated worker thread, so GC pauses can no longer stall the audio thread and playback no longer breaks up.
 - **No more per-frame drawing allocations**: the rainbow brush is reused globally (it used to be rebuilt every frame), the 64 spectrum bars share a single gradient (they used to create 64 per frame), and the spectrum curve reuses its Path and gradient.
 - **The player page has exactly two right-hand layouts**: the right side is either the queue panel or the lyrics panel, and the queue panel is expanded by default when the page opens; closing the queue switches to the lyrics panel, the two buttons toggle between them with a smooth fade and slide, and the former "empty right side" layout is gone.
-- **Visualizer stays on the left in lyrics mode**: with lyrics on the right, the bottom waveform is limited to the width of the left column so it no longer covers the lyrics; the queue panel keeps the original full-width look.
+- **The visualizer keeps spanning the full width**: whether the right side shows the queue panel or the lyrics panel, the bottom waveform always spans the whole row; use "Visualizer opacity" and "Visualizer blur" when you want to soften it.
+- **Every style remembers its own custom values**: the first time you switch to a style its best-looking preset is applied (Flowing curves 150%/rainbow/85%, Mirrored spectrum 130%/rainbow/90%, Rhythmic particles 120%/rainbow/80%, Resonant strings 140%/rainbow/85%, Classic bars 110%/single colour/90%, Rhythmic ripples 130%/rainbow/85%, Cover overlay 100%/single colour/90%); afterwards the height, rainbow, opacity and blur you tune are stored under that style, so switching back and forth never overwrites them and opening the settings no longer resets them.
 
 ### Regression
 

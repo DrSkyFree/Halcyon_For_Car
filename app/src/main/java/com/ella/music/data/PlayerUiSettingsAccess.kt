@@ -335,7 +335,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override val audioVisualizerRainbow: Flow<Boolean> =
         context.dataStore.data.map { it[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] ?: false }
     override suspend fun setAudioVisualizerRainbow(enabled: Boolean) {
-        context.dataStore.edit { it[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] = enabled }
+        context.dataStore.edit {
+            it[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] = enabled
+            recordCurrentStyleParams(it, rainbow = enabled)
+        }
     }
     override val audioVisualizerEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_ENABLED] ?: false }
@@ -343,7 +346,10 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR]?.coerceIn(0, 40) ?: 0
     }
     override suspend fun setAudioVisualizerBlur(radius: Int) {
-        context.dataStore.edit { it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] = radius.coerceIn(0, 40) }
+        context.dataStore.edit {
+            it[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] = radius.coerceIn(0, 40)
+            recordCurrentStyleParams(it, blur = radius.coerceIn(0, 40))
+        }
     }
     override val audioVisualizerOpacity: Flow<Int> =
         context.dataStore.data.map { it[KEY_AUDIO_VISUALIZER_OPACITY]?.coerceIn(20, 100) ?: 50 }
@@ -356,6 +362,7 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override suspend fun setAudioVisualizerHeight(percent: Int) {
         context.dataStore.edit {
             it[SettingsManager.KEY_AUDIO_VISUALIZER_HEIGHT] = SettingsManager.normalizeAudioVisualizerHeight(percent)
+            recordCurrentStyleParams(it, height = SettingsManager.normalizeAudioVisualizerHeight(percent))
         }
     }
     override val playerProgressStyle: Flow<Int> =
@@ -489,19 +496,64 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     }
 
     override suspend fun setAudioVisualizerOpacity(opacity: Int) {
-        context.dataStore.edit { it[KEY_AUDIO_VISUALIZER_OPACITY] = opacity.coerceIn(20, 100) }
+        context.dataStore.edit {
+            it[KEY_AUDIO_VISUALIZER_OPACITY] = opacity.coerceIn(20, 100)
+            recordCurrentStyleParams(it, opacity = opacity.coerceIn(20, 100))
+        }
     }
 
     override suspend fun setAudioVisualizerStyle(style: Int) {
         val normalized = SettingsManager.normalizeAudioVisualizerStyle(style)
-        context.dataStore.edit { it[KEY_AUDIO_VISUALIZER_STYLE] = normalized }
-        // 切换样式时套用该样式的最佳观感默认参数；用户随后仍可手动调整，
-        // 手动值保留到下一次切换样式。
-        val preset = AudioVisualizerStylePresets.forStyle(normalized)
-        setAudioVisualizerHeight(preset.heightPercent)
-        setAudioVisualizerRainbow(preset.rainbow)
-        setAudioVisualizerOpacity(preset.opacityPercent)
-        setAudioVisualizerBlur(preset.blurDp)
+        context.dataStore.edit { prefs ->
+            val current = SettingsManager.normalizeAudioVisualizerStyle(prefs[KEY_AUDIO_VISUALIZER_STYLE])
+            prefs[KEY_AUDIO_VISUALIZER_STYLE] = normalized
+            // 样式没变就不要动用户的参数，避免打开设置就把手动值冲掉。
+            if (current == normalized) return@edit
+            // 第一次切到某个样式时套用它的最佳观感预设；之后回到该样式时沿用它自己的定制值，
+            // 各样式的手动调整互不覆盖。
+            val recordKey = SettingsManager.KEY_AUDIO_VISUALIZER_STYLE_OVERRIDES[normalized]
+            val stored = recordKey?.let { prefs[it] }
+            val params = AudioVisualizerStyleOverrides.paramsFor(normalized, stored)
+            prefs[SettingsManager.KEY_AUDIO_VISUALIZER_HEIGHT] =
+                SettingsManager.normalizeAudioVisualizerHeight(params.heightPercent)
+            prefs[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] = params.rainbow
+            prefs[KEY_AUDIO_VISUALIZER_OPACITY] = params.opacityPercent.coerceIn(20, 100)
+            prefs[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] = params.blurDp.coerceIn(0, 40)
+            recordKey?.let {
+                prefs[it] = AudioVisualizerStyleOverrides.pack(
+                    AudioVisualizerStyleParams(
+                        heightPercent = SettingsManager.normalizeAudioVisualizerHeight(params.heightPercent),
+                        rainbow = params.rainbow,
+                        opacityPercent = params.opacityPercent.coerceIn(20, 100),
+                        blurDp = params.blurDp.coerceIn(0, 40),
+                    )
+                )
+            }
+        }
+    }
+
+    /**
+     * 把当前这套参数记到当前样式名下：用户手动调过的高度 / 彩虹 / 透明度 / 模糊
+     * 会跟着这个样式走，切到别的样式再切回来也不会丢。
+     */
+    private fun recordCurrentStyleParams(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        height: Int = prefs[SettingsManager.KEY_AUDIO_VISUALIZER_HEIGHT]
+            ?: SettingsManager.DEFAULT_AUDIO_VISUALIZER_HEIGHT,
+        rainbow: Boolean = prefs[SettingsManager.KEY_AUDIO_VISUALIZER_RAINBOW] ?: false,
+        opacity: Int = prefs[KEY_AUDIO_VISUALIZER_OPACITY] ?: 50,
+        blur: Int = prefs[SettingsManager.KEY_AUDIO_VISUALIZER_BLUR] ?: 0,
+    ) {
+        val style = SettingsManager.normalizeAudioVisualizerStyle(prefs[KEY_AUDIO_VISUALIZER_STYLE])
+        val key = SettingsManager.KEY_AUDIO_VISUALIZER_STYLE_OVERRIDES[style] ?: return
+        prefs[key] = AudioVisualizerStyleOverrides.pack(
+            AudioVisualizerStyleParams(
+                heightPercent = SettingsManager.normalizeAudioVisualizerHeight(height),
+                rainbow = rainbow,
+                opacityPercent = opacity.coerceIn(20, 100),
+                blurDp = blur.coerceIn(0, 40),
+            )
+        )
     }
 
     override suspend fun setPlayerProgressStyle(style: Int) {

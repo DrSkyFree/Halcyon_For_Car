@@ -300,6 +300,9 @@ class SettingsManager(private val context: Context) :
         val KEY_AUDIO_VISUALIZER_RAINBOW = booleanPreferencesKey("audio_visualizer_rainbow")
         val KEY_AUDIO_VISUALIZER_ENABLED = booleanPreferencesKey("audio_visualizer_enabled")
         val KEY_AUDIO_VISUALIZER_BLUR = intPreferencesKey("audio_visualizer_blur")
+        /** 每种可视化样式各自的参数记录，避免切换样式时覆盖用户的手动调整。 */
+        val KEY_AUDIO_VISUALIZER_STYLE_OVERRIDES =
+            (0..6).associateWith { intPreferencesKey("audio_visualizer_style_overrides_$it") }
         val KEY_AUDIO_VISUALIZER_OPACITY = intPreferencesKey("audio_visualizer_opacity")
         val KEY_AUDIO_VISUALIZER_STYLE = intPreferencesKey("audio_visualizer_style")
         val KEY_AUDIO_VISUALIZER_HEIGHT = intPreferencesKey("audio_visualizer_height")

@@ -760,31 +760,19 @@ fun PlayerScreen(
             }
             // A draw-only overlay: shared by portrait, AM/Halcyon wide layouts and the
             // expanded landscape host, without reserving a row below the transport controls.
-            // 右侧是歌词面板时，波形只占左侧栏宽度，避免盖住歌词内容。
-            val lyricsPaneVisible = rightPaneState.value == PlayerRightPane.Lyrics
-            Box(
+            // 车机：波形始终铺满整行（左右贯通），不随右侧面板收窄；需要压暗可用透明度与模糊调节。
+            AudioVisualizer(
+                enabled = effectiveAudioVisualizerEnabled && playerVisible,
+                isPlaying = isPlaying,
+                positionMs = currentPosition,
+                opacity = audioVisualizerOpacity,
+                accent = palette.onBackground,
+                // The landscape host hides the portrait cover; draw the cover style at the bottom.
+                coverOverlayAllowed = !landscapeState.expanded,
                 modifier = Modifier
-                    .align(
-                        if (lyricsPaneVisible) {
-                            androidx.compose.ui.Alignment.BottomStart
-                        } else {
-                            androidx.compose.ui.Alignment.BottomCenter
-                        }
-                    )
-                    .fillMaxWidth(if (lyricsPaneVisible) 0.40f else 1f)
-                    .fillMaxHeight()
-            ) {
-                AudioVisualizer(
-                    enabled = effectiveAudioVisualizerEnabled && playerVisible,
-                    isPlaying = isPlaying,
-                    positionMs = currentPosition,
-                    opacity = audioVisualizerOpacity,
-                    accent = palette.onBackground,
-                    // The landscape host hides the portrait cover; draw the cover style at the bottom.
-                    coverOverlayAllowed = !landscapeState.expanded,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                    .align(androidx.compose.ui.Alignment.BottomCenter)
+
+            )
           }
 
             PlayerScreenSheetHost(

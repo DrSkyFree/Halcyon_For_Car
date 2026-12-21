@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -110,36 +111,40 @@ internal fun VisualizerSheetContent(
                 onPeakHeightChange = { scope.launch { settingsManager.setPlayerWaveformPeakHeight(it) } }
             )
         }
-        SettingsIntSliderPreference(
-            title = stringResource(R.string.player_visualizer_height),
-            summary = stringResource(R.string.player_visualizer_height_summary),
-            valueText = "${visualizerHeight.coerceIn(visualizerHeightRange)}%",
-            value = visualizerHeight.coerceIn(visualizerHeightRange),
-            valueRange = visualizerHeightRange,
-            // 10% increments: 50, 60, ... 200.
-            steps = AUDIO_VISUALIZER_HEIGHT_SLIDER_STEPS,
-            onValueChange = {
-                val next = snapAudioVisualizerHeight(it)
-                scope.launch { settingsManager.setAudioVisualizerHeight(next) }
-            }
-        )
-        SettingsIntSliderPreference(
-            title = stringResource(R.string.player_visualizer_blur),
-            summary = stringResource(R.string.player_visualizer_blur_summary),
-            valueText = "$blurRadius dp",
-            value = blurRadius,
-            valueRange = 0..40,
-            onValueChange = { scope.launch { settingsManager.setAudioVisualizerBlur(it) } }
-        )
-        SettingsIntSliderPreference(
-            title = stringResource(R.string.player_visualizer_opacity),
-            summary = stringResource(R.string.player_visualizer_opacity_summary),
-            valueText = "$opacity%",
-            value = opacity.coerceIn(20, 100),
-            valueRange = 20..100,
-            steps = 15,
-            onValueChange = { onOpacityChange(it.coerceIn(20, 100)) }
-        )
+        // 切换样式会从外部改写这三个滑块的值。滑块组件会把自己内部记的旧值回写回来，
+        // 把刚套上的预设值冲掉；按样式 key 重建滑块实例即可拿到干净的新值。
+        key(visualizerStyle) {
+            SettingsIntSliderPreference(
+                title = stringResource(R.string.player_visualizer_height),
+                summary = stringResource(R.string.player_visualizer_height_summary),
+                valueText = "${visualizerHeight.coerceIn(visualizerHeightRange)}%",
+                value = visualizerHeight.coerceIn(visualizerHeightRange),
+                valueRange = visualizerHeightRange,
+                // 10% increments: 50, 60, ... 200.
+                steps = AUDIO_VISUALIZER_HEIGHT_SLIDER_STEPS,
+                onValueChange = {
+                    val next = snapAudioVisualizerHeight(it)
+                    scope.launch { settingsManager.setAudioVisualizerHeight(next) }
+                }
+            )
+            SettingsIntSliderPreference(
+                title = stringResource(R.string.player_visualizer_blur),
+                summary = stringResource(R.string.player_visualizer_blur_summary),
+                valueText = "$blurRadius dp",
+                value = blurRadius,
+                valueRange = 0..40,
+                onValueChange = { scope.launch { settingsManager.setAudioVisualizerBlur(it) } }
+            )
+            SettingsIntSliderPreference(
+                title = stringResource(R.string.player_visualizer_opacity),
+                summary = stringResource(R.string.player_visualizer_opacity_summary),
+                valueText = "$opacity%",
+                value = opacity.coerceIn(20, 100),
+                valueRange = 20..100,
+                steps = 15,
+                onValueChange = { onOpacityChange(it.coerceIn(20, 100)) }
+            )
+        }
     }
 }
 
