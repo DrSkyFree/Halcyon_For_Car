@@ -8,10 +8,21 @@ import kotlin.math.sqrt
  * Independently implemented for Android's mixed, signed-byte FFT (not stereo loopback PCM).
  * Low frequencies meet in the middle; both outer edges contain high frequencies.
  */
-internal fun centeredSpectrumTargets(fft: ByteArray, samplingRateHz: Int, count: Int = 64): FloatArray {
+/**
+ * 把频谱映射成中心对称的电平，直接写进 [out]（不再每帧新建数组，车机堆很小）。
+ */
+internal fun centeredSpectrumTargets(
+    fft: ByteArray,
+    samplingRateHz: Int,
+    out: FloatArray,
+    count: Int = out.size
+) {
     val bins = fft.size / 2
-    if (bins < 2 || count < 2) return FloatArray(count.coerceAtLeast(0))
-    return FloatArray(count) { index ->
+    if (bins < 2 || count < 2) {
+        for (index in 0 until minOf(count, out.size)) out[index] = 0f
+        return
+    }
+    for (index in 0 until minOf(count, out.size)) {
         val distance = ((abs(2f * index - (count - 1)) - if (count % 2 == 0) 1f else 0f) /
             (count - if (count % 2 == 0) 2 else 1).coerceAtLeast(1)).coerceIn(0f, 1f)
         val bin = (distance * (bins - 2)).toInt().coerceIn(1, bins - 1)
@@ -20,7 +31,7 @@ internal fun centeredSpectrumTargets(fft: ByteArray, samplingRateHz: Int, count:
         val frequency = bin.toFloat() * samplingRateHz / fft.size
         // Broad high-frequency compensation, without log remapping or a fabricated floor.
         val compensation = 1f + 11f * (frequency / 20_000f).coerceIn(0f, 1f).pow(0.8f)
-        (sqrt(real * real + imaginary * imaginary) * compensation * 5f).coerceIn(0f, 1f)
+        out[index] = (sqrt(real * real + imaginary * imaginary) * compensation * 5f).coerceIn(0f, 1f)
     }
 }
 

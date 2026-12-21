@@ -187,6 +187,8 @@ class MainActivity : ComponentActivity() {
         mainViewModel = mainVm
 
         setContent {
+            // 界面帧率探针：覆盖所有滑动与动画，5 秒一个窗口，越阈值才记 WARNING。
+            com.ella.music.ui.UiFrameStatsProbe(this@MainActivity)
             val themeMode by settingsManager.themeMode.collectAsState(initial = startupAppearance.themeMode)
             val appLanguage by settingsManager.appLanguage.collectAsState(
                 initial = startupAppearance.appLanguage

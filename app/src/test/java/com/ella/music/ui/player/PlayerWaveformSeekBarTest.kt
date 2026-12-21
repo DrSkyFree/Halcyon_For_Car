@@ -16,10 +16,13 @@ class PlayerWaveformSeekBarTest {
         assertEquals(100f, resolveSecondTimelineTapSecond(99f, 200f, 200f, 10f, 100f), .001f)
     }
     @Test fun silenceDoesNotInventSpectrumEnergy() {
-        assertTrue(coneSpectrumTargets(ByteArray(512)).all { it == 0f })
+        val out = FloatArray(64)
+        coneSpectrumTargets(ByteArray(512), out)
+        assertTrue(out.all { it == 0f })
     }
     @Test fun spectrumIsBoundedForFullScaleInput() {
-        val targets = coneSpectrumTargets(ByteArray(512) { 127 })
+        val targets = FloatArray(64)
+        coneSpectrumTargets(ByteArray(512) { 127 }, targets)
         assertEquals(64, targets.size)
         assertTrue(targets.all { it.isFinite() && it in 0f..1f })
         assertTrue(targets.any { it > 0f })

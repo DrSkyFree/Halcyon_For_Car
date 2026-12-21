@@ -1,3 +1,38 @@
+# 0.2.53
+
+本版修掉可视化波峰被裁切的问题、把剩余的每帧分配清零，并把日志补到能真正定位问题：播放链路快照、滑动/可视化帧率、音频播放流健康度。
+
+中文更新日志
+
+### 变更
+
+- **可视化峰值自适应**：频谱画布有高度上限，但波峰会顶到甚至超出画布上沿被裁成平头。现在整条频谱按当前峰值自动缩放（留 4% 余量给描边与柔化），柱状、粒子也一并夹回画布内，波峰不再被切。
+- **每帧分配清零**：频谱电平改用复用数组（原先每帧新建 64 个装箱 Float 的 List，并触发整段重组）、水波样式复用 Path、mini 播放器播放三角复用 Path、可视化状态不再每帧写 Compose 状态。
+- **播放链路排因快照**：每次切歌、缓冲、报错都会留一行结构化快照——会话与曲目 ID、decoder、采样率与声道、音频会话 ID、播放位置与缓冲水位、播放状态与错误码——不再只有「切歌了」这种标题级记录。
+- **滑动与可视化帧率采样**：根界面按 5 秒窗口统计界面帧率、掉帧数、最长帧、堆占用与进程 CPU，只在越阈值时记 WARNING；可视化自己的渲染帧率单独统计，可区分「可视化慢」与「界面慢」。
+- **音频播放流健康度**：播放中每 3 秒检查一次缓冲水位，连续过低即判定欠载并告警，直接回答「声音卡不卡、流正不正常」。
+- **诊断导出增强**：新增 Frame stats（滑动/动画帧率）、Audio pipeline（播放流状态时间线）、Memory & CPU 分节，应用日志支持 30 分钟时间窗导出，避免 logcat 过大。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1019 项 + core-density-adapter 61 项，4 项跳过），新增快照格式、欠载判定、峰值自适应与帧采样用例。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：波峰不再被裁切；7 种样式播放期间应用级 GC 仍为 0；导出诊断信息可见新的帧统计与播放流时间线分节。
+
+English changelog
+
+### Changes
+
+- **Visualizer peaks adapt to the box**: the spectrum canvas has a height limit, but the crests reached or exceeded its top edge and were clipped flat. The whole spectrum is now scaled to the current peak (keeping 4% headroom for the stroke and the softening), and the bars and particles are clamped back into the box as well, so peaks are no longer cut.
+- **Per-frame allocations removed**: the spectrum levels now use a reused array (they used to build a 64-element boxed List every frame and triggered a recomposition), the ripple style reuses its Path, the mini player reuses the play-triangle Path, and the visualizer no longer writes Compose state every frame.
+- **Playback pipeline snapshots for root-cause work**: every track change, buffering episode and error now leaves a structured snapshot line - session and track id, decoder, sample rate and channels, audio session id, position and buffered position, playback state and error code - instead of only a title-level "track changed".
+- **Scroll and visualizer frame-rate sampling**: a root-level probe samples the UI frame rate, jank count, longest frame, heap usage and process CPU every 5 seconds and only logs a WARNING when a threshold is crossed; the visualizer's own render rate is counted separately so "the visualizer is slow" and "the UI is slow" can be told apart.
+- **Audio pipeline health**: while playing, the buffer level is checked every 3 seconds and a persistent low level is reported as an underrun, answering directly whether the stream is healthy.
+- **Richer diagnostics export**: new Frame stats (scroll/animation frame rate), Audio pipeline (playback state timeline) and Memory & CPU sections, and the app log can be exported with a 30-minute time window so the logcat dump stays manageable.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1019 + core-density-adapter 61, 4 skipped), including new cases for the snapshot format, underrun detection, peak adaptation and frame sampling.
+- Verified on the car1080p emulator (1920x1080, Android 9.0): the spectrum peaks are no longer clipped; application GC stays at 0 while all 7 styles play; the diagnostics export now contains the new frame statistics and playback timeline sections.
 # 0.2.52
 
 本版让「可视化模糊程度」在安卓 9 车机上真正生效，并让可视化彻底按需工作：关闭或不可见时不占用任何 CPU。

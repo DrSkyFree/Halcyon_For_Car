@@ -5,17 +5,19 @@ import org.junit.Test
 
 class CenteredSpectrumTest {
     @Test fun silenceHasNoArtificialFloor() {
-        assertTrue(centeredSpectrumTargets(ByteArray(1024), 48000).all { it == 0f })
+        val out = FloatArray(64)
+        centeredSpectrumTargets(ByteArray(1024), 48000, out)
+        assertTrue(out.all { it == 0f })
     }
 
     @Test fun lowFrequencyIsCenteredAndHighFrequencyIsAtEdges() {
         val low = ByteArray(1024).apply { this[2] = 100 }
-        val bass = centeredSpectrumTargets(low, 48000)
+        val bass = FloatArray(64).also { centeredSpectrumTargets(low, 48000, it) }
         assertTrue(bass[31] > 0f)
         assertEquals(bass[31], bass[32], .00001f)
         assertEquals(0f, bass[0], 0f)
         val high = ByteArray(1024).apply { this[1020] = 100 }
-        val treble = centeredSpectrumTargets(high, 48000)
+        val treble = FloatArray(64).also { centeredSpectrumTargets(high, 48000, it) }
         assertTrue(treble[0] > 0f)
         assertEquals(treble[0], treble[63], .00001f)
         assertEquals(0f, treble[31], 0f)

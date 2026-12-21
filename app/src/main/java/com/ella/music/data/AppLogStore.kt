@@ -283,9 +283,12 @@ object AppLogStore {
     fun buildDetailedReport(
         context: Context,
         entries: List<AppLogEntry> = read(context),
-        scopeDescription: String? = null
+        scopeDescription: String? = null,
+        /** 导出时间窗（分钟）：只保留这段时间内的日志，避免 logcat 过大。 */
+        windowMinutes: Int = 30
     ): String {
         val appContext = context.applicationContext
+        val sinceMillis = System.currentTimeMillis() - windowMinutes.coerceAtLeast(1) * 60_000L
         return buildString {
             appendLine("Halcyon diagnostic info")
             appendLine("Generated: ${formatTime(System.currentTimeMillis())}")
@@ -301,13 +304,23 @@ object AppLogStore {
             appendLine("Error count: ${entries.count { it.level == "ERROR" }}")
             appendLine("Warning count: ${entries.count { it.level == "WARNING" }}")
             appendLine()
-            appendLine("== App log (authoritative) ==")
-            val appLog = activeBuffer.exportText { formatTime(it) }
+            appendLine("== App log (authoritative, last $windowMinutes min) ==")
+            val appLog = activeBuffer.exportText({ formatTime(it) }, sinceMillis)
             if (appLog.isBlank()) {
                 appendLine("（应用日志缓冲为空：可能未开启日志抓取，或本次会话没有新埋点）")
             } else {
                 appendLine(appLog)
             }
+            appendLine()
+            appendLine("== Frame stats (滑动 / 动画帧率, 每 5s 一个窗口) ==")
+            appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportText())
+            appendLine()
+            appendLine("== Audio pipeline (播放流状态时间线) ==")
+            val timeline = com.ella.music.player.PlaybackDiagnostics.timelineText()
+            appendLine(if (timeline.isBlank()) "（本次会话没有关键播放事件）" else timeline)
+            appendLine()
+            appendLine("== Memory & CPU ==")
+            appendRuntimeHealth()
             appendLine()
             appendLine("== System logcat (supplementary) ==")
             val dump = AppLogcatCollector.dumpRaw()
@@ -327,6 +340,23 @@ object AppLogStore {
      * failures are intentionally represented as a short marker while the public Build values and
      * getprop output remain available.
      */
+    /**
+     * 运行期内存与 CPU 摘要：车机堆很小，这一节能直接看出是不是内存或 CPU 压力导致的卡顿。
+     */
+    private fun StringBuilder.appendRuntimeHealth() {
+        val runtime = Runtime.getRuntime()
+        val usedMb = (runtime.totalMemory() - runtime.freeMemory()) / 1024f / 1024f
+        val maxMb = runtime.maxMemory() / 1024f / 1024f
+        val format = java.util.Locale.US
+        appendLine("Java heap used: " + String.format(format, "%.1f", usedMb) + "MB / max " + String.format(format, "%.1f", maxMb) + "MB")
+        appendLine("App CPU: " + String.format(format, "%.1f", com.ella.music.ui.readProcessCpuPercent()) + "%")
+        val load = runCatching { java.io.File("/proc/loadavg").readText().trim() }.getOrNull()
+        appendLine("System load: " + (load ?: "<unavailable>"))
+        val anr = runCatching {
+            java.io.File("/data/anr").list()?.take(5)?.joinToString(", ")
+        }.getOrNull()
+        appendLine("ANR files (需要 adb 才能读取): " + (anr ?: "<app 不可读>"))
+    }
     private fun StringBuilder.appendDeviceProperties() {
         fun appendValue(name: String, value: String?) {
             appendLine("$name: ${value?.takeIf { it.isNotBlank() } ?: "<unavailable>"}")

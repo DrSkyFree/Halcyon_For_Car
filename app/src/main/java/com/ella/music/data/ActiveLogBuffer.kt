@@ -63,8 +63,9 @@ internal class ActiveLogBuffer(
      * 或只打印用法说明），而应用自身的埋点缓冲永远可用。
      */
     @Synchronized
-    fun exportText(timeFormat: (Long) -> String): String {
+    fun exportText(timeFormat: (Long) -> String, sinceMillis: Long = 0L): String {
         val all = (keyEntries + entries).distinctBy { it.time to it.message }
+            .filter { it.time >= sinceMillis }
             .sortedBy { it.time }
         return all.joinToString("\n") { entry ->
             val detail = entry.detail?.takeIf { it.isNotBlank() }?.let { " | $it" }.orEmpty()

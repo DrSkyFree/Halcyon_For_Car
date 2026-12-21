@@ -10,6 +10,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Timeline
@@ -20,6 +21,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.Player
+
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -257,6 +259,8 @@ class PlaybackService : MediaLibraryService() {
             customSpatialRenderer = customSurroundEnabled
         )
         var mediaAudioAttributes = resolvedAudioAttributes()
+        // 播放会话编号：用于把切歌、解码、缓冲等日志串成一条时间线。
+        PlaybackDiagnostics.nextSession()
         val player = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(mediaAudioAttributes, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
@@ -379,6 +383,7 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 syncAudioFocusState(sessionPlayer)
+                if (isPlaying) startAudioHealthWatch(sessionPlayer) else stopAudioHealthWatch()
                 val isLocalPlayback = sessionPlayer.deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
                 if (isPlaying && isLocalPlayback) {
                     // Retry attaching effects now that the audio track is live: some ROMs
@@ -412,6 +417,13 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 Log.d(TIMING_TAG, "service media transition reason=$reason mediaId=${mediaItem?.mediaId}")
+                PlaybackDiagnostics.nextTrack()
+                logPlaybackSnapshot(
+                    this@PlaybackService,
+                    sessionPlayer,
+                    "track",
+                    title = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
+                )
                 localPlayer.activePlayer.setWakeMode(
                     if (mediaItem?.localConfiguration?.uri?.scheme.equals("http", ignoreCase = true) ||
                         mediaItem?.localConfiguration?.uri?.scheme.equals("https", ignoreCase = true)
@@ -424,6 +436,15 @@ class PlaybackService : MediaLibraryService() {
                 updateMediaButtonPreferences()
                 val publishedPlayer = sessionPresentationPlayer ?: sessionPlayer
                 publishExternalPlaybackSnapshot(publishedPlayer)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                logPlaybackSnapshot(
+                    this@PlaybackService,
+                    sessionPlayer,
+                    "error",
+                    error = error.errorCodeName + " " + (error.message ?: "")
+                )
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -445,6 +466,9 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 syncAudioFocusState(sessionPlayer)
+                if (playbackState == Player.STATE_BUFFERING) {
+                    logPlaybackSnapshot(this@PlaybackService, sessionPlayer, "buffering")
+                }
                 when (playbackState) {
                     Player.STATE_BUFFERING -> Log.d(TIMING_TAG, "player state BUFFERING mediaId=${sessionPlayer.currentMediaItem?.mediaId}")
                     Player.STATE_READY -> {
@@ -531,6 +555,31 @@ class PlaybackService : MediaLibraryService() {
      * 只有真正在播放（用户希望播放且队列没有播完）时才申请焦点，
      * 停止播放立即释放，避免常驻占用焦点影响导航、电话等车机系统应用。
      */
+    private val audioHealthHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var audioHealthRunnable: Runnable? = null
+
+    /**
+     * 播放期间的音频流健康巡检：缓冲水位过低说明输出端断粮（声音会卡）。
+     * 每 3 秒一次，只在连续异常时记 WARNING。
+     */
+    private fun startAudioHealthWatch(player: Player) {
+        if (audioHealthRunnable != null) return
+        val runnable = object : Runnable {
+            override fun run() {
+                AudioHealthWatch.check(this@PlaybackService, player)
+                audioHealthHandler.postDelayed(this, AUDIO_HEALTH_INTERVAL_MS)
+            }
+        }
+        audioHealthRunnable = runnable
+        audioHealthHandler.postDelayed(runnable, AUDIO_HEALTH_INTERVAL_MS)
+    }
+
+    private fun stopAudioHealthWatch() {
+        audioHealthRunnable?.let { audioHealthHandler.removeCallbacks(it) }
+        audioHealthRunnable = null
+    }
+
+
     private fun syncAudioFocusState(sessionPlayer: Player) {
         val active = sessionPlayer.playWhenReady &&
             sessionPlayer.playbackState != Player.STATE_ENDED
@@ -1153,3 +1202,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
 }
+/** 音频流健康巡检间隔。 */
+private const val AUDIO_HEALTH_INTERVAL_MS = 3000L
+

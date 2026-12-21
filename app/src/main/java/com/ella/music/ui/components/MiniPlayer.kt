@@ -474,6 +474,7 @@ fun MiniPlayer(
                         .offset(x = (-4).dp)
                 ) {
                     val queueTitle = stringResource(R.string.player_queue_title)
+                    val queueIconPath = remember { Path() }
                     Canvas(
                         modifier = Modifier
                             .size(30.dp)
@@ -486,7 +487,9 @@ fun MiniPlayer(
                         val triangleHeight = size.height * 0.52f
                         val triangleWidth = triangleHeight * 0.88f
                         val triangleCenterX = size.width * 0.16f
-                        val playTriangle = Path().apply {
+                        // 复用路径：以前每帧新建一个 Path，mini 播放器常驻可见，车机小堆上很致命。
+                        queueIconPath.reset()
+                        val playTriangle = queueIconPath.apply {
                             moveTo(triangleCenterX - triangleWidth / 2f, centerY - triangleHeight / 2f)
                             lineTo(triangleCenterX - triangleWidth / 2f, centerY + triangleHeight / 2f)
                             lineTo(triangleCenterX + triangleWidth / 2f, centerY)

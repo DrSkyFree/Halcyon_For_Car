@@ -36,6 +36,22 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sqrt
 
+/**
+ * 频谱电平的复用缓冲。
+ *
+ * 车机只有约 50MB 堆且 GC 极敏感：以前每帧新建一个 List（64 个装箱 Float）并写进
+ * Compose 状态，既制造垃圾又触发整段重组。现在每帧写同一块数组，靠帧计数触发重绘。
+ */
+internal class SpectrumLevelBuffer(val size: Int = 64) {
+    val values = FloatArray(size)
+    var count: Int = 0
+
+    fun clear() {
+        count = 0
+        values.fill(0f)
+    }
+}
+
 @Composable
 internal fun AudioVisualizer(
     enabled: Boolean,
@@ -79,7 +95,9 @@ internal fun AudioVisualizer(
         onDispose { coverHost.active = false }
     }
     val centered = remember { CenteredSpectrumMotion() }
-    var centeredTargets by remember { mutableStateOf(FloatArray(64)) }
+    // 频谱目标与电平都放在复用缓冲里，避免每帧新建数组。
+    val centeredTargets = remember { FloatArray(64) }
+    val levelBuffer = remember { SpectrumLevelBuffer() }
     val motion = remember { ConeVisualizerMotion() }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     // Reused draw objects: building a Brush and a Path per frame fed the GC on the head unit.
@@ -88,7 +106,6 @@ internal fun AudioVisualizer(
     }
     val curvePath = remember { Path() }
     var frame by remember { mutableIntStateOf(0) }
-    var levels by remember { mutableStateOf<List<Float>>(emptyList()) }
     val playingState by rememberUpdatedState(isPlaying)
     val styleState by rememberUpdatedState(style)
     // Stop consuming spectrum frames while the player surface is hidden but resident;
@@ -109,10 +126,9 @@ internal fun AudioVisualizer(
     // no microphone permission. One capture loop serves every style, because switching
     // styles must not tear down the audio tap.
     LaunchedEffect(enabled, surfaceActive) {
-        levels = emptyList()
-        centeredTargets = FloatArray(64)
+        levelBuffer.clear()
+        centeredTargets.fill(0f)
         if (!enabled || !surfaceActive) return@LaunchedEffect
-        var smoothedLevels = emptyList<Float>()
         var lastCaptureNanos = 0L
         var captureStyle = -1
         var lastFrameStamp = 0L
@@ -121,12 +137,12 @@ internal fun AudioVisualizer(
             val activeStyle = styleState
             if (activeStyle != captureStyle) {
                 captureStyle = activeStyle
-                smoothedLevels = emptyList()
+                levelBuffer.clear()
                 lastCaptureNanos = 0L
             }
             val isRawsStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
-            val frame = if (playingState) VisualizerSpectrumBus.latest() else null
-            if (frame == null || frame.timestampNanos == lastFrameStamp) {
+            val spectrumFrame = if (playingState) VisualizerSpectrumBus.latest() else null
+            if (spectrumFrame == null || spectrumFrame.timestampNanos == lastFrameStamp) {
                 if (playingState) {
                     // The pipeline delivers a frame roughly every 23 ms; a longer gap means
                     // the spectrum is gone (track ended, pipeline restarted) and the
@@ -136,15 +152,13 @@ internal fun AudioVisualizer(
                         idleSinceNanos = now
                     } else if (now - idleSinceNanos > 1_500_000_000L) {
                         idleSinceNanos = now
-                        smoothedLevels = emptyList()
-                        levels = emptyList()
+                        levelBuffer.clear()
                         centered.reset()
                         motion.reset()
                         coverMotion.reset()
                     }
                 } else {
-                    smoothedLevels = emptyList()
-                    levels = emptyList()
+                    levelBuffer.clear()
                     lastCaptureNanos = 0L
                     delay(120L)
                     continue
@@ -152,14 +166,14 @@ internal fun AudioVisualizer(
                 delay(if (isRawsStyle) 50L else 16L)
                 continue
             }
-            lastFrameStamp = frame.timestampNanos
+            lastFrameStamp = spectrumFrame.timestampNanos
             idleSinceNanos = 0L
-            val buffer = frame.fft
-            val samplingRateHz = frame.samplingRateHz
+            val buffer = spectrumFrame.fft
+            val samplingRateHz = spectrumFrame.samplingRateHz
             val isFlowStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW
             val isCoverOverlayStyle = activeStyle == SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY
             if (isFlowStyle) {
-                centeredTargets = centeredSpectrumTargets(buffer, samplingRateHz)
+                centeredSpectrumTargets(buffer, samplingRateHz, centeredTargets)
             } else if (isCoverOverlayStyle) {
                 val now = System.nanoTime()
                 val seconds = if (lastCaptureNanos == 0L) 1f / 60f
@@ -167,45 +181,45 @@ internal fun AudioVisualizer(
                 lastCaptureNanos = now
                 coverMotion.submit(rawsArtworkSpectrumTargets(buffer, samplingRateHz), seconds)
             } else if (isRawsStyle) {
-                smoothedLevels = mapFftToLogBars(buffer, smoothedLevels, barCount = 64)
-                levels = smoothedLevels
+                mapFftToLogBars(buffer, levelBuffer.values, barCount = 64)
+                levelBuffer.count = 64
             } else {
-                smoothedLevels = coneSpectrumTargets(buffer)
-                levels = smoothedLevels
+                coneSpectrumTargets(buffer, levelBuffer.values)
+                levelBuffer.count = 64
             }
+            frame++
             delay(if (isRawsStyle) 50L else 16L)
         }
     }
 
     LaunchedEffect(style) {
-        levels = emptyList()
-        centeredTargets = FloatArray(64)
+        levelBuffer.clear()
+        centeredTargets.fill(0f)
         centered.reset()
         motion.reset()
         coverMotion.reset()
     }
 
-    val latestLevels by rememberUpdatedState(levels)
-    val silentLevels = remember { List(64) { 0f } }
     LaunchedEffect(coneStyle, surfaceActive, isPlaying, motion, style) {
         if (!coneStyle || !surfaceActive || !isPlaying) { motion.reset(); frame++; return@LaunchedEffect }
         var previous = 0L
         while (isActive) {
             withFrameNanos { now ->
-                if (previous != 0L) motion.advance(latestLevels, viewport.width.toFloat(), viewport.height.toFloat(),
+                com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
+                if (previous != 0L) motion.advance(levelBuffer.values, viewport.width.toFloat(), viewport.height.toFloat(),
                     (now - previous) / 1_000_000_000f, style)
                 previous = now
                 frame++
             }
         }
     }
-    val currentCenteredTargets by rememberUpdatedState(centeredTargets)
     LaunchedEffect(defaultStyle, surfaceActive, isPlaying, centered, style) {
         if (!defaultStyle || !surfaceActive || !isPlaying) { centered.reset(); frame++; return@LaunchedEffect }
         var previous = 0L
         while (isActive) {
             withFrameNanos { now ->
-                if (previous != 0L) centered.advance(currentCenteredTargets, (now - previous) / 1_000_000_000f)
+                com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
+                if (previous != 0L) centered.advance(centeredTargets, (now - previous) / 1_000_000_000f)
                 previous = now
                 frame++
             }
@@ -241,9 +255,10 @@ internal fun AudioVisualizer(
             @Suppress("UNUSED_VARIABLE") val frameDependency = coverHost.frame
             drawRawSArtworkSpectrum(coverMotion.levels, isPlaying, blurDp = blurRadius)
         } else {
-            val displayLevels = if (levels.size == 64) levels else silentLevels
-            if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) drawRawSSpectrum(displayLevels, accent, blurRadius)
-            else {
+            if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) {
+                @Suppress("UNUSED_VARIABLE") val frameDependency = frame
+                drawRawSSpectrum(levelBuffer.values, accent, blurRadius)
+            } else {
                 @Suppress("UNUSED_VARIABLE") val frameDependency = frame
                 drawBetterLyricsSpectrumCurve(centered.levels, curveBrush, curvePath, accent, blurRadius)
             }
@@ -252,8 +267,8 @@ internal fun AudioVisualizer(
 }
 
 /** RawS Music-inspired mirrored FFT columns, adapted to Halcyon's Media3 visualizer stream. */
-private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color, blurDp: Int = 0) {
-    if (levels.isEmpty() || size.width <= 0f || size.height <= 0f) return
+private fun DrawScope.drawRawSSpectrum(levels: FloatArray, accent: Color, blurDp: Int = 0) {
+    if (levels.size < 2 || size.width <= 0f || size.height <= 0f) return
     val slotWidth = size.width / levels.size
     val barWidth = (slotWidth * 0.38f).coerceAtLeast(0.75f * density)
     val axisY = size.height * 0.55f
@@ -297,7 +312,11 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color, blurD
     }
 }
 
-/** One continuous Catmull-Rom envelope, with the bottom-anchored gradient of BetterLyrics. */
+/**
+ * One continuous Catmull-Rom envelope, with the bottom-anchored gradient of BetterLyrics.
+ *
+ * 峰值自适应：波形顶端留出余量，超出画布的部分不会再被裁成平头。
+ */
 private fun DrawScope.drawBetterLyricsSpectrumCurve(
     levels: FloatArray,
     curveBrush: Brush,
@@ -310,9 +329,11 @@ private fun DrawScope.drawBetterLyricsSpectrumCurve(
     // The canvas is already the visualizer box (25% of the player surface at 100% height),
     // so the envelope uses its full height and scales with the visualizer-height setting.
     val height = size.height
+    // 峰值自适应：把最高峰压到画布内（留余量给描边与柔化），避免被裁成平头。
+    val fit = spectrumPeakFit(levels, PEAK_FIT_LIMIT)
     fun point(index: Int): Offset {
         val i = index.coerceIn(0, levels.lastIndex)
-        return Offset(i * spacing, size.height - height * levels[i])
+        return Offset(i * spacing, size.height - height * levels[i] * fit)
     }
     // The path is reused across frames: allocating a new one every frame fed the GC.
     curvePath.reset()
@@ -336,15 +357,37 @@ private fun DrawScope.drawBetterLyricsSpectrumCurve(
     drawPath(curve, curveBrush)
 }
 
+/** 频谱曲线允许占用的最高比例，其余余量留给描边与柔化，避免顶端被裁切。 */
+private const val PEAK_FIT_LIMIT = 0.96f
+
+/**
+ * 峰值自适应系数：把整条频谱按峰值缩放，保证最高点落在画布内且留有余量。
+ * 纯函数，便于单测。
+ */
+internal fun spectrumPeakFit(levels: FloatArray, limit: Float = 0.96f): Float {
+    var peak = 0f
+    for (level in levels) {
+        if (level > peak) peak = level
+    }
+    if (peak <= 0f) return 1f
+    return if (peak > limit) limit / peak else 1f
+}
+
+/**
+ * 把频谱映射成对数分箱的柱子电平，直接写进 [out]（不再每帧新建 List）。
+ */
 private fun mapFftToLogBars(
     fft: ByteArray,
-    previous: List<Float>,
+    out: FloatArray,
     barCount: Int
-): List<Float> {
+) {
     val binCount = fft.size / 2
-    if (binCount <= 2) return List(barCount) { 0.06f }
+    if (binCount <= 2) {
+        for (index in out.indices) out[index] = 0.06f
+        return
+    }
 
-    return List(barCount) { index ->
+    for (index in 0 until barCount) {
         val startRatio = index.toFloat() / barCount
         val endRatio = (index + 1f) / barCount
         val startBin = (1f + (binCount - 2) * startRatio * startRatio)
@@ -364,8 +407,8 @@ private fun mapFftToLogBars(
         val db = 20f * (ln(peak.coerceAtLeast(1f)) / ln(10f))
         val normalized = ((db - 16f) / 36f).coerceIn(0f, 1f)
         val shaped = 0.06f + sqrt(normalized) * 0.94f
-        val old = previous.getOrNull(index) ?: 0.06f
-        if (shaped > old) {
+        val old = out[index]
+        out[index] = if (shaped > old) {
             old * 0.42f + shaped * 0.58f
         } else {
             old * 0.84f + shaped * 0.16f

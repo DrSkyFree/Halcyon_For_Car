@@ -20,6 +20,8 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
     private val force = FloatArray(64)
     private val current = FloatArray(64)
     private val bursts = FloatArray(64)
+    /** 复用的水波路径，避免每帧新建。 */
+    private val ripplePath = Path()
     private var pendingSeconds = 0f
 
     fun reset() {
@@ -27,13 +29,13 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
         current.fill(0f); bursts.fill(0f); pendingSeconds = 0f
     }
 
-    fun advance(targets: List<Float>, width: Float, height: Float, seconds: Float, style: Int) {
+    fun advance(targets: FloatArray, width: Float, height: Float, seconds: Float, style: Int) {
         if (width <= 0f || height <= 0f) return
         pendingSeconds += seconds.coerceIn(0f, .1f)
         while (pendingSeconds >= 1f / 60f) {
             pendingSeconds -= 1f / 60f
             for (i in current.indices) {
-                val target = (targets.getOrNull(i) ?: 0f).coerceIn(0f, 1f)
+                val target = targets.getOrElse(i) { 0f }.coerceIn(0f, 1f)
                 val delta = target - current[i]
                 bursts[i] = if (delta > .02f) delta else 0f
                 current[i] = if (abs(delta * height) > .5f) current[i] + .1f * delta else target
@@ -88,7 +90,9 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
             SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES -> particles.forEach { p ->
                 var alpha = (p.life / p.initialLife).coerceIn(0f, 1f)
                 if (p.y < size.height * .15f) alpha *= (p.y / (size.height * .15f)).coerceIn(0f, 1f)
-                softCircle(accent.copy(alpha = accent.alpha * alpha), p.radius, Offset(p.x, p.y), blurDp)
+                // 峰值自适应：粒子位置夹回画布内，飞出动效框的部分不再被裁成平头。
+                val clampedY = p.y.coerceIn(p.radius, size.height - p.radius)
+                softCircle(accent.copy(alpha = accent.alpha * alpha), p.radius, Offset(p.x, clampedY), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS -> current.indices.forEach { i ->
                 // Coupled-string overshoot may exceed half the box; keep it inside the height.
@@ -97,12 +101,15 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
                     Size(barWidth, 4f), CornerRadius(10f), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS -> current.indices.forEach { i ->
-                val height = current[i] * size.height
+                // 峰值自适应：柱子顶端留一点余量，不被画布上沿裁成平头。
+                val height = (current[i] * size.height).coerceAtMost(size.height * 0.97f)
                 softRoundRect(color, Offset(i * step + (step - barWidth) / 2f, size.height - height),
                     Size(barWidth, height), CornerRadius(10f), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE -> {
-                val path = Path()
+                // 复用的路径：以前每帧 new 一个 Path，车机小堆上会持续制造垃圾。
+                val path = ripplePath
+                path.reset()
                 // Inset by half the 5 px stroke so a full-scale crest is not cut at the top.
                 val inset = 2.5f
                 val span = (size.height - inset * 2f).coerceAtLeast(0f)
@@ -128,10 +135,16 @@ internal fun coneStringY(height: Float, displacement: Float, halfThickness: Floa
     return (height * .5f + displacement).coerceIn(halfThickness, height - halfThickness)
 }
 
-/** ConePlayer's log-bin peak mapping and normalized five-tap smoothing kernel. */
-internal fun coneSpectrumTargets(fft: ByteArray): List<Float> {
+/**
+ * ConePlayer's log-bin peak mapping and normalized five-tap smoothing kernel.
+ * 直接写进 [out]（不再每帧新建 List，车机堆很小）。
+ */
+internal fun coneSpectrumTargets(fft: ByteArray, out: FloatArray) {
     val bins = fft.size / 2
-    if (bins < 2) return List(64) { 0f }
+    if (bins < 2) {
+        out.fill(0f)
+        return
+    }
     val raw = FloatArray(64)
     var start = 1
     val logMax = ln((bins - 1).toDouble())
@@ -145,12 +158,13 @@ internal fun coneSpectrumTargets(fft: ByteArray): List<Float> {
         start = end + 1
     }
     val kernel = floatArrayOf(.1f, .2f, .4f, .2f, .1f)
-    return List(64) { i ->
-        var sum = 0f; var weight = 0f
+    for (i in out.indices) {
+        var sum = 0f
+        var weight = 0f
         for (j in kernel.indices) {
             val k = i + j - 2
             if (k in raw.indices) { sum += raw[k] * kernel[j]; weight += kernel[j] }
         }
-        if (weight > 0f) sum / weight else 0f
+        out[i] = if (weight > 0f) sum / weight else 0f
     }
 }
