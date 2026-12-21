@@ -198,10 +198,9 @@ fun PlayerScreen(
     val miniLyricLine = currentLyricLine
         ?.takeIf { it.hasMiniLyric() }
         ?: lyrics.firstOrNull { it.hasMiniLyric() }
-    // 车机：进入播放页默认展开右侧播放队列；用户手动收起后本次会话保持收起，
-    // 重启或重新打开 APP 后重新展开。
-    var queueDismissedByUser by rememberSaveable { mutableStateOf(false) }
-    val uiState = rememberPlayerScreenUiState(defaultShowQueue = !queueDismissedByUser)
+    // 车机：进入播放页不再自动弹出播放队列弹层；队列由播放页队列按钮控制，
+    // Apple Music 宽屏布局下右侧「继续播放」面板默认展开。
+    val uiState = rememberPlayerScreenUiState()
     val landscapeState = rememberPlayerLandscapeUiState()
     var landscapeOverlayFromNaturalLandscape by remember { mutableStateOf(false) }
     val song = currentSong
@@ -525,11 +524,7 @@ fun PlayerScreen(
                         menuExpanded = uiState.menuExpanded,
                         onMenuExpandedChange = { uiState.menuExpanded = it },
                         queueExpanded = uiState.queueExpanded,
-                        onQueueExpandedChange = { expanded ->
-                            uiState.queueExpanded = expanded
-                            // 用户自己收起队列后，本次会话不再自动展开。
-                            if (!expanded) queueDismissedByUser = true
-                        },
+                        onQueueExpandedChange = { uiState.queueExpanded = it },
                         playlist = playlist,
                         librarySongs = librarySongs,
                         favoriteSongKeys = favoriteSongKeys,
@@ -706,15 +701,8 @@ fun PlayerScreen(
                 coverSwipeEnabled = true,
                 isFavorite = isCurrentSongFavorite,
                 onToggleFavorite = { playerViewModel.toggleCurrentSongFavorite() },
-                onToggleQueue = {
-                    val next = !uiState.queueExpanded
-                    uiState.queueExpanded = next
-                    if (!next) queueDismissedByUser = true
-                },
-                onDismissQueue = {
-                    uiState.queueExpanded = false
-                    queueDismissedByUser = true
-                },
+                onToggleQueue = { uiState.queueExpanded = !uiState.queueExpanded },
+                onDismissQueue = { uiState.queueExpanded = false },
                 onLyricLineClick = { line -> playerViewModel.seekTo(line.timeMs) },
                 onLyricLineLongClick = { },
                 onSeekProgress = { progress ->

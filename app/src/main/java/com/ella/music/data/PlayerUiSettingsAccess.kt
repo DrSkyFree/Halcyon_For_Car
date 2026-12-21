@@ -493,7 +493,15 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     }
 
     override suspend fun setAudioVisualizerStyle(style: Int) {
-        context.dataStore.edit { it[KEY_AUDIO_VISUALIZER_STYLE] = SettingsManager.normalizeAudioVisualizerStyle(style) }
+        val normalized = SettingsManager.normalizeAudioVisualizerStyle(style)
+        context.dataStore.edit { it[KEY_AUDIO_VISUALIZER_STYLE] = normalized }
+        // 切换样式时套用该样式的最佳观感默认参数；用户随后仍可手动调整，
+        // 手动值保留到下一次切换样式。
+        val preset = AudioVisualizerStylePresets.forStyle(normalized)
+        setAudioVisualizerHeight(preset.heightPercent)
+        setAudioVisualizerRainbow(preset.rainbow)
+        setAudioVisualizerOpacity(preset.opacityPercent)
+        setAudioVisualizerBlur(preset.blurDp)
     }
 
     override suspend fun setPlayerProgressStyle(style: Int) {

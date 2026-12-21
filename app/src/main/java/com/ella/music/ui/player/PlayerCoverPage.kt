@@ -41,8 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.draw.rotate
-import com.ella.music.ui.components.GlassChevronBackwardIcon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.AnimatedContent
@@ -96,9 +94,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.zIndex
@@ -426,8 +428,9 @@ internal fun CoverPlayerPage(
         com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle) ==
         com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
     var appleMusicShowLyrics by remember(defaultAppleMusicLyrics) { mutableStateOf(defaultAppleMusicLyrics) }
-    // 车机：进入播放页队列默认收起；由播放页队列按钮或 mini 播放器向上箭头打开。
-    var appleMusicShowQueue by remember { mutableStateOf(false) }
+    // 车机：队列按钮默认开启，重启或重新打开 APP 后进入播放页时右侧「继续播放」面板直接展开；
+    // 用户手动收起后，本次会话保持收起，重新打开 APP 后再次默认展开。
+    var appleMusicShowQueue by remember { mutableStateOf(!PlayerQueuePanelState.dismissedByUser) }
     // Start hidden while lyrics are on 鈥?show chrome on enter, auto-hide after 3s; bottom third reveals it.
     var appleMusicChromeVisible by remember(defaultAppleMusicLyrics) {
         mutableStateOf(true)
@@ -544,6 +547,8 @@ internal fun CoverPlayerPage(
                         if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
                             // 车机：队列的开启与关闭只由这一个队列按钮控制。
                             appleMusicShowQueue = !appleMusicShowQueue
+                            // 手动收起后本次会话不再自动展开；重新展开即恢复默认开启。
+                            PlayerQueuePanelState.dismissedByUser = !appleMusicShowQueue
                             if (appleMusicShowQueue) {
                                 appleMusicShowLyrics = false
                                 revealAppleMusicChrome()
@@ -788,6 +793,8 @@ internal fun CoverPlayerPage(
                                 onRemoveSong = onRemoveQueueSong,
                                 onDismissQueue = {
                                     appleMusicShowQueue = false
+                                    // 面板自带的关闭同样算手动收起，本次会话不再自动展开。
+                                    PlayerQueuePanelState.dismissedByUser = true
                                     revealAppleMusicChrome()
                                 },
                                 modifier = Modifier.fillMaxSize()
@@ -1062,9 +1069,9 @@ private fun PlayerMinimizeButton(
     val glyph = if (darkSurface) Color(0xFFF2F5FA) else Color(0xFF1A2233)
     Box(
         modifier = modifier
+            // 触摸命中区保持 48dp，车机照样好按；可见的圆底收到 36dp。
             .size(48.dp)
             .clip(CircleShape)
-            .background(plate)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1072,15 +1079,41 @@ private fun PlayerMinimizeButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            // 复用已有的返回箭头并逆时针旋转 90°（270°），得到「向下收起」箭头，避免引入新图标依赖。
-            imageVector = GlassChevronBackwardIcon,
-            contentDescription = stringResource(R.string.player_minimize),
-            tint = glyph,
+        Box(
             modifier = Modifier
-                .size(24.dp)
-                .rotate(270f),
-        )
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(plate),
+            contentAlignment = Alignment.Center,
+        ) {
+            // 自绘的加粗向下箭头：圆头描边比玻璃图标更粗，深色播放页上也一眼看清。
+            val description = stringResource(R.string.player_minimize)
+            Canvas(
+                modifier = Modifier
+                    .size(22.dp)
+                    .semantics { contentDescription = description }
+            ) {
+                val strokeWidth = 3.2.dp.toPx()
+                val halfWidth = size.width * 0.36f
+                val halfHeight = size.height * 0.22f
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f - halfHeight * 0.2f
+                val arrow = Path().apply {
+                    moveTo(centerX - halfWidth, centerY - halfHeight)
+                    lineTo(centerX, centerY + halfHeight)
+                    lineTo(centerX + halfWidth, centerY - halfHeight)
+                }
+                drawPath(
+                    path = arrow,
+                    color = glyph,
+                    style = Stroke(
+                        width = strokeWidth,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    )
+                )
+            }
+        }
     }
 }
 

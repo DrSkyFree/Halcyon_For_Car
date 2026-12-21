@@ -1,3 +1,32 @@
+# 0.2.50
+
+本版收尾播放页的三个细节：右侧「继续播放」队列面板恢复默认展开、最小化按钮遮罩收敛、7 种可视化样式各自带一套最佳观感默认参数。
+
+中文更新日志
+
+### 变更
+
+- **播放页队列面板默认展开**：每次重启或重新打开 APP 后进入播放页，右侧「继续播放」面板（歌曲列表 + 删除/随机/循环工具条）默认展开；点队列按钮可手动收起，本次会话保持收起；重启或重新打开 APP 后再次默认展开。底部「当前播放列表」弹层不再自动弹出。
+- **最小化按钮遮罩收敛**：播放页左上角的收起按钮，可见白色圆底由 48dp 收到 36dp，不再在深色播放页上像一大块白斑；箭头改为自绘的加粗向下箭头（描边 3.2dp 圆头），触摸命中区仍保持 48dp，车机照样好按；位置与点击行为不变。
+- **7 种可视化样式各带最佳默认参数**：流光曲线 / 镜像频谱 / 律动粒子 / 共鸣琴弦 / 经典柱状 / 律动水波 / 封面覆盖 各配一套观感最好的高度、彩虹、透明度与模糊预设（经典柱状与封面覆盖默认单色，其余为彩虹）；切换样式时自动套用该样式的预设，套用后仍可像以前一样手动微调，手动值保留到下一次切换样式。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1011 项 + core-density-adapter 61 项，4 项跳过）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：冷启动进入播放页右侧队列面板默认展开，点队列按钮手动收起后本次会话保持收起，强制停止并重启 APP 后恢复默认展开；最小化按钮圆底变小、箭头变粗、点击仍能收起播放页；7 种样式逐一切换截图确认高度/彩虹/透明度自动套用预设，手动拖动高度后切样式重新套用预设；设备静音且音乐音量为 0 时可视化仍持续动画（两帧差异 53274 像素）。
+
+English changelog
+
+### Changes
+
+- **Player queue panel expanded by default**: after a restart or relaunch, opening the player page expands the right-hand "Up Next" panel (song list plus delete/shuffle/repeat actions) right away; the queue button still closes it manually and it stays closed for the rest of the session, expanding again after a restart. The bottom "Now playing list" sheet no longer pops up on its own.
+- **Tighter minimize button**: the visible white plate of the collapse button in the top-left of the player page shrinks from 48dp to 36dp, so it no longer looks like a big white blob on a dark page; the arrow is now a hand-drawn thicker chevron (3.2dp round-cap stroke) while the touch target stays at 48dp, so it remains easy to hit; position and tap behaviour are unchanged.
+- **Best default parameters per visualizer style**: Flowing curves / Mirrored spectrum / Rhythmic particles / Resonant strings / Classic bars / Rhythmic ripples / Cover overlay each ship with a preset for height, rainbow, opacity and blur that suits them best (Classic bars and Cover overlay default to a single colour, the rest use rainbow). Switching a style applies that style's preset automatically, and you can still fine-tune the values by hand afterwards; manual values are kept until the next style switch.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1011 + core-density-adapter 61, 4 skipped).
+- Verified on the car1080p emulator (1920x1080, Android 9.0): after a cold start the right-hand queue panel is expanded, closing it with the queue button keeps it closed for the session, and a force-stop plus relaunch restores the default; the minimize button shows a smaller plate with a thicker arrow and still collapses the player page; all 7 styles were switched one by one and the height/rainbow/opacity presets are applied automatically, with a manual height change overridden again on the next style switch; with the device muted and the music volume at 0 the visualizer keeps animating (53274 changed pixels between two frames).
 # 0.2.49
 
 本版解决车机播放页的两个体验问题：音乐可视化改为直接读取本机解码出来的音频频谱，设备静音或音量调低时同样有画面；播放页的播放队列恢复为默认展开。
