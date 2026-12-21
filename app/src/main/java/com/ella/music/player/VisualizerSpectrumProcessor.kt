@@ -38,6 +38,13 @@ internal object VisualizerSpectrumBus {
     @Volatile
     private var frame: VisualizerSpectrumFrame? = null
 
+    /**
+     * 是否有界面正在使用频谱。可视化关闭或播放页不可见时置 false，音频线程就完全不必
+     * 采样、后台线程也不必算 FFT，车机切到其它应用时不会跟这个功能抢 CPU。
+     */
+    @Volatile
+    var consumerActive: Boolean = false
+
     fun publish(frame: VisualizerSpectrumFrame) {
         this.frame = frame
     }
@@ -170,7 +177,9 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
         val position = inputBuffer.position()
         val limit = inputBuffer.limit()
         val channels = channelCount.coerceAtLeast(1)
-        when (encoding) {
+        // 没有界面在看频谱时（可视化关闭或播放页不可见）连采样都不做，只做透传。
+        val sampling = VisualizerSpectrumBus.consumerActive
+        if (sampling) when (encoding) {
             C.ENCODING_PCM_16BIT -> {
                 val frameBytes = channels * 2
                 var index = position
@@ -317,6 +326,11 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
                         }
                     }
                 }
+                continue
+            }
+            // 没有界面在看频谱就不算 FFT，线程在这里停住等下一次唤醒。
+            if (!VisualizerSpectrumBus.consumerActive) {
+                consumed = cursor
                 continue
             }
             // Take the newest window. The writer is at least one window ahead, so the copy

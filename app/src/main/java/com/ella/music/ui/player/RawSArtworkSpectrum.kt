@@ -186,7 +186,12 @@ internal fun rawsArtworkSampledValue(levels: FloatArray, displayBand: Int, barCo
  * 53.5% of the height (max half height 46.5%), a faint halo per column and a hairline axis.
  * Everything stays inside [DrawScope.size], so callers only need to clip to the cover shape.
  */
-internal fun DrawScope.drawRawSArtworkSpectrum(levels: FloatArray, isPlaying: Boolean, color: Color = Color.White) {
+internal fun DrawScope.drawRawSArtworkSpectrum(
+    levels: FloatArray,
+    isPlaying: Boolean,
+    color: Color = Color.White,
+    blurDp: Int = 0
+) {
     if (size.width <= 0f || size.height <= 0f || levels.isEmpty()) return
     val barCount = rawsArtworkBarCount(size.width / density, levels.size)
     val slotWidth = size.width / barCount
@@ -216,12 +221,22 @@ internal fun DrawScope.drawRawSArtworkSpectrum(levels: FloatArray, isPlaying: Bo
         val x = (band + 0.5f) * slotWidth
         val top = axisY - halfHeight
         if (shaped > 0.01f) {
-            drawRoundRect(
-                color = haloColor,
-                topLeft = Offset(x - haloWidth * 0.5f, top - 0.5f * density),
-                size = Size(haloWidth, halfHeight * 2f + density),
-                cornerRadius = haloRadius
-            )
+            if (blurDp > 0) {
+                softRoundRect(
+                    color = haloColor,
+                    topLeft = Offset(x - haloWidth * 0.5f, top - 0.5f * density),
+                    size = Size(haloWidth, halfHeight * 2f + density),
+                    cornerRadius = haloRadius,
+                    blurDp = blurDp
+                )
+            } else {
+                drawRoundRect(
+                    color = haloColor,
+                    topLeft = Offset(x - haloWidth * 0.5f, top - 0.5f * density),
+                    size = Size(haloWidth, halfHeight * 2f + density),
+                    cornerRadius = haloRadius
+                )
+            }
         }
         drawRoundRect(
             brush = coreBrush,

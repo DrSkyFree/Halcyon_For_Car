@@ -3,9 +3,11 @@ package com.ella.music.player
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -30,6 +32,17 @@ class VisualizerSpectrumTest {
         return FloatArray(fftSize) { index ->
             (sin(2.0 * PI * frequency * index / sampleRate) * amplitude).toFloat() * window[index]
         }
+    }
+
+    @Before
+    fun enableSpectrumConsumer() {
+        // The processor only samples while a screen consumes the spectrum.
+        VisualizerSpectrumBus.consumerActive = true
+    }
+
+    @After
+    fun releaseSpectrumConsumer() {
+        VisualizerSpectrumBus.consumerActive = false
     }
 
     /** The transform runs on a worker thread, so the frame arrives a moment later. */

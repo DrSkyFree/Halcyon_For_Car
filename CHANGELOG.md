@@ -1,3 +1,32 @@
+# 0.2.52
+
+本版让「可视化模糊程度」在安卓 9 车机上真正生效，并让可视化彻底按需工作：关闭或不可见时不占用任何 CPU。
+
+中文更新日志
+
+### 变更
+
+- **可视化模糊程度在安卓 9 真正生效**：之前用的是 Compose 的 `Modifier.blur`，它依赖 Android 12+ 的 RenderEffect，**在安卓 9 上是空操作**，设置项改了画面却毫无变化。现改为自绘柔化：频谱曲线、粒子、琴弦、柱状、水波与封面叠加样式都按模糊值叠加多层「更宽更淡」的同形状描边，视觉上就是糊了一层。只多画几条路径，不做离屏位图、不引入第三方库，车机小堆扛得住。
+- **可视化按需工作**：新增「有无界面在看频谱」的标志。可视化关闭、暂停或播放页不可见（进后台 / 收起播放页）时，音频线程只做透传、连采样都不再拷贝，后台线程也不再计算 FFT，这个功能在后台与关闭状态下占用约 0 CPU，车机切到其它应用不会被拖累。
+- **其它界面的安卓 9 模糊适配**：底部玻璃栏等已按 RenderEffect 能力降级为静态半透明（既有策略保持），本次新增的柔化组件统一放在 `SoftBlur`，后续任何需要模糊的界面都可以直接复用而不必依赖 API 31。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1011 项 + core-density-adapter 61 项，4 项跳过）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：模糊 0 dp 与 20 dp 的画面差异明显，柔化生效；可视化关闭后频谱不再计算。
+
+English changelog
+
+### Changes
+
+- **"Visualizer blur" now works on Android 9**: it used Compose's `Modifier.blur`, which relies on Android 12+ RenderEffect and is therefore a no-op on Android 9, so changing the setting had no effect at all. The visualizer now draws its own softening: the spectrum curve, particles, strings, bars, ripple and cover-overlay styles all stack a few wider, fainter copies of the same shape according to the blur value, which reads as a blurred layer. It only draws a few extra paths — no offscreen bitmap, no third-party library — so the small heap on the head unit copes.
+- **The visualizer works only when it is needed**: a new flag tells the pipeline whether any screen is consuming the spectrum. With the visualizer off, paused, or the player page hidden (backgrounded / collapsed), the audio thread just passes the audio through and the worker thread stops computing the FFT, so the feature costs roughly zero CPU in the background and never slows down other apps on the head unit.
+- **Android 9 blur fallback for the other screens**: the glass bottom bar already degrades to a static translucent surface when RenderEffect is unavailable (existing behaviour kept). The new softening helper lives in `SoftBlur` so any future screen that needs blur can reuse it without depending on API 31.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1011 + core-density-adapter 61, 4 skipped).
+- Verified on the car1080p emulator (1920x1080, Android 9.0): the picture clearly differs between 0 dp and 20 dp of blur, so the softening takes effect; with the visualizer off the spectrum is no longer computed.
 # 0.2.51
 
 本版修掉 0.2.50 在车机上出现的播放断续/卡顿，并把播放页右侧锁死为「队列面板 / 歌词面板」两种形态。

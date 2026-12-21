@@ -19,8 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -96,6 +94,14 @@ internal fun AudioVisualizer(
     // Stop consuming spectrum frames while the player surface is hidden but resident;
     // otherwise the spectrum keeps updating behind the visible screen.
     val surfaceActive = LocalPlayerSurfaceActive.current
+    // 频谱按需工作：可视化关闭、暂停或播放页不可见（进后台 / 收起）时，
+    // 音频线程不再采样、后台线程不再算 FFT，这个功能在后台完全不占 CPU。
+    SideEffect {
+        VisualizerSpectrumBus.consumerActive = enabled && surfaceActive
+    }
+    DisposableEffect(Unit) {
+        onDispose { VisualizerSpectrumBus.consumerActive = false }
+    }
 
     // The spectrum is computed from the decoded PCM of the Media3 pipeline
     // (VisualizerSpectrumBus), so it follows the media itself instead of the post-volume
@@ -223,30 +229,30 @@ internal fun AudioVisualizer(
     // Every style shares the flow curve's default height (25% of the player surface), scaled
     // by the user's visualizer-height percentage. Styles draw relative to this box.
     val visualizerModifier = modifier.fillMaxWidth().fillMaxHeight(audioVisualizerHeightFraction(heightPercent))
+    // 安卓 9 上 Modifier.blur 是空操作，模糊改为在绘制里自绘柔化（见 SoftBlur）。
     Canvas(modifier = visualizerModifier.rainbowVisualizer(rainbow)
-        .then(if (blurRadius > 0) Modifier.blur(blurRadius.dp, BlurredEdgeTreatment.Unbounded) else Modifier)
         .onSizeChanged { viewport = it }.graphicsLayer {
         alpha = (if (isPlaying) 1f else 0.42f) * opacity.coerceIn(0f, 1f)
     }) {
         if (coneStyle) {
             @Suppress("UNUSED_VARIABLE") val frameDependency = frame
-            motion.draw(this, style, accent)
+            motion.draw(this, style, accent, blurRadius)
         } else if (coverStyle) {
             @Suppress("UNUSED_VARIABLE") val frameDependency = coverHost.frame
-            drawRawSArtworkSpectrum(coverMotion.levels, isPlaying)
+            drawRawSArtworkSpectrum(coverMotion.levels, isPlaying, blurDp = blurRadius)
         } else {
             val displayLevels = if (levels.size == 64) levels else silentLevels
-            if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) drawRawSSpectrum(displayLevels, accent)
+            if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) drawRawSSpectrum(displayLevels, accent, blurRadius)
             else {
                 @Suppress("UNUSED_VARIABLE") val frameDependency = frame
-                drawBetterLyricsSpectrumCurve(centered.levels, curveBrush, curvePath)
+                drawBetterLyricsSpectrumCurve(centered.levels, curveBrush, curvePath, accent, blurRadius)
             }
         }
     }
 }
 
 /** RawS Music-inspired mirrored FFT columns, adapted to Halcyon's Media3 visualizer stream. */
-private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
+private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color, blurDp: Int = 0) {
     if (levels.isEmpty() || size.width <= 0f || size.height <= 0f) return
     val slotWidth = size.width / levels.size
     val barWidth = (slotWidth * 0.38f).coerceAtLeast(0.75f * density)
@@ -273,6 +279,15 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
             size = Size(barWidth * 1.4f, halfHeight * 2f + density * 2f),
             cornerRadius = radius
         )
+        if (blurDp > 0) {
+            softRoundRect(
+                color = accent.copy(alpha = 0.18f),
+                topLeft = Offset(x - barWidth * 0.5f, axisY - halfHeight),
+                size = Size(barWidth, halfHeight * 2f),
+                cornerRadius = radius,
+                blurDp = blurDp
+            )
+        }
         drawRoundRect(
             brush = barBrush,
             topLeft = Offset(x - barWidth * 0.5f, axisY - halfHeight),
@@ -286,7 +301,9 @@ private fun DrawScope.drawRawSSpectrum(levels: List<Float>, accent: Color) {
 private fun DrawScope.drawBetterLyricsSpectrumCurve(
     levels: FloatArray,
     curveBrush: Brush,
-    curvePath: Path
+    curvePath: Path,
+    curveColor: Color,
+    blurDp: Int
 ) {
     if (levels.size < 2 || size.width <= 0f || size.height <= 0f) return
     val spacing = size.width / levels.lastIndex
@@ -315,6 +332,7 @@ private fun DrawScope.drawBetterLyricsSpectrumCurve(
         lineTo(0f, size.height)
         close()
     }
+    softStrokeHalo(curve, curveColor, width = 3f, blurDp = blurDp)
     drawPath(curve, curveBrush)
 }
 

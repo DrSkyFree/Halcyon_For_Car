@@ -80,7 +80,7 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
         }
     }
 
-    fun draw(scope: DrawScope, style: Int, accent: Color) = with(scope) {
+    fun draw(scope: DrawScope, style: Int, accent: Color, blurDp: Int = 0) = with(scope) {
         val color = accent.copy(alpha = accent.alpha * 180f / 255f)
         val step = size.width / 64f
         val barWidth = step / 1.3f
@@ -88,18 +88,18 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
             SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES -> particles.forEach { p ->
                 var alpha = (p.life / p.initialLife).coerceIn(0f, 1f)
                 if (p.y < size.height * .15f) alpha *= (p.y / (size.height * .15f)).coerceIn(0f, 1f)
-                drawCircle(accent.copy(alpha = accent.alpha * alpha), p.radius, Offset(p.x, p.y))
+                softCircle(accent.copy(alpha = accent.alpha * alpha), p.radius, Offset(p.x, p.y), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS -> current.indices.forEach { i ->
                 // Coupled-string overshoot may exceed half the box; keep it inside the height.
                 val y = coneStringY(size.height, displacement[i], 2f)
-                drawRoundRect(color, Offset(i * step + (step - barWidth) / 2f, y - 2f),
-                    Size(barWidth, 4f), CornerRadius(10f))
+                softRoundRect(color, Offset(i * step + (step - barWidth) / 2f, y - 2f),
+                    Size(barWidth, 4f), CornerRadius(10f), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS -> current.indices.forEach { i ->
                 val height = current[i] * size.height
-                drawRoundRect(color, Offset(i * step + (step - barWidth) / 2f, size.height - height),
-                    Size(barWidth, height), CornerRadius(10f))
+                softRoundRect(color, Offset(i * step + (step - barWidth) / 2f, size.height - height),
+                    Size(barWidth, height), CornerRadius(10f), blurDp)
             }
             SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE -> {
                 val path = Path()
@@ -116,7 +116,7 @@ internal class ConeVisualizerMotion(private val random: Random = Random.Default)
                     previous = point
                 }
                 path.lineTo(previous.x, previous.y)
-                drawPath(path, color, style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                softStroke(path, color, width = 5f, blurDp = blurDp)
             }
         }
     }
