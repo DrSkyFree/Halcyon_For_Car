@@ -48,9 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -70,7 +72,6 @@ import androidx.compose.ui.unit.sp
 import com.ella.music.R
 import com.ella.music.data.BottomBarGlassEffect
 import com.ella.music.data.model.Song
-import com.ella.music.ui.components.GlassChevronBackwardIcon
 import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlin.math.abs
 import kotlin.math.exp
@@ -461,24 +462,52 @@ fun MiniPlayer(
                     }
                 }
 
-                // 车机形态顺序：向上箭头（弹出当前播放列表）/ 上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
+                // 车机形态顺序：播放列表 / 上一曲 / 播放 / 下一曲 / 心形收藏 / 歌名（歌手）。
                 // 圆形封面固定在最右侧，浮条整体从左到右依次排开。
                 // 拟物按键：次级键为浅凹井，播放键为微凸球面实体键。
-                // 向上箭头：纯箭头无键井与阴影，点击弹出当前播放列表，位置尽量靠左。
+                // 播放列表按钮：自绘「播放三角 + 三条横线」，用品牌强调色着色（随日夜自适应），
+                // 描边加粗且不套任何遮罩底板，一眼能认出是播放列表；点击行为不变。
                 IconButton(
                     onClick = onShowQueue,
                     modifier = Modifier
                         .size(44.dp)
                         .offset(x = (-4).dp)
                 ) {
-                    Icon(
-                        imageVector = GlassChevronBackwardIcon,
-                        contentDescription = stringResource(R.string.player_queue_title),
-                        tint = material.iconSolid,
+                    val queueTitle = stringResource(R.string.player_queue_title)
+                    Canvas(
                         modifier = Modifier
                             .size(30.dp)
-                            .rotate(90f)
-                    )
+                            .semantics { contentDescription = queueTitle }
+                    ) {
+                        val queueColor = material.accent
+                        val strokeWidth = 3.4.dp.toPx()
+                        val centerY = size.height / 2f
+                        // 左侧播放三角
+                        val triangleHeight = size.height * 0.52f
+                        val triangleWidth = triangleHeight * 0.88f
+                        val triangleCenterX = size.width * 0.16f
+                        val playTriangle = Path().apply {
+                            moveTo(triangleCenterX - triangleWidth / 2f, centerY - triangleHeight / 2f)
+                            lineTo(triangleCenterX - triangleWidth / 2f, centerY + triangleHeight / 2f)
+                            lineTo(triangleCenterX + triangleWidth / 2f, centerY)
+                            close()
+                        }
+                        drawPath(playTriangle, color = queueColor)
+                        // 右侧三条横线
+                        val lineStart = size.width * 0.34f
+                        val lineEnd = size.width * 0.98f
+                        val lineGap = size.height * 0.26f
+                        for (index in 0..2) {
+                            val lineY = centerY - lineGap + index * lineGap
+                            drawLine(
+                                color = queueColor,
+                                start = Offset(lineStart, lineY),
+                                end = Offset(lineEnd, lineY),
+                                strokeWidth = strokeWidth,
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 MiniPlayerTransportControls(

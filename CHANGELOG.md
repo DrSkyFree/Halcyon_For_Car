@@ -8,12 +8,13 @@
 
 - **播放页队列面板默认展开**：每次重启或重新打开 APP 后进入播放页，右侧「继续播放」面板（歌曲列表 + 删除/随机/循环工具条）默认展开；点队列按钮可手动收起，本次会话保持收起；重启或重新打开 APP 后再次默认展开。底部「当前播放列表」弹层不再自动弹出。
 - **最小化按钮遮罩收敛**：播放页左上角的收起按钮，可见白色圆底由 48dp 收到 36dp，不再在深色播放页上像一大块白斑；箭头改为自绘的加粗向下箭头（描边 3.2dp 圆头），触摸命中区仍保持 48dp，车机照样好按；位置与点击行为不变。
+- **mini 播放器「播放列表」按钮换图标**：底部浮条最左侧原来的白色向上箭头换成「播放三角 + 三条横线」的播放列表图标，用品牌强调蓝着色（夜间亮蓝、白天深蓝，随日夜自动切换），描边加粗且不套任何遮罩底板，一眼能认出是播放列表；点击行为不变，仍弹出《当前播放列表》。
 - **7 种可视化样式各带最佳默认参数**：流光曲线 / 镜像频谱 / 律动粒子 / 共鸣琴弦 / 经典柱状 / 律动水波 / 封面覆盖 各配一套观感最好的高度、彩虹、透明度与模糊预设（经典柱状与封面覆盖默认单色，其余为彩虹）；切换样式时自动套用该样式的预设，套用后仍可像以前一样手动微调，手动值保留到下一次切换样式。
 
 ### 回归验证
 
 - 编译通过；全量单元测试零失败（app 1011 项 + core-density-adapter 61 项，4 项跳过）。
-- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：冷启动进入播放页右侧队列面板默认展开，点队列按钮手动收起后本次会话保持收起，强制停止并重启 APP 后恢复默认展开；最小化按钮圆底变小、箭头变粗、点击仍能收起播放页；7 种样式逐一切换截图确认高度/彩虹/透明度自动套用预设，手动拖动高度后切样式重新套用预设；设备静音且音乐音量为 0 时可视化仍持续动画（两帧差异 53274 像素）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：冷启动进入播放页右侧队列面板默认展开，点队列按钮手动收起后本次会话保持收起，强制停止并重启 APP 后恢复默认展开；最小化按钮圆底变小、箭头变粗、点击仍能收起播放页；7 种样式逐一切换截图确认高度/彩虹/透明度自动套用预设，手动拖动高度后切样式重新套用预设；设备静音且音乐音量为 0 时可视化仍持续动画（两帧差异 53274 像素）；mini 播放器播放列表按钮在夜间与白天主题下分别为亮蓝与深蓝强调色、无遮罩底板、描边加粗，点击仍能弹出《当前播放列表》。
 
 English changelog
 
@@ -21,6 +22,7 @@ English changelog
 
 - **Player queue panel expanded by default**: after a restart or relaunch, opening the player page expands the right-hand "Up Next" panel (song list plus delete/shuffle/repeat actions) right away; the queue button still closes it manually and it stays closed for the rest of the session, expanding again after a restart. The bottom "Now playing list" sheet no longer pops up on its own.
 - **Tighter minimize button**: the visible white plate of the collapse button in the top-left of the player page shrinks from 48dp to 36dp, so it no longer looks like a big white blob on a dark page; the arrow is now a hand-drawn thicker chevron (3.2dp round-cap stroke) while the touch target stays at 48dp, so it remains easy to hit; position and tap behaviour are unchanged.
+- **New mini player queue icon**: the white up-arrow at the far left of the floating mini bar is replaced by a "play triangle + three lines" playlist glyph, tinted with the brand accent blue (brighter at night, deeper by day, following the day/night theme), drawn with a thicker stroke and without any mask plate so its purpose is obvious at a glance; the tap behaviour is unchanged and still opens the "Now playing list".
 - **Best default parameters per visualizer style**: Flowing curves / Mirrored spectrum / Rhythmic particles / Resonant strings / Classic bars / Rhythmic ripples / Cover overlay each ship with a preset for height, rainbow, opacity and blur that suits them best (Classic bars and Cover overlay default to a single colour, the rest use rainbow). Switching a style applies that style's preset automatically, and you can still fine-tune the values by hand afterwards; manual values are kept until the next style switch.
 
 ### Regression
