@@ -207,6 +207,18 @@ internal fun LibraryScreen(
         libraryRefreshing = false
     }
     val context = LocalContext.current
+    // 下拉刷新被跳过（开关关闭）时：立刻结束刷新态并说明原因，不再触发文件系统扫描。
+    val libraryRefreshSkipped by mainViewModel.libraryRefreshSkipped.collectAsState()
+    LaunchedEffect(libraryRefreshSkipped) {
+        if (!libraryRefreshSkipped) return@LaunchedEffect
+        libraryRefreshing = false
+        Toast.makeText(
+            context,
+            context.getString(R.string.library_pull_refresh_scan_disabled),
+            Toast.LENGTH_SHORT
+        ).show()
+        mainViewModel.consumeLibraryRefreshSkipped()
+    }
     val libraryFocusManager = LocalFocusManager.current
     val libraryKeyboardController = LocalSoftwareKeyboardController.current
     val settingsManager = remember(context) { SettingsManager.getInstance(context) }

@@ -84,6 +84,10 @@ import kotlinx.coroutines.flow.map
  */
 interface LibrarySettingsAccess {
     val coldStartAutoScan: Flow<Boolean>
+    /** 曲库下拉刷新是否触发文件系统扫描（默认关闭）。 */
+    val libraryPullRefreshScan: Flow<Boolean>
+    /** 插入 U 盘是否自动扫描（默认关闭）。 */
+    val libraryUsbMountAutoScan: Flow<Boolean>
     val autoScanLocalPlaylists: Flow<Boolean>
     val minDurationSec: Flow<Int>
     val filterVideoFiles: Flow<Boolean>
@@ -187,6 +191,8 @@ interface LibrarySettingsAccess {
     /** Atomic read-modify-write, so rapid consecutive toggles never overwrite each other. */
     suspend fun updateScanExcludeFolders(transform: (String) -> String)
     /** 写入 U 盘目录授权，同一目录只保留最新一条（按目录去重键）。 */
+    suspend fun setLibraryPullRefreshScan(enabled: Boolean)
+    suspend fun setLibraryUsbMountAutoScan(enabled: Boolean)
     suspend fun upsertUsbFolderUri(uri: String)
     /** 重新授权：把失效的旧记录换成新授权。 */
     suspend fun replaceUsbFolderUri(oldUri: String, newUri: String)
@@ -200,6 +206,24 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
     }
     override val autoScanLocalPlaylists: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_AUTO_SCAN_LOCAL_PLAYLISTS] ?: false }
+
+    override val libraryPullRefreshScan: Flow<Boolean> = context.dataStore.data.map {
+        it[SettingsManager.KEY_LIBRARY_PULL_REFRESH_SCAN] ?:
+            SettingsManager.DEFAULT_LIBRARY_PULL_REFRESH_SCAN
+    }
+
+    override val libraryUsbMountAutoScan: Flow<Boolean> = context.dataStore.data.map {
+        it[SettingsManager.KEY_LIBRARY_USB_MOUNT_AUTO_SCAN] ?:
+            SettingsManager.DEFAULT_LIBRARY_USB_MOUNT_AUTO_SCAN
+    }
+
+    override suspend fun setLibraryPullRefreshScan(enabled: Boolean) {
+        context.dataStore.edit { it[SettingsManager.KEY_LIBRARY_PULL_REFRESH_SCAN] = enabled }
+    }
+
+    override suspend fun setLibraryUsbMountAutoScan(enabled: Boolean) {
+        context.dataStore.edit { it[SettingsManager.KEY_LIBRARY_USB_MOUNT_AUTO_SCAN] = enabled }
+    }
 
     override val minDurationSec: Flow<Int> = context.dataStore.data.map { it[KEY_MIN_DURATION] ?: 15 }
     override val filterVideoFiles: Flow<Boolean> =

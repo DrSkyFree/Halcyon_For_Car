@@ -156,8 +156,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 usbVolumeRescanJob?.cancel()
                 usbVolumeRescanJob = viewModelScope.launch {
                     delay(USB_VOLUME_RESCAN_DEBOUNCE_MS)
-                    UsbScanTrace.trigger("usbVolumeEvent", "debounced=" + USB_VOLUME_RESCAN_DEBOUNCE_MS + "ms")
-                    scanMusic(refreshMediaStore = false)
+                    if (settingsManager.libraryUsbMountAutoScan.first()) {
+                        // 车机默认不在插盘后自动扫描：后台扫描会与前台滑动、进播放页动画抢 CPU。
+                        UsbScanTrace.trigger("usbVolumeEvent", "debounced=" + USB_VOLUME_RESCAN_DEBOUNCE_MS + "ms")
+                        scanMusic(refreshMediaStore = false)
+                    }
                 }
             }
         }
@@ -209,26 +212,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * 车机的典型使用场景是「插上 U 盘 → 下拉刷新 → 立刻能播」，不需要把内置存储再整扫一遍；
      * 没有可移除卷时退回一次全量扫描，保证下拉刷新永远有反馈。
      */
+    /** 下拉刷新被跳过（开关关闭）时置位，供界面提示「下拉只刷新列表，不扫描」。 */
+    private val _libraryRefreshSkipped = MutableStateFlow(false)
+    val libraryRefreshSkipped: StateFlow<Boolean> = _libraryRefreshSkipped.asStateFlow()
+
+    fun consumeLibraryRefreshSkipped() {
+        _libraryRefreshSkipped.value = false
+    }
+
     fun rescanUsbLibrary() {
         if (scanJob?.isActive == true || isScanning.value) return
-        UsbScanTrace.trigger("pullToRefresh")
-        scanJob = viewModelScope.launch {
-            awaitCachedLibraryRestoreBeforeScanning()
-            val removableRoots = withContext(Dispatchers.IO) {
-                com.ella.music.storage.StorageRoots.discover(getApplication())
-                    .filter { it.removable && it.isAvailable }
-                    .map { it.dir.absolutePath }
+        viewModelScope.launch {
+            if (!settingsManager.libraryPullRefreshScan.first()) {
+                // 车机默认关闭下拉自动扫描：只重读已缓存的曲库，不碰文件系统。
+                // 8 核车机上一次扫描就能把滑动与进播放页动画拖到 30fps。
+                loadCachedLibrary()
+                _libraryRefreshSkipped.value = true
+                return@launch
             }
-            if (removableRoots.isEmpty()) {
-                // 没插 U 盘：下拉刷新仍应重新核对一次本地曲库的新增文件。
-                scanFromCurrentSettings(fullRescan = false, deepRescan = false)
-            } else {
-                scanWithIncludeFolders(
-                    includeFolders = removableRoots,
-                    preferExplicitFolders = true,
-                    fullRescan = false,
-                    deepRescan = false
-                )
+            UsbScanTrace.trigger("pullToRefresh")
+            scanJob = viewModelScope.launch {
+                awaitCachedLibraryRestoreBeforeScanning()
+                val removableRoots = withContext(Dispatchers.IO) {
+                    com.ella.music.storage.StorageRoots.discover(getApplication())
+                        .filter { it.removable && it.isAvailable }
+                        .map { it.dir.absolutePath }
+                }
+                if (removableRoots.isEmpty()) {
+                    // 没插 U 盘：下拉刷新仍应重新核对一次本地曲库的新增文件。
+                    scanFromCurrentSettings(fullRescan = false, deepRescan = false)
+                } else {
+                    scanWithIncludeFolders(
+                        includeFolders = removableRoots,
+                        preferExplicitFolders = true,
+                        fullRescan = false,
+                        deepRescan = false
+                    )
+                }
             }
         }
     }

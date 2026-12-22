@@ -1,3 +1,36 @@
+# 0.2.54
+
+本版按车机日志的实测数据收敛后台扫描：默认关闭「曲库下拉自动扫描」「进曲库自动刷新」「U 盘插拔自动扫描」，并新增「增量扫描」按钮；车机上的 CPU 占用与掉帧是曲库滑动与进播放页卡顿的主因。
+
+中文更新日志
+
+### 变更
+
+- **默认关闭自动扫描**：曲库下拉不再自动扫描文件夹，「每次进曲库自动刷新」与「插入 U 盘/SD 卡自动扫描」也改为默认关闭。车机 8 核、内存紧张，一次全量扫描会把 App CPU 拉到 140% 以上、界面帧率掉到 30fps，最长单帧超过 900ms（并伴随 ANR）。
+- **新增「音乐库下拉自动刷新曲库」开关**：设置→音乐库与扫描→扫描。关闭时下拉只刷新列表数据、不碰文件系统；打开后恢复原来「下拉即扫描」的行为。
+- **新增「U 盘插入自动扫描」开关**：设置→音乐库与扫描→扫描。关闭时插盘不再自动扫描，需要手动触发。
+- **新增「增量扫描」按钮**：设置→音乐库与扫描→扫描，紧挨「强制重扫」。增量扫描只解析新增或变更过的文件、已有歌曲复用缓存，比全量扫描快得多；「强制重扫」仍保留为全量重解析。
+- **下拉刷新提示**：开关关闭时下拉只刷新列表，界面会明确提示「未扫描文件，可在设置中开启」，避免用户以为下拉没反应。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1020 项 + core-density-adapter 61 项，4 项跳过），新增「自动扫描默认关闭」用例。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）实测：设置页出现三个新项且默认关闭；下拉刷新不触发文件系统扫描；增量扫描按钮可用并给出扫描结果摘要。
+
+English changelog
+
+### Changes
+
+- **Automatic scanning off by default**: pulling down in the library no longer scans folders, and both the per-entry library refresh and the USB/SD-card mount scan are now off by default. On the 8-core head unit one full scan pushed the app above 140% CPU and dropped the UI to 30 fps with frames longer than 900 ms (and ANRs).
+- **New "Music library pull-to-refresh scan" switch**: under Settings → Library & Scan → Scan. With it off, pulling down only refreshes the list data without touching the filesystem; turning it on restores the previous "pull to scan" behaviour.
+- **New "USB mount auto-scan" switch**: under Settings → Library & Scan → Scan. With it off, plugging in a USB drive no longer triggers a scan and you scan manually.
+- **New "Incremental scan" button**: under Settings → Library & Scan → Scan, next to "Force rescan". Incremental scan only parses new or changed files and reuses the cached metadata for everything else, which is much faster than a full scan; "Force rescan" stays as the full re-parse path.
+- **Pull-to-refresh feedback**: with the switch off, pulling down only refreshes the list and the UI explicitly says that no files were scanned and where to enable it.
+
+### Regression
+
+- Build passes; full unit tests pass with zero failures (app 1020 + core-density-adapter 61, 4 skipped), including a new case asserting the automatic-scan defaults are off.
+- Verified on the car1080p emulator (1920x1080, Android 9.0): the three new items appear in the scan settings with the expected defaults; pulling down does not trigger a filesystem scan; the incremental scan button works and reports a scan summary.
 # 0.2.53
 
 本版修掉可视化波峰被裁切的问题、把剩余的每帧分配清零，并把日志补到能真正定位问题：播放链路快照、滑动/可视化帧率、音频播放流健康度。

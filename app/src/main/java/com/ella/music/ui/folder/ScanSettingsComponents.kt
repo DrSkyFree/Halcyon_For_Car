@@ -115,7 +115,14 @@ internal fun MediaSourceModeCard(
     onFullTagSearchEnabledChange: (Boolean) -> Unit,
     onFileNameParseModeChange: (FileNameParseMode) -> Unit,
     onAllFilesAccessClick: () -> Unit,
-    onForceFullRescan: () -> Unit
+    onForceFullRescan: () -> Unit,
+    /** 曲库下拉刷新是否触发文件系统扫描（默认关闭）。 */
+    pullRefreshScanEnabled: Boolean = false,
+    /** 插入 U 盘是否自动扫描（默认关闭）。 */
+    usbMountAutoScanEnabled: Boolean = false,
+    onPullRefreshScanChange: (Boolean) -> Unit = {},
+    onUsbMountAutoScanChange: (Boolean) -> Unit = {},
+    onIncrementalScan: () -> Unit = {}
 ) {
     val frosting = LocalSettingsCardFrosting.current
     val cardModifier = frostedCardModifier(
@@ -173,11 +180,37 @@ internal fun MediaSourceModeCard(
             )
             } // search-anchor:end
             // search-anchor:start
+            SettingsSearchAnchor(R.string.folder_incremental_scan) {
+            ArrowPreference(
+                title = stringResource(R.string.folder_incremental_scan),
+                summary = stringResource(R.string.folder_incremental_scan_summary),
+                onClick = onIncrementalScan
+            )
+            } // search-anchor:end
+            // search-anchor:start
             SettingsSearchAnchor(R.string.folder_force_full_rescan) {
             ArrowPreference(
                 title = stringResource(R.string.folder_force_full_rescan),
                 summary = stringResource(R.string.folder_force_full_rescan_summary),
                 onClick = onForceFullRescan
+            )
+            } // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.library_pull_refresh_scan) {
+            SwitchPreference(
+                title = stringResource(R.string.library_pull_refresh_scan),
+                summary = stringResource(R.string.library_pull_refresh_scan_summary),
+                checked = pullRefreshScanEnabled,
+                onCheckedChange = onPullRefreshScanChange
+            )
+            } // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.library_usb_mount_auto_scan) {
+            SwitchPreference(
+                title = stringResource(R.string.library_usb_mount_auto_scan),
+                summary = stringResource(R.string.library_usb_mount_auto_scan_summary),
+                checked = usbMountAutoScanEnabled,
+                onCheckedChange = onUsbMountAutoScanChange
             )
             } // search-anchor:end
             // search-anchor:start

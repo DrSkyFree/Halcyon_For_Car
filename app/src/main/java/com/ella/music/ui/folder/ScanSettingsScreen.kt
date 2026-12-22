@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ella.music.data.AllFilesAccess
 import com.ella.music.data.FileNameParseMode
+import com.ella.music.data.SettingsManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -69,6 +70,10 @@ fun ScanSettingsScreen(
     val scanExcludeFolders by mainViewModel.settingsManager.scanExcludeFolders.collectAsState(initial = "")
     val useAndroidMediaLibrary by mainViewModel.settingsManager.useAndroidMediaLibrary.collectAsState(initial = true)
     val fullTagSearchEnabled by mainViewModel.settingsManager.fullTagSearchEnabled.collectAsState(initial = true)
+    val pullRefreshScanEnabled by mainViewModel.settingsManager.libraryPullRefreshScan
+        .collectAsState(initial = SettingsManager.DEFAULT_LIBRARY_PULL_REFRESH_SCAN)
+    val usbMountAutoScanEnabled by mainViewModel.settingsManager.libraryUsbMountAutoScan
+        .collectAsState(initial = SettingsManager.DEFAULT_LIBRARY_USB_MOUNT_AUTO_SCAN)
     val fileNameParseMode by mainViewModel.settingsManager.fileNameParseMode
         .collectAsState(initial = FileNameParseMode.ARTIST_FIRST)
     var allFilesAccessGranted by remember { mutableStateOf(AllFilesAccess.isGranted(context)) }
@@ -254,7 +259,16 @@ fun ScanSettingsScreen(
                             folderPicker.launch(null)
                         }
                     },
-                    onForceFullRescan = { confirmForceFullRescan = true }
+                    onForceFullRescan = { confirmForceFullRescan = true },
+                    pullRefreshScanEnabled = pullRefreshScanEnabled,
+                    usbMountAutoScanEnabled = usbMountAutoScanEnabled,
+                    onPullRefreshScanChange = { enabled ->
+                        scope.launch { mainViewModel.settingsManager.setLibraryPullRefreshScan(enabled) }
+                    },
+                    onUsbMountAutoScanChange = { enabled ->
+                        scope.launch { mainViewModel.settingsManager.setLibraryUsbMountAutoScan(enabled) }
+                    },
+                    onIncrementalScan = { mainViewModel.scanMusic() }
                 )
             }
 

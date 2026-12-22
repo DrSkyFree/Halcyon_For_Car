@@ -150,9 +150,15 @@ class SettingsManager(private val context: Context) :
                 instance ?: SettingsManager(context.applicationContext).also { instance = it }
             }
 
-        /** Cold-start incremental scan for local and remote libraries; default on. */
+        /** Cold-start incremental scan for local and remote libraries; default off (车机默认不再自动扫描). */
         val KEY_COLD_START_AUTO_SCAN = booleanPreferencesKey("cold_start_auto_scan")
-        const val DEFAULT_COLD_START_AUTO_SCAN = true
+        const val DEFAULT_COLD_START_AUTO_SCAN = false
+        /** 曲库下拉刷新时是否触发文件系统扫描；默认关闭，只刷新界面数据。 */
+        val KEY_LIBRARY_PULL_REFRESH_SCAN = booleanPreferencesKey("library_pull_refresh_scan")
+        const val DEFAULT_LIBRARY_PULL_REFRESH_SCAN = false
+        /** 插入 U 盘 / SD 卡时是否自动扫描；默认关闭，避免车机后台被扫描占满 CPU。 */
+        val KEY_LIBRARY_USB_MOUNT_AUTO_SCAN = booleanPreferencesKey("library_usb_mount_auto_scan")
+        const val DEFAULT_LIBRARY_USB_MOUNT_AUTO_SCAN = false
         val KEY_AUTO_SCAN_LOCAL_PLAYLISTS = booleanPreferencesKey("auto_scan_local_playlists")
         val KEY_KARAOKE_ACCOMPANIMENT = booleanPreferencesKey("karaoke_accompaniment")
         val KEY_THEME_MODE = intPreferencesKey("theme_mode")
@@ -1186,6 +1192,8 @@ class SettingsManager(private val context: Context) :
             }
 
             setBoolean(KEY_COLD_START_AUTO_SCAN)
+            setBoolean(KEY_LIBRARY_PULL_REFRESH_SCAN)
+            setBoolean(KEY_LIBRARY_USB_MOUNT_AUTO_SCAN)
             setBoolean(KEY_AUTO_SCAN_LOCAL_PLAYLISTS)
             setBoolean(KEY_FILTER_VIDEO_FILES)
             setBoolean(KEY_FOLDER_NAME_AS_ALBUM_WHEN_MISSING)

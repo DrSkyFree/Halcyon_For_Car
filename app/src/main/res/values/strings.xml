@@ -350,6 +350,13 @@
     <string name="folder_root">根目录</string>
     <string name="folder_full_scan">全量扫描</string>
     <string name="folder_force_full_rescan">强制重扫</string>
+    <string name="folder_incremental_scan">增量扫描</string>
+    <string name="folder_incremental_scan_summary">只解析新增或变更过的文件，已有歌曲直接复用缓存，比全量扫描快得多</string>
+    <string name="library_pull_refresh_scan">音乐库下拉自动刷新曲库</string>
+    <string name="library_pull_refresh_scan_summary">开启后，曲库下拉会重新扫描文件夹寻找新媒体；关闭时下拉只刷新列表，不扫描文件</string>
+    <string name="library_usb_mount_auto_scan">U 盘插入自动扫描</string>
+    <string name="library_usb_mount_auto_scan_summary">开启后插入 U 盘或 SD 卡会自动扫描；关闭时需手动触发扫描</string>
+    <string name="library_pull_refresh_scan_disabled">下拉只刷新列表，未扫描文件。可在「音乐库与扫描 → 扫描」中开启</string>
     <string name="folder_force_full_rescan_summary">重新读取全部标签并清理扫描错误缓存</string>
     <string name="folder_force_full_rescan_confirm">将重新扫描全部音乐标签并清理扫描错误缓存，可能需要较长时间。确定继续？</string>
     <string name="folder_add_custom_directory">添加自定义目录</string>
