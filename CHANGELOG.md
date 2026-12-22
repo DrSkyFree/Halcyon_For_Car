@@ -11,6 +11,7 @@
 - **新增「U 盘插入自动扫描」开关**：设置→音乐库与扫描→扫描。关闭时插盘不再自动扫描，需要手动触发。
 - **新增「增量扫描」按钮**：设置→音乐库与扫描→扫描，紧挨「强制重扫」。增量扫描只解析新增或变更过的文件、已有歌曲复用缓存，比全量扫描快得多；「强制重扫」仍保留为全量重解析。
 - **下拉刷新提示**：开关关闭时下拉只刷新列表，界面会明确提示「未扫描文件，可在设置中开启」，避免用户以为下拉没反应。
+- **播放页右侧面板切换更顺畅**：队列面板与歌词面板之间改为淡入淡出 + 轻微位移与缩放（进入 280ms、退出 170ms），不再像两块内容硬切。右侧布局仍然只保留这两种：进播放页默认展开队列面板，关闭队列自动切到歌词面板，左侧进度条下的「队列」「歌词」两个按钮手动切换。
 
 ### 回归验证
 
@@ -26,6 +27,7 @@ English changelog
 - **New "USB mount auto-scan" switch**: under Settings → Library & Scan → Scan. With it off, plugging in a USB drive no longer triggers a scan and you scan manually.
 - **New "Incremental scan" button**: under Settings → Library & Scan → Scan, next to "Force rescan". Incremental scan only parses new or changed files and reuses the cached metadata for everything else, which is much faster than a full scan; "Force rescan" stays as the full re-parse path.
 - **Pull-to-refresh feedback**: with the switch off, pulling down only refreshes the list and the UI explicitly says that no files were scanned and where to enable it.
+- **Smoother right-hand panel switch in the player page**: switching between the queue panel and the lyrics panel now cross-fades with a slight slide and scale (280ms in, 170ms out) instead of a hard cut. The right side still keeps only these two layouts: the queue panel is expanded by default, closing it switches to the lyrics panel, and the two buttons below the progress bar toggle between them.
 
 ### Regression
 

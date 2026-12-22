@@ -53,6 +53,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.shrinkVertically
@@ -749,8 +753,17 @@ internal fun CoverPlayerPage(
                 AnimatedContent(
                     targetState = appleMusicShowQueue,
                     transitionSpec = {
-                        (fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 8 })
-                            .togetherWith(fadeOut(tween(160)))
+                        // 淡入淡出 + 轻微位移与缩放：右侧面板像「一个换另一个」而不是两块硬切。
+                        val enterDuration = 280
+                        val exitDuration = 170
+                        (fadeIn(tween(enterDuration)) +
+                            slideInHorizontally(tween(enterDuration)) { it / 14 } +
+                            scaleIn(tween(enterDuration), initialScale = 0.97f))
+                            .togetherWith(
+                                fadeOut(tween(exitDuration)) +
+                                    slideOutHorizontally(tween(exitDuration)) { -it / 18 } +
+                                    scaleOut(tween(exitDuration), targetScale = 1.03f)
+                            )
                     },
                     label = "appleMusicRightPane"
                 ) { showQueue ->
