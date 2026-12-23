@@ -98,6 +98,7 @@ import top.yukonga.miuix.kmp.icon.extended.SelectAll
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 fun FolderDetailScreen(
@@ -505,6 +506,7 @@ fun FolderDetailScreen(
             // the screen — so result scrolling can never overwrite the page position.
             val searchListState = rememberSearchListState(searchExpanded, searchQuery)
             val activeListState = if (searchExpanded) searchListState else listState
+            CoverDecodeScrollGuard(activeListState)
             var fastScrollJob by remember { mutableStateOf<Job?>(null) }
             LaunchedEffect(scrollToTopRequest) {
                 if (scrollToTopRequest > 0) activeListState.animateScrollToItem(0)

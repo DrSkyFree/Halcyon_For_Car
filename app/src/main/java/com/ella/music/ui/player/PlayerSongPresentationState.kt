@@ -65,7 +65,8 @@ internal fun rememberPlayerSongPresentationState(
         }
         val loadedCover = withContext(Dispatchers.IO) {
             runCatching {
-                CoverLoadLimiter.run {
+                // 播放页封面必须立刻出现，不能排在滑动/扫描的闸门后面。
+                CoverLoadLimiter.runPriority {
                     song?.takeIf {
                         shouldResolveLocalArtwork ||
                             it.coverUrl.isBlank() ||

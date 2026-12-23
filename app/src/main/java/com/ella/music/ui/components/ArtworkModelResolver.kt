@@ -148,8 +148,16 @@ fun rememberSongArtworkState(
             } else {
                 val embeddedCover = withContext(Dispatchers.IO) {
                     runCatching {
-                        CoverLoadLimiter.run {
-                            loadOriginalCoverArt?.invoke(currentSong) ?: loadCoverArt?.invoke(currentSong)
+                        // 迷你播放器 / 播放页的封面必须立刻出现，不能排在
+                        // 滚动与扫描的闸门后面；曲库列表的小图则可以等。
+                        if (usage == ArtworkUsage.MiniPlayer) {
+                            CoverLoadLimiter.runPriority {
+                                loadOriginalCoverArt?.invoke(currentSong) ?: loadCoverArt?.invoke(currentSong)
+                            }
+                        } else {
+                            CoverLoadLimiter.run {
+                                loadOriginalCoverArt?.invoke(currentSong) ?: loadCoverArt?.invoke(currentSong)
+                            }
                         }
                     }.getOrNull()
                 }

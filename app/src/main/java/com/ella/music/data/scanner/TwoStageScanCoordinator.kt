@@ -68,7 +68,9 @@ internal object TwoStageScanCoordinator {
         previousSongs: List<Song> = emptyList(),
         folderNameAsAlbumWhenMissing: Boolean = false,
         fileNameParseMode: FileNameParseMode = FileNameParseMode.ARTIST_FIRST,
-        workerCount: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+        // 车机 8 核但内存极紧：并发过高会把界面帧率拖到 30fps（实测 App CPU 常驻 140%+）。
+        // 元数据解析以 IO 为主，2 个 worker 已能喂饱扫描速度，再多只是抢界面的 CPU。
+        workerCount: Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 2),
         batchSize: Int = DEFAULT_ENRICH_BATCH_SIZE,
         enrichSong: suspend (Song) -> Song
     ): Flow<TwoStageScanEvent> = flow {

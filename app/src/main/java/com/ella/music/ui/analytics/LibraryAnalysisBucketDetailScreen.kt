@@ -96,6 +96,7 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.SelectAll
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 internal fun LibraryAnalysisBucketDetailScreen(
@@ -138,6 +139,7 @@ internal fun LibraryAnalysisBucketDetailScreen(
     // the screen — so result scrolling can never overwrite the page position.
     val searchListState = rememberSearchListState(searchExpanded, searchQuery)
     val activeListState = if (searchExpanded) searchListState else listState
+    CoverDecodeScrollGuard(activeListState)
 
     val filteredSongs = remember(songs, searchQuery) {
         val query = searchQuery.trim()

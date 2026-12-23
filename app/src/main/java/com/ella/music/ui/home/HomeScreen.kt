@@ -160,6 +160,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeoutOrNull
 import com.ella.music.ui.components.ellaBottomContentPadding
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 private const val LibraryListHeaderItemCount = 1
 private const val LibraryListHeaderKey = "library-list-header"
@@ -1413,6 +1414,8 @@ private fun LibrarySongsList(
     modifier: Modifier = Modifier
 ) {
     val multiRow = layout == SettingsManager.LIBRARY_LAYOUT_MULTI_ROW
+    CoverDecodeScrollGuard(listState)
+
     val grid = layout == SettingsManager.LIBRARY_LAYOUT_GRID
     val detailed = layout == SettingsManager.LIBRARY_LAYOUT_DETAILS
     val dragColumns = if (grid || multiRow) libraryLayoutColumnCount(multiRow, grid, libraryLandscape, gridColumns) else 1

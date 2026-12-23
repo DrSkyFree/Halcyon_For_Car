@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.ella.music.data.SettingsManager
 import com.ella.music.player.VisualizerSpectrumBus
+import com.ella.music.ui.UiFrameSampler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.ln
@@ -98,6 +99,9 @@ internal fun AudioVisualizer(
     // 频谱目标与电平都放在复用缓冲里，避免每帧新建数组。
     val centeredTargets = remember { FloatArray(64) }
     val levelBuffer = remember { SpectrumLevelBuffer() }
+    // 频谱帧率提高后，每帧的映射也会变快；这两块缓冲避免每帧分配。
+    val coneRawBuffer = remember { FloatArray(CONE_BAND_COUNT) }
+    val coverBandBuffer = remember { FloatArray(RAWS_ARTWORK_BAND_COUNT) }
     val motion = remember { ConeVisualizerMotion() }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     // Reused draw objects: building a Brush and a Path per frame fed the GC on the head unit.
@@ -115,9 +119,27 @@ internal fun AudioVisualizer(
     // 音频线程不再采样、后台线程不再算 FFT，这个功能在后台完全不占 CPU。
     SideEffect {
         VisualizerSpectrumBus.consumerActive = enabled && surfaceActive
+        // 告诊用：只有可视化真的应该出帧时，visFps=0 才是异常。
+        // 播放时才算帧；暂停时动画停了，不能报警。
+        //
+        // 不同样式的刷新频率本来就不一样，所以这里给的是「预期帧率」而不是布尔量：
+        // 逐帧驱动的样式（锥形 / 曲线 / 封面叠加）应当接近屏幕刷新率；
+        // RawS 频谱样式按设计只跑约 20fps（采集循环 50ms 一帧），
+        // 若也按 45 去卡它，每 5 秒都会误报一次。
+        com.ella.music.ui.UiPerfMonitor.sampler.visualizerExpectedFps =
+            if (!enabled || !surfaceActive || !isPlaying) {
+                0f
+            } else if (style == SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM) {
+                RAWS_SPECTRUM_EXPECTED_FPS
+            } else {
+                UiFrameSampler.LOW_VIS_FPS
+            }
     }
     DisposableEffect(Unit) {
-        onDispose { VisualizerSpectrumBus.consumerActive = false }
+        onDispose {
+            VisualizerSpectrumBus.consumerActive = false
+            com.ella.music.ui.UiPerfMonitor.sampler.visualizerExpectedFps = 0f
+        }
     }
 
     // The spectrum is computed from the decoded PCM of the Media3 pipeline
@@ -179,15 +201,24 @@ internal fun AudioVisualizer(
                 val seconds = if (lastCaptureNanos == 0L) 1f / 60f
                     else (now - lastCaptureNanos) / 1_000_000_000f
                 lastCaptureNanos = now
-                coverMotion.submit(rawsArtworkSpectrumTargets(buffer, samplingRateHz), seconds)
+                rawsArtworkSpectrumTargets(buffer, samplingRateHz, RAWS_ARTWORK_BAND_COUNT, coverBandBuffer)
+                coverMotion.submit(coverBandBuffer, seconds)
             } else if (isRawsStyle) {
                 mapFftToLogBars(buffer, levelBuffer.values, barCount = 64)
                 levelBuffer.count = 64
             } else {
-                coneSpectrumTargets(buffer, levelBuffer.values)
+                coneSpectrumTargets(buffer, levelBuffer.values, coneRawBuffer)
                 levelBuffer.count = 64
             }
+            // 字节已经读进上面各自的缓冲了，这帧可以释放，
+            // 生产者下一帧就能复用这个数组（不再每帧新建 1KB）。
+            spectrumFrame.release()
             frame++
+            if (isRawsStyle) {
+                // RawS 频谱样式没有独立的帧循环，它的画面由采集循环驱动，
+                // 所以在这里计帧，否则 visFps 一直是 0。
+                com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
+            }
             delay(if (isRawsStyle) 50L else 16L)
         }
     }
@@ -231,6 +262,8 @@ internal fun AudioVisualizer(
         var previous = 0L
         while (isActive && (isPlaying || coverMotion.hasVisibleEnergy())) {
             withFrameNanos { now ->
+                // 这个循环也在动画，必须计帧，否则 visFps 一直是 0。
+                com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
                 if (previous != 0L) coverMotion.advance((now - previous) / 1_000_000_000f, isPlaying)
                 previous = now
                 coverHost.frame++
@@ -265,6 +298,13 @@ internal fun AudioVisualizer(
         }
     }
 }
+
+/**
+ * RawS 频谱样式的预期帧率。
+ *
+ * 这个样式没有独立的帧循环，画面由采集循环驱动（50ms 一帧）。
+ */
+private const val RAWS_SPECTRUM_EXPECTED_FPS = 15f
 
 /** RawS Music-inspired mirrored FFT columns, adapted to Halcyon's Media3 visualizer stream. */
 private fun DrawScope.drawRawSSpectrum(levels: FloatArray, accent: Color, blurDp: Int = 0) {

@@ -73,6 +73,7 @@ import sh.calvin.reorderable.ReorderableItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.ella.music.ui.components.rememberEllaReorderableLazyListState
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 fun PlaylistDetailScreen(
@@ -118,6 +119,7 @@ fun PlaylistDetailScreen(
     // the screen — so result scrolling can never overwrite the page position.
     val searchListState = rememberSearchListState(searchExpanded, searchQuery)
     val activeListState = if (searchExpanded) searchListState else listState
+    CoverDecodeScrollGuard(activeListState)
     var removeFromPlaylistSong by remember { mutableStateOf<Song?>(null) }
     var removeSelectedPlaylistSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     var playlistPickerSongs by remember { mutableStateOf<List<Song>?>(null) }

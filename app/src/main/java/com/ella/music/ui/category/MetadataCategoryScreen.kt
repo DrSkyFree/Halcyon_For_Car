@@ -110,6 +110,7 @@ import com.ella.music.ui.folder.FolderBlockDialog
 import com.ella.music.ui.folder.normalizeFolderPath
 import com.ella.music.ui.navigation.Screen
 import java.util.Locale
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -190,6 +191,7 @@ fun MetadataCategoryScreen(
     // the screen — so result scrolling can never overwrite the page position.
     val searchGridState = rememberSearchGridState(searchExpanded, searchQuery)
     val activeGridState = if (searchExpanded) searchGridState else gridState
+    CoverDecodeScrollGuard(activeGridState)
     val scope = rememberCoroutineScope()
     val saveScope = context.findComponentActivity()?.lifecycleScope ?: scope
     val currentSelectionKeys = remember(displayedItems) { displayedItems.map { it.name } }

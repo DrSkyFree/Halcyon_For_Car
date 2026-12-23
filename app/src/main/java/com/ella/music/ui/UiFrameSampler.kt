@@ -62,6 +62,18 @@ internal class UiFrameSampler {
         visualizerFrames += 1
     }
 
+    /**
+     * 当前预期的可视化帧率；0 表示「不期待有可视化帧」。
+     *
+     * 没有这个标志时，visFps 为 0 只是因为可视化没开（或页面不可见），
+     * 不能当成异常告警，否则会满屏打印。
+     *
+     * 用「预期帧率」而不是布尔量，是因为不同样式的刷新频率本来就不一样：
+     * 逐帧驱动的样式应当接近屏幕刷新率，而 RawS 频谱样式按设计只跑约 20fps。
+     */
+    @Volatile
+    var visualizerExpectedFps: Float = 0f
+
     private val recent = ArrayDeque<UiFrameSample>()
 
     /** 取走并重置当前窗口的统计。 */
@@ -118,6 +130,14 @@ internal class UiFrameSampler {
 
         /** 堆占用超过这个值提醒（车机堆很小）。 */
         const val HIGH_HEAP_MB = 40f
+
+        /**
+         * 可视化帧率低于这个值就提醒。
+         *
+         * 可视化是主视觉，它的帧率低于界面帧率时画面会明显滞后；
+         * 车机实测 visFps±30 → 可视化比界面慢半拍。
+         */
+        const val LOW_VIS_FPS = 45f
 
         /** 导出时保留的最近样本数。 */
         const val MAX_RECENT_SAMPLES = 12
@@ -194,9 +214,13 @@ internal fun UiFrameStatsProbe(context: android.content.Context) {
                 }
                 val sample = sampler.takeSample()
                 if (sample.windowMs <= 0L) continue
+                val expectedVisFps = sampler.visualizerExpectedFps
+                val visualizerLagging = expectedVisFps > 0f &&
+                    sample.visualizerFps < expectedVisFps
                 if (sample.fps < UiFrameSampler.LOW_FPS ||
                     sample.heapUsedMb > UiFrameSampler.HIGH_HEAP_MB ||
-                    sample.longestFrameMs > UiFrameSampler.JANK_FRAME_MS * 4f
+                    sample.longestFrameMs > UiFrameSampler.JANK_FRAME_MS * 4f ||
+                    visualizerLagging
                 ) {
                     AppLogStore.warn(
                         context,

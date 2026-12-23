@@ -40,8 +40,10 @@ internal class CenteredSpectrumMotion(count: Int = 64) {
 
     fun advance(target: FloatArray, seconds: Float) {
         val frames = seconds.coerceIn(0f, .1f) * 60f
-        val rise = 1f - .92f.pow(frames)
-        val decay = .98f.pow(frames)
+        // 平滑系数以“每 1/60 秒”为单位，因此在 60/120Hz 下结果一致。
+        // 上升曲线改得更利落：旧的约 208ms 时常让画面跟不上音乐，看起来总慢半拍。
+        val rise = 1f - .86f.pow(frames)
+        val decay = .96f.pow(frames)
         for (i in levels.indices) {
             val next = target.getOrElse(i) { 0f }
             levels[i] = if (next > levels[i]) levels[i] + (next - levels[i]) * rise else levels[i] * decay

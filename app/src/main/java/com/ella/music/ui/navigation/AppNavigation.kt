@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -561,15 +563,19 @@ internal fun AppNavigation(
         }) com.ella.music.MAIN_PAGES_ROUTE else initialStartDestination,
         modifier = Modifier.fillMaxSize(),
             enterTransition = {
-                fadeIn(animationSpec = tween(300)) + slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start, tween(300)
+                // 进页过渡：整页滑动会在每帧重新布局整页，车机上代价很大。
+                // 改成淡入 + 轻微缩放：不再整页位移，时长也略短一点。
+                fadeIn(animationSpec = tween(200)) + scaleIn(
+                    initialScale = 0.98f,
+                    animationSpec = tween(200)
                 )
             },
-            exitTransition = { fadeOut(animationSpec = tween(300)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(300)) },
+            exitTransition = { fadeOut(animationSpec = tween(180)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(200)) },
             popExitTransition = {
-                fadeOut(animationSpec = tween(300)) + slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End, tween(300)
+                fadeOut(animationSpec = tween(180)) + scaleOut(
+                    targetScale = 0.98f,
+                    animationSpec = tween(180)
                 )
             },
             predictivePopEnterTransition = {

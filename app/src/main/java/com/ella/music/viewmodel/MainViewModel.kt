@@ -60,6 +60,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         /** U 盘事件去抖窗口：一次插拔的多个广播合并成一次重扫。 */
         private const val USB_VOLUME_RESCAN_DEBOUNCE_MS = 1_500L
+
+        /**
+         * 扫描结束后延迟多久再预热曲库分析缓存。
+         * 3 秒足够让刚落地的界面与进播放页动画先跑过去。
+         */
+        private const val LIBRARY_ANALYSIS_PREWARM_DELAY_MS = 3_000L
     }
 
     val repository = MusicRepository.getInstance(application)
@@ -118,6 +124,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var scanJob: Job? = null
     private var cachedLibraryLoadJob: Job? = null
     private var searchSnapshotPrewarmJob: Job? = null
+    private var libraryAnalysisPrewarmJob: Job? = null
     private var autoScanRequested = false
     @Volatile private var usbVolumeRescanJob: Job? = null
     @Volatile private var incrementalRescanPending = false
@@ -299,9 +306,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             repository.emitScanSummary(summary)
             preloadLibrarySearchSnapshot()
-            withContext(Dispatchers.IO) {
-                prewarmLibraryAnalysisCache(getApplication(), songs.value, this@MainViewModel)
-            }
+            scheduleLibraryAnalysisPrewarm()
         }
     }
 
@@ -407,8 +412,27 @@ summary
         }
         repository.emitScanSummary(completedSummary)
         preloadLibrarySearchSnapshot()
-        withContext(Dispatchers.IO) {
-            prewarmLibraryAnalysisCache(getApplication(), songs.value, this@MainViewModel)
+        scheduleLibraryAnalysisPrewarm()
+    }
+
+    /**
+     * 扫描结束后延迟预热「曲库分析缓存」。
+     *
+     * 之前是扫描一结束就立即在 IO 线程上遍历整库并解析标签，
+     * 这与刚刚落地的界面拉互、进播放页的动画抢同一核相，
+     * 是车机上 App CPU 常驻 140%+、帧率掉到 30fps 的主因之一。
+     * 现在放到 [LIBRARY_ANALYSIS_PREWARM_DELAY_MS] 之后再做，让界面先行稳下来；
+     * 期间若有新的扫描开始，则直接放弃这次预热。
+     */
+    private fun scheduleLibraryAnalysisPrewarm() {
+        libraryAnalysisPrewarmJob?.cancel()
+        libraryAnalysisPrewarmJob = viewModelScope.launch {
+            delay(LIBRARY_ANALYSIS_PREWARM_DELAY_MS)
+            // 新扫描已经开始：不要在它边上再跑一遍分析。
+            if (scanJob?.isActive == true || isScanning.value) return@launch
+            withContext(Dispatchers.IO) {
+                prewarmLibraryAnalysisCache(getApplication(), songs.value, this@MainViewModel)
+            }
         }
     }
 

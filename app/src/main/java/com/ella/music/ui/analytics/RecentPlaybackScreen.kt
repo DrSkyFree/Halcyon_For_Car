@@ -133,6 +133,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import com.ella.music.ui.components.ellaBottomContentPadding
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 internal enum class RecentPlaybackTab(val routeValue: String, val labelRes: Int) {
     Collection("collection", R.string.recent_playback_tab_collection),
@@ -638,6 +639,8 @@ fun RecentPlaybackScreen(
             // the screen — so result scrolling can never overwrite the page position.
             val pageSearchListState = rememberSearchListState(searchActive, searchQuery)
             val pageActiveListState = if (searchActive) pageSearchListState else pageListState
+            CoverDecodeScrollGuard(pageActiveListState)
+
             // Turning the date header on (or rows arriving) inserts an item above the first row;
             // the list keeps its anchor on that row, which hid the header above the viewport.
             // If the list was at the top, stay at the very top.

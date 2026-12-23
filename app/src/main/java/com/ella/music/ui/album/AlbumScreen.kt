@@ -107,6 +107,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.ella.music.data.LibraryAlbumAggregator
 import com.ella.music.ui.components.ellaBottomContentPadding
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 fun AlbumScreen(
@@ -469,6 +470,7 @@ fun AlbumScreen(
             // the screen — so result scrolling can never overwrite the page position.
             val searchGridState = rememberSearchGridState(searchExpanded, searchQuery)
             val activeGridState = if (searchExpanded) searchGridState else gridState
+            CoverDecodeScrollGuard(activeGridState)
             var fastScrollJob by remember { mutableStateOf<Job?>(null) }
             LaunchedEffect(scrollToTopRequest) {
                 if (scrollToTopRequest > 0) activeGridState.animateScrollToItem(0)

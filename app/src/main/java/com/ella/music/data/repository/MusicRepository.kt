@@ -154,6 +154,8 @@ class MusicRepository(private val context: Context) {
 
     fun startScanning() {
         scanProgressState.start()
+        // 扫描期间推迟封面解码：解析标签和缩略图会和界面抢 CPU（车机 8 核、堆仅 50MB）。
+        com.ella.music.data.CoverDecodeGate.setScanning(true)
     }
 
     fun emitScanSummary(summary: MusicScanSummary) {
@@ -162,6 +164,7 @@ class MusicRepository(private val context: Context) {
 
     fun finishScanning() {
         scanProgressState.finish()
+        com.ella.music.data.CoverDecodeGate.setScanning(false)
     }
 
     fun clearInMemoryLibrary() {

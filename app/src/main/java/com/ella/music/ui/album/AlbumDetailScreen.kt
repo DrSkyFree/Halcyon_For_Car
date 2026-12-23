@@ -107,6 +107,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 fun AlbumDetailScreen(
@@ -423,6 +424,7 @@ fun AlbumDetailScreen(
     // the screen — so result scrolling can never overwrite the page position.
     val searchListState = rememberSearchListState(searchExpanded, searchQuery)
     val activeListState = if (searchExpanded) searchListState else listState
+    CoverDecodeScrollGuard(activeListState)
     val albumSongHeaderCount = 2
     val showSongSideIndex = !selection.selectionMode &&
         sortMode in setOf(

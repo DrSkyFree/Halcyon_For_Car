@@ -29,5 +29,7 @@ local.properties
 *.keystore
 .workbuddy
 /.analysis
+# 车机性能基线脚本的输出目录（含设备数据，不要入库）
+/perf-probe-*/
 HANDO
 .mavis/

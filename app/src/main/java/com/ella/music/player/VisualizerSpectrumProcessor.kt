@@ -24,7 +24,22 @@ internal class VisualizerSpectrumFrame(
     val samplingRateHz: Int,
     val peak: Float,
     val timestampNanos: Long,
-)
+    private val onReleased: ((ByteArray) -> Unit)? = null
+) {
+    private val released = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * 释放这帧的字节数组。
+     *
+     * 消费方把字节读进自己的缓冲后就可以调用它，
+     * 然后生产者并不会再动这个数组。重复调用是安全的。
+     */
+    fun release() {
+        if (released.compareAndSet(false, true)) {
+            onReleased?.invoke(fft)
+        }
+    }
+}
 
 /**
  * Publishes the newest spectrum frame for the player UI.
@@ -312,14 +327,16 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
 
     private fun runSpectrumWorker() {
         var consumed = 0
+        var lastCursor = -1
         while (workerRunning) {
             val cursor = writeCursor
-            val available = (cursor - consumed + RING_SIZE) % RING_SIZE
-            if (available < fftSize) {
+            // 没有界面在看频谱就不算 FFT：把已写入的样本丢掉，线程长睡。
+            if (!VisualizerSpectrumBus.consumerActive) {
+                consumed = cursor
                 synchronized(workerLock) {
                     if (workerRunning) {
                         try {
-                            workerLock.wait(60L)
+                            workerLock.wait(IDLE_WAIT_MS)
                         } catch (interrupted: InterruptedException) {
                             Thread.currentThread().interrupt()
                             break
@@ -328,11 +345,30 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
                 }
                 continue
             }
-            // 没有界面在看频谱就不算 FFT，线程在这里停住等下一次唤醒。
-            if (!VisualizerSpectrumBus.consumerActive) {
-                consumed = cursor
+            val available = (cursor - consumed + RING_SIZE) % RING_SIZE
+            if (available < fftSize) {
+                synchronized(workerLock) {
+                    if (workerRunning) {
+                        try {
+                            // 关键：等「刚好够一窗」的时间，而不是固定 60ms。
+                            // 固定 60ms 会把频谱帧率锁在 16fps 左右（窗口本身只要 ~23ms），
+                            // 画面看起来就总是慢半拍。
+                            // 音频没有再进来（暂停、转曲）时不要频繁唤醒：长久睡。
+                            val waitMs = if (cursor == lastCursor) {
+                                IDLE_WAIT_MS
+                            } else {
+                                millisUntilWindowReady(available)
+                            }
+                            workerLock.wait(waitMs)
+                        } catch (interrupted: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            break
+                        }
+                    }
+                }
                 continue
             }
+            lastCursor = cursor
             // Take the newest window. The writer is at least one window ahead, so the copy
             // is stable; a lapping writer would only mix a few boundary samples.
             val start = (cursor - fftSize + RING_SIZE) % RING_SIZE
@@ -344,6 +380,19 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
             consumed = cursor
             publishFrame()
         }
+    }
+
+    /**
+     * 还要多少毫秒才能攒够一窗 FFT 样本。
+     *
+     * 44.1kHz 下一窗 1024 点约 23ms；按采样率算出真实等待时间，
+     * 频谱帧率就能对上采样率，而不是被一个固定的长等待压住。
+     */
+    internal fun millisUntilWindowReady(available: Int, rateHz: Int = sampleRateHz): Long {
+        val missing = (fftSize - available).coerceAtLeast(1)
+        val rate = if (rateHz > 0) rateHz else DEFAULT_SAMPLE_RATE_HZ
+        val millis = missing * 1000L / rate
+        return millis.coerceIn(1L, MAX_WAIT_MS)
     }
 
     private var peakEnvelope = 0f
@@ -359,7 +408,8 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
         // instead of the absolute level, so it is identical at any device volume.
         peakEnvelope = max(peak, peakEnvelope * PEAK_DECAY)
         val scale = 127f / max(peakEnvelope, MIN_PEAK)
-        val bytes = ByteArray(fftSize)
+        // 复用已释放的字节数组：频率提高后每帧新建一个 1KB 数组会持续制造垃圾。
+        val bytes = bufferPool.poll() ?: ByteArray(fftSize)
         for (bin in 0 until fftSize / 2) {
             val scaled = (magnitudes[bin] * scale).roundToInt().coerceIn(-128, 127)
             bytes[bin * 2] = scaled.toByte()
@@ -371,9 +421,18 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
                 samplingRateHz = sampleRateHz,
                 peak = peak.coerceIn(0f, 1f),
                 timestampNanos = System.nanoTime(),
+                onReleased = { buffer -> bufferPool.offer(buffer) }
             )
         )
     }
+
+    /**
+     * 已释放的字节数组。
+     *
+     * 消费方读完一帧就会释放它，生产者下一帧再取用，
+     * 因此不会出现“读的时候被覆盖”的情况。
+     */
+    private val bufferPool = java.util.concurrent.ConcurrentLinkedQueue<ByteArray>()
 
     private companion object {
         const val FFT_SIZE = 1024
@@ -383,6 +442,12 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
         const val PEAK_DECAY = 0.92f
         /** Below this content peak the bins keep their absolute scale instead of being boosted. */
         const val MIN_PEAK = 0.02f
+        /** Longest sleep while no screen consumes the spectrum. */
+        const val IDLE_WAIT_MS = 60L
+        /** Upper bound for the "wait until the next window is ready" sleep. */
+        const val MAX_WAIT_MS = 60L
+        /** Fallback sample rate before the pipeline reports the real one. */
+        const val DEFAULT_SAMPLE_RATE_HZ = 44_100
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

@@ -1,3 +1,55 @@
+# 0.2.55
+
+本版针对车机上实测出的三个问题：扫描抢 CPU、进播放页卡顿、可视化慢半拍。
+所有改动都带一个可量化的侧面：扫描并发上限、解码闸门、频谱帧率。
+
+中文更新日志
+
+### 变更
+
+- **扫描并发从 6 降到 2**：车机 8 核上一次全量扫描会把 App CPU 拉到 140%+ 并拖漆界面帧率。元数据解析以 IO 为主，2 个并发已经能喂饱扫描速度。
+- **扫描结束后的曲库分析预热延迟 3 秒**：之前扫描一结束就在 IO 线程上遍历整库解析标签，与刚刚落地的界面拉互、进播放页动画抢同一核相。现在放到 3 秒之后再做；期间若有新扫描开始，直接放弃这次预热。
+- **滚动与扫描期间推迟列表封面解码**：封面解码会读文件并解码，与界面抢 CPU。现在滚动（包括惯性滚动）与扫描期间先不解码，滑动停下再补上。等待最长 3 秒，到时必然解码，封面不会永久空着。播放页与小小播放器的封面不排队，永远立即出现。
+- **进播放页开启动画变快**（240ms）：进播放页是覆盖层开启动画，这段时间内要重画整个封面与布局。
+- **路由过渡不再整页滑动**：改为淡入 + 轻微缩放（200ms）。整页滑动需要每帧重新布局整页，车机上代价很大。
+- **频谱帧率从约 16fps 提到约 43fps**：以前频谱工作线程固定等 60ms 才算一帧，把帧率锁低了。现在按采样率算出「恰好够一窗」的时间，图画才能跟上音乐。
+- **可视化更跟着音乐**：中心频谱的上升曲线改得更利落，旧的约 208ms 时常让画面觉得慢半拍。
+- **频谱不再每帧新建数组**：车机堆只有约 50MB，频率提高后每帧的临时数组会持续制造垃圾。映射结果写进复用的缓冲，频谱字节数组也在消费方读完后释放回去复用。
+- **visFps 单独告警**：可视化开启、页面可见且正在播放时，若可视化帧率低于 45 则记一条警告。之前只看界面帧率，可视化慢半拍看不出来。未开或暂停时不会该报警。
+
+### 新增
+
+- **车机性能基线脚本** `tools/car-perf-probe.ps1`：一键采集帧统计、GC、CPU、内存与应用自身的帧统计，输出到时间戳目录侾于版本间对比。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1031 项，4 项跳过），新增「封面解码闸门」用例。
+- 模拟器（car1080p，1920x1080，Android 9.0）验收：曲库滚动、进播放页与封面展示正常。
+
+English changelog
+
+### Changes
+
+- **Scan concurrency reduced from 6 to 2**: one full scan on the 8-core head unit pushed the app above 140% CPU and dragged the UI down. Metadata parsing is IO-bound, so 2 workers already keep the scan fed.
+- **Library analysis prewarm delayed by 3 s after a scan**: it used to walk the whole library and parse tags on an IO thread the moment the scan ended, competing with the UI that had just landed. It now runs 3 seconds later, and is skipped entirely if a new scan starts in the meantime.
+- **List cover decoding deferred while scrolling or scanning**: decoding a cover reads files and burns CPU that the UI needs. New rows are decoded after the scroll stops instead (fling included). The wait is bounded at 3 s so a cover is never left blank forever. Player and mini-player covers never queue behind the gate.
+- **Faster player open animation (240 ms)**: the player opens as an overlay, and that animation has to redraw the whole cover and layout every frame.
+- **Route transitions no longer slide the whole page**: they now cross-fade with a slight scale (200 ms). Sliding a whole page relayouts it on every frame, which is expensive on a head unit.
+- **Spectrum frame rate raised from ~16 fps to ~43 fps**: the spectrum worker used to wait a fixed 60 ms per frame, which capped the frame rate. It now waits exactly long enough for the next window, so the picture can actually keep up with the music.
+- **The spectrum follows the music more closely**: the centred spectrum rises faster (the old ~208 ms time constant made it look half a beat behind).
+- **No more per-frame arrays in the spectrum**: the head unit heap is only ~50 MB, and the higher frame rate would have multiplied that garbage. The mapping results now go into reused buffers, and the spectrum byte array is handed back for reuse once the UI has read it.
+- **visFps is now reported on its own**: when the visualizer is on, the page is visible and audio is playing, a visualizer frame rate below 45 is logged as a warning. Previously only the UI frame rate was watched, so a half-beat-late visualizer went unnoticed. Nothing is logged when the visualizer is off or paused.
+
+### Added
+
+- **Head unit performance baseline script** `tools/car-perf-probe.ps1`: collects frame stats, GC, CPU, memory and the app
+s own frame counters in one run, into a timestamped folder for version-to-version comparison.
+
+### Verification
+
+- Build passes; the full unit test suite is green (app 1031 tests, 4 skipped), including new coverage for the cover-decode gate.
+- Emulator (car1080p, 1920x1080, Android 9.0): library scrolling, the player page and cover rendering behave as expected.
+
 # 0.2.54
 
 本版按车机日志的实测数据收敛后台扫描：默认关闭「曲库下拉自动扫描」「进曲库自动刷新」「U 盘插拔自动扫描」，并新增「增量扫描」按钮；车机上的 CPU 占用与掉帧是曲库滑动与进播放页卡顿的主因。

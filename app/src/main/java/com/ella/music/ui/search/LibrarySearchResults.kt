@@ -39,6 +39,7 @@ import com.ella.music.ui.artist.selectArtistCoverSong
 import com.ella.music.viewmodel.MainViewModel
 import com.ella.music.viewmodel.MetadataCategoryItem
 import com.ella.music.viewmodel.PlayerViewModel
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 @Composable
 internal fun LibrarySearchResultsPane(
@@ -97,6 +98,8 @@ internal fun LibrarySearchResultsPane(
         return
     }
     val dragListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    CoverDecodeScrollGuard(dragListState)
+
     // A still-focused search field re-opens the IME on the first list drag (#742).
     // Drop focus the moment the user starts scrolling so scrolling stays a pure gesture.
     val focusManager = LocalFocusManager.current

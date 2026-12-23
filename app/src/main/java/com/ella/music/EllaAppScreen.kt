@@ -359,7 +359,10 @@ fun EllaApp(
             playerOpenAnim.animateTo(
                 targetValue = target,
                 animationSpec = tween(
-                    durationMillis = if (showPlayerOverlay) 320 else 240,
+                    // 进播放页是覆盖层开启动画，不是 NavHost 路由过渡。
+                    // 这段时间内要重画整个封面与布局，车机 8 核上相当贵：
+                    // 320ms 的滚动会把进页前的帧率拉低，因此改为 240ms。
+                    durationMillis = if (showPlayerOverlay) 240 else 200,
                     easing = if (showPlayerOverlay) {
                         CubicBezierEasing(0.20f, 0.95f, 0.22f, 1f)
                     } else {

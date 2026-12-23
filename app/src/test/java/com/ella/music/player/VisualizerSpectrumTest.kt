@@ -112,6 +112,27 @@ class VisualizerSpectrumTest {
         assertTrue("strongest $strongestValue", strongestValue > 90)
     }
 
+    @Test fun spectrumWorkerWaitsOnlyUntilTheNextWindowIsReady() {
+        val processor = VisualizerSpectrumAudioProcessor()
+        // 1024 samples at 44.1 kHz is about 23 ms. The old fixed 60 ms wait capped the
+        // spectrum at ~16 fps, which is what made the picture look half a beat behind.
+        val full = processor.millisUntilWindowReady(available = 0, rateHz = 44_100)
+        assertTrue("full window wait was  ms", full in 20L..26L)
+        // Half a window already there -> about half the wait.
+        val half = processor.millisUntilWindowReady(available = 512, rateHz = 44_100)
+        assertTrue("half window wait was  ms", half in 10L..14L)
+        // 48 kHz is slightly faster.
+        val at48k = processor.millisUntilWindowReady(available = 0, rateHz = 48_000)
+        assertTrue("48k wait was  ms", at48k in 19L..24L)
+    }
+
+    @Test fun spectrumWorkerWaitIsBounded() {
+        val processor = VisualizerSpectrumAudioProcessor()
+        // A stalled or absurd sample rate must not turn into a very long sleep.
+        val wait = processor.millisUntilWindowReady(available = 0, rateHz = 1)
+        assertTrue("wait was  ms", wait in 1L..60L)
+    }
+
     @Test fun mutedPlaybackStillProducesASpectrum() {
         // A muted device only changes the output mix, never the decoded PCM, so the
         // published spectrum stays identical.

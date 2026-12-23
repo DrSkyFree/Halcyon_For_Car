@@ -104,6 +104,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.ella.music.ui.components.ellaBottomContentPadding
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 private data class ArtistListAggregate(
     val artists: List<Artist> = emptyList(),
@@ -653,6 +654,7 @@ fun ArtistListScreen(
             }
             val showArtistSideIndex = filteredArtists.size > 30
             val activeListState = if (searchExpanded) searchListState else listState
+            CoverDecodeScrollGuard(activeListState)
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = activeListState,

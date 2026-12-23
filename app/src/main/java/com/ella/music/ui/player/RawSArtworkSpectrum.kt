@@ -75,9 +75,30 @@ internal fun rawsArtworkSpectrumTargets(
     bandCount: Int = RAWS_ARTWORK_BAND_COUNT
 ): FloatArray {
     val out = FloatArray(bandCount.coerceAtLeast(0))
+    rawsArtworkSpectrumTargets(fft, samplingRateHz, bandCount, out)
+    return out
+}
+
+/**
+ * 同上，但把结果写进调用方的缓冲。
+ *
+ * 频谱每帧都要跑一次；若每帧新建一个 112 元的数组，
+ * 就会持续制造垃圾（车机堆只有约 50MB）。
+ */
+internal fun rawsArtworkSpectrumTargets(
+    fft: ByteArray,
+    samplingRateHz: Int,
+    bandCount: Int,
+    out: FloatArray
+) {
     val fftSize = fft.size
     val lastBin = fftSize / 2 - 1
-    if (lastBin < 1 || bandCount <= 0) return out
+    if (lastBin < 1 || bandCount <= 0) {
+        out.fill(0f, 0, minOf(bandCount, out.size))
+        return
+    }
+    // 复用的缓冲里会留上上一帧的值，必须先清零。
+    out.fill(0f, 0, minOf(bandCount, out.size))
     val sampleRate = (if (samplingRateHz > 0) samplingRateHz else 44_100).toFloat()
     val maxFrequency = min(RAWS_MAX_FREQUENCY_HZ, sampleRate * 0.49f)
         .coerceAtLeast(RAWS_MIN_FREQUENCY_HZ * 2f)
@@ -108,7 +129,6 @@ internal fun rawsArtworkSpectrumTargets(
         val tilt = 1.06f - 0.16f * highT
         out[band] = (normalized.pow(1.45f) * tilt).coerceIn(0f, 1f)
     }
-    return out
 }
 
 /**

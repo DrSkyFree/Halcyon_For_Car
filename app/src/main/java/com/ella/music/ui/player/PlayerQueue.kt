@@ -72,6 +72,7 @@ import com.ella.music.ui.playlist.ImmediateOrLongPressDragGestureDetector
 import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.display.touchTargetSize
 import com.ella.music.ui.display.touchTargetTextSize
+import com.ella.music.ui.components.CoverDecodeScrollGuard
 
 internal data class QueueEntry(
     val stableKey: String,
@@ -180,6 +181,7 @@ internal fun PlayerQueueMenu(
         ).visibleIds(com.ella.music.data.ActionMenuIds.queueToolbarDefaults)
     }
     val listState = rememberLazyListState()
+    CoverDecodeScrollGuard(listState)
     val scope = rememberCoroutineScope()
     val rememberQueueScroll by settingsManager.queueRememberScrollPosition.collectAsState(initial = false)
     // Compute from the rows on every recomposition: the upstream queue may mutate its backing

@@ -140,12 +140,21 @@ internal fun coneStringY(height: Float, displacement: Float, halfThickness: Floa
  * 直接写进 [out]（不再每帧新建 List，车机堆很小）。
  */
 internal fun coneSpectrumTargets(fft: ByteArray, out: FloatArray) {
+    coneSpectrumTargets(fft, out, FloatArray(CONE_BAND_COUNT))
+}
+
+/**
+ * 同上，但把临时数组放到调用方保留的缓冲里。
+ *
+ * 岁机只有约 50MB 堆，每帧新建数组会持续制造垃圾；
+ * 频谱帧率提高后这里每秒要分配的数组也跟着变多，所以给调用方一个复用的缓冲。
+ */
+internal fun coneSpectrumTargets(fft: ByteArray, out: FloatArray, raw: FloatArray) {
     val bins = fft.size / 2
     if (bins < 2) {
         out.fill(0f)
         return
     }
-    val raw = FloatArray(64)
     var start = 1
     val logMax = ln((bins - 1).toDouble())
     for (i in raw.indices) {
@@ -157,14 +166,19 @@ internal fun coneSpectrumTargets(fft: ByteArray, out: FloatArray) {
         raw[i] = (peak / 180f).coerceIn(0f, 1f)
         start = end + 1
     }
-    val kernel = floatArrayOf(.1f, .2f, .4f, .2f, .1f)
     for (i in out.indices) {
         var sum = 0f
         var weight = 0f
-        for (j in kernel.indices) {
+        for (j in CONE_KERNEL.indices) {
             val k = i + j - 2
-            if (k in raw.indices) { sum += raw[k] * kernel[j]; weight += kernel[j] }
+            if (k in raw.indices) { sum += raw[k] * CONE_KERNEL[j]; weight += CONE_KERNEL[j] }
         }
         out[i] = if (weight > 0f) sum / weight else 0f
     }
 }
+
+/** ConePlayer 的五点平滑核。只读，所以可以全局共享，不要每帧重建。 */
+private val CONE_KERNEL = floatArrayOf(.1f, .2f, .4f, .2f, .1f)
+
+/** 带数的频谱分箱数。 */
+internal const val CONE_BAND_COUNT = 64
