@@ -304,8 +304,6 @@ fun PlayerScreen(
     val setAudioVisualizerEnabled: (Boolean) -> Unit = { enabled ->
         scope.launch { settingsManager.setAudioVisualizerEnabled(enabled) }
     }
-    // Shared by the bottom visualizer and the cover artwork slots of the RawS cover-overlay style.
-    val coverVisualizerHost = remember { PlayerCoverVisualizerHost() }
     val deletePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -429,7 +427,6 @@ fun PlayerScreen(
               LocalPlayerContentColor provides palette.onBackground,
               LocalPlayerTimelinePlaying provides isPlaying,
               LocalPlayerSurfaceActive provides playerVisible,
-              LocalPlayerCoverVisualizerHost provides coverVisualizerHost,
               LocalPlayerLyricPositionProvider provides remember(playerViewModel) { playerViewModel::livePositionMs },
               // #727: lyric-driven scrubs (the opening blank row) write their preview
               // fraction here so every seek bar inside the player shows it.
@@ -764,11 +761,10 @@ fun PlayerScreen(
             AudioVisualizer(
                 enabled = effectiveAudioVisualizerEnabled && playerVisible,
                 isPlaying = isPlaying,
-                positionMs = currentPosition,
+                // 切歌时立刻清零重画，不让上一首的形状拖尾。
+                trackKey = currentSong?.id ?: 0L,
                 opacity = audioVisualizerOpacity,
                 accent = palette.onBackground,
-                // The landscape host hides the portrait cover; draw the cover style at the bottom.
-                coverOverlayAllowed = !landscapeState.expanded,
                 modifier = Modifier
                     .align(androidx.compose.ui.Alignment.BottomCenter)
 

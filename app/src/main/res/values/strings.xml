@@ -276,10 +276,6 @@
     <string name="player_visualizer_style">可视化样式</string>
     <string name="player_visualizer_style_flow">流光曲线</string>
     <string name="player_visualizer_style_raws_spectrum">镜像频谱</string>
-    <string name="player_visualizer_style_particles">律动粒子</string>
-    <string name="player_visualizer_style_strings">共鸣琴弦</string>
-    <string name="player_visualizer_style_classic_bars">经典柱状</string>
-    <string name="player_visualizer_style_water_ripple">律动水波</string>
     <string name="player_progress_style">进度条样式</string>
     <string name="player_progress_style_glow">流光</string>
     <string name="player_progress_style_waveform">波形</string>

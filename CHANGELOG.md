@@ -1,3 +1,51 @@
+# 0.2.57
+
+可视化只保留两种样式：流光曲线与镜像频谱。原来的律动粒子、共鸣琴弦、经典柱状、律动水波、封面覆盖全部下线（渲染代码、设置项、字符串与旧设备残留数据一并清除），并把留下的两种样式在响应性与帧率上做了一轮改造。
+
+中文更新日志
+
+### 变更
+
+- **可视化样式裁剪到两种**：设置 → 可视化样式只剩「流光曲线」「镜像频谱」。被裁的五种样式连同渲染实现、观感预设、参数记录与字符串一并删除；旧设备上选过这些样式的，升级后自动落到流光曲线，切换样式时会把它们留在设置里的参数记录一并清掉。
+- **镜像频谱帧率 15 → 约 50**：以前画面由 50ms 的采集节拍驱动，只有 15fps，在 1080p 车机大屏上比界面慢半拍。现在取帧节拍与频谱发布节奏对齐（约 50 帧/秒），画面与界面同步；同时补上「快起慢落」平滑，柱子不再逐帧跳动。
+- **流光曲线更跟手**：上升曲线从约 110ms 提到约 58ms 到达 63%，回落保持柔；切歌时立刻清零重画，不再拖着上一首的形状退场。
+- **切歌响应**：当前曲目 id 传进可视化，检测到切歌后下一帧（≤16ms）就是新歌的画面；FFT 窗长从 1024 点降到 512 点，端到端延迟再省约 10ms。
+- **每帧分配清零**：镜像频谱的柱体渐变与柔化描边对象改为常驻复用，不再每帧新建。
+- **帧循环收敛**：每种样式只剩一个帧计数写入源，重绘不再被两条循环各触发一次。
+
+### 说明
+
+- 频谱发布节奏与 FFT 窗长解耦：窗长变短后发布仍保持约 50 帧/秒，保证消费端不漏帧——漏掉的帧不会归还字节池，1KB 数组就会退化成每帧新建。
+- 柔化描边在模糊开启时逐层加宽，层数 = min(6, 1+模糊dp/7)；关模糊时不再画描边层，绘制量保持最低。
+- 被裁样式的「每个样式各记一套参数」机制保留：流光曲线与镜像频谱仍各自记住高度、彩虹、透明度与模糊的手动值。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（新增流光曲线上升速度、镜像频谱帧率无关平滑、发布节奏闸门、样式迁移用例）。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）验收：见提交说明。
+
+English changelog
+
+### Changes
+
+- **Visualizer trimmed to two styles**: Settings → Visualizer style now only offers "Flow curve" and "Mirror spectrum". The five removed styles (particles, strings, classic bars, water ripple, cover overlay) are gone together with their renderers, presets, per-style parameter records and strings; devices that had picked one of them fall back to the flow curve, and their leftover parameter records are cleared the next time the style is switched.
+- **Mirror spectrum frame rate 15 → ~50**: the picture used to be driven by a 50 ms capture tick (15 fps), which lagged half a beat behind the UI on a 1080p head unit. Capture and publish cadences are now aligned (~50 fps), and a fast-attack / slow-release smoothing keeps the columns from flickering.
+- **Flow curve feels tighter**: the rise curve reaches 63% in ~58 ms instead of ~110 ms (release stays soft), and a track change resets the shape immediately instead of trailing the previous song.
+- **Track-change response**: the current track id is handed to the visualizer, so the new song's picture appears within one frame (≤16 ms); the FFT window shrank from 1024 to 512 points, saving another ~10 ms of end-to-end latency.
+- **Zero per-frame allocation**: the mirror spectrum's column gradient and the soft-blur stroke objects are built once and reused instead of per frame.
+- **One frame counter per style**: each style now has a single writer for the frame counter, so the canvas is no longer invalidated twice per frame.
+
+### Notes
+
+- The publish cadence is decoupled from the FFT window size: with a shorter window publishing still stays at ~50 fps so the consumer never misses a frame - a missed frame is never returned to the byte pool and the 1 KB array would degrade into a per-frame allocation.
+- With blur enabled the halo is drawn in widening layers (min(6, 1 + blur dp / 7) layers); with blur off no stroke layer is drawn at all.
+- The per-style parameter records stay: flow curve and mirror spectrum each keep their own height, rainbow, opacity and blur values.
+
+### Verification
+
+- Build passes; the full unit test suite is green, with new cases for the flow curve rise speed, frame-rate-independent smoothing, the publish cadence gate and the style migration.
+- Emulator (car1080p, 1920x1080, Android 9.0): see the release notes.
+
 # 0.2.56
 
 本版按车机日志（1169 首曲库实测）处理两个卡顿根源：封面位图内存与整库歌词扫描。可视化本身已不背锅——0.2.55 之后 visFps 与界面帧率完全同步。

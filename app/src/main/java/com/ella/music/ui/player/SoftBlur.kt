@@ -5,10 +5,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
@@ -25,36 +26,31 @@ internal object SoftBlur {
     fun layers(blurDp: Int): Int = if (blurDp <= 0) 0 else min(MAX_LAYERS, 1 + blurDp / 7)
 }
 
-/** 同形状的多层描边，最宽的一层最淡，最后再画一遍实心本体。 */
-internal fun DrawScope.softStroke(path: Path, color: Color, width: Float, blurDp: Int) {
+/**
+ * 预先构造好的柔化描边层：最宽的一层最淡。
+ *
+ * 描边对象在样式外构造一次并复用；每帧新建 Stroke 会在车机小堆上持续制造垃圾。
+ */
+internal fun softHaloStrokes(width: Float, blurDp: Int, density: Density): Array<Stroke> {
     val layers = SoftBlur.layers(blurDp)
-    if (layers <= 0) {
-        drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        return
-    }
+    if (layers <= 0) return emptyArray()
     val spread = with(density) { (blurDp * 0.9f).dp.toPx() }
-    for (layer in layers downTo 1) {
-        val ratio = layer.toFloat() / layers
-        drawPath(
-            path,
-            color.copy(alpha = color.alpha * ((1f - ratio) * 0.42f + 0.10f)),
-            style = Stroke(width + spread * ratio, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
+    return Array(layers) { index ->
+        val ratio = (index + 1).toFloat() / layers
+        Stroke(width = width + spread * ratio, cap = StrokeCap.Round, join = StrokeJoin.Round)
     }
-    drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-/** 只画柔化光晕（不画本体），供本体需要用渐变 Brush 的场合使用。 */
-internal fun DrawScope.softStrokeHalo(path: Path, color: Color, width: Float, blurDp: Int) {
-    val layers = SoftBlur.layers(blurDp)
+/** 只画柔化光晕（不画本体），描边对象由调用方常驻复用。 */
+internal fun DrawScope.softStrokeHalo(path: Path, color: Color, strokes: Array<Stroke>) {
+    val layers = strokes.size
     if (layers <= 0) return
-    val spread = with(density) { (blurDp * 0.9f).dp.toPx() }
-    for (layer in layers downTo 1) {
-        val ratio = layer.toFloat() / layers
+    for (index in strokes.indices.reversed()) {
+        val ratio = (index + 1).toFloat() / layers
         drawPath(
             path,
             color.copy(alpha = color.alpha * ((1f - ratio) * 0.42f + 0.10f)),
-            style = Stroke(width + spread * ratio, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            style = strokes[index]
         )
     }
 }
@@ -84,23 +80,4 @@ internal fun DrawScope.softRoundRect(
         )
     }
     drawRoundRect(color, topLeft, size, cornerRadius)
-}
-
-/** 圆点的柔化。 */
-internal fun DrawScope.softCircle(color: Color, radius: Float, center: Offset, blurDp: Int) {
-    val layers = SoftBlur.layers(blurDp)
-    if (layers <= 0) {
-        drawCircle(color, radius, center)
-        return
-    }
-    val spread = with(density) { (blurDp * 0.8f).dp.toPx() }
-    for (layer in layers downTo 1) {
-        val ratio = layer.toFloat() / layers
-        drawCircle(
-            color = color.copy(alpha = color.alpha * ((1f - ratio) * 0.40f + 0.10f)),
-            radius = radius + spread * ratio,
-            center = center
-        )
-    }
-    drawCircle(color, radius, center)
 }

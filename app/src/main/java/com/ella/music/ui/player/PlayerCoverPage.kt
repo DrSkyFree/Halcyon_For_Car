@@ -540,8 +540,6 @@ internal fun CoverPlayerPage(
                     contentScale = contentScale,
                     modifier = Modifier.fillMaxSize()
                 )
-                // RawS cover-overlay visualizer, clipped by this artwork's shape.
-                PlayerCoverVisualizerSlot()
                             }
         }
 

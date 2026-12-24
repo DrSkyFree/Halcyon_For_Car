@@ -67,6 +67,8 @@ class SettingsManager(private val context: Context) :
         context.dataStore.edit { preferences -> preferences.clear() }
     }
 
+
+
     fun recentPlaybackLimit(tab: String): Flow<Int> = context.dataStore.data.map { preferences ->
         preferences[KEY_RECENT_PLAYBACK_LIMITS].orEmpty()
             .parseRecentPlaybackMap()[tab]
@@ -309,7 +311,13 @@ class SettingsManager(private val context: Context) :
         val KEY_AUDIO_VISUALIZER_BLUR = intPreferencesKey("audio_visualizer_blur")
         /** 每种可视化样式各自的参数记录，避免切换样式时覆盖用户的手动调整。 */
         val KEY_AUDIO_VISUALIZER_STYLE_OVERRIDES =
-            (0..6).associateWith { intPreferencesKey("audio_visualizer_style_overrides_$it") }
+            (0..1).associateWith { intPreferencesKey("audio_visualizer_style_overrides_$it") }
+        /**
+         * 被裁掉的可视化样式（律动粒子 / 共鸣琴弦 / 经典柱状 / 律动水波 / 封面覆盖）留下的参数记录。
+         * 这些键名保留在这里只为清理旧设备上的残留数据，不再对应任何样式。
+         */
+        val REMOVED_AUDIO_VISUALIZER_STYLE_OVERRIDE_KEYS =
+            (2..6).map { intPreferencesKey("audio_visualizer_style_overrides_$it") }
         val KEY_AUDIO_VISUALIZER_OPACITY = intPreferencesKey("audio_visualizer_opacity")
         val KEY_AUDIO_VISUALIZER_STYLE = intPreferencesKey("audio_visualizer_style")
         val KEY_AUDIO_VISUALIZER_HEIGHT = intPreferencesKey("audio_visualizer_height")
@@ -556,12 +564,6 @@ class SettingsManager(private val context: Context) :
         const val MAX_PLAYER_WAVEFORM_PEAK_HEIGHT = 150
         const val AUDIO_VISUALIZER_STYLE_FLOW = 0
         const val AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM = 1
-        const val AUDIO_VISUALIZER_STYLE_PARTICLES = 2
-        const val AUDIO_VISUALIZER_STYLE_STRINGS = 3
-        const val AUDIO_VISUALIZER_STYLE_CLASSIC_BARS = 4
-        const val AUDIO_VISUALIZER_STYLE_WATER_RIPPLE = 5
-        /** RawS Music foreground artwork spectrum, drawn inside the album cover. */
-        const val AUDIO_VISUALIZER_STYLE_COVER_OVERLAY = 6
         const val DEFAULT_AUDIO_VISUALIZER_STYLE = AUDIO_VISUALIZER_STYLE_FLOW
         /** Percent of the default visualizer height (the flow curve's 25% of the player height). */
         const val DEFAULT_AUDIO_VISUALIZER_HEIGHT = 100
@@ -611,14 +613,12 @@ class SettingsManager(private val context: Context) :
             percent?.coerceIn(MIN_PLAYER_WAVEFORM_PEAK_HEIGHT, MAX_PLAYER_WAVEFORM_PEAK_HEIGHT)
                 ?: DEFAULT_PLAYER_WAVEFORM_PEAK_HEIGHT
 
+        /**
+         * 只剩流光曲线与镜像频谱两种样式；旧设备上选过的其它样式号一律回落到流光曲线。
+         */
         fun normalizeAudioVisualizerStyle(style: Int?): Int = when (style) {
             AUDIO_VISUALIZER_STYLE_FLOW,
-            AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM,
-            AUDIO_VISUALIZER_STYLE_PARTICLES,
-            AUDIO_VISUALIZER_STYLE_STRINGS,
-            AUDIO_VISUALIZER_STYLE_CLASSIC_BARS,
-            AUDIO_VISUALIZER_STYLE_WATER_RIPPLE,
-            AUDIO_VISUALIZER_STYLE_COVER_OVERLAY -> style
+            AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM -> style
             else -> DEFAULT_AUDIO_VISUALIZER_STYLE
         }
 

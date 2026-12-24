@@ -505,6 +505,9 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
     override suspend fun setAudioVisualizerStyle(style: Int) {
         val normalized = SettingsManager.normalizeAudioVisualizerStyle(style)
         context.dataStore.edit { prefs ->
+            // 0.2.57：被裁掉的五种样式在旧设备上留下的参数记录，切样式时顺手清掉，
+            // 不给 DataStore 里留死数据（不在启动时写，避免与其它读方抢同一个文件）。
+            SettingsManager.REMOVED_AUDIO_VISUALIZER_STYLE_OVERRIDE_KEYS.forEach { prefs.remove(it) }
             val current = SettingsManager.normalizeAudioVisualizerStyle(prefs[KEY_AUDIO_VISUALIZER_STYLE])
             prefs[KEY_AUDIO_VISUALIZER_STYLE] = normalized
             // 样式没变就不要动用户的参数，避免打开设置就把手动值冲掉。

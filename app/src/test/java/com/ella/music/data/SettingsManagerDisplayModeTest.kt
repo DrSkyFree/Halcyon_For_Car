@@ -46,22 +46,13 @@ class SettingsManagerDisplayModeTest {
             SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM,
             SettingsManager.normalizeAudioVisualizerStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM)
         )
-        assertEquals(
-            SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES,
-            SettingsManager.normalizeAudioVisualizerStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES)
-        )
-        assertEquals(
-            SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS,
-            SettingsManager.normalizeAudioVisualizerStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS)
-        )
-        assertEquals(
-            SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS,
-            SettingsManager.normalizeAudioVisualizerStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS)
-        )
-        assertEquals(
-            SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE,
-            SettingsManager.normalizeAudioVisualizerStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE)
-        )
+        // 被裁掉的五种样式（粒子 / 琴弦 / 柱状 / 水波 / 封面覆盖）一律回落到流光曲线。
+        listOf(2, 3, 4, 5, 6).forEach { removed ->
+            assertEquals(
+                SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW,
+                SettingsManager.normalizeAudioVisualizerStyle(removed)
+            )
+        }
     }
 
     @Test

@@ -49,6 +49,24 @@ internal class VisualizerSpectrumFrame(
  * while the car is muted or the music volume sits at zero, and it no longer needs the
  * microphone permission that the platform Visualizer demanded.
  */
+/**
+ * 频谱发布节奏闸门。
+ *
+ * 消费端按 16ms 取帧，发布必须比取帧慢：被跳过的帧不会归还字节池，
+ * 1KB 数组就会退化成每帧新建。窗长变短（1024→512 点）后由这里统一控速。
+ */
+internal object SpectrumPublishGate {
+    /** 发布间隔（约 50 帧/秒）。 */
+    const val INTERVAL_MS = 20L
+
+    /** 距上次发布还要等多少毫秒：0 表示可以立刻发布。 */
+    fun millisUntilAllowed(lastPublishNanos: Long, nowNanos: Long): Long {
+        if (lastPublishNanos == 0L) return 0L
+        val elapsedMs = (nowNanos - lastPublishNanos) / 1_000_000L
+        return (INTERVAL_MS - elapsedMs).coerceAtLeast(0L)
+    }
+}
+
 internal object VisualizerSpectrumBus {
     @Volatile
     private var frame: VisualizerSpectrumFrame? = null
@@ -157,6 +175,9 @@ internal class PcmFft(private val size: Int) {
 @UnstableApi
 internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     private val fftSize = FFT_SIZE
+
+    /** FFT 窗长（样本数）：测试与诊断用它对齐频谱分箱。 */
+    internal val fftWindowSize: Int get() = fftSize
     private val fft = PcmFft(fftSize)
     private val window = FloatArray(fftSize) { index ->
         (0.5 * (1.0 - cos(2.0 * PI * index / (fftSize - 1)))).toFloat()
@@ -298,6 +319,7 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     private fun resetSpectrum() {
         writeCursor = 0
         peakEnvelope = 0f
+        lastPublishNanos = 0L
         ring.fill(0f)
         VisualizerSpectrumBus.clear()
     }
@@ -346,18 +368,21 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
                 continue
             }
             val available = (cursor - consumed + RING_SIZE) % RING_SIZE
-            if (available < fftSize) {
+            // 发布节奏独立于窗长：512 点一窗只要约 11ms，若按窗长发布，消费端
+            // （16ms 一取）会漏帧；漏掉的帧不会归还字节池，1KB 数组就退化成每帧新建。
+            val publishRemainMs = millisUntilPublishAllowed()
+            if (available < fftSize || publishRemainMs > 0) {
                 synchronized(workerLock) {
                     if (workerRunning) {
                         try {
                             // 关键：等「刚好够一窗」的时间，而不是固定 60ms。
-                            // 固定 60ms 会把频谱帧率锁在 16fps 左右（窗口本身只要 ~23ms），
+                            // 固定 60ms 会把频谱帧率锁在 16fps 左右（窗口本身只要 ~11ms），
                             // 画面看起来就总是慢半拍。
                             // 音频没有再进来（暂停、转曲）时不要频繁唤醒：长久睡。
                             val waitMs = if (cursor == lastCursor) {
                                 IDLE_WAIT_MS
                             } else {
-                                millisUntilWindowReady(available)
+                                maxOf(millisUntilWindowReady(available), publishRemainMs).coerceAtLeast(1L)
                             }
                             workerLock.wait(waitMs)
                         } catch (interrupted: InterruptedException) {
@@ -378,6 +403,7 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
                     window[index]
             }
             consumed = cursor
+            lastPublishNanos = System.nanoTime()
             publishFrame()
         }
     }
@@ -385,7 +411,7 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     /**
      * 还要多少毫秒才能攒够一窗 FFT 样本。
      *
-     * 44.1kHz 下一窗 1024 点约 23ms；按采样率算出真实等待时间，
+     * 44.1kHz 下一窗 512 点约 11ms；按采样率算出真实等待时间，
      * 频谱帧率就能对上采样率，而不是被一个固定的长等待压住。
      */
     internal fun millisUntilWindowReady(available: Int, rateHz: Int = sampleRateHz): Long {
@@ -396,6 +422,13 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     }
 
     private var peakEnvelope = 0f
+
+    /** 上一次发布的时刻；发布节奏与窗长解耦，避免消费端漏帧。 */
+    private var lastPublishNanos = 0L
+
+    /** 距上次发布还要等多少毫秒：0 表示可以立刻发布。 */
+    private fun millisUntilPublishAllowed(nowNanos: Long = System.nanoTime()): Long =
+        SpectrumPublishGate.millisUntilAllowed(lastPublishNanos, nowNanos)
 
     private fun publishFrame() {
         fft.magnitudes(frameSamples, magnitudes)
@@ -435,9 +468,14 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
     private val bufferPool = java.util.concurrent.ConcurrentLinkedQueue<ByteArray>()
 
     private companion object {
-        const val FFT_SIZE = 1024
-        /** Four windows of headroom so the worker always finds a complete frame. */
-        const val RING_SIZE = FFT_SIZE * 4
+        /**
+         * FFT 窗长。512 点比 1024 点少一半延迟（一窗约 11ms），64 段频谱映射的
+         * 频率分辨率仍然够用；发布节奏由 PUBLISH_INTERVAL_MS 单独控制，
+         * 窗变短不会让发布变快到消费端接不住。
+         */
+        const val FFT_SIZE = 512
+        /** Eight windows of headroom so the worker always finds a complete frame. */
+        const val RING_SIZE = FFT_SIZE * 8
         /** Peak decay per frame (~0.2 s at 44.1 kHz), so a short drop does not flatten the picture. */
         const val PEAK_DECAY = 0.92f
         /** Below this content peak the bins keep their absolute scale instead of being boosted. */
@@ -446,6 +484,7 @@ internal class VisualizerSpectrumAudioProcessor : BaseAudioProcessor() {
         const val IDLE_WAIT_MS = 60L
         /** Upper bound for the "wait until the next window is ready" sleep. */
         const val MAX_WAIT_MS = 60L
+
         /** Fallback sample rate before the pipeline reports the real one. */
         const val DEFAULT_SAMPLE_RATE_HZ = 44_100
         val SUPPORTED_ENCODINGS = setOf(

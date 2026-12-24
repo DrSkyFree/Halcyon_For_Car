@@ -11,16 +11,6 @@ internal object AudioVisualizerStylePresets {
             AudioVisualizerStyleParams(heightPercent = 150, rainbow = true, opacityPercent = 85, blurDp = 0),
         SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM to
             AudioVisualizerStyleParams(heightPercent = 130, rainbow = true, opacityPercent = 90, blurDp = 0),
-        SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES to
-            AudioVisualizerStyleParams(heightPercent = 120, rainbow = true, opacityPercent = 80, blurDp = 0),
-        SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS to
-            AudioVisualizerStyleParams(heightPercent = 140, rainbow = true, opacityPercent = 85, blurDp = 0),
-        SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS to
-            AudioVisualizerStyleParams(heightPercent = 110, rainbow = false, opacityPercent = 90, blurDp = 0),
-        SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE to
-            AudioVisualizerStyleParams(heightPercent = 130, rainbow = true, opacityPercent = 85, blurDp = 0),
-        SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY to
-            AudioVisualizerStyleParams(heightPercent = 100, rainbow = false, opacityPercent = 90, blurDp = 0),
     )
 
     fun forStyle(style: Int): AudioVisualizerStyleParams =

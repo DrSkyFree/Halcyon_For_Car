@@ -43,12 +43,7 @@ internal fun VisualizerSheetContent(
     )
     val visualizerStyleLabels = listOf(
         stringResource(R.string.player_visualizer_style_flow),
-        stringResource(R.string.player_visualizer_style_raws_spectrum),
-        stringResource(R.string.player_visualizer_style_particles),
-        stringResource(R.string.player_visualizer_style_strings),
-        stringResource(R.string.player_visualizer_style_classic_bars),
-        stringResource(R.string.player_visualizer_style_water_ripple),
-        stringResource(R.string.player_visualizer_style_cover_overlay)
+        stringResource(R.string.player_visualizer_style_raws_spectrum)
     )
     val visualizerHeight by settingsManager.audioVisualizerHeight.collectAsState(
         initial = SettingsManager.DEFAULT_AUDIO_VISUALIZER_HEIGHT

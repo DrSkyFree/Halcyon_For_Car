@@ -82,7 +82,9 @@ class VisualizerSpectrumTest {
         processor.configure(AudioProcessor.AudioFormat(sampleRate, 2, C.ENCODING_PCM_16BIT))
         processor.flush()
 
-        val sampleCount = fftSize * 2
+        // 0.2.57 起 FFT 窗长为 512 点，分箱与期望都要跟着窗长走。
+        val windowSize = processor.fftWindowSize
+        val sampleCount = windowSize * 4
         val buffer = ByteBuffer.allocate(sampleCount * 2 * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (index in 0 until sampleCount) {
             val value = (sin(2.0 * PI * 1000.0 * index / sampleRate) * 0.8 * 32767.0).toInt().toShort()
@@ -98,10 +100,10 @@ class VisualizerSpectrumTest {
         assertTrue("peak ${frame.peak}", frame.peak > 0.5f)
         // The published bytes keep the platform Visualizer layout: one (real, imaginary)
         // pair per bin, with the magnitude of the strongest bin reaching 127.
-        val expectedBin = (1000.0 * fftSize / sampleRate).toInt()
+        val expectedBin = (1000.0 * windowSize / sampleRate).toInt()
         var strongestBin = 0
         var strongestValue = 0
-        for (bin in 0 until fftSize / 2) {
+        for (bin in 0 until windowSize / 2) {
             val value = abs(frame.fft[bin * 2].toInt())
             if (value > strongestValue) {
                 strongestValue = value
@@ -114,16 +116,16 @@ class VisualizerSpectrumTest {
 
     @Test fun spectrumWorkerWaitsOnlyUntilTheNextWindowIsReady() {
         val processor = VisualizerSpectrumAudioProcessor()
-        // 1024 samples at 44.1 kHz is about 23 ms. The old fixed 60 ms wait capped the
+        // 512 samples at 44.1 kHz is about 11.6 ms. The old fixed 60 ms wait capped the
         // spectrum at ~16 fps, which is what made the picture look half a beat behind.
         val full = processor.millisUntilWindowReady(available = 0, rateHz = 44_100)
-        assertTrue("full window wait was  ms", full in 20L..26L)
+        assertTrue("full window wait was $full ms", full in 10L..14L)
         // Half a window already there -> about half the wait.
-        val half = processor.millisUntilWindowReady(available = 512, rateHz = 44_100)
-        assertTrue("half window wait was  ms", half in 10L..14L)
+        val half = processor.millisUntilWindowReady(available = 256, rateHz = 44_100)
+        assertTrue("half window wait was $half ms", half in 5L..8L)
         // 48 kHz is slightly faster.
         val at48k = processor.millisUntilWindowReady(available = 0, rateHz = 48_000)
-        assertTrue("48k wait was  ms", at48k in 19L..24L)
+        assertTrue("48k wait was $at48k ms", at48k in 9L..13L)
     }
 
     @Test fun spectrumWorkerWaitIsBounded() {

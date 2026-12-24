@@ -23,7 +23,7 @@ class AudioVisualizerStyleOverridesTest {
     }
 
     @Test fun firstVisitUsesPresetAndLaterVisitKeepsCustomValues() {
-        val style = SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS
+        val style = SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
         val preset = AudioVisualizerStylePresets.forStyle(style)
         val first = AudioVisualizerStyleOverrides.paramsFor(style, storedRecord = null)
         assertEquals(preset.heightPercent, first.heightPercent)
@@ -45,15 +45,10 @@ class AudioVisualizerStyleOverridesTest {
         assertEquals(7, again.blurDp)
     }
 
-    @Test fun everyStyleHasItsOwnPreset() {
+    @Test fun everyRemainingStyleHasItsOwnPreset() {
         val styles = listOf(
             SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_PARTICLES,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_STRINGS,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_WATER_RIPPLE,
-            SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY
+            SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM
         )
         styles.forEach { style ->
             val preset = AudioVisualizerStylePresets.forStyle(style)
@@ -61,8 +56,19 @@ class AudioVisualizerStyleOverridesTest {
             assertTrue("style $style", preset.opacityPercent in 20..100)
             assertTrue("style $style", preset.blurDp in 0..40)
         }
-        assertTrue(AudioVisualizerStylePresets.forStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_CLASSIC_BARS).rainbow.not())
-        assertTrue(AudioVisualizerStylePresets.forStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_COVER_OVERLAY).rainbow.not())
         assertTrue(AudioVisualizerStylePresets.forStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW).rainbow)
+        assertTrue(AudioVisualizerStylePresets.forStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_RAWS_SPECTRUM).rainbow)
+    }
+
+    @Test fun removedStylesFallBackToTheFlowPreset() {
+        // 被裁掉的五种样式不再有专属预设，一律沿用流光曲线的最佳观感参数。
+        val flow = AudioVisualizerStylePresets.forStyle(SettingsManager.AUDIO_VISUALIZER_STYLE_FLOW)
+        listOf(2, 3, 4, 5, 6).forEach { removed ->
+            val preset = AudioVisualizerStylePresets.forStyle(removed)
+            assertEquals(flow.heightPercent, preset.heightPercent)
+            assertEquals(flow.rainbow, preset.rainbow)
+            assertEquals(flow.opacityPercent, preset.opacityPercent)
+            assertEquals(flow.blurDp, preset.blurDp)
+        }
     }
 }
