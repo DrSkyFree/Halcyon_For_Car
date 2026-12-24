@@ -142,6 +142,15 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 
+/**
+ * 播放页歌词面板是否可用。
+ *
+ * 「本地歌词搜索」或「在线歌词搜索」任一开启，歌词按钮就可点、歌词面板可开；
+ * 两者都关闭时按钮置灰，右侧固定为队列面板（设置 → 歌词）。
+ */
+internal fun lyricsPanelAvailable(localLyricSearchEnabled: Boolean, onlineLyricsEnabled: Boolean): Boolean =
+    localLyricSearchEnabled || onlineLyricsEnabled
+
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 internal fun CoverPlayerPage(
@@ -435,11 +444,15 @@ internal fun CoverPlayerPage(
     // 车机：播放页右侧只有「队列面板」与「歌词面板」两种形态，二选一。
     // 进入播放页默认展开队列面板；手动收起队列时自动切到歌词面板，不再保留第三种空白形态。
     val rightPaneState = LocalPlayerRightPane.current
-    // 「本地歌词搜索」关闭时：右侧强制队列面板，歌词按钮置灰不可点（设置 → 歌词）。
+    // 「本地歌词搜索」或「在线歌词搜索」任一开启，歌词面板即可用；
+    // 两者都关闭时：右侧强制队列面板，歌词按钮置灰不可点（设置 → 歌词）。
     val localLyricSearchEnabled by playerViewModel.settingsManager.localLyricSearchEnabled.collectAsState(
         initial = com.ella.music.data.SettingsManager.DEFAULT_LOCAL_LYRIC_SEARCH_ENABLED
     )
-    val lyricsAvailable = localLyricSearchEnabled
+    val onlineLyricsEnabled by playerViewModel.settingsManager.onlineLyricsEnabled.collectAsState(
+        initial = com.ella.music.data.SettingsManager.DEFAULT_ONLINE_LYRICS_ENABLED
+    )
+    val lyricsAvailable = lyricsPanelAvailable(localLyricSearchEnabled, onlineLyricsEnabled)
     LaunchedEffect(lyricsAvailable) {
         if (!lyricsAvailable && rightPaneState.value == PlayerRightPane.Lyrics) {
             rightPaneState.value = PlayerRightPane.Queue

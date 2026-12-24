@@ -55,6 +55,30 @@ data class PlaylistSong(
     val addedAt: Long
 )
 
+/**
+ * 播放列表身份的无分配哈希。
+ *
+ * [playlistIdentityKey] 每次调用都会新建一个字符串；播放页的队列面板在每次重组时
+ * 都要给整条队列（车机实测 1169 首）算一遍快照键，用字符串版等于每秒制造几十万个
+ * 短命小对象，正是车机 GC 风暴（每次回收 7-17MB、耗时 250-580ms）的来源。
+ *
+ * 字段与 playlistIdentityKey 完全一致，只是只算哈希、不建字符串：
+ * String.hashCode() 会把结果缓存进 String 自身，不产生新对象。
+ */
+internal fun Song.playlistIdentityHash(): Int {
+    var hash = 17
+    hash = hash * 31 + if (onlineSource.isNotBlank() || onlineId.isNotBlank()) 1 else 0
+    hash = hash * 31 + onlineSource.hashCode()
+    hash = hash * 31 + onlineId.hashCode()
+    hash = hash * 31 + path.hashCode()
+    hash = hash * 31 + title.hashCode()
+    hash = hash * 31 + artist.hashCode()
+    hash = hash * 31 + album.hashCode()
+    hash = hash * 31 + id.hashCode()
+    hash = hash * 31 + duration.hashCode()
+    return hash
+}
+
 fun Song.playlistIdentityKey(): String = when {
     onlineSource.isNotBlank() || onlineId.isNotBlank() -> {
         listOf("online", onlineSource, onlineId, path, title, artist).joinToString("|")

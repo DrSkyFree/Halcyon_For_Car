@@ -86,12 +86,14 @@ internal fun AppleMusicQueueSessionPage(
 
     // 清空队列要二次确认：车机上误触一次就丢掉整条队列，且无法撤销。
     var confirmClearQueue by remember { mutableStateOf(false) }
-        var manualPlaylist by remember(queueSnapshotKey(playlist)) {
+        // 快照键每次重组只算一次：以前同一个重组里算两遍。
+    val playlistSnapshotKey = queueSnapshotKey(playlist)
+    var manualPlaylist by remember(playlistSnapshotKey) {
         mutableStateOf(buildQueueEntries(playlist))
     }
     var pendingMoveStart by remember { mutableStateOf<Int?>(null) }
     var pendingMoveTarget by remember { mutableStateOf<Int?>(null) }
-    var trackedCurrentEntryKey by remember(queueSnapshotKey(playlist), song, currentQueueIndexHint) { mutableStateOf<String?>(null) }
+    var trackedCurrentEntryKey by remember(playlistSnapshotKey, song, currentQueueIndexHint) { mutableStateOf<String?>(null) }
 
     val currentSongKey = song?.playlistIdentityKey()
     val currentIndex = remember(currentSongKey, currentQueueIndexHint, manualPlaylist, trackedCurrentEntryKey) {

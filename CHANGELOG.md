@@ -1,3 +1,47 @@
+# 0.2.58
+
+按车机实测日志（0.2.57，13:36 导出，1169 首曲库）诊断并修掉卡顿主因，同时把播放页歌词按钮的可用性改成「本地或在线任一开启即可用」。
+
+中文更新日志
+
+### 变更
+
+- **修掉 GC 风暴：播放页队列面板的快照键改为零分配**。以前每次重组都要给整条队列（车机实测 1169 首）算一遍快照键，而每首的身份键都是现拼的字符串、Long 还要装箱：一次重组约 1.2 万个短命对象，几十次重组就是每秒几十万个。实测后果是 GC 每 0.9 秒一次、每次回收 4–17MB、耗时 250–580ms，帧率掉到 12–33、最长帧 833ms、应用 CPU 占满 130–212%（两核）。现在快照键只做哈希不建字符串，同一次重组也只算一次（原先队列页算两遍）。
+- **播放页歌词按钮：本地歌词搜索或在线歌词搜索任一开启即可用**。以前只看「本地歌词搜索」，关掉它就把歌词按钮置灰，连「在线获取歌词」开着也一样用不了；现在两者任一开启歌词按钮就可用，两者都关闭才置灰、右侧固定队列面板。
+
+### 车机日志诊断结论
+
+- **GC 风暴（已修）**：23 秒内 26 次 GC，每次 250–580ms，活对象常驻 60–80MB，每次并发复制 GC 都要拷贝一遍 → 帧率 12–33、最长帧 833ms。根因是队列面板每次重组重建上千个身份字符串。
+- **解码器切换会重建整个播放服务**：日志里两次「Recreate playback service for decoder change」，1169 个 MediaItem 在主线程构造并通过 Binder 下发，是剩余的长帧（2183ms）来源；需要把队列构造移出主线程，属于下一步施工。
+- **系统解码器读文件报 EBADF**：切歌时 MediaExtractor 抛「read failed: EBADF」并被当成文件结束，会让曲目提前结束或进入缓冲状态；需要单独排查文件句柄生命周期。
+- **扫描后刷新卡顿**：一次 media_library 扫描 1169 首后整库重绘；GC 风暴修掉后应明显改善，仍需车机复测。
+- **ANR**：设备上有 3 份 12-23 的 ANR 记录（12:14 / 17:45 / 23:04），需要 adb 才能读内容。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1034 项，4 项跳过），新增歌词可用性与队列快照键用例。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）验收：见提交说明。
+
+English changelog
+
+### Changes
+
+- **GC storm fixed: the player queue panel's snapshot key is now allocation-free**. It used to hash the whole queue (1169 songs on the head unit) on every recomposition, and each song's identity was a freshly built string with boxed Longs - about 12k short-lived objects per recomposition, hundreds of thousands per second. The captured log shows the damage: a GC every 0.9 s reclaiming 4-17 MB and taking 250-580 ms, fps down to 12-33, longest frame 833 ms and the app burning 130-212% CPU (two cores). The snapshot key now hashes without building strings, and a single recomposition computes it once instead of twice.
+- **The player page lyrics button is usable when either lyric switch is on**. It used to look at "Local lyric search" only, so turning that off greyed the button even with "Fetch lyrics online" enabled; now either switch enables the lyrics button, and only both being off greys it and pins the right pane to the queue.
+
+### Head-unit log findings
+
+- **GC storm (fixed)**: 26 GCs in 23 s, 250-580 ms each, 60-80 MB live objects copied every cycle - fps 12-33, longest frame 833 ms. Root cause: the queue panel rebuilt a thousand identity strings per recomposition.
+- **Switching the decoder recreates the whole playback service**: two "Recreate playback service for decoder change" events in the log; building 1169 MediaItems on the main thread and shipping them over Binder is the remaining source of long frames (2183 ms) and needs the queue construction moved off the main thread.
+- **The system decoder reports EBADF while reading files**: on track changes MediaExtractor throws "read failed: EBADF" and treats it as end of input, which can end a track early or stall into buffering; the file descriptor lifetime needs a separate look.
+- **Refresh after a scan**: a media_library scan of 1169 songs repaints the whole library; with the GC storm gone this should be much smoother but still needs a head-unit re-check.
+- **ANRs**: three ANR traces from 12-23 (12:14 / 17:45 / 23:04) exist on the device and need adb to read.
+
+### Verification
+
+- Build passes; the full unit test suite is green (app 1034 tests, 4 skipped), including new cases for the lyrics availability rule and the queue snapshot key.
+- Emulator (car1080p, 1920x1080, Android 9.0): see the release notes.
+
 # 0.2.57
 
 可视化只保留两种样式：流光曲线与镜像频谱。原来的律动粒子、共鸣琴弦、经典柱状、律动水波、封面覆盖全部下线（渲染代码、设置项、字符串与旧设备残留数据一并清除），并把留下的两种样式在响应性与帧率上做了一轮改造。

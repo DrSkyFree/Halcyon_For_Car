@@ -44,6 +44,7 @@ import androidx.compose.ui.zIndex
 import com.ella.music.R
 import sh.calvin.reorderable.DragGestureDetector
 import com.ella.music.data.model.Song
+import com.ella.music.data.model.playlistIdentityHash
 import com.ella.music.data.model.playlistIdentityKey
 import com.ella.music.data.repository.CoverUsage
 import com.ella.music.data.repository.MusicRepository
@@ -114,16 +115,18 @@ internal fun buildQueueEntries(items: List<Song>): List<QueueEntry> {
  * source, or file revision changes.
  */
 internal fun queueSnapshotKey(items: List<Song>): Long {
+    // 零分配：整条队列每次重组都要过一遍（车机 1169 首）。
+    // 以前每首新建一个身份字符串、还把 Long 装箱，几十次重组就是几百万个短命对象，
+    // 直接把车机的 GC 打成每 0.9 秒一次、每次 250-580ms 的风暴（帧率掉到 12-33）。
     var hash = 17L
-    fun mix(value: Any?) {
-        hash = hash * 31L + (value?.hashCode()?.toLong() ?: 0L)
-    }
-    items.forEachIndexed { index, song ->
-        mix(index)
-        mix(song.playlistIdentityKey())
-        mix(song.playbackSourceKey)
-        mix(song.dateModified)
-        mix(song.fileSize)
+    for (index in items.indices) {
+        val song = items[index]
+        hash = hash * 31L + index
+        hash = hash * 31L + song.playlistIdentityHash()
+        hash = hash * 31L + (song.playbackSourceKey?.hashCode() ?: 0)
+        hash = hash * 31L + song.dateModified
+        hash = hash * 31L + song.fileSize
+        hash = hash * 31L + song.id
     }
     return hash
 }
