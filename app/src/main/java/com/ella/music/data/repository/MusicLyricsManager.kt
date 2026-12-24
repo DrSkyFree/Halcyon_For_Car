@@ -95,24 +95,30 @@ internal class MusicLyricsManager(
             )
         }
         val orderedSources = orderedLyricSourceIds(sourcePriority, safeMode)
+        // 逐来源明细聚合成一行：整库歌词搜索时以前每首打 4-5 行（实测 2421 行占导出日志 92%），
+        // 现在每首请求最多一行，各来源的命中与耗时仍保留在同一行里。
+        val attempts = StringBuilder()
         for (sourceId in orderedSources) {
             val sourceStarted = System.nanoTime()
             val loaded = loadLyricsBySourceId(song, effectivePath, sourceId, ignoreHeaderTags)
-            AppLogStore.info(
-                context,
-                "LyricTrace",
-                "local " + sourceId + " " + (if (loaded != null) "HIT" else "miss") + " (" + lyricElapsedMs(sourceStarted) + "ms)"
-            )
+            attempts.append(' ').append(sourceId)
+                .append(if (loaded != null) "=HIT(" else "=miss(")
+                .append(lyricElapsedMs(sourceStarted)).append("ms)")
             loaded?.let { lyrics ->
                 lyricsCache[cacheKey] = lyrics
                 AppLogStore.info(
                     context,
                     "LyricTrace",
-                    "done local HIT total=" + lyricElapsedMs(requestStarted) + "ms lines=" + lyrics.size
+                    "done local HIT" + attempts + " total=" + lyricElapsedMs(requestStarted) + "ms lines=" + lyrics.size
                 )
                 return@withContext lyrics
             }
         }
+        AppLogStore.info(
+            context,
+            "LyricTrace",
+            "done local MISS" + attempts + " total=" + lyricElapsedMs(requestStarted) + "ms"
+        )
 
         // The server/online lyric is a last-resort source, not a short-circuit: remote songs
         // used to return the Subsonic default plain text before embedded TTML (read through

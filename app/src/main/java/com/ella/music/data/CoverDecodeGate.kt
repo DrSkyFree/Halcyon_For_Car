@@ -54,15 +54,37 @@ object CoverDecodeGate {
         scanning.set(active)
     }
 
+    /** 闸门放行后的最小解码间隔：滑动一停错峰放行，避免几十张封面同时解码制造 GC 尖峰。 */
+    const val RELEASE_STAGGER_MS = 40L
+    private var lastReleaseMs = 0L
+    private val staggerLock = Any()
+
     /**
-     * 等到闸门打开为止；最多等 [MAX_GATE_WAIT_MS]，避免请求永远悬着。
+     * 等到闸门打开为止（最多等 [MAX_GATE_WAIT_MS]）；真正等待过的调用方再按全局最小间隔错峰。
+     * 返回是否经历了等待（未等待的调用直接执行，不受错峰影响）。
      */
-    suspend fun awaitOpen() {
-        if (!isPaused) return
+    suspend fun awaitOpenStaggered(): Boolean {
+        if (!isPaused) return false
         var waited = 0L
         while (isPaused && waited < MAX_GATE_WAIT_MS) {
             delay(POLL_INTERVAL_MS)
             waited += POLL_INTERVAL_MS
         }
+        // 全局放行间隔：多个等待者依次拿到 0/40/80ms… 的错峰延迟，而不是同时醒来一起解码。
+        val staggerMs = synchronized(staggerLock) {
+            val now = System.currentTimeMillis()
+            val d = (lastReleaseMs + RELEASE_STAGGER_MS - now).coerceAtLeast(0L)
+            lastReleaseMs = now + d
+            d
+        }
+        if (staggerMs > 0) delay(staggerMs)
+        return true
+    }
+
+    /**
+     * 等到闸门打开为止；最多等 [MAX_GATE_WAIT_MS]，避免请求永远悬着。
+     */
+    suspend fun awaitOpen() {
+        awaitOpenStaggered()
     }
 }

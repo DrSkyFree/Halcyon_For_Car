@@ -14,7 +14,7 @@ object CoverLoadLimiter {
      * 等到闸门打开再解码，滑动就只画已经有的图，不做 IO 与解码。
      */
     suspend fun <T> run(block: suspend () -> T): T {
-        CoverDecodeGate.awaitOpen()
+        CoverDecodeGate.awaitOpenStaggered()
         return semaphore.withPermit { block() }
     }
 

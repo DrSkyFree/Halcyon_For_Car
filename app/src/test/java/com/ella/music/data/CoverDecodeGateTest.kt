@@ -85,6 +85,19 @@ class CoverDecodeGateTest {
         assertFalse(CoverDecodeGate.isPaused)
     }
 
+    @Test fun awaitOpenStaggeredReportsWhetherItWaited() = runBlocking {
+        // 闸门开着：直接执行，不经过错峰。
+        assertFalse(CoverDecodeGate.awaitOpenStaggered())
+        val token = Any()
+        CoverDecodeGate.beginScroll(token)
+        try {
+            // 等待过的调用方返回 true，并按全局最小间隔错峰后放行。
+            assertTrue(CoverDecodeGate.awaitOpenStaggered())
+        } finally {
+            CoverDecodeGate.endScroll(token)
+        }
+    }
+
     @Test fun awaitOpenReturnsOnceTheGateOpens() = runBlocking {
         val token = Any()
         CoverDecodeGate.beginScroll(token)

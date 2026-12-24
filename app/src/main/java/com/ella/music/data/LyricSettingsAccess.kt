@@ -35,6 +35,7 @@ import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_NAM
 import com.ella.music.data.SettingsManager.Companion.KEY_GLOBAL_WESTERN_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_IGNORE_LYRIC_HEADER_TAGS
 import com.ella.music.data.SettingsManager.Companion.KEY_HIDE_LYRIC_EXTRA_INFO
+import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_LYRIC_SEARCH_ENABLED
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_NAME
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_CJK_FONT_PATH
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_COMPACT_PRIMARY_TEXT_SIZE
@@ -94,6 +95,8 @@ interface LyricSettingsAccess {
     val lyricSourceMode: Flow<Int>
     /** 「在线获取歌词」总开关：关闭时本地未命中即返回无歌词，不发起网络请求。 */
     val onlineLyricsEnabled: Flow<Boolean>
+    /** 「本地歌词搜索」总开关：关闭时不执行歌词搜索，播放页歌词面板停用。 */
+    val localLyricSearchEnabled: Flow<Boolean>
     val lyricSourcePriority: Flow<String>
     val ignoreLyricHeaderTags: Flow<Boolean>
     val hideLyricExtraInfo: Flow<Boolean>
@@ -174,6 +177,7 @@ interface LyricSettingsAccess {
     suspend fun setHideLyricExtraInfo(enabled: Boolean)
     suspend fun setLyricSourceMode(mode: Int)
     suspend fun setOnlineLyricsEnabled(enabled: Boolean)
+    suspend fun setLocalLyricSearchEnabled(enabled: Boolean)
     suspend fun setLyricSourcePriority(priority: String)
     suspend fun setLyricOffsetOverride(songKey: String, offsetMs: Long)
     suspend fun setLyricPageTranslation(enabled: Boolean)
@@ -206,6 +210,8 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
         context.dataStore.data.map { it[KEY_LYRIC_SOURCE_MODE] ?: LYRIC_SOURCE_AUTO }
     override val onlineLyricsEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ONLINE_LYRICS_ENABLED] ?: com.ella.music.data.SettingsManager.DEFAULT_ONLINE_LYRICS_ENABLED }
+    override val localLyricSearchEnabled: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_LOCAL_LYRIC_SEARCH_ENABLED] ?: com.ella.music.data.SettingsManager.DEFAULT_LOCAL_LYRIC_SEARCH_ENABLED }
     override val lyricSourcePriority: Flow<String> =
         context.dataStore.data.map {
             normalizeLyricSourcePriority(it[KEY_LYRIC_SOURCE_PRIORITY] ?: DEFAULT_LYRIC_SOURCE_PRIORITY)
@@ -403,6 +409,10 @@ internal class LyricSettingsAccessImpl(private val context: Context) : LyricSett
 
     override suspend fun setOnlineLyricsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_ONLINE_LYRICS_ENABLED] = enabled }
+    }
+
+    override suspend fun setLocalLyricSearchEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_LOCAL_LYRIC_SEARCH_ENABLED] = enabled }
     }
 
     override suspend fun setLyricSourcePriority(priority: String) {

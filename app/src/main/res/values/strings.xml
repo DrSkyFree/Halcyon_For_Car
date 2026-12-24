@@ -904,6 +904,9 @@
     <!-- 在线获取歌词：前置总开关，默认关闭；本地来源链固定为默认，不再单列排序项 -->
     <string name="settings_online_lyrics_enabled">在线获取歌词</string>
     <string name="settings_online_lyrics_enabled_summary">关闭后仅读取本地歌词；打开后本地没有时依次从网易、QQ、酷狗、LRCLIB 获取，命中即停</string>
+    <!-- 本地歌词搜索：总开关，默认开启；关闭后搜索不再扫描歌词，播放页歌词面板停用 -->
+    <string name="settings_local_lyric_search_enabled">本地歌词搜索</string>
+    <string name="settings_local_lyric_search_enabled_summary">关闭后搜索不再扫描歌词内容、播放页歌词按钮置灰；打开后搜索可匹配歌词，播放页可切换歌词面板</string>
     <string name="settings_mini_player_cover_rotation">迷你播放条封面旋转</string>
     <string name="settings_mini_player_cover_rotation_summary">播放时旋转迷你播放条封面；关闭后保持静态封面</string>
     <string name="settings_lyric_unsung_opacity">未唱词透明度 %1$d%%</string>

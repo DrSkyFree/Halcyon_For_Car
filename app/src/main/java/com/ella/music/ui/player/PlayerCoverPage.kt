@@ -435,8 +435,18 @@ internal fun CoverPlayerPage(
     // 车机：播放页右侧只有「队列面板」与「歌词面板」两种形态，二选一。
     // 进入播放页默认展开队列面板；手动收起队列时自动切到歌词面板，不再保留第三种空白形态。
     val rightPaneState = LocalPlayerRightPane.current
+    // 「本地歌词搜索」关闭时：右侧强制队列面板，歌词按钮置灰不可点（设置 → 歌词）。
+    val localLyricSearchEnabled by playerViewModel.settingsManager.localLyricSearchEnabled.collectAsState(
+        initial = com.ella.music.data.SettingsManager.DEFAULT_LOCAL_LYRIC_SEARCH_ENABLED
+    )
+    val lyricsAvailable = localLyricSearchEnabled
+    LaunchedEffect(lyricsAvailable) {
+        if (!lyricsAvailable && rightPaneState.value == PlayerRightPane.Lyrics) {
+            rightPaneState.value = PlayerRightPane.Queue
+        }
+    }
     val appleMusicShowQueue = rightPaneState.value == PlayerRightPane.Queue
-    val appleMusicShowLyrics = !appleMusicShowQueue
+    val appleMusicShowLyrics = !appleMusicShowQueue && lyricsAvailable
     // Start hidden while lyrics are on 鈥?show chrome on enter, auto-hide after 3s; bottom third reveals it.
     var appleMusicChromeVisible by remember(defaultAppleMusicLyrics) {
         mutableStateOf(true)
@@ -463,7 +473,7 @@ internal fun CoverPlayerPage(
     }
     val isAppleMusicLayout = com.ella.music.data.SettingsManager.normalizePlayerPageStyle(playerPageStyle) ==
         com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC
-    BackHandler(enabled = isAppleMusicLayout) {
+    BackHandler(enabled = isAppleMusicLayout && lyricsAvailable) {
         // 车机：返回手势在「队列面板 / 歌词面板」两种形态之间切换，不退出播放页。
         val showQueue = !appleMusicShowQueue
         rightPaneState.value = if (showQueue) PlayerRightPane.Queue else PlayerRightPane.Lyrics
@@ -550,7 +560,8 @@ internal fun CoverPlayerPage(
                         if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
                             // 车机：队列按钮在「队列面板 / 歌词面板」之间切换；
                             // 收起队列即自动切到歌词面板，右侧不会留空。
-                            val showQueue = !appleMusicShowQueue
+                            // 歌词搜索关闭时歌词面板停用：右侧固定队列，此按钮不切换。
+                            val showQueue = if (lyricsAvailable) !appleMusicShowQueue else true
                             rightPaneState.value = if (showQueue) PlayerRightPane.Queue else PlayerRightPane.Lyrics
                             // 手动收起后本次会话不再自动展开；重新展开即恢复默认开启。
                             PlayerQueuePanelState.dismissedByUser = !showQueue
@@ -605,18 +616,21 @@ internal fun CoverPlayerPage(
                     }
                 }
                 PlayerTransportIconButton(onClick = {
-                    if (selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC) {
-                        // 车机：歌词按钮在「歌词面板 / 队列面板」之间切换。
-                        val showQueue = appleMusicShowQueue
-                        rightPaneState.value = if (showQueue) PlayerRightPane.Lyrics else PlayerRightPane.Queue
-                        PlayerQueuePanelState.dismissedByUser = showQueue
-                        revealAppleMusicChrome()
-                    } else {
-                        onShowLyrics()
+                    when {
+                        // 「本地歌词搜索」关闭时按钮置灰、点击无效果（设置 → 歌词）。
+                        !lyricsAvailable -> Unit
+                        selectedPlayerPageStyle == com.ella.music.data.SettingsManager.PLAYER_PAGE_STYLE_APPLE_MUSIC -> {
+                            // 车机：歌词按钮在「歌词面板 / 队列面板」之间切换。
+                            val showQueue = appleMusicShowQueue
+                            rightPaneState.value = if (showQueue) PlayerRightPane.Lyrics else PlayerRightPane.Queue
+                            PlayerQueuePanelState.dismissedByUser = showQueue
+                            revealAppleMusicChrome()
+                        }
+                        else -> onShowLyrics()
                     }
                 }) {
                     AppleLyricsIcon(
-                        color = pagePalette.onBackground.copy(alpha = if (appleMusicShowLyrics) 1f else 0.72f),
+                        color = pagePalette.onBackground.copy(alpha = if (!lyricsAvailable) 0.28f else if (appleMusicShowLyrics) 1f else 0.72f),
                         active = appleMusicShowLyrics,
                         modifier = Modifier.size(30.dp)
                     )
@@ -813,8 +827,9 @@ internal fun CoverPlayerPage(
                                 onRemoveSong = onRemoveQueueSong,
                                 onDismissQueue = {
                                     // 关闭队列即自动切到歌词面板，本次会话不再自动展开队列。
-                                    rightPaneState.value = PlayerRightPane.Lyrics
-                                    PlayerQueuePanelState.dismissedByUser = true
+                                    // 歌词搜索关闭时右侧固定队列：不切走，保持队列可见。
+                                    rightPaneState.value = if (lyricsAvailable) PlayerRightPane.Lyrics else PlayerRightPane.Queue
+                                    PlayerQueuePanelState.dismissedByUser = lyricsAvailable
                                     revealAppleMusicChrome()
                                 },
                                 modifier = Modifier.fillMaxSize()

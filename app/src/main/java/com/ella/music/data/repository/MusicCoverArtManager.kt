@@ -145,6 +145,12 @@ internal class MusicCoverArtManager(
         coverBitmapCache.get(exactKey)?.let { return it }
         return synchronized(coverArtLock) {
             coverBitmapCache.get(exactKey)?.let { return it }
+            // 列表缩略图（≤256px）按自身尺寸直接解码（RGB_565）：以前先解 512px ARGB_8888 主图
+            // （约 1MB/张）再缩放，滑动曲库时缓存里堆满 1MB 主图，是堆增长与 GC 风暴的内存侧来源。
+            if (usage == CoverUsage.ListThumbnail && targetSize <= 256) {
+                decodeCoverBitmapDirect(song, sidecar, targetSize, usage, exactKey)?.let { return it }
+                // 直接解码失败再落回下面的主图路径兜底。
+            }
             if (targetSize <= MASTER_COVER_SIZE) {
                 // Library covers share one master bitmap per song: any layout at or below the
                 // master size derives from it, so switching layouts never decodes the same

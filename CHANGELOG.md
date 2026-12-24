@@ -1,3 +1,47 @@
+# 0.2.56
+
+本版按车机日志（1169 首曲库实测）处理两个卡顿根源：封面位图内存与整库歌词扫描。可视化本身已不背锅——0.2.55 之后 visFps 与界面帧率完全同步。
+
+中文更新日志
+
+### 变更
+
+- **列表封面内存降为约 1/32**：以前列表缩略图先解码 512px 全彩主图（约 1MB/张）再缩放，滑动曲库时缓存里堆满 1MB 主图（实测堆冲到 126MB、GC 每 1-2 秒回收 18MB、每次 450ms）。现在列表小图按 128px 直接解码（约 32KB/张），专辑网格与播放页仍用高清主图。
+- **封面错峰解码**：滑动停止后封面按全局最小间隔逐张放行（每 40ms 一张），不再几十张同时解码制造 GC 尖峰。
+- **整库歌词搜索改为后台限速执行**：以前在主线程逐首探测 4 个歌词来源，1169 首一次性打出 4600+ 次探测（日志实测 60 秒内 2421 次）、CPU 顶到 150%+、最长帧 2.2 秒。现在移到后台线程，每首之间让出线程（可随时取消），命中结果每 5 首才刷新一次列表。
+- **新增「本地歌词搜索」开关**（设置 → 歌词）：关闭后搜索不再扫描歌词内容，同时播放页的歌词按钮置灰、点击无效，右侧固定显示队列面板；打开后恢复歌词搜索与歌词面板。默认开启。
+- **歌词日志聚合**：以前每首歌的歌词探测打 4-5 行日志（整库扫描一次 2421 行，占导出日志 92%），现在每首一行且保留各来源耗时明细。
+
+### 说明
+
+- 车机堆实测为 512MB（`dalvik.vm.heapsize=512m`），卡顿根源是 CPU 与 GC 而不是内存不足；本版从内存侧（封面位图）与 CPU 侧（歌词扫描）两头堵。
+- 完整标签搜索（设置 → 音乐库与扫描）打开时，普通搜索的兜底歌词扫描同样受「本地歌词搜索」开关与限速控制。
+
+### 回归验证
+
+- 编译通过；全量单元测试零失败（app 1032 项，4 项跳过），新增封面闸门错峰放行用例。
+- 车机模拟器（car1080p，1920x1080，Android 9.0）验收：见提交说明。
+
+English changelog
+
+### Changes
+
+- **List cover memory cut to ~1/32**: list thumbnails used to decode a 512px full-color master bitmap (~1 MB each) first and then scale it down. Scrolling the library piled 1 MB masters into the cache (heap measured at 126 MB, GC reclaiming 18 MB every 1-2 s at 450 ms each). List thumbs now decode directly at 128 px (~32 KB each); the album grid and player keep the high-res master.
+- **Staggered cover decoding**: after a scroll stops, covers are released one at a time at a global minimum interval (one per 40 ms) instead of dozens decoding at once.
+- **Full-library lyric search now runs throttled in the background**: it used to probe 4 lyric sources per song on the main thread - 1169 songs meant 4600+ probes (2421 in 60 s in the captured log), 150%+ CPU and 2.2 s frames. It now runs on a background thread, yields between songs (cancellable at any time) and refreshes the list every 5 hits.
+- **New "Local lyric search" switch** (Settings → Lyrics): when off, search no longer scans lyric content, the player page lyric button is grayed out and disabled, and the right pane stays on the queue; when on, lyric search and the lyrics panel work as before. On by default.
+- **Aggregated lyric logs**: lyric probes used to log 4-5 lines per song (2421 lines in one library scan, 92% of the exported log); now one line per song with per-source timing kept inline.
+
+### Notes
+
+- The head unit heap is actually 512 MB (`dalvik.vm.heapsize=512m`); the stutter source is CPU and GC, not raw memory. This release closes both sides: memory (cover bitmaps) and CPU (lyric scanning).
+- With "Full tag search" enabled, the fallback lyric scan of regular searches is subject to the same "Local lyric search" switch and throttling.
+
+### Verification
+
+- Build passes; the full unit test suite is green (app 1032 tests, 4 skipped), including a new staggered-release case for the cover gate.
+- Emulator (car1080p, 1920x1080, Android 9.0): see the release notes.
+
 # 0.2.55
 
 本版针对车机上实测出的三个问题：扫描抢 CPU、进播放页卡顿、可视化慢半拍。

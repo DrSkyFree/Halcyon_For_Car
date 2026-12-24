@@ -88,6 +88,7 @@ fun LibrarySearchScreen(
     val currentSong by playerViewModel.currentSong.collectAsState()
     val requestDeleteSongs = rememberSongDeleteRequester(mainViewModel)
     val lyricSourceMode by settingsManager.lyricSourceMode.collectAsState(initial = SettingsManager.LYRIC_SOURCE_AUTO)
+    val localLyricSearchEnabled by settingsManager.localLyricSearchEnabled.collectAsState(initial = SettingsManager.DEFAULT_LOCAL_LYRIC_SEARCH_ENABLED)
     val showPlayNextInLists by settingsManager.showPlayNextInLists.collectAsState(initial = false)
     val excludeSearchResultsFromPlaylist by settingsManager.excludeSearchResultsFromPlaylist.collectAsState(initial = false)
     val searchClickPlaybackMode by settingsManager.searchClickPlaybackMode.collectAsState(
@@ -254,6 +255,7 @@ fun LibrarySearchScreen(
         duplicatesOnlyActive,
         cachedSongResults,
         lyricSourceMode,
+        localLyricSearchEnabled,
         fullTagSearchEnabled,
         contentFilters
     ) {
@@ -275,19 +277,26 @@ fun LibrarySearchScreen(
             }
             return@produceState
         }
-        if (!fullTagSearchEnabled && filter == SearchFilter.Lyrics) {
+        if ((!fullTagSearchEnabled || !localLyricSearchEnabled) && filter == SearchFilter.Lyrics) {
             return@produceState
         }
         if (filter == SearchFilter.Lyrics) {
             val current = mutableListOf<SongSearchResult>()
-            for (song in effectiveSongSearchSource) {
-                val snippet = mainViewModel.repository
-                    .getLyrics(song, lyricSourceMode)
-                    .firstMatchingLyricSnippet(trimmedQuery)
-                    ?: continue
-                current += SongSearchResult(song = song, lyricSnippet = snippet)
-                value = current.toList()
+            // 整库歌词扫描改为后台线程限速执行：以前在主线程逐首探测 4 个来源，
+            // 1169 首会打出 4600+ 次探测、把 CPU 顶到 150%+ 并触发 GC 风暴。
+            // 每首之间 yield 让出（可取消、不垄断线程），命中结果每 5 首才更新一次状态。
+            withContext(Dispatchers.Default) {
+                for (song in effectiveSongSearchSource) {
+                    kotlinx.coroutines.yield()
+                    val snippet = mainViewModel.repository
+                        .getLyrics(song, lyricSourceMode)
+                        .firstMatchingLyricSnippet(trimmedQuery)
+                        ?: continue
+                    current += SongSearchResult(song = song, lyricSnippet = snippet)
+                    if (current.size % 5 == 0) value = current.toList()
+                }
             }
+            value = current.toList()
             return@produceState
         }
         if (duplicatesOnlyActive) {
@@ -337,19 +346,24 @@ fun LibrarySearchScreen(
             seenKeys += song.searchIdentityKey()
         }
         if (snapshotMatches.isNotEmpty()) value = current.toList()
-        if (!fullTagSearchEnabled) {
+        if (!fullTagSearchEnabled || !localLyricSearchEnabled) {
             return@produceState
         }
-        for (song in remainingSongs) {
-            if (song.searchIdentityKey() in seenKeys) continue
-            val snippet = mainViewModel.repository
-                .getLyrics(song, lyricSourceMode)
-                .firstMatchingLyricSnippet(trimmedQuery)
-                ?: continue
-            current += SongSearchResult(song = song, lyricSnippet = snippet)
-            seenKeys += song.searchIdentityKey()
-            value = current.toList()
+        // 与歌词过滤分支同款限速：后台线程 + 每首让出 + 批量更新。
+        withContext(Dispatchers.Default) {
+            for (song in remainingSongs) {
+                if (song.searchIdentityKey() in seenKeys) continue
+                kotlinx.coroutines.yield()
+                val snippet = mainViewModel.repository
+                    .getLyrics(song, lyricSourceMode)
+                    .firstMatchingLyricSnippet(trimmedQuery)
+                    ?: continue
+                current += SongSearchResult(song = song, lyricSnippet = snippet)
+                seenKeys += song.searchIdentityKey()
+                if (current.size % 5 == 0) value = current.toList()
+            }
         }
+        value = current.toList()
         if (!contentFilters.hasActiveFilter) {
             saveCachedSongSearchResults(context, trimmedQuery, filter, current)
         }

@@ -22,6 +22,7 @@ internal fun SettingsMiniLyricsControls(highlightKey: String? = null) {
     val miniPlayerCoverRotation by settingsManager.miniPlayerCoverRotation.collectAsStateSeeded(initial = true)
     val miniPlayerRightButton by settingsManager.miniPlayerRightButton.collectAsStateSeeded(initial = 0)
     val onlineLyricsEnabled by settingsManager.onlineLyricsEnabled.collectAsStateSeeded(initial = SettingsManager.DEFAULT_ONLINE_LYRICS_ENABLED)
+    val localLyricSearchEnabled by settingsManager.localLyricSearchEnabled.collectAsStateSeeded(initial = SettingsManager.DEFAULT_LOCAL_LYRIC_SEARCH_ENABLED)
     val miniPlayerSwipeToOpenPlayer by settingsManager.miniPlayerSwipeToOpenPlayer.collectAsStateSeeded(initial = true)
 
     SettingsFocusAnchor(active = highlightKey == "mini_player_cover_rotation") {
@@ -72,6 +73,22 @@ internal fun SettingsMiniLyricsControls(highlightKey: String? = null) {
         )
         } // search-anchor:end
 
+    }
+
+    // 「本地歌词搜索」总开关：关闭时搜索不再扫描歌词内容，
+    // 同时播放页右侧的歌词面板停用、歌词按钮置灰不可点。
+    SettingsFocusAnchor(active = highlightKey == "local_lyric_search") {
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.settings_local_lyric_search_enabled) {
+        SwitchPreference(
+            title = stringResource(R.string.settings_local_lyric_search_enabled),
+            summary = stringResource(R.string.settings_local_lyric_search_enabled_summary),
+            checked = localLyricSearchEnabled,
+            onCheckedChange = { enabled ->
+                scope.launch { settingsManager.setLocalLyricSearchEnabled(enabled) }
+            }
+        )
+        } // search-anchor:end
     }
 
     // 「在线获取歌词」总开关：关闭时本地未命中即返回无歌词（默认关闭）。
