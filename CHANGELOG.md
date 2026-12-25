@@ -1,3 +1,29 @@
+# 0.2.60：切换解码器不再空等，拆服务前先把播放器停干净
+
+中文更新日志
+
+### 变更
+
+- **解码器切换不再固定空等 650ms**：以前切换解码器要重建播放服务，代码固定等 650ms 再连回去，服务其实早就能销毁。现在等服务真的发出销毁回调就继续（外层留 800ms 超时兜底），切换更快也更准。
+- **消除切歌时的 EBADF 噪声**：车机日志里切歌时系统解码器抛 read failed: EBADF（被当成文件结束，表现为曲目提前结束或反复缓冲）。原因是服务被销毁时正在读的 extractor 被硬生生打断。现在拆服务前先把播放器停到 IDLE，等读取干净收尾再拆。
+
+### 说明
+
+- 这两条都作用在解码器切换这条低频但体感很强的路径上；点歌卡顿的主因（整队媒体项在主线程构造）已在 0.2.59 修掉。
+- 车机实测收益需装包复测：重点看切解码器时的等待时间与切歌是否还出现 EBADF。
+
+English changelog
+
+### Changes
+
+- **Switching the decoder no longer waits blindly**: changing the decoder rebuilds the playback service and the code used to sleep a fixed 650 ms before reconnecting, even though the service was gone much earlier. The rebuild now continues as soon as the service reports it is destroyed (with an 800 ms timeout as a fallback).
+- **The EBADF noise on track changes is gone**: the head-unit log shows the system decoder throwing read failed: EBADF on track changes (treated as end of input, which ends the track early or stalls into buffering) because the extractor was cut off mid-read while the service was destroyed. The player is now stopped to IDLE before the service is torn down, so the read can finish cleanly.
+
+### Notes
+
+- Both changes target the low-frequency but very visible decoder-switch path; the main cause of the tap-to-play freeze (building the whole queue's media items on the main thread) was fixed in 0.2.59.
+- The head-unit benefit needs a re-test with the new package: watch the decoder-switch wait and whether EBADF still shows up on track changes.
+
 # 0.2.59：整条曲库的媒体项构造移出主线程
 
 中文更新日志

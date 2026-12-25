@@ -104,6 +104,13 @@ class PlaybackService : MediaLibraryService() {
          */
         val decoderModeOverride = MutableStateFlow<Int?>(null)
 
+        /**
+         * 服务销毁回调：切换解码器要重建播放服务，固定等 650ms 是白等，
+         * 等服务真的销毁再继续（外层仍有超时兜底）。
+         */
+        @Volatile
+        var onServiceDestroyed: (() -> Unit)? = null
+
         @Volatile
         internal var activeInstance: PlaybackService? = null
 
@@ -637,6 +644,8 @@ class PlaybackService : MediaLibraryService() {
         if (activeInstance === this) {
             activeInstance = null
         }
+        onServiceDestroyed?.invoke()
+        onServiceDestroyed = null
         legacyArtworkPublishSequence++
         LegacyArtworkCompat.clear()
         bluetoothReceiver?.let {

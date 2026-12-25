@@ -462,7 +462,14 @@ class ExoPlayerManager(private val context: Context) {
             pendingTransportIssuedAtMs = SystemClock.elapsedRealtime()
             AppLogStore.info(context, "PlayerDecoder", "Recreate playback service for decoder change")
 
+            // 先把播放器停到 IDLE 再拆服务：服务销毁时正在读的 extractor 会抛
+            // "read failed: EBADF"，系统解码器把它当成文件结束（曲目提前结束、
+            // 反复缓冲）。停干净之后读取能正常收尾。
+            stopPlaybackBeforeServiceRecreate()
             disconnect()
+            // 不再固定等 650ms：等服务真的销毁就继续，超时兜底。
+            val destroyed = kotlinx.coroutines.CompletableDeferred<Unit>()
+            PlaybackService.onServiceDestroyed = { destroyed.complete(Unit) }
             context.stopService(Intent(context, PlaybackService::class.java))
             playlist.clear()
             _playlist.value = emptyList()
@@ -471,8 +478,22 @@ class ExoPlayerManager(private val context: Context) {
             notificationArtworkJob = null
             sessionMetadataSongKey = null
             artworkAppliedSongKey = null
-            delay(650)
+            withTimeoutOrNull(800L) { destroyed.await() }
             connect()
+        }
+    }
+
+    /**
+     * 重建播放服务前把播放器停到 IDLE：正在读取的 extractor 被服务销毁打断时
+     * 会抛 EBADF（系统解码器当成文件结束），停干净就没有这条噪声。
+     */
+    private suspend fun stopPlaybackBeforeServiceRecreate() {
+        val controller = mediaController ?: return
+        runCatching { controller.stop() }
+        withTimeoutOrNull(800L) {
+            while (controller.playbackState != Player.STATE_IDLE) {
+                delay(20L)
+            }
         }
     }
 
