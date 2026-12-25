@@ -150,6 +150,15 @@ class ExoPlayerManager(private val context: Context) {
 
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /**
+     * 队列装载代次：整条曲库的 MediaItem 在后台构造，装载期间队列若又变了，
+     * 旧结果必须丢弃，不能覆盖用户刚选的新队列。
+     */
+    private var playlistApplyGeneration = 0L
+    private var pendingPlaylistApplyJob: Job? = null
+
+    /** 是否正有一次队列装载在飞行中（媒体项还在后台构造）。 */
+    private fun hasPendingPlaylistApply(): Boolean = pendingPlaylistApplyJob?.isActive == true
     private val artworkRepository = MusicRepository.getInstance(context)
     private val settingsManager = SettingsManager.getInstance(context)
     private val notificationArtworkCache = object : LruCache<String, ByteArray>(4 * 1024) {
@@ -841,7 +850,6 @@ class ExoPlayerManager(private val context: Context) {
         }
         suppressSongIdentityUntilElapsedRealtime = 0L
 
-        val mediaItems = queueSongs.map(::songToMediaItem)
         val controller = activeController()
         if (controller == null) {
             // No live controller (first launch, or the session was torn down while backgrounded).
@@ -862,16 +870,27 @@ class ExoPlayerManager(private val context: Context) {
             return
         }
 
-        controller.apply {
-            repeatMode = requestedRepeatMode
-            setMediaItems(mediaItems, safeIndex, startPositionMs)
-            prepare()
+        // 整条曲库的 MediaItem 构造（含每首的 JSON 序列化）在主线程要 1-2 秒：
+        // 车机实测点一次歌就出现 2183ms 长帧，界面直接冻住。构造移到后台线程，
+        // 主线程只负责装载；代次号保证旧队列不会覆盖新队列。
+        val generation = ++playlistApplyGeneration
+        pendingPlaylistApplyJob?.cancel()
+        pendingPlaylistApplyJob = commandScope.launch {
+            val mediaItems = withContext(Dispatchers.Default) { queueSongs.map(::songToMediaItem) }
+            withContext(Dispatchers.Main.immediate) {
+                if (generation != playlistApplyGeneration) return@withContext
+                controller.apply {
+                    repeatMode = requestedRepeatMode
+                    setMediaItems(mediaItems, safeIndex, startPositionMs)
+                    prepare()
+                }
+                _repeatMode.value = requestedRepeatMode
+                persistAppRepeatMode(requestedRepeatMode)
+                requestTransportState(target = startPlayback, controller = controller)
+                updateCurrentSong()
+                savePlaybackQueue(force = true)
+            }
         }
-        _repeatMode.value = requestedRepeatMode
-        persistAppRepeatMode(requestedRepeatMode)
-        requestTransportState(target = startPlayback, controller = controller)
-        updateCurrentSong()
-        savePlaybackQueue(force = true)
     }
 
     private data class PreparedPlaybackQueue(
@@ -961,7 +980,9 @@ class ExoPlayerManager(private val context: Context) {
     fun addToPlaylist(songs: List<Song>) {
         if (_queueLocked.value || songs.isEmpty()) return
         val combined = playlist + songs
-        if (combined.size > LARGE_LIBRARY_SAFE_MODE_THRESHOLD) {
+        // 队列装载还在后台构造时，增量插入会与随后的整队装载抢先后顺序：
+        // 这时改成整队重装（代次号会作废飞行中的那次）。
+        if (combined.size > LARGE_LIBRARY_SAFE_MODE_THRESHOLD || hasPendingPlaylistApply()) {
             val currentIndex = currentQueueIndex(mediaController).coerceAtLeast(0).coerceIn(combined.indices)
             setPlaylist(combined, currentIndex, honorShuffle = false, resetQueueLock = false)
             return
@@ -988,7 +1009,7 @@ class ExoPlayerManager(private val context: Context) {
         if (_queueLocked.value || songs.isEmpty()) return
         val controller = mediaController
         val insertIndex = playNextInsertIndex(controller, songs.size)
-        if (playlist.size + songs.size > LARGE_LIBRARY_SAFE_MODE_THRESHOLD) {
+        if (playlist.size + songs.size > LARGE_LIBRARY_SAFE_MODE_THRESHOLD || hasPendingPlaylistApply()) {
             val combined = playlist.toMutableList().apply { addAll(insertIndex, songs) }
             val currentIndex = currentQueueIndex(controller).coerceAtLeast(0).coerceIn(combined.indices)
             setPlaylist(combined, currentIndex, honorShuffle = false, resetQueueLock = false)

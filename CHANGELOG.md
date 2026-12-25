@@ -1,3 +1,29 @@
+# 0.2.59：整条曲库的媒体项构造移出主线程
+
+中文更新日志
+
+### 变更
+
+- **点歌时的秒级冻结修掉**：整条曲库（车机实测 1169 首）的 MediaItem 构造（含每首的 JSON 序列化）原先在主线程完成，要 1-2 秒，车机日志里点一次歌就出现 2183ms 的长帧，界面直接冻住。现在构造在后台线程完成，主线程只负责把结果装载给控制器；用代次号保证飞行中的旧队列不会覆盖用户刚选的新队列。
+- **队列增删改与装载的先后**：装载还在后台构造时，追加/插播改为整队重装（代次号会作废飞行中的那次），避免增量命令被随后的整队装载覆盖。
+
+### 说明
+
+- 播放起播的时序保持不变：应用侧队列状态与乐观曲目照旧同步更新，只是控制器的装载晚到几十到几百毫秒。
+- 车机实测收益需装包复测：重点看 UiPerf 的 longest 与 App CPU。
+
+English changelog
+
+### Changes
+
+- **The multi-second freeze when starting a track is fixed**: building the MediaItems for a whole library (1169 songs on the head unit), including the per-song JSON serialization, used to happen on the main thread and took 1-2 s - the captured log shows a 2183 ms frame right after tapping a song. The items are now built on a background thread and the main thread only hands them to the controller; a generation counter makes sure an in-flight old queue cannot overwrite the queue the user just picked.
+- **Ordering between queue edits and the pending load**: while a load is still being prepared, append/insert now re-apply the whole queue (invalidating the in-flight one) instead of issuing an incremental command that the later full load would overwrite.
+
+### Notes
+
+- Playback start ordering is unchanged: the app-side queue state and the optimistic song are still updated synchronously; only the controller hand-off arrives a little later.
+- The head-unit benefit needs a re-test with the new package: watch the longest frame and the app CPU in UiPerf.
+
 # 0.2.58
 
 按车机实测日志（0.2.57，13:36 导出，1169 首曲库）诊断并修掉卡顿主因，同时把播放页歌词按钮的可用性改成「本地或在线任一开启即可用」。
