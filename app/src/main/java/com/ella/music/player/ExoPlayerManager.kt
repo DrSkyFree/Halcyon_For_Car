@@ -478,7 +478,13 @@ class ExoPlayerManager(private val context: Context) {
             notificationArtworkJob = null
             sessionMetadataSongKey = null
             artworkAppliedSongKey = null
+            val teardownStartMs = System.currentTimeMillis()
             withTimeoutOrNull(800L) { destroyed.await() }
+            AppLogStore.info(
+                context,
+                "PlayerDecoder",
+                "service teardown waited ${System.currentTimeMillis() - teardownStartMs}ms"
+            )
             connect()
         }
     }
@@ -897,7 +903,14 @@ class ExoPlayerManager(private val context: Context) {
         val generation = ++playlistApplyGeneration
         pendingPlaylistApplyJob?.cancel()
         pendingPlaylistApplyJob = commandScope.launch {
+            val buildStartNanos = System.nanoTime()
             val mediaItems = withContext(Dispatchers.Default) { queueSongs.map(::songToMediaItem) }
+            val buildMs = (System.nanoTime() - buildStartNanos) / 1_000_000L
+            AppLogStore.debug(
+                context,
+                "PlayerQueue",
+                "mediaItems built off main thread in ${buildMs}ms for size=${queueSongs.size}"
+            )
             withContext(Dispatchers.Main.immediate) {
                 if (generation != playlistApplyGeneration) return@withContext
                 controller.apply {

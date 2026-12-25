@@ -330,7 +330,38 @@ object AppLogStore {
                 append(dump)
                 if (!dump.endsWith("\n")) appendLine()
             }
+            appendLine()
+            appendLine("== GC / 卡顿 (应用进程的 GC 记录) ==")
+            appendLine(summarizeGcLines(dump))
         }
+    }
+
+    /**
+     * 统计应用进程最近的 GC 记录。
+     *
+     * 车机没有 ADB 时，导出的诊断包是唯一能拿到 GC 证据的渠道：这里直接数
+     * 「回收了几次、总共多久、最长多久」，用来判断 GC 风暴是否还在。
+     */
+    internal fun summarizeGcLines(logcatText: String): String {
+        val lines = logcatText.lineSequence().filter { it.contains("GC freed") }.toList()
+        if (lines.isEmpty()) {
+            return "（最近日志窗口内没有 GC 记录：说明日志缓冲已滚动，或这段时间确实没触发回收）"
+        }
+        // ART 的 GC 行是 "total 248.178ms" 这样的小数格式。
+        val durations = lines.mapNotNull { line ->
+            Regex("total ([\\d.]+)ms").find(line)?.groupValues?.get(1)?.toDoubleOrNull()
+        }
+        val totalMs = durations.sum()
+        val longestMs = durations.maxOrNull() ?: 0.0
+        val slowCount = durations.count { it >= 100.0 }
+        return buildString {
+            appendLine(
+                "GC 次数=${lines.size}  累计=${String.format(Locale.US, "%.1f", totalMs)}ms  " +
+                    "最长=${String.format(Locale.US, "%.1f", longestMs)}ms  " +
+                    "单次≥100ms 的回收=${slowCount} 次"
+            )
+            lines.takeLast(20).forEach { appendLine(it.trim()) }
+        }.trimEnd()
     }
 
     /**

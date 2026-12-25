@@ -1,3 +1,29 @@
+# 0.2.61：让导出的诊断包在没有 ADB 的车机上直接说明 GC 与长帧
+
+中文更新日志
+
+### 变更
+
+- **导出的诊断包新增「GC / 卡顿」一节**：车机上没有 ADB，导出的日志包是唯一能拿到 GC 证据的渠道。现在这一节会直接数出应用进程最近的 GC 次数、累计耗时、最长单次耗时，以及单次≥100ms 的回收次数，并附上最后 20 条 GC 记录——不用 adb 就能判断 GC 风暴还在不在。
+- **两处修复各加计时埋点**：队列媒体项在后台构造完成时记录「mediaItems built off main thread in Nms for size=M」；解码器切换时记录服务拆除实际等待毫秒数「service teardown waited Nms」。这两条直接出现在应用日志里，车机复测一眼就能对比。
+
+### 说明
+
+- 车机复测流程：设置 → 日志页打开实时采集 → 复现操作（点歌、切歌、切解码器）→ 导出日志发回；GC 一节与 UiPerf 的 fps/jank/longest/visFps/heap/cpu 就是判断依据。
+- 日志缓冲是环形缓冲：若 GC 发生在很久以前，可能已被滚动掉，这时该节会明确写「没有 GC 记录」而不是假装正常。
+
+English changelog
+
+### Changes
+
+- **The exported diagnostic bundle now has a GC / stutter section**: there is no ADB on the head unit, so the exported log file is the only way to get GC evidence. The new section counts the app process's recent GC runs, their total and longest duration, and how many took 100 ms or more, and appends the last 20 GC lines - enough to tell whether the GC storm is gone without adb.
+- **Both fixes now log their own timing**: the queue media-item build reports "mediaItems built off main thread in Nms for size=M", and a decoder switch reports the real service teardown wait "service teardown waited Nms". Both land in the app log, so a head-unit re-test can compare them at a glance.
+
+### Notes
+
+- Head-unit test flow: open Settings -> Log page and start the live capture, reproduce the actions (start a track, skip, switch decoder), then export the log and send it back; the GC section together with UiPerf's fps/jank/longest/visFps/heap/cpu is the evidence.
+- The log buffer is a ring buffer: GC lines from a long time ago may already have scrolled out, in which case the section says so explicitly instead of pretending everything is fine.
+
 # 0.2.60：切换解码器不再空等，拆服务前先把播放器停干净
 
 中文更新日志
