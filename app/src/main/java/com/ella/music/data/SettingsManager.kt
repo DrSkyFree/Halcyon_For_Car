@@ -1107,6 +1107,10 @@ class SettingsManager(private val context: Context) :
             when (value) {
                 is Boolean -> payload.put(key.name, value)
                 is Int -> payload.put(key.name, value)
+                // Float/Long 之前被整段丢掉：车机的显示边距是 Float，
+                // 于是「导出应用数据」根本带不走显示配置。这里补上，Long 同理。
+                is Float -> payload.put(key.name, value.toDouble())
+                is Long -> payload.put(key.name, value)
                 is String -> payload.put(key.name, value)
             }
         }
@@ -1143,6 +1147,8 @@ class SettingsManager(private val context: Context) :
         }
         refreshPinnedStateAfterRestore(restoredPreferences, payload.keys().asSequence().filter { it.startsWith("pinned_") }.toSet())
         AuxiliarySettingsBackup.restore(context, payload)
+        // 车机显示设置（设备档位/边距/全屏/系统栏）单独适配，恢复后换机器也不丢显示配置。
+        DisplaySettingsBackup.restore(context, payload)
     }
 
     /**
@@ -1158,6 +1164,7 @@ class SettingsManager(private val context: Context) :
             restoreDeviceLocalAssets = true
         ) { name, type -> schema[name] = type }
         schema.putAll(AuxiliarySettingsBackup.schema())
+        schema.putAll(DisplaySettingsBackup.schema())
         return schema
     }
 

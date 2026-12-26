@@ -4,12 +4,14 @@ package com.ella.music.data
 enum class SettingsBackupValueType {
     BOOLEAN,
     INT,
-    STRING;
+    STRING,
+    FLOAT;
 
     /** Whether a raw JSON value from a backup has the shape this setting expects. */
     fun accepts(value: Any?): Boolean = when (this) {
         BOOLEAN -> value is Boolean
         STRING -> value is String
+        FLOAT -> value is Number && value.toFloat().isFinite()
         INT -> value is Number && value.toDouble().let { number ->
             number == Math.floor(number) &&
                 number >= Int.MIN_VALUE.toDouble() &&

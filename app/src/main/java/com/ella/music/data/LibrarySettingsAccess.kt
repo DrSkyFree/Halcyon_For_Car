@@ -585,6 +585,9 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
 
     override suspend fun setLogCaptureEnabled(enabled: Boolean) {
         context.dataStore.edit { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] = enabled }
+        // 开关与采集器必须同步：以前只落盘不启停采集器，
+        // 会出现「开关显示关闭、采集器还在跑、日志还在动态刷新」的状态脱节。
+        AppLogcatCollector.setEnabled(context, enabled)
     }
 
     override suspend fun setNotificationPermissionPromptHandled(handled: Boolean) {

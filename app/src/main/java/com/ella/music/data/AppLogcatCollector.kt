@@ -33,6 +33,10 @@ object AppLogcatCollector {
     /** 当前是否真的有一条 logcat 读取在跑（供 UI 展示实时状态）。 */
     val isRunning: Boolean get() = running
 
+    /** 上一次启动采集是否失败（某些车机 ROM 的 logcat 不可用），UI 据此提示而不是一直显示“启动中”。 */
+    @Volatile private var lastStartFailed = false
+    val startFailed: Boolean get() = lastStartFailed
+
     /** 用户开启/关闭日志抓取。 */
     fun setEnabled(context: Context, on: Boolean) {
         _enabled.value = on
@@ -69,11 +73,13 @@ object AppLogcatCollector {
         synchronized(lock) {
             if (running) return
             running = true
+            lastStartFailed = false
         }
         executor.execute {
             runCatching { collectLive() }
                 .onFailure { error ->
                     Log.w(TAG, "logcat collector unavailable", error)
+                    synchronized(lock) { lastStartFailed = true }
                 }
             synchronized(lock) { running = false }
         }
@@ -81,7 +87,10 @@ object AppLogcatCollector {
 
     /** 停止实时采集并回收 logcat 子进程。 */
     fun stop() {
-        synchronized(lock) { running = false }
+        synchronized(lock) {
+            running = false
+            lastStartFailed = false
+        }
         liveProcess?.destroy()
     }
 

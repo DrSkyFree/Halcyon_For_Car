@@ -1,3 +1,44 @@
+# 0.2.63：导出/恢复重新适配 + 日志抓取状态与权限修复
+
+中文更新日志
+
+### 变更
+
+- **导出应用数据默认落到公共 Download**：不再强制走系统另存为。Android 9（车机）直接写公共目录，
+  Android 10 及以上走 MediaStore；导出前自动检查写权限，没有就弹窗引导授权（可去系统权限页），
+  公共目录确实写不进去时才回落到系统另存为，保证数据不会导不出去。
+- **补齐导出覆盖面**：车机显示设置（设备档位 / 四边边距 / 强制全屏 / 系统栏覆盖）此前完全不在备份里，
+  而且四条边距是 Float，旧导出只处理布尔/整数/字符串，连导出都丢——现在可导出也可恢复。
+- **播放状态纳入备份**：播放状态与队列来源、分类续播（上次听到哪）、升级标记、车机熄屏门闩
+  这些存放在 SharedPreferences 的用户状态并入同一套导出/恢复，恢复后不必重新找歌接着听。
+- **日志抓取的开关与实际状态不再脱节**：关闭时先停采集器再落盘；任何路径改开关都会同步采集器；
+  抓取关闭后日志列表冻结在关闭那一刻，不再出现「开关已关、日志还在动」。
+- **日志抓取开启前先检查写权限**：缺权限先弹窗引导授权，保证抓完能顺利导出到公共 Download。
+- **抓取起不来时如实提示**：本机 logcat 不可用时显示「抓取启动失败」，不再一直显示「正在启动…」。
+
+### 说明
+
+- 曲库快照、排序键、搜索快照、元数据缓存、歌词缓存这些**派生缓存仍然不备份**：它们能由曲库重新派生，
+  备份只会让包变大并带回过期数据。播放队列快照与最近播放信息随播放状态一起备份。
+- 公共 Download 的写入在 Android 10+ 走 MediaStore 作用域存储，不再需要任何存储权限；
+  Android 9 需要 WRITE_EXTERNAL_STORAGE 运行时权限，弹窗引导一次即可。
+
+English changelog
+
+### Changes
+
+- **Exporting app data now lands in the public Download folder by default** instead of forcing the system "save as" dialog. Android 9 (the head unit) writes the public directory directly, Android 10+ goes through MediaStore; the write permission is checked before exporting and a dialog guides the user to grant it, falling back to the system picker only if the public directory really cannot be written.
+- **Backup coverage completed**: the car display settings (device profile, margins, forced fullscreen, system bar overrides) were not part of the backup at all, and the four Float margins were dropped by the exporter itself - they now export and restore.
+- **Playback state is now backed up**: playback state and queue source, per-category resume position, upgrade marker and the car screen-off latch move into the same export/restore path, so a restore no longer loses "where you left off".
+- **The log-capture switch and the collector can no longer drift**: turning it off stops the collector first and persists afterwards, every path that flips the switch syncs the collector, and with capture off the log list freezes at that moment instead of still scrolling.
+- **Turning log capture on checks the write permission first**, so the captured log can always be exported to the public Download afterwards.
+- **A collector that cannot start now says so**: on ROMs without a usable logcat the page reports "capture failed to start" instead of showing "starting..." forever.
+
+### Notes
+
+- Derived caches (library snapshot, sort keys, search snapshot, metadata cache, lyrics cache) are still not backed up: they are rebuilt from the library, so backing them up only makes the archive bigger and carries stale data. The playback queue snapshot and recent-playback info now travel with the playback state.
+- On Android 10+ the public Download write goes through MediaStore and needs no storage permission; Android 9 needs the WRITE_EXTERNAL_STORAGE runtime permission, which the new dialog requests once.
+
 # 0.2.62：当前播放列表去掉行尾排序手柄，删除键挪到行尾
 
 中文更新日志

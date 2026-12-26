@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.ella.music.BuildConfig
 import com.ella.music.R
+import com.ella.music.data.PublicDownloadWriter
 import com.ella.music.data.SettingsBackupCompatibilityReport
 import com.ella.music.data.buildPlaybackHistoryExportFile
 import com.ella.music.data.importPlaybackHistoryFromUri
@@ -118,6 +119,58 @@ fun BackupSettingsScreen(
             }
         }
     }
+    // 导出应用数据默认落到公共 Download；没有写权限先引导授权，授权后才真正导出。
+    var showExportWritePermissionDialog by remember { mutableStateOf(false) }
+    var pendingExportForPermission by remember { mutableStateOf<Set<BackupType>?>(null) }
+    fun exportArchiveToDownload(types: Set<BackupType>) {
+        if (!PublicDownloadWriter.hasWritePermission(context)) {
+            pendingExportForPermission = types
+            showExportWritePermissionDialog = true
+            return
+        }
+        backupScope.launch {
+            var archive: File? = null
+            runCatching {
+                val created = buildApplicationBackupZipFile(context, types, librarySongs)
+                archive = created
+                PublicDownloadWriter.write(
+                    context = context,
+                    fileName = generateBackupFileName("zip"),
+                    mime = APPLICATION_BACKUP_ZIP_MIME,
+                    bytes = created.readBytes()
+                ) ?: error("write to public Download failed")
+            }.onSuccess { saved ->
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.settings_backup_export_success_to_download, saved),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }.onFailure {
+                // 公共目录写不进去时回落到系统选择器，至少让用户能把数据存出来。
+                pendingExportTypes = types
+                settingsExportLauncher.launch(generateBackupFileName("zip"))
+            }.also {
+                withContext(Dispatchers.IO) { archive?.delete() }
+            }
+        }
+    }
+    val requestExportWritePermission = rememberDownloadWritePermissionRequest(
+        onGranted = {
+            showExportWritePermissionDialog = false
+            val types = pendingExportForPermission ?: BackupType.entries.toSet()
+            pendingExportForPermission = null
+            exportArchiveToDownload(types)
+        },
+        onDenied = {
+            showExportWritePermissionDialog = false
+            pendingExportForPermission = null
+            Toast.makeText(
+                context,
+                context.getString(R.string.storage_permission_denied),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    )
     fun exportPlayback(format: PlaybackExportFormat, uri: Uri) {
         backupScope.launch {
             var temporaryFile: File? = null
@@ -333,8 +386,19 @@ fun BackupSettingsScreen(
         initialSelected = exportTypeSelection,
         onConfirm = { selectedTypes ->
             exportTypeSelection = selectedTypes
-            pendingExportTypes = selectedTypes
-            settingsExportLauncher.launch(generateBackupFileName("zip"))
+            exportArchiveToDownload(selectedTypes)
+        }
+    )
+
+    StorageWritePermissionDialog(
+        show = showExportWritePermissionDialog,
+        onDismiss = {
+            showExportWritePermissionDialog = false
+            pendingExportForPermission = null
+        },
+        onRequest = {
+            showExportWritePermissionDialog = false
+            requestExportWritePermission()
         }
     )
 

@@ -474,29 +474,28 @@ object AppLogStore {
      * 成功后由调用方提示"已保存成功"。失败时回落到应用外部文件目录。
      * 返回实际保存的 File，失败返回 null。
      */
-    fun exportToDownload(context: Context): File? {
+    fun exportToDownload(context: Context): String? {
         val report = buildDetailedReport(
             context = context,
             entries = activeBuffer.mergedForExport().ifEmpty { read(context) }
         )
         val fileName = "RoadTune-log-${exportTimeFormat()}.txt"
-        val candidates = listOfNotNull(
-            runCatching { android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
-            context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS),
-            context.filesDir
-        )
-        for (dir in candidates) {
-            runCatching {
-                dir.mkdirs()
-                val file = File(dir, fileName)
-                file.writeText(report, Charsets.UTF_8)
-                info(context, "LogExport", "Saved to ${file.absolutePath}")
-                return file
-            }.onFailure { error ->
-                warn(context, "LogExport", "Save failed for ${dir.absolutePath}: ${error.message.orEmpty()}")
-            }
+        // 优先写公共 Download：Android 9 需要写权限，Android 10+ 走 MediaStore 免权限。
+        PublicDownloadWriter.write(context, fileName, "text/plain", report.toByteArray(Charsets.UTF_8))?.let {
+            info(context, "LogExport", "Saved to $it")
+            return it
         }
-        return null
+        // 公共目录不可写时回落到应用私有目录，至少让用户拿得到文件。
+        val fallbackDir = context.getExternalFilesDir(null) ?: context.filesDir
+        return runCatching {
+            val file = File(fallbackDir, fileName)
+            file.parentFile?.mkdirs()
+            file.writeText(report, Charsets.UTF_8)
+            info(context, "LogExport", "Saved to ${file.absolutePath} (app private fallback)")
+            file.absolutePath
+        }.onFailure { error ->
+            warn(context, "LogExport", "Save failed: ${error.message.orEmpty()}")
+        }.getOrNull()
     }
 
     fun formatTime(time: Long): String = synchronized(timeFormat) {

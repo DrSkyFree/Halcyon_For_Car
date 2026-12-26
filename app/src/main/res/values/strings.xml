@@ -1561,4 +1561,12 @@
     <string name="car_display_fullscreen">强制全屏</string>
     <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
+
+    <string name="settings_backup_export_success_to_download">已导出到 Download：%1$s</string>
+    <string name="storage_permission_title">需要存储写入权限</string>
+    <string name="storage_permission_message">导出应用数据与日志需要写入公共 Download 文件夹。请授予“文件管理/存储写入”权限，授权后导出才能落到 Download。</string>
+    <string name="storage_permission_grant">去授权</string>
+    <string name="storage_permission_denied">未授予存储写入权限，无法导出到 Download 文件夹</string>
+    <string name="logs_collector_failed">抓取启动失败：本机 logcat 不可用</string>
+
 </resources>

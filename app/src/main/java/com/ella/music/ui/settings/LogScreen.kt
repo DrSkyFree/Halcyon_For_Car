@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ella.music.R
 import com.ella.music.data.AppLogEntry
 import com.ella.music.data.AppLogcatCollector
+import com.ella.music.data.PublicDownloadWriter
 import com.ella.music.data.AppLogStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -97,9 +98,19 @@ fun LogScreen(
     val collectorRunning = remember(runningTick, loggingEnabled) {
         loggingEnabled && AppLogcatCollector.isRunning
     }
+    // 采集起不来（本机 logcat 不可用）时要如实说明，而不是一直显示"启动中"。
+    val collectorFailed = remember(runningTick, loggingEnabled) {
+        loggingEnabled && !collectorRunning && AppLogcatCollector.startFailed
+    }
 
     // 主动埋点缓冲的最新在前快照：StateFlow 变化即重组，实现真正的动态展示。
-    val entries by AppLogStore.liveEntries.collectAsState()
+    val liveEntries by AppLogStore.liveEntries.collectAsState()
+    // 抓取关闭后列表冻结在关闭那一刻：否则会出现「开关已关、日志还在动」的错觉。
+    var frozenEntries by remember { mutableStateOf(emptyList<AppLogEntry>()) }
+    LaunchedEffect(loggingEnabled) {
+        if (!loggingEnabled) frozenEntries = liveEntries
+    }
+    val entries = if (loggingEnabled) liveEntries else frozenEntries
 
     // 崩溃日志仍按需从磁盘读取。
     LaunchedEffect(Unit) {
@@ -116,16 +127,56 @@ fun LogScreen(
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     }
 
+    // 导出到公共 Download 前先确认写权限，避免「保存失败」却查不到原因。
+    var showWritePermissionDialog by remember { mutableStateOf(false) }
+    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val requestWritePermission = rememberDownloadWritePermissionRequest(
+        onGranted = {
+            showWritePermissionDialog = false
+            pendingPermissionAction?.let { action ->
+                pendingPermissionAction = null
+                action()
+            }
+        },
+        onDenied = {
+            showWritePermissionDialog = false
+            pendingPermissionAction = null
+            showToast(context.getString(R.string.storage_permission_denied))
+        }
+    )
+    fun requireWritePermissionThen(action: () -> Unit) {
+        if (PublicDownloadWriter.hasWritePermission(context)) {
+            action()
+        } else {
+            pendingPermissionAction = action
+            showWritePermissionDialog = true
+        }
+    }
+
     fun shareLogs() {
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { AppLogStore.exportToDownload(context) }
-            if (saved != null) {
-                showToast(context.getString(R.string.logs_saved_to_download, saved.name))
-            } else {
-                showToast(context.getString(R.string.logs_save_failed))
+        requireWritePermissionThen {
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { AppLogStore.exportToDownload(context) }
+                if (saved != null) {
+                    showToast(context.getString(R.string.logs_saved_to_download, saved))
+                } else {
+                    showToast(context.getString(R.string.logs_save_failed))
+                }
             }
         }
     }
+
+    StorageWritePermissionDialog(
+        show = showWritePermissionDialog,
+        onDismiss = {
+            showWritePermissionDialog = false
+            pendingPermissionAction = null
+        },
+        onRequest = {
+            showWritePermissionDialog = false
+            requestWritePermission()
+        }
+    )
 
     fun copyEntry(entry: AppLogEntry) {
         copyDiagnosticsText(
@@ -210,13 +261,11 @@ fun LogScreen(
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = if (loggingEnabled) {
-                                        stringResource(
-                                            if (collectorRunning) R.string.logs_collector_running
-                                            else R.string.logs_collector_starting
-                                        )
-                                    } else {
-                                        stringResource(R.string.logs_collector_stopped)
+                                    text = when {
+                                        !loggingEnabled -> stringResource(R.string.logs_collector_stopped)
+                                        collectorRunning -> stringResource(R.string.logs_collector_running)
+                                        collectorFailed -> stringResource(R.string.logs_collector_failed)
+                                        else -> stringResource(R.string.logs_collector_starting)
                                     },
                                     color = if (collectorRunning) MiuixTheme.colorScheme.primary
                                     else MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -226,10 +275,26 @@ fun LogScreen(
                             top.yukonga.miuix.kmp.basic.Switch(
                                 checked = loggingEnabled,
                                 onCheckedChange = { on ->
-                                    scope.launch {
-                                        // 持久化后再启停采集器：下一次开机由 EllaApp 恢复该状态。
-                                        com.ella.music.data.SettingsManager.getInstance(context).setLogCaptureEnabled(on)
-                                        AppLogcatCollector.setEnabled(context, on)
+                                    if (!on) {
+                                        // 关闭：先停采集（立刻生效），再落盘。
+                                        // 以前是"先落盘再停"，落盘失败就会留下「开关关了、采集器还在跑」。
+                                        AppLogcatCollector.setEnabled(context, false)
+                                        scope.launch {
+                                            runCatching {
+                                                com.ella.music.data.SettingsManager.getInstance(context)
+                                                    .setLogCaptureEnabled(false)
+                                            }
+                                        }
+                                    } else {
+                                        // 开启前先确认能写公共 Download：抓完的日志要导出去。
+                                        requireWritePermissionThen {
+                                            scope.launch {
+                                                runCatching {
+                                                    com.ella.music.data.SettingsManager.getInstance(context)
+                                                        .setLogCaptureEnabled(true)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             )
