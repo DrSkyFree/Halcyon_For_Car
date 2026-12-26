@@ -11,12 +11,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -41,23 +52,36 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *    避开 API 31+ 的 RenderEffect / RuntimeShader / BlurModifier。
  */
 
-/** 浅色主题下的次级键图标色：深灰而非纯黑，降低刺眼度同时保持清晰。 */
-internal val MiniIconSolidLight = Color(0xFF3A3F4B)
+/**
+ * 浅色主题下的次级键图标色。
+ *
+ * 日间要求"看得清但不突兀"：接近黑的冷灰蓝，在浅色面板上对比足够强，
+ * 又不像纯黑那样在阳光下显脏发闷。
+ */
+internal val MiniIconSolidLight = Color(0xFF1E2333)
 
-/** 夜间主题下的次级键图标色：柔和浅灰而非纯白。 */
-internal val MiniIconSolidDark = Color(0xFFC6CBD6)
+/**
+ * 夜间主题下的次级键图标色。
+ *
+ * 夜间要求"看得见但不刺眼"：比纯白暗两档的冷灰，夜里读得出，
+ * 但暗处长时间盯也不会觉得屏幕发亮。
+ */
+internal val MiniIconSolidDark = Color(0xFFCFD6E4)
 
-/** 心形未收藏：红色描边（空心）。 */
-internal val MiniFavoriteLine = Color(0xFFE05268)
+/**
+ * 日间的品牌蓝：比夜间版更深更饱和。
+ *
+ * 白天环境光强，浅色面板上的按钮必须够"抓眼"才认得出；
+ * 但饱和度仍留有余地，避免在阳光下显脏。
+ */
+internal val MiniAccentLight = Color(0xFF3C6AD8)
 
-/** 心形已收藏：红色实心。 */
-internal val MiniFavoriteFill = Color(0xFFF2536B)
-
-/** 柔化后的品牌蓝：保留 #4980F7 的色相，降低饱和与明度冲突。 */
-internal val MiniAccentLight = Color(0xFF5A84DE)
-
-/** 夜间模式下的柔化品牌蓝：提亮但不荧光。 */
-internal val MiniAccentDark = Color(0xFF8FB0F5)
+/**
+ * 夜间的品牌蓝：提亮到能看清，但压住饱和与亮度，不做荧光蓝。
+ *
+ * 夜里蓝色越亮越刺眼，这一档只保证"看得见"。
+ */
+internal val MiniAccentDark = Color(0xFF7FA4EC)
 
 /**
  * 车机浮条的材质参数。
@@ -80,6 +104,10 @@ internal data class MiniBarMaterial(
     val iconSolid: Color,
     val accent: Color,
     val accentDeep: Color,
+    /** 播放键里的图标色：日间纯白拉满对比，夜间柔白避免发光。 */
+    val playIcon: Color,
+    /** 播放列表按钮的图标色：与播放键同族但略浅，主次分明。 */
+    val queueIcon: Color,
     val accentShadow: Color,
     val accentInnerLight: Color,
     val accentInnerShade: Color,
@@ -115,7 +143,9 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x12FFFFFF),
                 iconSolid = MiniIconSolidDark,
                 accent = MiniAccentDark,
-                accentDeep = Color(0xFF5470AE),
+                accentDeep = Color(0xFF45639E),
+                playIcon = Color(0xFFE9EEFB),
+                queueIcon = Color(0xFF8AAEF0),
                 accentShadow = Color(0x70000000),
                 accentInnerLight = Color(0x47FFFFFF),
                 accentInnerShade = Color(0x57102048),
@@ -125,9 +155,9 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 ringBar = MiniAccentDark,
                 artSheenTop = Color(0x2EFFFFFF),
                 artSheenBottom = Color(0x57000000),
-                favoriteLine = MiniFavoriteLine,
-                favoriteFill = MiniFavoriteFill,
-                favoriteGlow = Color(0x4DF2536B),
+                favoriteLine = Color(0xFFD9637A),
+                favoriteFill = Color(0xFFEA7A8E),
+                favoriteGlow = Color(0x4DEA7A8E),
                 groove = Color(0x33000000)
             )
         } else {
@@ -145,7 +175,9 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x9EFFFFFF),
                 iconSolid = MiniIconSolidLight,
                 accent = MiniAccentLight,
-                accentDeep = Color(0xFF3E5796),
+                accentDeep = Color(0xFF24439B),
+                playIcon = Color(0xFFFFFFFF),
+                queueIcon = Color(0xFF4A78E0),
                 accentShadow = Color(0x3D283E69),
                 accentInnerLight = Color(0x57FFFFFF),
                 accentInnerShade = Color(0x4D10224C),
@@ -155,9 +187,9 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 ringBar = MiniAccentLight,
                 artSheenTop = Color(0x73FFFFFF),
                 artSheenBottom = Color(0x38000000),
-                favoriteLine = MiniFavoriteLine,
-                favoriteFill = MiniFavoriteFill,
-                favoriteGlow = Color(0x1AF2536B),
+                favoriteLine = Color(0xFFD23B54),
+                favoriteFill = Color(0xFFE34A63),
+                favoriteGlow = Color(0x24E34A63),
                 groove = Color(0x09141A30)
             )
         }
@@ -289,7 +321,7 @@ internal fun MiniPlayKey(
             contentDescription = stringResource(
                 if (isPlaying) R.string.common_pause else R.string.common_play
             ),
-            tint = Color(0xFFFAFBFF),
+            tint = material.playIcon,
             modifier = Modifier.size(iconSize)
         )
     }
@@ -361,8 +393,35 @@ internal fun MiniCoverDisc(
     discSize: Dp = 87.dp,
     coverSize: Dp = 79.dp,
     /** 封面代表色：流光进度环据此调整色相，既跟随封面又与封面本身区分开。 */
-    coverSeedColor: Color? = null
+    coverSeedColor: Color? = null,
+    /** 是否正在播放：进度头部的彩虹微光只在播放时闪动。 */
+    isPlaying: Boolean = false
 ) {
+    // 微光相位：播放中推进，暂停时冻结。
+    // 一个来回约 2.4 秒——彩虹要"慢慢流动"，跳太快反而像信号灯。
+    var shimmerPhase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(isPlaying) {
+        if (!isPlaying) return@LaunchedEffect
+        var lastNanos = 0L
+        var acc = 0f
+        while (isActive) {
+            withFrameNanos { now ->
+                if (lastNanos != 0L) {
+                    // 约 30fps 更新一次：车机 CPU 紧张，重绘频率压一半更稳。
+                    acc += (now - lastNanos) / 1_000_000f
+                    if (acc >= 32f) {
+                        shimmerPhase = (shimmerPhase + acc / 1000f * 0.42f) % 1f
+                        acc = 0f
+                    }
+                }
+                lastNanos = now
+            }
+        }
+    }
+    // 流光色带：跟着封面主色变化，组合阶段算一次即可，逐帧只重画不重建。
+    val flowColors = remember(coverSeedColor, material.ringBar) {
+        flowSpectrum(coverSeedColor ?: material.ringBar)
+    }
     Box(
         modifier = modifier.size(discSize),
         contentAlignment = Alignment.Center
@@ -411,9 +470,13 @@ internal fun MiniCoverDisc(
                     )
                     val p = progress.coerceIn(0f, 1f)
                     val playedSweep = 360f * p
+                    // 色带停靠点：整条彩虹的中段最实、两端渐隐，过渡因此更柔。
+                    val ringStops = flowColors.mapIndexed { i, c ->
+                        val t = i / (flowColors.size - 1f)
+                        val env = 0.28f + 0.72f * sin(t * PI.toFloat())
+                        t to c.copy(alpha = env)
+                    }
                     // 彩虹色带：围绕封面主色做 ±50° 色相偏移，形成柔和的彩色渐变。
-                    val base = coverSeedColor ?: material.ringBar
-                    val flowColors = flowSpectrum(base)
                     onDrawBehind {
                         // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
@@ -429,11 +492,7 @@ internal fun MiniCoverDisc(
                         // 已播过的弧：柔和彩虹渐变，端点带一点透明，避免生硬截断。
                         drawArc(
                             brush = Brush.sweepGradient(
-                                0f to flowColors[0].copy(alpha = 0.35f),
-                                0.28f to flowColors[1].copy(alpha = 0.85f),
-                                0.56f to flowColors[2].copy(alpha = 0.95f),
-                                0.78f to flowColors[3].copy(alpha = 0.85f),
-                                1f to flowColors[4].copy(alpha = 0.35f),
+                                *ringStops.toTypedArray(),
                                 center = center,
                             ),
                             startAngle = 0f,
@@ -464,6 +523,71 @@ internal fun MiniCoverDisc(
                     }
                 }
         )
+        // 进度头部的彩虹微光：缓慢呼吸的彩虹辉光 + 三段闪动的彩虹色带。
+        // 头部随播放进度慢慢推进，走满一圈正好构成一个完整的彩虹环。
+        // 单独一层绘制：微光逐帧变化，若塞进进度环的 drawWithCache，
+        // 彩虹渐变画刷会每帧重建，白白吃掉车机 CPU。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val phase = shimmerPhase
+                    val p = progress.coerceIn(0f, 1f)
+                    if (p <= 0.001f) return@drawBehind
+                    val stroke = 2.6.dp.toPx()
+                    val inset = stroke / 2f + 1.dp.toPx()
+                    val arcSize = androidx.compose.ui.geometry.Size(
+                        size.width - inset * 2,
+                        size.height - inset * 2
+                    )
+                    val playedSweep = 360f * p
+                    val headRad = playedSweep * PI.toFloat() / 180f
+                    val headRadius = arcSize.width / 2f
+                    val hx = center.x + cos(headRad) * headRadius
+                    val hy = center.y + sin(headRad) * headRadius
+                    // 呼吸：整圈约 2.4 秒一个来回，越到后面越明显但绝不刺眼。
+                    val pulse = 0.62f + 0.38f * sin(phase * 2f * PI.toFloat())
+                    // 头部辉光：三层同心圆，透明度逐层更实，近似柔和的彩虹晕开。
+                    val glowColor = flowColors.last()
+                    drawCircle(
+                        color = glowColor.copy(alpha = 0.06f * pulse),
+                        radius = stroke * 4.4f,
+                        center = Offset(hx, hy)
+                    )
+                    drawCircle(
+                        color = glowColor.copy(alpha = 0.08f * pulse),
+                        radius = stroke * 3.0f,
+                        center = Offset(hx, hy)
+                    )
+                    drawCircle(
+                        color = glowColor.copy(alpha = 0.11f * pulse),
+                        radius = stroke * 1.9f,
+                        center = Offset(hx, hy)
+                    )
+                    // 闪动的彩虹色带：五段色带依次明灭，色相随相位缓慢轮换，
+                    // 头部因此像一小段流动的光谱，而不是固定的一根亮线。
+                    val headSweep = 40f
+                    val seg = headSweep / 5f
+                    val start = playedSweep - headSweep
+                    val hueShift = (phase * 9f).toInt()
+                    for (i in 0 until 5) {
+                        val c = flowColors[(flowColors.size - 5 + i + hueShift) % flowColors.size]
+                        val wave = 0.5f + 0.5f * sin(phase * 2f * PI.toFloat() + i * 0.85f)
+                        drawArc(
+                            color = c.copy(alpha = 0.20f + 0.50f * wave),
+                            startAngle = start + i * seg,
+                            sweepAngle = seg * 1.45f,
+                            useCenter = false,
+                            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(
+                                width = stroke + 1.8f * pulse,
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            )
+                        )
+                    }
+                }
+        )
     }
 }
 
@@ -480,12 +604,17 @@ private fun flowSpectrum(base: Color): List<Color> {
     val hue = hsv[0]
     val sat = hsv[1].coerceIn(0f, 1f)
     val value = hsv[2].coerceIn(0f, 1f)
-    val offsets = floatArrayOf(-46f, -18f, 0f, 26f, 52f)
-    return offsets.map { off ->
+    // 九段色相：跨度更细、层次更多，彩虹因此过渡得更柔更顺。
+    val steps = 9
+    return List(steps) { i ->
+        val t = i / (steps - 1f)
+        val off = -52f + t * 112f
         val h = ((hue + off) % 360f + 360f) % 360f
         // 饱和度略降、亮度略提：鲜艳但不过曝，长时间看不刺眼。
-        val s = (sat * 0.86f).coerceIn(0.28f, 0.86f)
-        val v = (value * 0.94f + 0.16f).coerceIn(0.42f, 0.96f)
+        val s = (sat * 0.84f).coerceIn(0.26f, 0.84f)
+        // 中段稍亮、两端稍暗：色带自己就有柔和的明暗起伏。
+        val d = (t - 0.5f) * 2f
+        val v = (value * 0.94f * (1f - 0.14f * d * d) + 0.17f).coerceIn(0.44f, 0.97f)
         Color.hsv(h, s, v)
     }
 }

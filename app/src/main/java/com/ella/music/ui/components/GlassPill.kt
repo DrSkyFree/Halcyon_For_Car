@@ -15,16 +15,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.ella.music.data.BottomBarGlassEffect
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +39,44 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 细噪声磨砂贴图。
+ *
+ * 车机是 Android 9，没有 RenderEffect，毛玻璃那条路走不通时面板会退化成一块实色，
+ * 边缘显得很生硬。这里一次性生成 48x48 的灰度噪声并平铺，逐帧只多一次 drawRect，
+ * 代价可以忽略，但面板立刻有"磨砂"的颗粒质感。
+ */
+@Composable
+private fun rememberFrostGrainBrush(): Brush? {
+    val shader = remember {
+        runCatching {
+            val size = 48
+            val pixels = IntArray(size * size)
+            val random = java.util.Random(0x5EEDL)
+            for (i in pixels.indices) {
+                // 对比度要够大：噪声贴图的可见度来自方差而不是均值，
+                // 围绕 128 的窄幅抖动在低透明度下几乎看不出来。
+                val value = 128 + random.nextInt(96) - 48
+                pixels[i] = (value shl 24) or (value shl 16) or (value shl 8) or 255
+            }
+            val bitmap = android.graphics.Bitmap.createBitmap(
+                pixels,
+                size,
+                size,
+                android.graphics.Bitmap.Config.ARGB_8888
+            )
+            // Android 上 Compose 的 Shader 就是 android.graphics.Shader，
+            // 因此 BitmapShader 可以直接交给 ShaderBrush，不需要额外转换。
+            android.graphics.BitmapShader(
+                bitmap,
+                android.graphics.Shader.TileMode.REPEAT,
+                android.graphics.Shader.TileMode.REPEAT
+            )
+        }.getOrNull()
+    }
+    return remember(shader) { shader?.let { ShaderBrush(it) } }
+}
 
 /**
  * Finger-following spotlight for liquid-glass surfaces: the moment a finger lands, a soft
@@ -135,7 +178,18 @@ fun GlassPill(
     // 拟物悬浮：可选的第二层宽幅环境投影（车机 mini 浮条启用），
     // 与贴身投影叠加形成「浮在页面之上」的立体层次；默认关闭，其它调用点不受影响。
     ambientShadowRadius: Dp = 0.dp,
+    // 车机 mini 浮条的拟物增强（默认关闭，其它调用点不受影响）：
+    // - shadowOffsetY：投影整体下移，浮条是"压"在页面上方，而不是对称发光；
+    // - edgeGlow：内侧一圈递减的柔光描边，边缘由硬线变成向外淡出的光晕；
+    // - frostGrainAlpha：细噪声磨砂，实色面板不再是一块死色。
+    shadowOffsetY: Dp = 0.dp,
+    edgeGlowColor: Color? = null,
+    edgeGlowAlpha: Float = 0f,
+    frostGrainAlpha: Float = 0f,
     ambientShadowAlpha: Float = 0f,
+    // 外置投影：把阴影画在裁剪之前，让投影与边缘光晕真正露在面板之外。
+    // 默认关闭，保持其它调用点（手机底栏）原有观感不变。
+    outerShadow: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val resolvedShape = shape ?: RoundedCornerShape(
@@ -226,30 +280,80 @@ fun GlassPill(
     val highlightScope = rememberCoroutineScope()
     val highlight = if (highlightEnabled) remember { TouchHighlight(highlightScope) } else null
 
+    // 阴影与边缘光晕的绘制位置很关键：
+    // Modifier.clip 之后的绘制都会被面板形状裁掉，所以浮条要"浮起来"，
+    // 阴影必须画在裁剪之前，光晕则要跨在边缘两侧（外侧半圈 + 内侧半圈）。
+    val shadowDecor = Modifier
+        .then(
+            if (ambientShadowRadius > 0.dp && ambientShadowAlpha > 0f) {
+                Modifier.dropShadow(
+                    shape = resolvedShape,
+                    shadow = Shadow(
+                        radius = ambientShadowRadius,
+                        color = Color.Black,
+                        alpha = ambientShadowAlpha,
+                    ),
+                )
+            } else Modifier
+        )
+        .dropShadow(
+            shape = resolvedShape,
+            shadow = Shadow(
+                radius = shadowRadius,
+                color = Color.Black,
+                alpha = if (isInDark) shadowAlphaDark else shadowAlphaLight,
+                offset = DpOffset(0.dp, shadowOffsetY),
+            ),
+        )
+
+    // 边缘柔光：多层递减的半透明描边，越靠外越淡。
+    // Android 9 没有 RenderEffect，真正的模糊做不出来，
+    // 于是用十几层描边叠出一条衰减曲线，边缘是"化开"的光晕而不是一条硬线。
+    fun edgeGlowDecor(layers: Int, peak: Float, maxWidthDp: Float): Modifier {
+        val glow = edgeGlowColor
+        val alpha = edgeGlowAlpha
+        if (glow == null || alpha <= 0f) return Modifier
+        return Modifier.drawBehind {
+            val outline = resolvedShape.createOutline(size, layoutDirection, this)
+            val path = when (outline) {
+                is Outline.Generic -> outline.path
+                is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+                is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+            }
+            for (i in 0 until layers) {
+                val t = if (layers <= 1) 0f else i / (layers - 1f)
+                // 宽度向外递增、透明度按平方衰减：叠加后正好是一条平滑的衰减曲线。
+                val width = (1.2f + t * maxWidthDp).dp.toPx()
+                val a = alpha * peak * (1f - t) * (1f - t)
+                drawPath(
+                    path = path,
+                    color = glow.copy(alpha = a),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = width)
+                )
+            }
+        }
+    }
+
+    val grainDecor = if (frostGrainAlpha > 0f) {
+        // 磨砂画刷必须在组合阶段取一次，drawBehind 的绘制 lambda 里不能再调 @Composable。
+        val grain = rememberFrostGrainBrush()
+        Modifier.drawBehind {
+            if (grain != null) drawRect(brush = grain, alpha = frostGrainAlpha)
+        }
+    } else Modifier
+
     Box(
         modifier = modifier
+            // outerShadow=true：阴影画在裁剪之前，才会真的露在面板之外。
+            .then(if (outerShadow) shadowDecor else Modifier)
+            // 光晕外侧：裁剪之前画十几层，面板盖住内侧，只剩向外淡出的一团光晕。
+            .then(edgeGlowDecor(layers = 12, peak = 0.105f, maxWidthDp = 15f))
             .clip(resolvedShape)
-            .then(
-                if (ambientShadowRadius > 0.dp && ambientShadowAlpha > 0f) {
-                    Modifier.dropShadow(
-                        shape = resolvedShape,
-                        shadow = Shadow(
-                            radius = ambientShadowRadius,
-                            color = Color.Black,
-                            alpha = ambientShadowAlpha,
-                        ),
-                    )
-                } else Modifier
-            )
-            .dropShadow(
-                shape = resolvedShape,
-                shadow = Shadow(
-                    radius = shadowRadius,
-                    color = Color.Black,
-                    alpha = if (isInDark) shadowAlphaDark else shadowAlphaLight,
-                ),
-            )
+            .then(if (outerShadow) Modifier else shadowDecor)
             .then(glassModifier)
+            .then(grainDecor)
+            // 光晕内侧：压在面板之上，边缘是一层慢慢化开的软亮边。
+            .then(edgeGlowDecor(layers = 6, peak = 0.13f, maxWidthDp = 5f))
             .then(if (highlight != null) Modifier.touchHighlight(highlight) else Modifier),
         content = content
     )

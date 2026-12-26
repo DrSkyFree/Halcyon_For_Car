@@ -1,3 +1,37 @@
+# 0.2.65： mini 播放器拟物质感升级（柔化光晕 + 通透磨砂 + 日夜按钮配色 + 流动彩虹环）
+
+中文更新日志
+
+### 变更
+
+- **外层过渡柔化成分层光晕**：原来边缘是一圈硬边加一条投影。现在外侧叠 12 层、内侧叠 6 层递减的半透明描边，宽度向外递增、透明度按平方衰减，边缘因此是慢慢化开的一团光晕，而不是「切出来」的线。
+- **阴影终于露在面板之外**：顺带修掉一个隐藏问题——Modifier.clip 原本排在 dropShadow 之前，阴影与光晕其实全被面板形状裁掉了，等于没画。投影整体下移 6dp，浮条从「贴在页面上」变成「压在页面上方」。
+- **磨砂更通透**：面板留 5% 透明度，底下的页面隐约透上来；再叠一层高对比度的细噪声颗粒（日间 8.5%、夜间 9.5%），实色面板不再是死色，玻璃的错觉才立得住。
+- **按钮按日夜分别配色**：日间用更深更饱和的品牌蓝（#3C6AD8）、近黑冷灰的次级键图标（#1E2333）、纯白播放图标与更深的玫红收藏色，白天一眼认得出又不突兀；夜间换成柔蓝（#7FA4EC）、冷灰图标（#CFD6E4）、柔白图标与柔和玫红，夜里看得清但不刺眼。
+- **进度环是流动的彩虹**：环形进度由 9 段色相组成，中段最实、两端渐隐；头部再叠 5 段缓慢明灭并轮换色相的彩虹色带，一个来回约 2.4 秒，随播放进度慢慢推进，走满一圈正好是一个完整的彩虹环。
+
+### 说明
+
+- Android 9 没有 RenderEffect，真正的模糊做不出来，因此光晕用十几层描边叠出一条衰减曲线；绘制全部走纯色，不逐帧新建画刷。
+- 彩虹微光单独一层绘制，约 30fps 更新一次相位，不塞进进度环的缓存层，避免彩虹渐变画刷每帧重建。
+- 上述增强只作用于车机 mini 浮条，手机底栏等其它调用点观感不变。
+
+English changelog
+
+### Changes
+
+- **The outer edge fades into a layered halo**: the bar used to end in a hard line plus a shadow. It now stacks 12 layers outside and 6 inside, each wider and fainter than the last, so the edge dissolves into a soft glow instead of being cut out.
+- **The shadow is finally visible**: a hidden bug is fixed along the way - Modifier.clip used to come before dropShadow, so every shadow and glow was clipped away and never drawn at all. The contact shadow is now offset 6dp down, so the bar presses on top of the page instead of sitting on it.
+- **Frosted and more translucent**: the panel keeps 5% transparency so the page underneath faintly shows through, and a high-contrast fine grain is laid on top (8.5% by day, 9.5% at night) so a solid panel no longer looks dead and the glass illusion holds up.
+- **Buttons get their own day/night palette**: by day a deeper, more saturated brand blue (#3C6AD8), near-black cool grey secondary icons (#1E2333), a pure white play glyph and a deeper rose favourite; at night a soft blue (#7FA4EC), cool grey icons (#CFD6E4), a soft white glyph and a muted rose - legible after dark without glaring.
+- **The progress ring is a flowing rainbow**: it is built from 9 hues that are strongest in the middle and fade at both ends, and the head carries 5 slowly shimmering bands whose hues rotate - one cycle takes about 2.4 seconds, and the head advances with playback until the ring is complete.
+
+### Notes
+
+- Android 9 has no RenderEffect, so real blur is not available and the halo is faked with a dozen stacked strokes that approximate a falloff curve. Everything is drawn with solid colours, so no brush is allocated per frame.
+- The rainbow shimmer lives on its own layer and updates its phase about 30 times per second, outside the ring's cache, so the gradient brushes are never rebuilt every frame.
+- All of this applies to the car mini bar only; the phone bottom bar and other call sites keep their current look.
+
 # 0.2.64：右边缘连续滑两次完全退出应用
 
 中文更新日志

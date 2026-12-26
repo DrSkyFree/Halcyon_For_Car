@@ -227,21 +227,32 @@ fun MiniPlayer(
         // 车机形态：浮条必须明显浮在页面之上，否则浅色页面上几乎没有投影。
         // 但强度刻意收敛——侧栏与右侧列表都是扁平 MIUIX 风格，
         // 投影过重会让浮条变成孤立的实体浮雕，与整页割裂。
-        // 贴身 24dp 中距阴影，配合外层环境光晕形成柔和双层。
-        shadowRadius = 24.dp,
+        // 贴身 30dp 中距阴影，配合外层环境光晕形成柔和双层。
+        shadowRadius = 30.dp,
+        // 投影整体下移：浮条是压在上方，而不是对称发光。
+        shadowOffsetY = 6.dp,
         shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
         // 拟物面板材质：上亮下暗渐变 + 顶棱高光 + 底缘暗边，与预览图一致。
-        panelTopColor = material.topColor,
-        panelBottomColor = material.bottomColor,
+        // 面板留一点通透：实心到底会显得死板，留 5% 让底下的页面隐约透上来，
+        // 配合磨砂颗粒才有"玻璃"的错觉。
+        panelTopColor = material.topColor.copy(alpha = 0.95f),
+        panelBottomColor = material.bottomColor.copy(alpha = 0.95f),
         panelTopHighlight = material.topEdgeHighlight,
         panelBottomEdge = material.bottomEdgeShade,
         // 柔和双层投影：贴身层表达接触感，外层环境光晕表达悬浮感。
         // 两层都要淡，避免与扁平侧栏割裂（预览图即此效果）。
-        ambientShadowRadius = 44.dp,
-        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight) * 0.62f,
+        ambientShadowRadius = 56.dp,
+        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight) * 0.85f,
+        // 阴影与边缘光晕画在裁剪之外，否则会被面板形状裁掉、等于没画。
+        outerShadow = true,
+        // 边缘柔光：内侧一圈递减的半透明描边，把硬边化成向外淡出的光晕；
+        // 磨砂颗粒：细噪声覆盖，让实色面板不再是死色（Android 9 无 RenderEffect 时尤其需要）。
+        edgeGlowColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFFBFD8FF),
+        edgeGlowAlpha = if (isLight) 0.45f else 0.36f,
+        frostGrainAlpha = if (isLight) 0.085f else 0.095f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
         // 128dp 高度上限：容纳放大的封面与 68dp 按钮命中区，上下各留充足留白。
@@ -440,6 +451,7 @@ fun MiniPlayer(
                             material = material,
                             progress = progress,
                             coverSeedColor = coverSeedColor,
+                            isPlaying = isPlaying,
                             discSize = 87.dp,
                             coverSize = 79.dp,
                             coverContent = {
@@ -480,7 +492,7 @@ fun MiniPlayer(
                             .size(30.dp)
                             .semantics { contentDescription = queueTitle }
                     ) {
-                        val queueColor = material.accent
+                        val queueColor = material.queueIcon
                         val strokeWidth = 3.4.dp.toPx()
                         val centerY = size.height / 2f
                         // 左侧播放三角
@@ -1021,6 +1033,12 @@ private fun ExpandedMiniPlayerSurface(
     edgeAlphaDark: Float? = null,
     ambientShadowRadius: androidx.compose.ui.unit.Dp = 0.dp,
     ambientShadowAlpha: Float = 0f,
+    // 拟物增强：投影下移 + 边缘柔光 + 磨砂颗粒（默认关闭，透传给 GlassPill）。
+    shadowOffsetY: androidx.compose.ui.unit.Dp = 0.dp,
+    edgeGlowColor: androidx.compose.ui.graphics.Color? = null,
+    edgeGlowAlpha: Float = 0f,
+    frostGrainAlpha: Float = 0f,
+    outerShadow: Boolean = false,
     panelTopColor: Color? = null,
     panelBottomColor: Color? = null,
     panelTopHighlight: Color? = null,
@@ -1048,6 +1066,11 @@ private fun ExpandedMiniPlayerSurface(
             edgeAlphaDark = edgeAlphaDark,
             ambientShadowRadius = ambientShadowRadius,
             ambientShadowAlpha = ambientShadowAlpha,
+            shadowOffsetY = shadowOffsetY,
+            edgeGlowColor = edgeGlowColor,
+            edgeGlowAlpha = edgeGlowAlpha,
+            frostGrainAlpha = frostGrainAlpha,
+            outerShadow = outerShadow,
             panelTopColor = panelTopColor,
             panelBottomColor = panelBottomColor,
             panelTopHighlight = panelTopHighlight,
