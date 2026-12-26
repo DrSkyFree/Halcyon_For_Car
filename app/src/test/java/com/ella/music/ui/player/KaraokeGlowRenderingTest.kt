@@ -199,30 +199,35 @@ class KaraokeGlowRenderingTest {
         compose.waitForIdle()
     }
 
-    @Test fun draggingThePlayingQueueEntryDoesNotRecenterTheListAfterEveryMove() {
+    @Test fun queueRowsDropTheSortHandleAndMoveRemoveToTheRowEnd() {
+        // 行尾的排序手柄已按需求裁掉，破坏性的移除键挪到行尾原手柄的位置。
         val songs = (0 until 40).map { com.ella.music.data.model.Song(it.toLong(), "Queue $it", "Artist", "Album", 0, 1000, "/$it.flac", "$it.flac") }
-        var committedTo = -1
         compose.setContent {
             MiuixTheme {
                 PlayerQueueMenu(playlist = songs, currentSongKey = songs.first().playlistIdentityKey(),
                     currentQueueIndexHint = 0, shuffleEnabled = false, repeatMode = 0, queueLocked = false,
                     onCyclePlaybackMode = {}, onToggleQueueLock = {}, onSongClick = {}, onRemoveSong = {},
-                    onMoveSong = { _, to -> committedTo = to }, onRandomizeQueue = {}, onAddQueueToPlaylist = {},
+                    onMoveSong = { _, _ -> }, onRandomizeQueue = {}, onAddQueueToPlaylist = {},
                     onClearQueue = {}, modifier = Modifier.size(840.dp, 400.dp))
             }
         }
-        val handleCenter = compose.onAllNodesWithText("☰", useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot.center
-        compose.onRoot().performTouchInput { down(handleCenter) }
-        compose.mainClock.advanceTimeBy(650)
         compose.waitForIdle()
-        compose.onRoot().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, 1f)) }
-        compose.waitForIdle()
-        compose.onRoot().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, 420f), delayMillis = 400) }
-        compose.waitForIdle()
-        compose.onRoot().performTouchInput { up() }
-        compose.waitForIdle()
-        assertTrue("The current song must have crossed at least one row: $committedTo", committedTo > 0)
-        compose.onNodeWithText("Queue 1").assertIsDisplayed()
+        assertTrue(
+            "The per-row sort handle must be gone",
+            compose.onAllNodesWithText("☰", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        )
+        val removeLabel = org.robolectric.RuntimeEnvironment.getApplication()
+            .getString(com.ella.music.R.string.player_remove_from_queue)
+        val removeNodes = compose.onAllNodesWithContentDescription(removeLabel, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("The remove button must still exist", removeNodes.isNotEmpty())
+        // 用未合并的标题节点取真实文字范围（合并后的节点会覆盖整行）。
+        val titleBounds = compose.onNodeWithText("Queue 0", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val removeBounds = removeNodes.first().boundsInRoot
+        assertTrue(
+            "The remove button must sit at the row end: remove=${removeBounds} title=${titleBounds}",
+            removeBounds.left > titleBounds.right
+        )
     }
 
     @Test fun reorderMenuKeepsSaveAndResetAndSupportsLongLists() {

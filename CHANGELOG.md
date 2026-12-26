@@ -1,3 +1,32 @@
+# 0.2.62：当前播放列表去掉行尾排序手柄，删除键挪到行尾
+
+中文更新日志
+
+### 变更
+
+- **当前播放列表（队列面板）行尾的排序手柄裁掉**：每一行右侧不再显示排序/拖拽手柄。
+- **删除键挪到行尾**：原来每行行首的删除键移到行尾原手柄的位置，行首留给封面与标题，
+  滑动列表时不容易误触删除。
+- 随排序手柄一起移除的拖拽手势代码一并清理，不留死代码。
+
+### 说明
+
+- 队列顺序仍可通过顶部的随机播放按钮打乱；本次只去掉逐行拖拽排序的入口。
+- 逐行拖拽排序的单测改为断言新契约：行内不存在排序手柄、删除键位于行尾。
+
+English changelog
+
+### Changes
+
+- **The per-row sort handle is gone from the current playing list**: the right side of each row no longer shows the sort/drag handle.
+- **The remove button moved to the row end**: the delete button that used to sit at the start of each row now sits where the handle was, leaving the start of the row for the artwork and the title so a swipe does not hit delete by accident.
+- The drag gesture code that only existed for that handle is removed as well, so nothing dead is left behind.
+
+### Notes
+
+- The queue order can still be shuffled with the randomize button in the header; only the per-row drag-to-reorder entry point is gone.
+- The per-row reorder test now asserts the new contract: no sort handle inside a row and the remove button at the row end.
+
 # 0.2.61：让导出的诊断包在没有 ADB 的车机上直接说明 GC 与长帧
 
 中文更新日志

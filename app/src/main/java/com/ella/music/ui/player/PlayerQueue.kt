@@ -449,32 +449,6 @@ internal fun PlayerQueueMenu(
                         state = reorderableLazyListState,
                         key = item.stableKey
                     ) { isDragging ->
-                        val dragHandleModifier = if (queueLocked) {
-                            Modifier
-                        } else {
-                            Modifier.draggableHandle(
-                                // 车机形态：长按再拖的成功率太低，改成「立即拖动」，
-                                // 与歌单重排用的是同一个手势识别器。
-                                dragGestureDetector = ImmediateOrLongPressDragGestureDetector,
-                                onDragStopped = {
-                                    val move = resolveQueueMoveCommit(
-                                        fromIndex = pendingMoveStart,
-                                        toIndex = pendingMoveTarget,
-                                        queueSize = manualPlaylist.size
-                                    )
-                                    if (move != null) {
-                                        // The upcoming republish mirrors this local order;
-                                        // tag its snapshot so it is not mistaken for an
-                                        // external queue change (#781).
-                                        localMoveSnapshotKey =
-                                            queueSnapshotKey(manualPlaylist.map { it.song })
-                                        onMoveSong(move.fromIndex, move.toIndex)
-                                    }
-                                    pendingMoveStart = null
-                                    pendingMoveTarget = null
-                                }
-                            )
-                        }
                         val queueSong = item.song
                         val isCurrentSong = index == currentIndex
                         val rowSource = queueSong.playbackSourceKey
@@ -501,25 +475,6 @@ internal fun PlayerQueueMenu(
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (!queueLocked) {
-                                // 破坏性的移除键放在行首，离主驾更近，
-                                // 也不再和行尾的拖拽手柄挤在一起被误触。
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(CircleShape)
-                                        .playerNoIndicationClick { onRemoveSong(index) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Regular.Delete,
-                                        contentDescription = stringResource(R.string.player_remove_from_queue),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        modifier = Modifier.size(touchTargetSize(18.dp, 28.dp))
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
                             QueueAlbumArtView(
                                 song = queueSong,
                                 modifier = Modifier.size(40.dp)
@@ -584,26 +539,21 @@ internal fun PlayerQueueMenu(
                                 }
                             }
                             if (!queueLocked) {
+                                // 行尾的排序手柄按需求裁掉，破坏性的移除键挪到行尾原手柄的位置：
+                                // 行首留给封面与标题，滑动时不易误触删除。
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Box(
                                     modifier = Modifier
-                                        .then(dragHandleModifier)
                                         .size(56.dp)
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(
-                                            if (isDragging) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            else Color.Transparent
-                                        ),
+                                        .clip(CircleShape)
+                                        .playerNoIndicationClick { onRemoveSong(index) },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "\u2630",
-                                        fontSize = 18.sp,
-                                        color = if (isDragging) {
-                                            MiuixTheme.colorScheme.primary
-                                        } else {
-                                            MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                        }
+                                    Icon(
+                                        imageVector = MiuixIcons.Regular.Delete,
+                                        contentDescription = stringResource(R.string.player_remove_from_queue),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(touchTargetSize(18.dp, 28.dp))
                                     )
                                 }
                             }
