@@ -1,3 +1,39 @@
+# 0.2.64：右边缘连续滑两次完全退出应用
+
+中文更新日志
+
+### 变更
+
+- **新增右边缘双滑退出**：在任意界面从屏幕最右侧向内连续滑动两次，即可完全退出应用。
+  车机系统不像手机会回收后台进程，退到后台后解码器、频谱采集与日志采集仍在占资源，
+  所以这次是真正"停服务 + 结束 Activity + 结束进程"，而不是退到后台。
+- **手势为最高优先级**：在事件初始阶段（PointerEventPass.Initial）接管，先于页面内的滚动与翻页拿到手势；
+  一旦越过滑动阈值就吃掉后续移动事件，页面不会再跟着滚。
+- **首次滑动给出提示**：第一次有效滑动后浮出「连续滑动两次将退出软件」，避免用户不知道还能再滑一次。
+- **触发区只占最右侧一条窄边**（默认 56dp），不与右侧内容面板的按钮抢触摸；边缘轻点照常生效。
+- 两次滑动的间隔上限 700ms（第一次滑完到第二次起手）：车机上一次滑动本身要 200~400ms，
+  双击类手势窗口是 300~400ms，滑动更慢故放宽；既能自然连滑两次，又不会把两次无关操作误判成退出。
+
+### 说明
+
+- 一次有效滑动 = 从右边缘起手、向左位移超过 120dp，或甩动速度超过 600dp/s。
+- 退出时会先停播放服务再结束进程，媒体会话随之释放。
+
+English changelog
+
+### Changes
+
+- **New double-swipe-to-exit from the right edge**: from any screen, two consecutive inward swipes from the far right fully exit the app. Car head units do not reap background processes the way phones do, so the decoder, the spectrum tap and the logcat child keep holding resources; this really stops the playback service, finishes the activity and ends the process instead of just going to the background.
+- **Highest priority gesture**: the events are taken in the initial pass (PointerEventPass.Initial), ahead of in-page scrolling and paging; once the swipe passes the slop the moves are consumed so the page stops scrolling underneath.
+- **The first swipe explains itself**: a "swipe twice in a row to exit" hint appears after the first valid swipe.
+- The trigger zone is only a narrow strip at the far right (56 dp by default) so it does not fight the buttons of the right-hand panel, and a plain tap in that strip still works.
+- The two swipes must start within 700 ms of each other (first swipe end to second swipe start): a swipe takes 200-400 ms on a head unit and double-tap windows are 300-400 ms, so it is relaxed for swipes - natural double swipes trigger it while two unrelated gestures do not.
+
+### Notes
+
+- A valid swipe starts at the right edge and moves left more than 120 dp, or flicks faster than 600 dp/s.
+- The playback service is stopped before the process ends, so the media session is released as well.
+
 # 0.2.63：导出/恢复重新适配 + 日志抓取状态与权限修复
 
 中文更新日志

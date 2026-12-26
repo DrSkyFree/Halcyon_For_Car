@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.ella.music.ui.display.LocalDisplaySettings
+import com.ella.music.ui.exitAppCompletely
+import com.ella.music.ui.exitByDoubleEdgeSwipe
 import com.ella.music.ui.player.PlayerMorphState
 import com.ella.music.ui.player.rememberThrottledPlayerPosition
 import com.ella.music.ui.player.LocalPlayerMorphSurface
@@ -191,6 +193,13 @@ fun EllaApp(
         }
     }
     val logCaptureRunning = logCaptureOn && com.ella.music.data.AppLogcatCollector.isRunning
+    // 右边缘双滑退出的提示：第一次滑动后浮出，提示"再滑一次退出"。
+    var exitSwipeHintVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(exitSwipeHintVisible) {
+        if (!exitSwipeHintVisible) return@LaunchedEffect
+        kotlinx.coroutines.delay(2600)
+        exitSwipeHintVisible = false
+    }
     val mainActivity = context as? MainActivity
     val launchIntent = remember { activity?.intent }
     val currentProcessingIntent = remember { mutableStateOf(launchIntent) }
@@ -722,6 +731,14 @@ fun EllaApp(
         modifier = Modifier
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.background)
+            // 最高优先级：右边缘向内连续滑两次即完全退出（车机退后台不回收，必须真的把资源放掉）。
+            .exitByDoubleEdgeSwipe(
+                edgeWidthPx = with(LocalDensity.current) { 56.dp.toPx() },
+                minSwipeDistancePx = with(LocalDensity.current) { 120.dp.toPx() },
+                minFlingVelocityPx = with(LocalDensity.current) { 600.dp.toPx() },
+                onFirstSwipe = { exitSwipeHintVisible = true },
+                onExitRequested = { exitAppCompletely(context) }
+            )
     ) {
                     val librarySearchDockState = rememberLibrarySearchDockState()
             val sharedBackgroundBackdrop = rememberMiuixLayerBackdrop()
@@ -950,6 +967,31 @@ fun EllaApp(
                                 playerDismissProgress = progress
                             },
                             openToken = playerOverlayOpenToken
+                        )
+                    }
+                }
+            }
+
+            // 右边缘双滑退出提示：车机屏大，提示放在底部居中更醒目。
+            if (exitSwipeHintVisible) {
+                Box(
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.BottomCenter)
+                        .padding(bottom = 96.dp)
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .background(
+                                androidx.compose.ui.graphics.Color(0xCC1B1B1F),
+                                androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+                            )
+                            .padding(horizontal = 28.dp, vertical = 14.dp)
+                    ) {
+                        top.yukonga.miuix.kmp.basic.Text(
+                            text = context.getString(R.string.exit_double_swipe_hint),
+                            color = androidx.compose.ui.graphics.Color.White,
+                            fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                         )
                     }
                 }

@@ -1569,4 +1569,6 @@
     <string name="storage_permission_denied">未授予存储写入权限，无法导出到 Download 文件夹</string>
     <string name="logs_collector_failed">抓取启动失败：本机 logcat 不可用</string>
 
+    <string name="exit_double_swipe_hint">连续滑动两次将退出软件</string>
+
 </resources>
