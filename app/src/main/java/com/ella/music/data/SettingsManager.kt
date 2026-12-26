@@ -1103,7 +1103,12 @@ class SettingsManager(private val context: Context) :
     suspend fun exportSettingsJson(): JSONObject {
         val prefs = context.dataStore.data.first()
         val payload = JSONObject()
+        // 被裁掉的可视化样式在旧设备上留下的死数据：不带进备份包，
+        // 否则恢复后虽然用不上，却会在包里留一串无意义的键。
+        val removedStyleOverrideNames =
+            SettingsManager.REMOVED_AUDIO_VISUALIZER_STYLE_OVERRIDE_KEYS.map { it.name }.toSet()
         prefs.asMap().forEach { (key, value) ->
+            if (key.name in removedStyleOverrideNames) return@forEach
             when (value) {
                 is Boolean -> payload.put(key.name, value)
                 is Int -> payload.put(key.name, value)
@@ -1426,6 +1431,9 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_SEARCH_CLICK_PLAYBACK_MODE)
             setInt(KEY_SLEEP_TIMER_CUSTOM_MINUTES)
             setInt(KEY_AUDIO_VISUALIZER_BLUR)
+            // 两种留存样式的"每样式各自参数"（高度/彩虹/透明度/模糊打包成一个 Int）：
+            // 之前只导出不恢复，换机后用户的可视化定制值会丢。
+            KEY_AUDIO_VISUALIZER_STYLE_OVERRIDES.forEach { (_, key) -> setInt(key) }
             setInt(KEY_AUDIO_VISUALIZER_OPACITY)
             setInt(KEY_HOME_RECENT_SECTION_MODE)
             setInt(KEY_RANDOM_SORT_SEED)
