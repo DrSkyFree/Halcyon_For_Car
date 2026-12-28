@@ -1,3 +1,33 @@
+# 0.2.68：进度环改流光溢彩 + 夜间浮条改质朴灰 + 裁掉系统通知
+
+中文更新日志
+
+### 变更
+
+- **进度环改成「流光溢彩」**：不再做彩虹进度条。配色改为先分析封面主色，取它的近互补色相（+165°），再把饱和度与亮度顶到最高——封面是蓝是绿是黑、是亮是暗，进度环都跳得出来。环身三个色相只相差 ±26°，是流动的色彩而不是彩虹条；另有一道亮光持续绕环流动（尾迹 + 中段 + 亮芯，一圈约 6 秒），「进度条在流动」一眼可见。夜间头部亮端是近白，白天是高饱和色，两种底色都看得清。
+- **夜间浮条改质朴灰**：夜间不再用蓝色调。面板换成中性灰（上 0x3E3E40 / 下 0x2B2B2D），播放键、队列图标、次级键图标全部改为银灰系，只靠亮度而不是彩度区分层次；边缘柔光也从冷蓝换成中性灰白，整条浮条是沉下来的哑光质感。
+- **磨砂与悬浮感**：面板再透一点（夜间 92%、日间 95%），外层光晕铺得更宽更淡（14 层、最宽 20dp），淡淡柔和地散开而不是一圈亮边，悬浮感更明显。
+- **裁掉系统通知**：车机没有系统通知栏，通知一律无效。已移除通知权限（POST_NOTIFICATIONS / POST_PROMOTED_NOTIFICATIONS）的声明与运行时申请、相关设置键（notification_permission_prompt_handled，连同导出白名单一并清理）以及手机向的提示文案（原文提到 vivo / iQOO 与桌面歌词）。
+
+### 说明
+
+- **播放用的媒体前台通知保留**：Android 规定前台服务必须挂一条通知，删掉会导致后台播放被系统直接杀掉。它不出现在车机的下拉栏里，不影响使用。
+- 曲库页的下拉刷新没有裁剪（它仍是有效的刷新入口）；如果也要一并去掉，说一声。
+
+English changelog
+
+### Changes
+
+- **The progress ring is now a flowing iridescent light instead of a rainbow**: the ring now reads the cover's dominant hue, takes a near-complementary hue (165 degrees away) and pushes saturation and brightness to the top, so it jumps out of any cover. The three hues only spread 26 degrees apart - flowing colour rather than a rainbow band - and a bright streak keeps travelling around the ring (tail + mid + core, about 6 seconds per lap) so the motion is obvious at a glance. The head is near-white at night and fully saturated by day, legible on both backgrounds.
+- **The night bar is now plain grey**: no more blue at night. The panel is neutral grey (0x3E3E40 top / 0x2B2B2D bottom), and the play key, queue icon and secondary icons all moved to a silver family, so the hierarchy is carried by brightness instead of colour. The edge glow is neutral grey-white too - the whole bar reads as a matte, quiet slab.
+- **Frost and depth**: the panel is a touch more transparent (92% at night, 95% by day) and the outer halo spreads wider and fainter (14 layers, up to 20 dp), so it dissolves softly instead of ending in a bright rim.
+- **System notifications removed**: a head unit has no notification shade, so notifications are pointless here. The POST_NOTIFICATIONS / POST_PROMOTED_NOTIFICATIONS declarations and the runtime request are gone, along with the related setting key (including its export whitelist entry) and the phone-oriented hint text.
+
+### Notes
+
+- **The media foreground-service notification stays**: Android requires a foreground service to carry a notification, and removing it makes the system kill background playback. It never appears in a car notification shade, so it costs nothing in daily use.
+- The library pull-to-refresh was left alone (it still works as a refresh entry point); say the word if that should go too.
+
 # 0.2.67：在线歌词简体优先（繁简判定 + 取词择优）
 
 中文更新日志

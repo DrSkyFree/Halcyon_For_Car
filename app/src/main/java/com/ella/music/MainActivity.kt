@@ -10,7 +10,6 @@ import com.ella.music.ui.listmodel.MusicSortKeyCache
 import java.io.File
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -58,7 +57,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.ella.music.ui.player.PlayerPalette
 import com.ella.music.ui.player.coverContentColor
 import com.ella.music.ui.player.ensureBundledInterPath
@@ -94,7 +92,8 @@ class MainActivity : ComponentActivity() {
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        requestNotificationPermissionIfNeeded()
+        // 车机没有系统通知栏，通知权限一律不申请；
+        // 播放用的媒体前台通知是系统强制要求，与通知权限无关。
     }
 
     /** 车机显示与缩放设置的读写入口（DataStore 持久化）。 */
@@ -105,24 +104,6 @@ class MainActivity : ComponentActivity() {
 
     /** 当前是否处于强制全屏状态。 */
     private var fullscreenActive = false
-
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        lifecycleScope.launch {
-            SettingsManager.getInstance(applicationContext).setNotificationPermissionPromptHandled(true)
-            if (!granted) {
-                Toast.makeText(
-                    this@MainActivity,
-                    getString(R.string.notification_permission_denied_hint),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            notificationPermissionRequestInFlight = false
-        }
-    }
-
-    private var notificationPermissionRequestInFlight = false
 
     private var mainViewModel: MainViewModel? = null
     private var appliedLanguageTag: String? = null
@@ -405,9 +386,6 @@ class MainActivity : ComponentActivity() {
             if (fullscreenActive) {
                 CarSystemUi.applyFullscreen(window)
             }
-            // Some OEM permission controllers ignore a launcher call made while the first
-            // Activity window is still losing focus. Retry from the first focused frame.
-            requestNotificationPermissionIfNeeded()
         }
     }
 
@@ -467,7 +445,6 @@ class MainActivity : ComponentActivity() {
             CarSystemUi.applyFullscreen(window)
             setFullscreenEnabled(true)
         }
-        requestNotificationPermissionIfNeeded()
     }
 
     private fun checkAndRequestPermissions(): Boolean {
@@ -490,50 +467,6 @@ class MainActivity : ComponentActivity() {
             return false
         }
         return true
-    }
-
-    /**
-     * Runtime notification permission requests are Activity operations. Waiting until the
-     * Activity is resumed avoids launching from the first Compose frame, which is ignored by
-     * several Android/OEM permission controllers. The audio permission callback retries this
-     * after a competing permission dialog has finished.
-     */
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            isFinishing ||
-            isDestroyed ||
-            !hasWindowFocus() ||
-            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
-            notificationPermissionRequestInFlight
-        ) return
-
-        notificationPermissionRequestInFlight = true
-        lifecycleScope.launch {
-            val settings = SettingsManager.getInstance(applicationContext)
-            val handled = withContext(Dispatchers.IO) {
-                settings.notificationPermissionPromptHandled.first()
-            }
-            if (handled || ContextCompat.checkSelfPermission(
-                    this@MainActivity,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                if (!handled) settings.setNotificationPermissionPromptHandled(true)
-                notificationPermissionRequestInFlight = false
-                return@launch
-            }
-
-            delay(250L)
-            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || isFinishing || isDestroyed) {
-                notificationPermissionRequestInFlight = false
-                return@launch
-            }
-            runCatching {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }.onFailure {
-                notificationPermissionRequestInFlight = false
-            }
-        }
     }
 
     private fun applyAppLanguage(languageTag: String): Boolean {

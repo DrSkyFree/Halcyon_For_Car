@@ -507,7 +507,6 @@ class SettingsManager(private val context: Context) :
         // Highest PosterLyricStyle ordinal (Orbit..Flow = 0..5). Bumping the enum without
         // raising this bound silently clamps newly added styles back to Sonnet (#781).
         const val POSTER_LYRIC_THEATER_STYLE_MAX = 5
-        val KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED = booleanPreferencesKey("notification_permission_prompt_handled")
         val KEY_ALL_FILES_ACCESS_PROMPT_HANDLED = booleanPreferencesKey("all_files_access_prompt_handled")
 
         const val RECENT_PLAYBACK_UNLIMITED = 0
@@ -1312,7 +1311,6 @@ class SettingsManager(private val context: Context) :
             setBoolean(KEY_USE_ANDROID_MEDIA_LIBRARY)
             setBoolean(KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED)
             setBoolean(KEY_LOG_CAPTURE_ENABLED)
-            setBoolean(KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED)
             setBoolean(KEY_ALL_FILES_ACCESS_PROMPT_HANDLED)
             setBoolean(KEY_TAG_IGNORE_CASE)
             setBoolean(KEY_PARSE_FEATURED_ARTISTS)

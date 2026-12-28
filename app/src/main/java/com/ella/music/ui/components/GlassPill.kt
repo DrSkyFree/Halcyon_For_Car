@@ -347,7 +347,8 @@ fun GlassPill(
             // outerShadow=true：阴影画在裁剪之前，才会真的露在面板之外。
             .then(if (outerShadow) shadowDecor else Modifier)
             // 光晕外侧：裁剪之前画十几层，面板盖住内侧，只剩向外淡出的一团光晕。
-            .then(edgeGlowDecor(layers = 12, peak = 0.105f, maxWidthDp = 15f))
+            // 外层光晕铺得更宽更淡：淡淡柔和地散开，而不是一圈亮边。
+            .then(edgeGlowDecor(layers = 14, peak = 0.085f, maxWidthDp = 20f))
             .clip(resolvedShape)
             .then(if (outerShadow) Modifier else shadowDecor)
             .then(glassModifier)

@@ -66,7 +66,7 @@ internal val MiniIconSolidLight = Color(0xFF1E2333)
  * 夜间要求"看得见但不刺眼"：比纯白暗两档的冷灰，夜里读得出，
  * 但暗处长时间盯也不会觉得屏幕发亮。
  */
-internal val MiniIconSolidDark = Color(0xFFCFD6E4)
+internal val MiniIconSolidDark = Color(0xFFD4D4D6)
 
 /**
  * 日间的品牌蓝：比夜间版更深更饱和。
@@ -77,11 +77,12 @@ internal val MiniIconSolidDark = Color(0xFFCFD6E4)
 internal val MiniAccentLight = Color(0xFF3C6AD8)
 
 /**
- * 夜间的品牌蓝：提亮到能看清，但压住饱和与亮度，不做荧光蓝。
+ * 夜间的主色：质朴银灰，不再用蓝色。
  *
- * 夜里蓝色越亮越刺眼，这一档只保证"看得见"。
+ * 车机夜间是整屏深色，蓝色元素在深色里会显得"发亮"、抢戏；
+ * 换成中性银灰后整个浮条是沉下来的哑光质感，只靠亮度而不是彩度区分层次。
  */
-internal val MiniAccentDark = Color(0xFF7FA4EC)
+internal val MiniAccentDark = Color(0xFFB4B8BF)
 
 /**
  * 车机浮条的材质参数。
@@ -130,8 +131,9 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
     return remember(isDark) {
         if (isDark) {
             MiniBarMaterial(
-                topColor = Color(0xFF3A4252),
-                bottomColor = Color(0xFF2D3441),
+                // 夜间浮条：中性质朴灰，不再带蓝调。
+                topColor = Color(0xFF3E3E40),
+                bottomColor = Color(0xFF2B2B2D),
                 topEdgeHighlight = Color(0x1FFFFFFF),
                 bottomEdgeShade = Color(0x47000000),
                 outline = Color(0x28FFFFFF),
@@ -143,15 +145,15 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x12FFFFFF),
                 iconSolid = MiniIconSolidDark,
                 accent = MiniAccentDark,
-                accentDeep = Color(0xFF45639E),
-                playIcon = Color(0xFFE9EEFB),
-                queueIcon = Color(0xFF8AAEF0),
+                accentDeep = Color(0xFF6E727A),
+                playIcon = Color(0xFFF2F3F5),
+                queueIcon = Color(0xFFAEB2BA),
                 accentShadow = Color(0x70000000),
                 accentInnerLight = Color(0x47FFFFFF),
-                accentInnerShade = Color(0x57102048),
+                accentInnerShade = Color(0x5714181C),
                 keyOutline = Color(0x42FFFFFF),
                 keySheen = Color(0x47FFFFFF),
-                ringTrack = Color(0x26FFFFFF),
+                ringTrack = Color(0x30FFFFFF),
                 ringBar = MiniAccentDark,
                 artSheenTop = Color(0x2EFFFFFF),
                 artSheenBottom = Color(0x57000000),
@@ -392,13 +394,15 @@ internal fun MiniCoverDisc(
     modifier: Modifier = Modifier,
     discSize: Dp = 87.dp,
     coverSize: Dp = 79.dp,
-    /** 封面代表色：流光进度环据此调整色相，既跟随封面又与封面本身区分开。 */
+    /** 封面代表色：进度环据此分析配色，既跟随封面又与封面明显区分开。 */
     coverSeedColor: Color? = null,
-    /** 是否正在播放：进度头部的彩虹微光只在播放时闪动。 */
-    isPlaying: Boolean = false
+    /** 是否正在播放：流光只在播放时流动。 */
+    isPlaying: Boolean = false,
+    /** 夜间模式：进度环的亮度策略不同（夜里要更亮，白天要更艳）。 */
+    isDark: Boolean = false
 ) {
-    // 微光相位：播放中推进，暂停时冻结。
-    // 一个来回约 2.4 秒——彩虹要"慢慢流动"，跳太快反而像信号灯。
+    // 流光相位：播放中推进，暂停时冻结。
+    // 亮光绕环一圈约 6 秒——慢而连续，看得出在流动，又不晃眼。
     var shimmerPhase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(isPlaying) {
         if (!isPlaying) return@LaunchedEffect
@@ -418,9 +422,9 @@ internal fun MiniCoverDisc(
             }
         }
     }
-    // 流光色带：跟着封面主色变化，组合阶段算一次即可，逐帧只重画不重建。
-    val flowColors = remember(coverSeedColor, material.ringBar) {
-        flowSpectrum(coverSeedColor ?: material.ringBar)
+    // 进度环配色：跟着封面主色变化，组合阶段算一次即可，逐帧只重画不重建。
+    val ringColors = remember(coverSeedColor, material.ringBar, isDark) {
+        progressRingColors(coverSeedColor ?: material.ringBar, isDark)
     }
     Box(
         modifier = modifier.size(discSize),
@@ -456,8 +460,11 @@ internal fun MiniCoverDisc(
         ) {
             coverContent()
         }
-        // 进度环：细轨道 + 柔和彩虹流光。流光头在已播过的弧尾追赶，
-        // 颜色由封面主色做色相偏移得到——跟随封面变化，但与封面本身明显区分。
+        // 进度环：暗轨道 + 高对比度的「流光溢彩」已播弧 + 持续流动的亮光。
+        //
+        // 配色不是固定彩虹：先分析封面主色，取它的近互补色相（+165°），
+        // 再把饱和度与亮度顶到最高——封面是蓝是绿是黑，进度环都跳得出来。
+        // 环身三个色相只相差 ±26°，是流动的「溢彩」，不是彩虹条。
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -470,13 +477,16 @@ internal fun MiniCoverDisc(
                     )
                     val p = progress.coerceIn(0f, 1f)
                     val playedSweep = 360f * p
-                    // 色带停靠点：整条彩虹的中段最实、两端渐隐，过渡因此更柔。
-                    val ringStops = flowColors.mapIndexed { i, c ->
-                        val t = i / (flowColors.size - 1f)
-                        val env = 0.28f + 0.72f * sin(t * PI.toFloat())
-                        t to c.copy(alpha = env)
-                    }
-                    // 彩虹色带：围绕封面主色做 ±50° 色相偏移，形成柔和的彩色渐变。
+                    // 已播弧：三段相近色相，中段最实、两端稍淡。
+                    val playedBrush = Brush.sweepGradient(
+                        0f to ringColors[0].copy(alpha = 0.62f),
+                        0.5f to ringColors[1],
+                        1f to ringColors[2].copy(alpha = 0.62f),
+                        center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
+                    )
+                    // 头部亮端：进度位置一眼可见（夜里用近白，白天用高饱和色）。
+                    val headColor =
+                        if (isDark) Color(0xFFFFFFFF).copy(alpha = 0.95f) else ringColors[1]
                     onDrawBehind {
                         // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
@@ -489,139 +499,126 @@ internal fun MiniCoverDisc(
                             style = Stroke(width = stroke)
                         )
                         if (p <= 0.001f) return@onDrawBehind
-                        // 已播过的弧：柔和彩虹渐变，端点带一点透明，避免生硬截断。
+                        // 已播过的弧：流光溢彩。
                         drawArc(
-                            brush = Brush.sweepGradient(
-                                *ringStops.toTypedArray(),
-                                center = center,
-                            ),
+                            brush = playedBrush,
                             startAngle = 0f,
                             sweepAngle = playedSweep,
                             useCenter = false,
                             topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
                             size = arcSize,
-                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            style = Stroke(
+                                width = stroke + 1.2f,
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round
+                            )
                         )
-                        // 追赶光头：一小段更亮更实的弧紧跟进度端点，营造「流光在追」的感觉。
-                        val headSweep = (playedSweep - 14f).coerceAtLeast(6f)
+                        // 头部亮端：一小段高亮弧紧跟进度端点。
+                        val headSweep = 12f.coerceAtMost(playedSweep)
                         drawArc(
-                            brush = Brush.sweepGradient(
-                                0f to Color.Transparent,
-                                1f to flowColors.last().copy(alpha = 0.95f),
-                                center = center,
-                            ),
-                            startAngle = playedSweep - headSweep,
+                            color = headColor,
+                            startAngle = (playedSweep - headSweep).coerceAtLeast(0f),
                             sweepAngle = headSweep,
                             useCenter = false,
                             topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
                             size = arcSize,
                             style = Stroke(
-                                width = stroke + 1.1.dp.toPx(),
-                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                width = stroke + 2.4f,
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round
                             )
                         )
                     }
                 }
         )
-        // 进度头部的彩虹微光：缓慢呼吸的彩虹辉光 + 三段闪动的彩虹色带。
-        // 头部随播放进度慢慢推进，走满一圈正好构成一个完整的彩虹环。
-        // 单独一层绘制：微光逐帧变化，若塞进进度环的 drawWithCache，
-        // 彩虹渐变画刷会每帧重建，白白吃掉车机 CPU。
+        // 流光层：一道持续绕环流动的亮光（尾迹 + 中段 + 亮芯），
+        // 「进度条在流动」因此一眼可见。
+        // 单独一层绘制：流光逐帧变化，若塞进进度环的 drawWithCache，
+        // 渐变画刷会每帧重建，白白吃掉车机 CPU。
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
                     val phase = shimmerPhase
-                    val p = progress.coerceIn(0f, 1f)
-                    if (p <= 0.001f) return@drawBehind
                     val stroke = 2.6.dp.toPx()
                     val inset = stroke / 2f + 1.dp.toPx()
                     val arcSize = androidx.compose.ui.geometry.Size(
                         size.width - inset * 2,
                         size.height - inset * 2
                     )
-                    val playedSweep = 360f * p
-                    val headRad = playedSweep * PI.toFloat() / 180f
-                    val headRadius = arcSize.width / 2f
-                    val hx = center.x + cos(headRad) * headRadius
-                    val hy = center.y + sin(headRad) * headRadius
-                    // 呼吸：整圈约 2.4 秒一个来回，越到后面越明显但绝不刺眼。
-                    val pulse = 0.62f + 0.38f * sin(phase * 2f * PI.toFloat())
-                    // 头部辉光：三层同心圆，透明度逐层更实，近似柔和的彩虹晕开。
-                    val glowColor = flowColors.last()
-                    drawCircle(
-                        color = glowColor.copy(alpha = 0.06f * pulse),
-                        radius = stroke * 4.4f,
-                        center = Offset(hx, hy)
-                    )
-                    drawCircle(
-                        color = glowColor.copy(alpha = 0.08f * pulse),
-                        radius = stroke * 3.0f,
-                        center = Offset(hx, hy)
-                    )
-                    drawCircle(
-                        color = glowColor.copy(alpha = 0.11f * pulse),
-                        radius = stroke * 1.9f,
-                        center = Offset(hx, hy)
-                    )
-                    // 闪动的彩虹色带：五段色带依次明灭，色相随相位缓慢轮换，
-                    // 头部因此像一小段流动的光谱，而不是固定的一根亮线。
-                    val headSweep = 40f
-                    val seg = headSweep / 5f
-                    val start = playedSweep - headSweep
-                    val hueShift = (phase * 9f).toInt()
-                    for (i in 0 until 5) {
-                        val c = flowColors[(flowColors.size - 5 + i + hueShift) % flowColors.size]
-                        val wave = 0.5f + 0.5f * sin(phase * 2f * PI.toFloat() + i * 0.85f)
-                        drawArc(
-                            color = c.copy(alpha = 0.20f + 0.50f * wave),
-                            startAngle = start + i * seg,
-                            sweepAngle = seg * 1.45f,
-                            useCenter = false,
-                            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                            size = arcSize,
-                            style = Stroke(
-                                width = stroke + 1.8f * pulse,
-                                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                            )
+                    // 亮光顺时针绕环流动。
+                    val streak = (phase * 360f) % 360f
+                    // 亮芯：夜里是暖白（深底上一眼可见），白天是高饱和色（浅底上才看得见）。
+                    val core = if (isDark) Color(0xFFFFF3DC) else ringColors[1]
+                    // 尾迹：宽而淡。
+                    drawArc(
+                        color = ringColors[1].copy(alpha = 0.20f),
+                        startAngle = streak - 46f,
+                        sweepAngle = 46f,
+                        useCenter = false,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(
+                            width = stroke + 4.2f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
                         )
-                    }
+                    )
+                    // 中段：更实一点。
+                    drawArc(
+                        color = ringColors[1].copy(alpha = 0.55f),
+                        startAngle = streak - 18f,
+                        sweepAngle = 18f,
+                        useCenter = false,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(
+                            width = stroke + 2.6f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    )
+                    // 亮芯：最亮的一小段。
+                    drawArc(
+                        color = core,
+                        startAngle = streak - 5f,
+                        sweepAngle = 5f,
+                        useCenter = false,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(
+                            width = stroke + 1.6f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    )
                 }
         )
     }
 }
 
 /**
- * 以封面主色为基准生成一圈柔和的彩虹色带。
+ * 根据封面主色算出一组高对比度的进度环配色。
  *
- * 色相在基准色附近做偏移（而不是换成完全无关的彩虹），
- * 因此进度环既跟随封面动态变化，又能与封面本身明显区分开；
- * 夜间模式再整体提亮，保证在深色封面上依然可读。
+ * 做法：取封面主色的近互补色相（+165°），再把饱和度与亮度顶到最高——
+ * 无论封面是蓝是绿是黑、是亮是暗，进度环都跳得出来。
+ * 三个色相只相差 ±26°，是「溢彩」的流动感，不是彩虹条。
  */
-private fun flowSpectrum(base: Color): List<Color> {
+private fun progressRingColors(base: Color, isDark: Boolean): List<Color> {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(base.toArgb(), hsv)
     val coverHue = hsv[0]
     val coverSat = hsv[1].coerceIn(0f, 1f)
     val coverValue = hsv[2].coerceIn(0f, 1f)
-    // 彩虹中心色相取「封面主色 + 165°」（近互补）：
-    // 蓝封面配橙紫、绿封面配品红、暖色封面配青蓝——
-    // 进度环永远不会和封面糊成一片，再怎么换歌都一眼看得见。
     val ringHue = (coverHue + 165f) % 360f
-    // 九段色相：跨度更细、层次更多，彩虹因此过渡得更柔更顺。
-    val steps = 9
-    return List(steps) { i ->
-        val t = i / (steps - 1f)
-        val off = -52f + t * 112f
-        val h = ((ringHue + off) % 360f + 360f) % 360f
-        // 饱和度：封面越灰，环越艳，保证进度环始终是画面里最跳的那个元素。
-        val s = (0.70f + 0.16f * (1f - coverSat)).coerceIn(0.62f, 0.86f)
-        // 亮度：深封面配更亮的环，浅封面配稍沉的饱和色，两种底色都压得住。
-        val d = (t - 0.5f) * 2f
-        val v = ((0.95f - 0.12f * coverValue) * (1f - 0.14f * d * d)).coerceIn(0.68f, 0.97f)
-        Color.hsv(h, s, v)
-    }
+    // 封面越灰，环越要艳；深封面配更亮的环。
+    val s = (0.80f + 0.16f * (1f - coverSat)).coerceIn(0.80f, 0.96f)
+    val v = ((if (isDark) 0.99f else 0.93f) - 0.08f * coverValue).coerceIn(0.84f, 0.99f)
+    val spread = 26f
+    return listOf(
+        Color.hsv(wrapHue(ringHue - spread), s, v),
+        Color.hsv(ringHue, s, v),
+        Color.hsv(wrapHue(ringHue + spread), s, v)
+    )
 }
+
+/** 色相归一化到 0~360。 */
+private fun wrapHue(hue: Float): Float = ((hue % 360f) + 360f) % 360f
 
 /** 歌名 / 歌手与封面之间的浅刻隔断线。 */
 @Composable

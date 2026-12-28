@@ -38,7 +38,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TIMING_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_METADATA_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_MIN_DURATION
 import com.ella.music.data.SettingsManager.Companion.KEY_ALL_FILES_ACCESS_PROMPT_HANDLED
-import com.ella.music.data.SettingsManager.Companion.KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_NEXT_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_CUSTOM_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_SCAN_EXCLUDE_FOLDERS
@@ -128,7 +127,6 @@ interface LibrarySettingsAccess {
     val localPlaylistScanPromptHandled: Flow<Boolean>
     /** 全局日志抓取开关。 */
     val logCaptureEnabled: Flow<Boolean>
-    val notificationPermissionPromptHandled: Flow<Boolean>
     val allFilesAccessPromptHandled: Flow<Boolean>
     val artistSeparators: Flow<String>
     val artistProtectedNames: Flow<String>
@@ -178,7 +176,6 @@ interface LibrarySettingsAccess {
     suspend fun setSearchAllCategoryTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSearchAllSongMatchTypeEnabled(type: String, enabled: Boolean)
     suspend fun setLogCaptureEnabled(enabled: Boolean)
-    suspend fun setNotificationPermissionPromptHandled(handled: Boolean)
     suspend fun setAllFilesAccessPromptHandled(handled: Boolean)
     suspend fun setArtistSeparators(separators: String)
     suspend fun setArtistProtectedNames(names: String)
@@ -353,8 +350,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
     override val logCaptureEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] ?: false }
-    override val notificationPermissionPromptHandled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED] ?: false }
     override val allFilesAccessPromptHandled: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_ALL_FILES_ACCESS_PROMPT_HANDLED] ?: false }
     override val artistSeparators: Flow<String> = context.dataStore.data.map {
@@ -588,10 +583,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         // 开关与采集器必须同步：以前只落盘不启停采集器，
         // 会出现「开关显示关闭、采集器还在跑、日志还在动态刷新」的状态脱节。
         AppLogcatCollector.setEnabled(context, enabled)
-    }
-
-    override suspend fun setNotificationPermissionPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_NOTIFICATION_PERMISSION_PROMPT_HANDLED] = handled }
     }
 
     override suspend fun setAllFilesAccessPromptHandled(handled: Boolean) {

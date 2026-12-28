@@ -236,10 +236,10 @@ fun MiniPlayer(
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
         edgeAlphaDark = carMiniPlayerEdgeAlpha(isLight),
         // 拟物面板材质：上亮下暗渐变 + 顶棱高光 + 底缘暗边，与预览图一致。
-        // 面板留一点通透：实心到底会显得死板，留 5% 让底下的页面隐约透上来，
-        // 配合磨砂颗粒才有"玻璃"的错觉。
-        panelTopColor = material.topColor.copy(alpha = 0.95f),
-        panelBottomColor = material.bottomColor.copy(alpha = 0.95f),
+        // 面板留一点通透：实心到底会显得死板，让底下的页面隐约透上来，
+        // 配合磨砂颗粒才有"玻璃"的错觉。夜间再透一点，深色下更显质感。
+        panelTopColor = material.topColor.copy(alpha = if (isLight) 0.95f else 0.92f),
+        panelBottomColor = material.bottomColor.copy(alpha = if (isLight) 0.95f else 0.92f),
         panelTopHighlight = material.topEdgeHighlight,
         panelBottomEdge = material.bottomEdgeShade,
         // 柔和双层投影：贴身层表达接触感，外层环境光晕表达悬浮感。
@@ -250,8 +250,9 @@ fun MiniPlayer(
         outerShadow = true,
         // 边缘柔光：内侧一圈递减的半透明描边，把硬边化成向外淡出的光晕；
         // 磨砂颗粒：细噪声覆盖，让实色面板不再是死色（Android 9 无 RenderEffect 时尤其需要）。
-        edgeGlowColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFFBFD8FF),
-        edgeGlowAlpha = if (isLight) 0.45f else 0.36f,
+        // 边缘柔光：夜间用中性灰白，不再是冷蓝——整条浮条保持质朴灰的调子。
+        edgeGlowColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFFEDEDF0),
+        edgeGlowAlpha = if (isLight) 0.45f else 0.32f,
         frostGrainAlpha = if (isLight) 0.085f else 0.095f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
@@ -452,6 +453,7 @@ fun MiniPlayer(
                             progress = progress,
                             coverSeedColor = coverSeedColor,
                             isPlaying = isPlaying,
+                            isDark = !isLight,
                             discSize = 87.dp,
                             coverSize = 79.dp,
                             coverContent = {
