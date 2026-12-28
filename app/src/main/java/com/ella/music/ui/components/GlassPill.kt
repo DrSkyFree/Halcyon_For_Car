@@ -186,6 +186,11 @@ fun GlassPill(
     edgeGlowColor: Color? = null,
     edgeGlowAlpha: Float = 0f,
     frostGrainAlpha: Float = 0f,
+    // 边缘羽化：面板自身颜色向外散开的多层渐隐，让边界化进背景里而不是一条硬边。
+    // 0 表示关闭（其它调用点观感不变）。
+    edgeFeatherAlpha: Float = 0f,
+    // 羽化的最外层宽度（dp）。
+    edgeFeatherWidthDp: Float = 12f,
     ambientShadowAlpha: Float = 0f,
     // 外置投影：把阴影画在裁剪之前，让投影与边缘光晕真正露在面板之外。
     // 默认关闭，保持其它调用点（手机底栏）原有观感不变。
@@ -306,6 +311,43 @@ fun GlassPill(
             ),
         )
 
+    // 面板轮廓路径：柔光与羽化共用，避免各写一份。
+    fun shapePathOf(scope: androidx.compose.ui.graphics.drawscope.DrawScope): Path {
+        val outline = resolvedShape.createOutline(scope.size, scope.layoutDirection, scope)
+        return when (outline) {
+            is Outline.Generic -> outline.path
+            is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+            is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+        }
+    }
+
+    // 边缘羽化：把面板自己的颜色一层层往外推，越往外越淡。
+    // 每层都用面板同样的竖向渐变，因此羽化与面板严丝合缝，
+    // 边界不再是"切出来"的一条线，而是温润地化进背景。
+    val featherDecor = if (edgeFeatherAlpha > 0f) {
+        Modifier.drawBehind {
+            val top = panelTopColor ?: resolvedContainerColor
+            val bottom = panelBottomColor ?: resolvedContainerColor
+            val path = shapePathOf(this)
+            val layers = 9
+            for (i in 0 until layers) {
+                val t = i / (layers - 1f)
+                val width = (1.6f + t * edgeFeatherWidthDp).dp.toPx()
+                val alpha = edgeFeatherAlpha * (1f - t) * (1f - t)
+                drawPath(
+                    path = path,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(top, bottom),
+                        startY = 0f,
+                        endY = size.height
+                    ),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = width),
+                    alpha = alpha
+                )
+            }
+        }
+    } else Modifier
+
     // 边缘柔光：多层递减的半透明描边，越靠外越淡。
     // Android 9 没有 RenderEffect，真正的模糊做不出来，
     // 于是用十几层描边叠出一条衰减曲线，边缘是"化开"的光晕而不是一条硬线。
@@ -314,12 +356,7 @@ fun GlassPill(
         val alpha = edgeGlowAlpha
         if (glow == null || alpha <= 0f) return Modifier
         return Modifier.drawBehind {
-            val outline = resolvedShape.createOutline(size, layoutDirection, this)
-            val path = when (outline) {
-                is Outline.Generic -> outline.path
-                is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
-                is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
-            }
+            val path = shapePathOf(this)
             for (i in 0 until layers) {
                 val t = if (layers <= 1) 0f else i / (layers - 1f)
                 // 宽度向外递增、透明度按平方衰减：叠加后正好是一条平滑的衰减曲线。
@@ -347,6 +384,8 @@ fun GlassPill(
             // outerShadow=true：阴影画在裁剪之前，才会真的露在面板之外。
             .then(if (outerShadow) shadowDecor else Modifier)
             // 光晕外侧：裁剪之前画十几层，面板盖住内侧，只剩向外淡出的一团光晕。
+            // 羽化在最外层：面板颜色先化开，再叠一层淡淡的光晕。
+            .then(featherDecor)
             // 外层光晕铺得更宽更淡：淡淡柔和地散开，而不是一圈亮边。
             .then(edgeGlowDecor(layers = 14, peak = 0.085f, maxWidthDp = 20f))
             .clip(resolvedShape)

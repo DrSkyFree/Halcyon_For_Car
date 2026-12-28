@@ -219,6 +219,11 @@ fun EllaApp(
     // instead of Home. The preference is read before composition, so no open animation runs at boot.
     val startupPlayerOpen = initialUiSettings.startupOpenPlayer && !initialIslandHome
     var showPlayerOverlay by remember { mutableStateOf(startupPlayerOpen) }
+    // 帧统计按页面归类：车机没有 ADB，诊断包里要能一眼看出「哪一页慢」。
+    LaunchedEffect(showPlayerOverlay) {
+        com.ella.music.ui.UiPerfMonitor.sampler.currentScene =
+            if (showPlayerOverlay) "播放页" else "主界面"
+    }
     // 快捷方式 / 深链打开播放器时，冷启动的导航状态恢复会再触发一次路由变化；
     // 记下打开时刻，让「路由变化就收起播放器」的逻辑在这段时间内不要把它关掉。
     var playerOpenRequestedAt by remember { mutableStateOf(0L) }

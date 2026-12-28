@@ -312,6 +312,9 @@ object AppLogStore {
                 appendLine(appLog)
             }
             appendLine()
+            appendLine("== 性能目标核对（本轮优化目标 vs 实测） ==")
+            appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportSummary())
+            appendLine()
             appendLine("== Frame stats (滑动 / 动画帧率, 每 5s 一个窗口) ==")
             appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportText())
             appendLine()
@@ -354,12 +357,42 @@ object AppLogStore {
         val totalMs = durations.sum()
         val longestMs = durations.maxOrNull() ?: 0.0
         val slowCount = durations.count { it >= 100.0 }
+        // 回收时间戳：用来算 GC 频率与分配速率，直接回答「分配风暴压住了没有」。
+        val stamps = lines.mapNotNull { line ->
+            val m = Regex("([0-9]{2}):([0-9]{2}):([0-9]{2})[.]([0-9]{3})").find(line)
+            if (m == null) {
+                null
+            } else {
+                val g = m.groupValues
+                g[1].toLong() * 3600 + g[2].toLong() * 60 + g[3].toLong() + g[4].toLong() / 1000.0
+            }
+        }
+        val freedMb = lines.sumOf { line ->
+            Regex("freed [0-9]+[(]([0-9]+)MB[)]").find(line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+        }
         return buildString {
             appendLine(
                 "GC 次数=${lines.size}  累计=${String.format(Locale.US, "%.1f", totalMs)}ms  " +
                     "最长=${String.format(Locale.US, "%.1f", longestMs)}ms  " +
                     "单次≥100ms 的回收=${slowCount} 次"
             )
+            if (stamps.size >= 2) {
+                val spanSeconds = (stamps.max() - stamps.min()).coerceAtLeast(1.0)
+                val perMinute = lines.size * 60.0 / spanSeconds
+                val target = 12.0
+                appendLine(
+                    "GC 频率=" + String.format(Locale.US, "%.1f", perMinute) + " 次/分钟" +
+                        "（目标 <= " + target.toInt() + " 次/分钟）-> " +
+                        if (perMinute <= target) "达标" else "未达标"
+                )
+                appendLine(
+                    "估算分配速率=" + String.format(Locale.US, "%.1f", freedMb * 60.0 / spanSeconds) +
+                        " MB/分钟（回收量合计 " + String.format(Locale.US, "%.0f", freedMb) +
+                        "MB / 覆盖 " + String.format(Locale.US, "%.0f", spanSeconds) + " 秒）"
+                )
+            } else {
+                appendLine("（GC 时间戳不足，无法计算频率与分配速率）")
+            }
             lines.takeLast(20).forEach { appendLine(it.trim()) }
         }.trimEnd()
     }

@@ -16,7 +16,9 @@ internal data class UiFrameSample(
     val longestFrameMs: Float,
     val heapUsedMb: Float,
     val visualizerFps: Float,
-    val cpuPercent: Float
+    val cpuPercent: Float,
+    /** 采样时所处的界面场景（主界面 / 播放页），用于定位是哪一页慢。 */
+    val scene: String = ""
 ) {
     val fps: Float
         get() = if (windowMs <= 0L) 0f else frames * 1000f / windowMs
@@ -58,6 +60,15 @@ internal class UiFrameSampler {
     }
 
     /** 可视化自己的渲染帧数，单独统计以便区分「可视化慢」与「界面慢」。 */
+    /**
+     * 当前界面场景标签。
+     *
+     * 车机没有 ADB，诊断包是唯一证据：把每个 5 秒窗口打上场景标签，
+     * 导出时才能直接看出「主界面慢」还是「播放页慢」。
+     */
+    @Volatile
+    var currentScene: String = "主界面"
+
     fun onVisualizerFrame() {
         visualizerFrames += 1
     }
@@ -89,7 +100,8 @@ internal class UiFrameSampler {
             longestFrameMs = longestFrameMs,
             heapUsedMb = heapUsedMb,
             visualizerFps = if (windowMs <= 0L) 0f else visualizerFrames * 1000f / windowMs,
-            cpuPercent = readProcessCpuPercent()
+            cpuPercent = readProcessCpuPercent(),
+            scene = currentScene
         )
         frames = 0
         jankFrames = 0
@@ -114,9 +126,61 @@ internal class UiFrameSampler {
                 " longest=" + fmt(sample.longestFrameMs) + "ms" +
                 " visFps=" + fmt(sample.visualizerFps) +
                 " heap=" + fmt(sample.heapUsedMb) + "MB" +
-                " cpu=" + fmt(sample.cpuPercent) + "%"
+                " cpu=" + fmt(sample.cpuPercent) + "%" +
+                " scene=" + sample.scene
         }
     }
+
+    /**
+     * 目标核对摘要：把最近窗口的实测值与本轮优化目标逐项对照。
+     *
+     * 只有「fps=xx jank=xx」这样的原始窗口很难判断优化有没有生效，
+     * 这里直接给出逐项结论，并按页面拆开最差窗口，定位到底哪一页慢。
+     */
+    fun exportSummary(): String {
+        val samples = synchronized(recent) { recent.toList() }.filter { it.windowMs > 0L }
+        if (samples.isEmpty()) return "（尚未采样到界面帧数据，无法核对目标）"
+        val byScene = samples.groupBy { it.scene.ifBlank { "未知" } }
+        val fpsAvg = samples.map { it.fps }.average().toFloat()
+        val fpsMin = samples.minOf { it.fps }
+        val jankAvg = samples.map { it.jankFrames.toFloat() }.average().toFloat()
+        val jankMax = samples.maxOf { it.jankFrames }
+        val cpuAvg = samples.map { it.cpuPercent }.average().toFloat()
+        val cpuMax = samples.maxOf { it.cpuPercent }
+        val heapAvg = samples.map { it.heapUsedMb }.average().toFloat()
+        val heapMax = samples.maxOf { it.heapUsedMb }
+        val longestMax = samples.maxOf { it.longestFrameMs }
+        return buildString {
+            appendLine(
+                "目标: fps>=" + fmt(TARGET_FPS) +
+                    " | jank<=" + fmt(TARGET_JANK) + "/5s" +
+                    " | cpu<=" + fmt(TARGET_CPU) + "%" +
+                    " | heap<=" + fmt(TARGET_HEAP) + "MB" +
+                    " | 最长帧<" + fmt(TARGET_LONGEST_FRAME_MS) + "ms"
+            )
+            appendLine(
+                "窗口数=" + samples.size + "（" +
+                    byScene.entries.joinToString(" / ") { e -> e.key + " " + e.value.size } + "）"
+            )
+            appendLine("fps    均值 " + fmt(fpsAvg) + "  最低 " + fmt(fpsMin) + "  -> " + verdict(fpsMin >= TARGET_FPS))
+            appendLine("jank   均值 " + fmt(jankAvg) + "  最高 " + fmt(jankMax.toFloat()) + "  -> " + verdict(jankMax <= TARGET_JANK))
+            appendLine("cpu    均值 " + fmt(cpuAvg) + "%  峰值 " + fmt(cpuMax) + "%  -> " + verdict(cpuMax <= TARGET_CPU))
+            appendLine("heap   均值 " + fmt(heapAvg) + "MB 峰值 " + fmt(heapMax) + "MB  -> " + verdict(heapMax <= TARGET_HEAP))
+            appendLine("最长帧 " + fmt(longestMax) + "ms  -> " + verdict(longestMax < TARGET_LONGEST_FRAME_MS))
+            for ((scene, list) in byScene) {
+                appendLine(
+                    "  [" + scene + "] fps 最低 " + fmt(list.minOf { it.fps }) +
+                        " / jank 最高 " + fmt(list.maxOf { it.jankFrames }.toFloat()) +
+                        " / cpu 峰值 " + fmt(list.maxOf { it.cpuPercent }) + "%" +
+                        " / 最长帧 " + fmt(list.maxOf { it.longestFrameMs }) + "ms" +
+                        " / 堆峰值 " + fmt(list.maxOf { it.heapUsedMb }) + "MB"
+                )
+            }
+        }.trimEnd()
+    }
+
+    private fun verdict(ok: Boolean): String = if (ok) "达标" else "未达标"
+
 
     private fun fmt(value: Float): String =
         String.format(java.util.Locale.US, "%.1f", value)
@@ -124,6 +188,12 @@ internal class UiFrameSampler {
     companion object {
         /** 超过 16.7ms 的两倍即视为掉帧。 */
         const val JANK_FRAME_MS = 25f
+        /** 本轮性能优化的核对目标（导出诊断包时逐项对照）。 */
+        const val TARGET_FPS = 45f
+        const val TARGET_JANK = 20f
+        const val TARGET_CPU = 120f
+        const val TARGET_HEAP = 60f
+        const val TARGET_LONGEST_FRAME_MS = 600f
 
         /** 帧率低于这个值才值得提醒。 */
         const val LOW_FPS = 40f

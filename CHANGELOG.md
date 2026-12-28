@@ -9,11 +9,17 @@
 - **进度端点不再突兀**：原来端点比环身粗一截，小圆环上像粘了个疙瘩。现在端点与环身同粗，只比弧面色亮一点点，末端像「被光扫到」而不是「被加粗」。
 - **播放键去掉硬描边**：球体外面那一圈实线白边像贴了张纸，改成外侧两圈极淡的柔光，按键与面板之间是化开的。
 - **浮条更通透**：面板透明度再提（日间 86%、夜间 78%），磨砂颗粒 13%–15%，玻璃感更明显。
+- **边缘多层羽化**：面板自己的颜色向外散开 9 层渐隐，每层都用同样的竖向渐变，边界温润地化进背景里，不再是一条硬边。
+- **柔边但仍悬浮**：投影同时加强（贴身 32dp、下移 8dp，环境光晕也提高一档），边界化开的同时浮条的悬浮感还在。
+- **诊断包增加目标核对**：导出日志新增「性能目标核对」一节，逐项给出 fps / jank / CPU / 堆 / 最长帧 与目标的结论，并按页面（主界面 / 播放页）拆开最差窗口。车机没有 ADB，诊断包是唯一证据，这一节就是用来回答「这轮优化到底有没有达到目标」。GC 一节新增频率（次/分钟）与估算分配速率（MB/分钟），分配风暴压没压住一眼可见。
 
 ### 说明
 
 - 彩虹与流光都是纯色逐段插值，全程不新建画刷，逐帧只重画。
 
+- **Multi-layer edge feathering**: the panel's own colour now bleeds outward in 9 fading layers, each using the same vertical gradient, so the boundary melts into the background instead of ending on a hard line.
+- **Soft edge, still floating**: the shadow is strengthened at the same time (32 dp contact, 8 dp offset, a stronger ambient halo), so the bar keeps its sense of depth while its edge dissolves.
+- **The diagnostic bundle now checks against the goals**: a new "performance goal check" section gives a per-item verdict for fps / jank / CPU / heap / longest frame and breaks the worst window down by page (home vs player). On a head unit the exported bundle is the only evidence, and this section is what answers "did this round actually hit the target". The GC section adds the GC rate (per minute) and an estimated allocation rate (MB per minute).
 English changelog
 
 ### Changes

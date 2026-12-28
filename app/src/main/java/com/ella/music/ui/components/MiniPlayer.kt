@@ -227,10 +227,12 @@ fun MiniPlayer(
         // 车机形态：浮条必须明显浮在页面之上，否则浅色页面上几乎没有投影。
         // 但强度刻意收敛——侧栏与右侧列表都是扁平 MIUIX 风格，
         // 投影过重会让浮条变成孤立的实体浮雕，与整页割裂。
-        // 贴身 30dp 中距阴影，配合外层环境光晕形成柔和双层。
-        shadowRadius = 30.dp,
+        // 贴身 32dp 中距阴影，配合外层环境光晕形成柔和双层。
+        // 边界羽化之后阴影容易被化开的边缘吃掉，所以这里略加强，
+        // 让浮条既有柔边、又有明确的悬浮感。
+        shadowRadius = 32.dp,
         // 投影整体下移：浮条是压在上方，而不是对称发光。
-        shadowOffsetY = 6.dp,
+        shadowOffsetY = 8.dp,
         shadowAlphaLight = carMiniPlayerShadowAlpha(isLight),
         shadowAlphaDark = carMiniPlayerShadowAlpha(isLight),
         edgeAlphaLight = carMiniPlayerEdgeAlpha(isLight),
@@ -245,11 +247,14 @@ fun MiniPlayer(
         // 柔和双层投影：贴身层表达接触感，外层环境光晕表达悬浮感。
         // 两层都要淡，避免与扁平侧栏割裂（预览图即此效果）。
         ambientShadowRadius = 56.dp,
-        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight) * 0.85f,
+        ambientShadowAlpha = carMiniPlayerGlowAlpha(isLight),
         // 阴影与边缘光晕画在裁剪之外，否则会被面板形状裁掉、等于没画。
         outerShadow = true,
         // 边缘柔光：内侧一圈递减的半透明描边，把硬边化成向外淡出的光晕；
         // 磨砂颗粒：细噪声覆盖，让实色面板不再是死色（Android 9 无 RenderEffect 时尤其需要）。
+        // 边缘羽化：面板自己的颜色向外散开多层，边界温润地化进背景，不再是一条硬边。
+        edgeFeatherAlpha = if (isLight) 0.20f else 0.26f,
+        edgeFeatherWidthDp = 15f,
         // 边缘柔光：夜间用中性灰白，不再是冷蓝——整条浮条保持质朴灰的调子。
         edgeGlowColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFFEDEDF0),
         edgeGlowAlpha = if (isLight) 0.45f else 0.32f,
@@ -1040,6 +1045,8 @@ private fun ExpandedMiniPlayerSurface(
     edgeGlowColor: androidx.compose.ui.graphics.Color? = null,
     edgeGlowAlpha: Float = 0f,
     frostGrainAlpha: Float = 0f,
+    edgeFeatherAlpha: Float = 0f,
+    edgeFeatherWidthDp: Float = 12f,
     outerShadow: Boolean = false,
     panelTopColor: Color? = null,
     panelBottomColor: Color? = null,
@@ -1072,6 +1079,8 @@ private fun ExpandedMiniPlayerSurface(
             edgeGlowColor = edgeGlowColor,
             edgeGlowAlpha = edgeGlowAlpha,
             frostGrainAlpha = frostGrainAlpha,
+            edgeFeatherAlpha = edgeFeatherAlpha,
+            edgeFeatherWidthDp = edgeFeatherWidthDp,
             outerShadow = outerShadow,
             panelTopColor = panelTopColor,
             panelBottomColor = panelBottomColor,
