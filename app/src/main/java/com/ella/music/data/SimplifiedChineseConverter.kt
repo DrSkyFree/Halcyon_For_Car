@@ -382,6 +382,44 @@ internal object SimplifiedChineseConverter {
         }
     }
 
+    /**
+     * 统计文本里的「繁体字」数量。
+     *
+     * 判定依据是内置的繁→简对照表：只有在表里作为繁体出现、
+     * 且繁简字形确实不同的字才算数（繁简同形字不算，
+     * 否则简体歌词里出现「著」「乾」这类字也会被误判）。
+     */
+    fun traditionalCharCount(text: String): Int {
+        if (text.isEmpty() || CHAR_MAP.isEmpty()) return 0
+        var count = 0
+        var index = 0
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            val simplified = CHAR_MAP[codePoint]
+            if (simplified != null && simplified != codePoint) count++
+            index += Character.charCount(codePoint)
+        }
+        return count
+    }
+
+    /** 统计文本里的汉字数量（CJK 基本区 + 扩展 A + 兼容区）。 */
+    fun cjkCharCount(text: String): Int {
+        if (text.isEmpty()) return 0
+        var count = 0
+        var index = 0
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            if (codePoint in 0x4E00..0x9FFF ||
+                codePoint in 0x3400..0x4DBF ||
+                codePoint in 0xF900..0xFAFF
+            ) {
+                count++
+            }
+            index += Character.charCount(codePoint)
+        }
+        return count
+    }
+
     /** 把字符串里的繁体字换成简体字；本来就是简体的字符串原样返回。 */
     fun toSimplified(text: String): String {
         if (text.isEmpty()) return text

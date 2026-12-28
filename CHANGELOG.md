@@ -1,3 +1,33 @@
+# 0.2.67：在线歌词简体优先（繁简判定 + 取词择优）
+
+中文更新日志
+
+### 变更
+
+- **在线取词改为简体优先**：各大歌词站同一首歌常常同时挂着简繁两个版本，自动取词不再「拿到第一条就用」。现在取到歌词后先判断繁简：繁体的不直接采用，先留作兜底，继续往后取下一个候选，直到拿到简体为止；最多往后探测 4 个，避免拖慢歌词出现的速度。
+- **候选排序也按繁简分出先后**：同一首歌的简繁两个版本分数接近时（LDDC 并列带内），简体标题的那条排在前面——简体标题配的歌词通常也是简体。本地文件本身就是繁体歌名时不做任何干预。
+- **LRCLIB 兜底同样参与繁简竞争**：若三大源只拿到繁体、LRCLIB 拿到简体，则采用 LRCLIB 的那一份。
+- **新增繁简判定**：用应用内置的繁→简对照表（3972 字 + 216 词组）判断歌词正文，繁体字至少 2 个且占汉字 2% 以上才判为繁体；只看正文，不看翻译与罗马音行。
+
+### 说明
+
+- 不做「把繁体歌词转成简体」的兜底：逐字歌词的时间轴按字符对齐，繁简转换会改变字数、破坏卡拉 OK 对齐，因此只挑版本、不改内容。
+- 歌词缓存是内存缓存（重启即清），升级后第一次取词即按新规则择优。
+
+English changelog
+
+### Changes
+
+- **Online lyrics now prefer simplified Chinese**: the lyric sites usually host both a simplified and a traditional version of the same song, and the fetcher no longer takes whatever comes first. Every fetched lyric is now checked for script - a traditional one is kept only as a fallback while the fetcher moves on to the next candidate, until a simplified one turns up. At most 4 extra candidates are probed, so the lyrics still show up promptly.
+- **Candidates are ordered by script too**: when the simplified and traditional versions of a song score closely (inside the LDDC tie band), the simplified-titled candidate comes first - a simplified title usually comes with simplified lyrics. Nothing is reordered when the local file itself carries a traditional title.
+- **LRCLIB takes part in the same contest**: if the three main sources only offer traditional lyrics while LRCLIB has a simplified one, LRCLIB's version is used.
+- **New script detection**: it uses the app's built-in traditional-to-simplified table (3972 characters plus 216 phrases). A lyric counts as traditional when it has at least 2 traditional characters and they make up 2% or more of the Chinese characters. Only the body is inspected - translation and romanisation lines are ignored.
+
+### Notes
+
+- Traditional lyrics are not converted into simplified ones as a last resort: word-level lyrics are timed per character, so a conversion would change the character count and break the karaoke alignment. The app picks a version instead of rewriting one.
+- The lyric cache lives in memory and is cleared on restart, so the first fetch after the upgrade already follows the new rule.
+
 # 0.2.66：进度环动态配色 + 播放页行距收紧 + 单次滑动不再回桌面 + 逐帧分配治理
 
 中文更新日志

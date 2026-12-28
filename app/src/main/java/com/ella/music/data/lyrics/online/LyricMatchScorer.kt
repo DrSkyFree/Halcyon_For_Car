@@ -184,6 +184,8 @@ object LyricMatchScorer {
     // ========= 总分 =========
 
     const val MIN_SCORE = 55.0
+    /** 并列带：最高分 - 15 分以内的候选视为并列（LDDC 规则）。 */
+    private const val TIE_BAND = 15.0
     /** 时长差硬上限：超过此值直接淘汰（车机本地标签时长常不准确，故放宽）。 */
     const val MAX_DURATION_DIFF_MS = 12_000L
     /** 时长差软惩罚起点：超过此值开始扣分，避免错选不同版本（Live/Remix）。 */
@@ -259,11 +261,33 @@ object LyricMatchScorer {
      * 对候选列表评分排序：分数降序；同分（差 ≤15，LDDC 并列带）内
      * 逐字 > 翻译 > 行级
      */
-    fun rank(query: Query, candidates: List<Candidate>): List<Scored> =
-        candidates.mapNotNull { score(query, it) }
-            .sortedWith(
-                compareByDescending<Scored> { it.score }
-                    .thenByDescending { if (it.candidate.hasWordTiming) 1 else 0 }
-                    .thenByDescending { if (it.candidate.hasTranslation) 1 else 0 }
-            )
+    fun rank(query: Query, candidates: List<Candidate>): List<Scored> {
+        val scored = candidates.mapNotNull { score(query, it) }
+        if (scored.isEmpty()) return emptyList()
+        val top = scored.maxOf { it.score }
+        // 并列带（LDDC 规则：最高分 - 15 内视为并列）：带内按「简体 > 逐字 > 翻译 > 分数」排，
+        // 带外仍按纯分数排。繁简只影响带内排序，不参与 minScore 判定，不误杀候选。
+        val band = scored.filter { it.score >= top - TIE_BAND }
+        val rest = scored.filter { it.score < top - TIE_BAND }
+        val sortedBand = band.sortedWith(
+            compareByDescending<Scored> { scriptPreferred(query, it.candidate) }
+                .thenByDescending { if (it.candidate.hasWordTiming) 1 else 0 }
+                .thenByDescending { if (it.candidate.hasTranslation) 1 else 0 }
+                .thenByDescending { it.score }
+        )
+        return sortedBand + rest.sortedByDescending { it.score }
+    }
+
+    /**
+     * 候选是否应当优先取用（简体优先）。
+     *
+     * 歌词站同一首歌常常同时挂简繁两个版本：简体标题那条的歌词通常也是简体，
+     * 繁体标题多半配繁体歌词。本地歌名是简体时简体候选优先；
+     * 本地文件本身就是繁体歌名时不做任何干预。
+     */
+    private fun scriptPreferred(query: Query, candidate: Candidate): Int {
+        // 查询本身就是繁体：不干预排序，免得把正确候选排到后面。
+        if (LyricScriptDetector.containsTraditionalChar(query.title)) return 0
+        return if (LyricScriptDetector.containsTraditionalChar(candidate.title)) 0 else 1
+    }
 }
