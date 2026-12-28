@@ -421,7 +421,8 @@ internal fun MiniCoverDisc(
                     // 约 30fps 更新一次：车机 CPU 紧张，重绘频率压一半更稳。
                     acc += (now - lastNanos) / 1_000_000f
                     if (acc >= 32f) {
-                        shimmerPhase = (shimmerPhase + acc / 1000f * 0.42f) % 1f
+                        // 流光绕环一圈约 8 秒：慢下来才看得出是「流」而不是闪。
+                        shimmerPhase = (shimmerPhase + acc / 1000f * 0.125f) % 1f
                         acc = 0f
                     }
                 }
@@ -430,8 +431,8 @@ internal fun MiniCoverDisc(
         }
     }
     // 进度环配色：跟着封面主色变化，组合阶段算一次即可，逐帧只重画不重建。
-    val ringColors = remember(coverSeedColor, material.ringBar, isDark) {
-        progressRingColors(coverSeedColor ?: material.ringBar, isDark)
+    val ringPalette = remember(coverSeedColor, material.ringBar, isDark) {
+        progressRingPalette(coverSeedColor ?: material.ringBar, isDark)
     }
     Box(
         modifier = modifier.size(discSize),
@@ -484,14 +485,11 @@ internal fun MiniCoverDisc(
                     )
                     val p = progress.coerceIn(0f, 1f)
                     val playedSweep = 360f * p
-                    // 已播弧：颜色由封面主色分析而来（近互补色相 + 高饱和高亮度），
-                    // 再在这组相近色相上铺一条连续的渐变带——
-                    // 不是单色，也不是彩虹条，而是随封面变化、始终跳得出的「溢彩」。
-                    // 渐变按「已播弧自身」从起点铺到终点，
-                    // 因此任何进度下看到的都是一条完整、连续的色带，不会被截成几截色阶。
-                    val arcFrom = ringColors[0]
-                    val arcTo = ringColors[2]
-                    val arcSegments = 24
+                    // 已播弧：颜色由封面主色分析而来——
+                    // 跳过封面主色所在的那段色相，其余整圈铺满真彩虹，
+                    // 于是既是多色的，又永远不会和封面撞色，怎么换歌都跳得出来。
+                    // 渐变按环上的绝对角度取色，因此色带是连续的，不会被截成几截色阶。
+                    val arcSegments = 30
                     onDrawBehind {
                         // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
@@ -504,12 +502,12 @@ internal fun MiniCoverDisc(
                             style = Stroke(width = stroke)
                         )
                         if (p <= 0.001f) return@onDrawBehind
-                        // 已播过的弧：连续色带（逐段插值，段与段之间没有色阶断层）。
+                        // 已播过的弧：连续彩虹带（逐段按角度取色，段与段之间没有色阶断层）。
                         val segSweep = playedSweep / arcSegments
                         for (i in 0 until arcSegments) {
-                            val ratio = (i + 0.5f) / arcSegments
+                            val angle = (i + 0.5f) * segSweep
                             drawArc(
-                                color = blendColors(arcFrom, arcTo, ratio),
+                                color = ringPalette.colorAt(angle / 360f),
                                 startAngle = i * segSweep,
                                 sweepAngle = segSweep + 0.9f,
                                 useCenter = false,
@@ -525,7 +523,11 @@ internal fun MiniCoverDisc(
                         // 不再额外加粗——粗一截的端点在小圆环上非常突兀。
                         val tipSweep = 8f.coerceAtMost(playedSweep)
                         drawArc(
-                            color = blendColors(arcTo, Color(0xFFFFFFFF), 0.12f),
+                            color = blendColors(
+                                ringPalette.colorAt(playedSweep / 360f),
+                                Color(0xFFFFFFFF),
+                                0.12f
+                            ),
                             startAngle = (playedSweep - tipSweep).coerceAtLeast(0f),
                             sweepAngle = tipSweep,
                             useCenter = false,
@@ -555,10 +557,11 @@ internal fun MiniCoverDisc(
                         size.width - inset * 2,
                         size.height - inset * 2
                     )
-                    val headColor = ringColors[1]
-                    val tailColor = ringColors[0]
                     // 亮光顺时针绕环流动。
                     val streak = (phase * 360f) % 360f
+                    // 流光的颜色直接取自进度条在对应角度上的颜色：
+                    // 光环带着环的色一起走，视觉上就是同一条彩虹在流动。
+                    val headColor = ringPalette.colorAt(streak / 360f)
                     val tailLength = 54f
                     val segments = 18
                     for (i in 0 until segments) {
@@ -569,7 +572,9 @@ internal fun MiniCoverDisc(
                         val fade = 1f - mid
                         val alpha = 0.06f + 0.72f * fade * fade
                         val width = stroke + 3.4f * fade
-                        val color = blendColors(headColor, tailColor, mid)
+                        val color = ringPalette.colorAt(
+                            ((streak - tailLength * mid) / 360f + 1f) % 1f
+                        )
                         drawArc(
                             color = color.copy(alpha = alpha),
                             startAngle = streak - tailLength * t1,
@@ -591,35 +596,55 @@ internal fun MiniCoverDisc(
 }
 
 /**
- * 根据封面主色算出一组高对比度的进度环配色。
+ * 进度环调色板。
  *
- * 做法：取封面主色的近互补色相（+165°），再把饱和度与亮度顶到最高——
- * 无论封面是蓝是绿是黑、是亮是暗，进度环都跳得出来。
- * 三个色相只相差 ±26°，是「溢彩」的流动感，不是彩虹条。
+ * 按封面主色算出整圈彩虹，但**跳过封面主色所在的那一段色相**：
+ * 于是色带是真彩虹（多色、连续），又永远不会落在封面自己的颜色上，
+ * 封面是蓝是绿是红是黑，进度环都跳得出来。
+ *
+ * 调色板只算一次（组合阶段），逐帧只按角度取色，不新建任何对象。
  */
-private fun progressRingColors(base: Color, isDark: Boolean): List<Color> {
+private class RingPalette(
+    private val startHue: Float,
+    private val spanHue: Float,
+    private val sat: Float,
+    private val value: Float
+) {
+    /** 环上某个角度（整圈比例 0~1）对应的颜色。 */
+    fun colorAt(fraction: Float): Color {
+        val t = ((fraction % 1f) + 1f) % 1f
+        return Color.hsv(wrapHue(startHue + t * spanHue), sat, value)
+    }
+}
+
+/**
+ * 根据封面主色算出进度环的彩虹调色板。
+ *
+ * 跳过封面主色 ±42° 的色段，其余 276° 平均铺满整圈。
+ */
+private fun progressRingPalette(base: Color, isDark: Boolean): RingPalette {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(base.toArgb(), hsv)
     val coverHue = hsv[0]
     val coverSat = hsv[1].coerceIn(0f, 1f)
     val coverValue = hsv[2].coerceIn(0f, 1f)
-    val ringHue = (coverHue + 165f) % 360f
+    val gap = 42f
+    val span = 360f - 2f * gap
     // 封面越灰，环越要艳；深封面配更亮的环。
-    val s = (0.80f + 0.16f * (1f - coverSat)).coerceIn(0.80f, 0.96f)
-    val v = ((if (isDark) 0.99f else 0.93f) - 0.08f * coverValue).coerceIn(0.84f, 0.99f)
-    val spread = 26f
-    return listOf(
-        Color.hsv(wrapHue(ringHue - spread), s, v),
-        Color.hsv(ringHue, s, v),
-        Color.hsv(wrapHue(ringHue + spread), s, v)
+    val sat = (0.80f + 0.16f * (1f - coverSat)).coerceIn(0.80f, 0.96f)
+    val value = ((if (isDark) 0.99f else 0.93f) - 0.08f * coverValue).coerceIn(0.84f, 0.99f)
+    return RingPalette(
+        startHue = coverHue + gap,
+        spanHue = span,
+        sat = sat,
+        value = value
     )
 }
 
 /**
  * 两个颜色之间线性插值。
  *
- * 流光从头部到尾部要连续过渡到另一种色调，
- * 逐段插值才能做到没有色阶断层。
+ * 端点微亮、渐变过渡都靠它，避免出现色阶断层。
  */
 private fun blendColors(from: Color, to: Color, fraction: Float): Color {
     val t = fraction.coerceIn(0f, 1f)

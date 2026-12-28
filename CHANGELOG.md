@@ -1,30 +1,32 @@
-# 0.2.69：进度环动态渐变 + 端点收敛 + 播放键去硬描边 + 浮条更通透
+# 0.2.69：进度环真彩虹 + 流光变慢取环色 + 播放键去硬描边 + 浮条更通透
 
 中文更新日志
 
 ### 变更
 
-- **进度环恢复动态着色**：0.2.68 把已播弧收成了单色，这次改回会随封面变化的连续渐变带——颜色仍由封面主色分析而来（近互补色相 + 高饱和高亮度，不会和封面撞色），但在���组相近色相上逐段插值铺开，是一条完整的色带而不是彩虹条。渐变按「已播弧自身」从起点铺到终点，任何进度下看到的都是连续的一条，不会被截成几截色阶。
+- **进度环改成真彩虹多色**：先按封面主色算出整圈彩虹，但跳过封面主色所在的那段色相（±42°），其余 276° 铺满整圈——于是色带是多色连续的，又永远不会落在封面自己的颜色上，怎么换歌都跳得出来。颜色按环上的绝对角度取，因此色带连续，不会被截成几截色阶。
+- **流光更慢、颜色取自进度条**：亮光绕环一圈约 8 秒（原先约 2.4 秒），慢下来才看得出是「流」而不是闪；光头的颜色直接取自进度条在该角度上的颜色，光环带着环的色一起走，视觉上就是同一条彩虹在流动。
 - **进度端点不再突兀**：原来端点比环身粗一截，小圆环上像粘了个疙瘩。现在端点与环身同粗，只比弧面色亮一点点，末端像「被光扫到」而不是「被加粗」。
 - **播放键去掉硬描边**：球体外面那一圈实线白边像贴了张纸，改成外侧两圈极淡的柔光，按键与面板之间是化开的。
-- **浮条更通透**：面板透明度再提（日间 90%、夜间 84%），磨砂颗粒提到 13%–15%，玻璃感更明显。
+- **浮条更通透**：面板透明度再提（日间 86%、夜间 78%），磨砂颗粒 13%–15%，玻璃感更明显。
 
 ### 说明
 
-- 渐变与流光都是纯色逐段插值，全程不新建画刷，逐帧只重画。
+- 彩虹与流光都是纯色逐段插值，全程不新建画刷，逐帧只重画。
 
 English changelog
 
 ### Changes
 
-- **The progress ring is dynamic again**: 0.2.68 flattened the played arc to a single colour; it is now a continuous gradient that follows the cover. The colour still comes from the cover analysis (a near-complementary hue at high saturation and brightness, so it never collides with the cover), but it is interpolated across that closely-related hue family - one complete band rather than a rainbow. The ramp is laid out over the played arc itself, so at any progress it reads as one continuous sweep instead of a few clipped blocks.
-- **The progress tip no longer sticks out**: it used to be thicker than the ring, which on a small ring looked like a lump. It now matches the ring width and is only slightly brighter than the arc - the end looks swept by light rather than built up.
-- **The play key lost its hard outline**: the solid white ring around the sphere looked pasted on; it is now two very faint glow rings, so the key melts into the panel.
-- **The bar is more translucent**: panel opacity raised (90% by day, 84% at night) and the grain to 13-15% for a clearer glass feel.
+- **The progress ring is a real multi-colour rainbow**: the whole spectrum is computed from the cover's dominant hue, but the band around that hue (±42°) is skipped and the remaining 276° fills the circle. The result is genuinely multi-coloured and continuous, yet it never lands on the cover's own colour, so the ring stands out whatever is playing. Colours are sampled by absolute angle on the ring, which keeps the band continuous instead of clipping it into blocks.
+- **The flow light is slower and takes its colours from the ring**: one lap now takes about 8 seconds (was ~2.4), slow enough to read as flow rather than flicker, and the head takes the colour the ring itself has at that angle - the light carries the ring's colours with it.
+- **The progress tip no longer sticks out**: it used to be thicker than the ring, which on a small ring looked like a lump. It now matches the ring width and is only slightly brighter than the arc.
+- **The play key lost its hard outline**: the solid white ring around the sphere looked pasted on; it is now two very faint glow rings.
+- **The bar is more translucent**: panel opacity raised (86% by day, 78% at night) with 13-15% grain for a clearer glass feel.
 
 ### Notes
 
-- Both the gradient and the flow light interpolate plain colours, so no brush is allocated and every frame is a redraw only.
+- Both the rainbow and the flow light interpolate plain colours, so no brush is allocated and every frame is a redraw only.
 
 # 0.2.68：进度环改流光溢彩 + 莫兰迪绿播放键 + 夜间质朴灰 + 裁掉系统通知
 

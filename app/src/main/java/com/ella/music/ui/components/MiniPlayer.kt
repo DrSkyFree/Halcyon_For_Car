@@ -238,8 +238,8 @@ fun MiniPlayer(
         // 拟物面板材质：上亮下暗渐变 + 顶棱高光 + 底缘暗边，与预览图一致。
         // 面板留一点通透：实心到底会显得死板，让底下的页面隐约透上来，
         // 配合磨砂颗粒才有"玻璃"的错觉。夜间再透一点，深色下磨砂感更明显。
-        panelTopColor = material.topColor.copy(alpha = if (isLight) 0.90f else 0.84f),
-        panelBottomColor = material.bottomColor.copy(alpha = if (isLight) 0.90f else 0.84f),
+        panelTopColor = material.topColor.copy(alpha = if (isLight) 0.86f else 0.78f),
+        panelBottomColor = material.bottomColor.copy(alpha = if (isLight) 0.86f else 0.78f),
         panelTopHighlight = material.topEdgeHighlight,
         panelBottomEdge = material.bottomEdgeShade,
         // 柔和双层投影：贴身层表达接触感，外层环境光晕表达悬浮感。
