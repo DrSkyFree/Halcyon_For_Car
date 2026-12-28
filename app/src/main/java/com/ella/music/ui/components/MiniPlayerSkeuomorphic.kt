@@ -305,11 +305,18 @@ internal fun MiniPlayKey(
                         ),
                         radius = this.size.minDimension / 2f
                     )
-                    // 白色描边：键与面板之间的分界。
+                    // 白色描边太生硬：一圈实线套在球体上像贴了张纸。
+                    // 改成外侧两圈极淡的柔光，按键与面板之间是"化开"的，不是切出来的一道线。
+                    val edge = this.size.minDimension / 2f
                     drawCircle(
-                        color = outline,
-                        radius = this.size.minDimension / 2f - 0.75.dp.toPx(),
-                        style = Stroke(width = 1.5.dp.toPx())
+                        color = outline.copy(alpha = 0.10f),
+                        radius = edge,
+                        style = Stroke(width = 2.4.dp.toPx())
+                    )
+                    drawCircle(
+                        color = outline.copy(alpha = 0.05f),
+                        radius = edge + 1.4.dp.toPx(),
+                        style = Stroke(width = 3.6.dp.toPx())
                     )
                 }
             }
@@ -477,15 +484,14 @@ internal fun MiniCoverDisc(
                     )
                     val p = progress.coerceIn(0f, 1f)
                     val playedSweep = 360f * p
-                    // 已播弧：整条一个颜色，均匀连贯；色彩的流动交给滑行的流光去做，
-                    // 免得整圈渐变在短弧上被截断成几段色阶。
-                    val playedColor = ringColors[1]
-                    // 进度端点：同色系里提亮一点，不用纯白（纯白在深色底上很突兀）。
-                    val headColor = blendColors(
-                        playedColor,
-                        Color(0xFFFFFFFF),
-                        if (isDark) 0.22f else 0.10f
-                    )
+                    // 已播弧：颜色由封面主色分析而来（近互补色相 + 高饱和高亮度），
+                    // 再在这组相近色相上铺一条连续的渐变带——
+                    // 不是单色，也不是彩虹条，而是随封面变化、始终跳得出的「溢彩」。
+                    // 渐变按「已播弧自身」从起点铺到终点，
+                    // 因此任何进度下看到的都是一条完整、连续的色带，不会被截成几截色阶。
+                    val arcFrom = ringColors[0]
+                    val arcTo = ringColors[2]
+                    val arcSegments = 24
                     onDrawBehind {
                         // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
@@ -498,30 +504,35 @@ internal fun MiniCoverDisc(
                             style = Stroke(width = stroke)
                         )
                         if (p <= 0.001f) return@onDrawBehind
-                        // 已播过的弧：流光溢彩。
+                        // 已播过的弧：连续色带（逐段插值，段与段之间没有色阶断层）。
+                        val segSweep = playedSweep / arcSegments
+                        for (i in 0 until arcSegments) {
+                            val ratio = (i + 0.5f) / arcSegments
+                            drawArc(
+                                color = blendColors(arcFrom, arcTo, ratio),
+                                startAngle = i * segSweep,
+                                sweepAngle = segSweep + 0.9f,
+                                useCenter = false,
+                                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                                size = arcSize,
+                                style = Stroke(
+                                    width = stroke + 1.2f,
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                )
+                            )
+                        }
+                        // 进度端点：同粗细的一段微亮，只让末端"亮起来"，
+                        // 不再额外加粗——粗一截的端点在小圆环上非常突兀。
+                        val tipSweep = 8f.coerceAtMost(playedSweep)
                         drawArc(
-                            color = playedColor,
-                            startAngle = 0f,
-                            sweepAngle = playedSweep,
+                            color = blendColors(arcTo, Color(0xFFFFFFFF), 0.12f),
+                            startAngle = (playedSweep - tipSweep).coerceAtLeast(0f),
+                            sweepAngle = tipSweep,
                             useCenter = false,
                             topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
                             size = arcSize,
                             style = Stroke(
                                 width = stroke + 1.2f,
-                                cap = androidx.compose.ui.graphics.StrokeCap.Round
-                            )
-                        )
-                        // 头部亮端：一小段高亮弧紧跟进度端点。
-                        val headSweep = 12f.coerceAtMost(playedSweep)
-                        drawArc(
-                            color = headColor,
-                            startAngle = (playedSweep - headSweep).coerceAtLeast(0f),
-                            sweepAngle = headSweep,
-                            useCenter = false,
-                            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                            size = arcSize,
-                            style = Stroke(
-                                width = stroke + 2.4f,
                                 cap = androidx.compose.ui.graphics.StrokeCap.Round
                             )
                         )

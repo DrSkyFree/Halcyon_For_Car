@@ -1,3 +1,31 @@
+# 0.2.69：进度环动态渐变 + 端点收敛 + 播放键去硬描边 + 浮条更通透
+
+中文更新日志
+
+### 变更
+
+- **进度环恢复动态着色**：0.2.68 把已播弧收成了单色，这次改回会随封面变化的连续渐变带——颜色仍由封面主色分析而来（近互补色相 + 高饱和高亮度，不会和封面撞色），但在���组相近色相上逐段插值铺开，是一条完整的色带而不是彩虹条。渐变按「已播弧自身」从起点铺到终点，任何进度下看到的都是连续的一条，不会被截成几截色阶。
+- **进度端点不再突兀**：原来端点比环身粗一截，小圆环上像粘了个疙瘩。现在端点与环身同粗，只比弧面色亮一点点，末端像「被光扫到」而不是「被加粗」。
+- **播放键去掉硬描边**：球体外面那一圈实线白边像贴了张纸，改成外侧两圈极淡的柔光，按键与面板之间是化开的。
+- **浮条更通透**：面板透明度再提（日间 90%、夜间 84%），磨砂颗粒提到 13%–15%，玻璃感更明显。
+
+### 说明
+
+- 渐变与流光都是纯色逐段插值，全程不新建画刷，逐帧只重画。
+
+English changelog
+
+### Changes
+
+- **The progress ring is dynamic again**: 0.2.68 flattened the played arc to a single colour; it is now a continuous gradient that follows the cover. The colour still comes from the cover analysis (a near-complementary hue at high saturation and brightness, so it never collides with the cover), but it is interpolated across that closely-related hue family - one complete band rather than a rainbow. The ramp is laid out over the played arc itself, so at any progress it reads as one continuous sweep instead of a few clipped blocks.
+- **The progress tip no longer sticks out**: it used to be thicker than the ring, which on a small ring looked like a lump. It now matches the ring width and is only slightly brighter than the arc - the end looks swept by light rather than built up.
+- **The play key lost its hard outline**: the solid white ring around the sphere looked pasted on; it is now two very faint glow rings, so the key melts into the panel.
+- **The bar is more translucent**: panel opacity raised (90% by day, 84% at night) and the grain to 13-15% for a clearer glass feel.
+
+### Notes
+
+- Both the gradient and the flow light interpolate plain colours, so no brush is allocated and every frame is a redraw only.
+
 # 0.2.68：进度环改流光溢彩 + 莫兰迪绿播放键 + 夜间质朴灰 + 裁掉系统通知
 
 中文更新日志
