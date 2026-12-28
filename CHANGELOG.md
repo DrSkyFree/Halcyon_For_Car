@@ -1,12 +1,14 @@
-# 0.2.68：进度环改流光溢彩 + 夜间浮条改质朴灰 + 裁掉系统通知
+# 0.2.68：进度环改流光溢彩 + 莫兰迪绿播放键 + 夜间质朴灰 + 裁掉系统通知
 
 中文更新日志
 
 ### 变更
 
-- **进度环改成「流光溢彩」**：不再做彩虹进度条。配色改为先分析封面主色，取它的近互补色相（+165°），再把饱和度与亮度顶到最高——封面是蓝是绿是黑、是亮是暗，进度环都跳得出来。环身三个色相只相差 ±26°，是流动的色彩而不是彩虹条；另有一道亮光持续绕环流动（尾迹 + 中段 + 亮芯，一圈约 6 秒），「进度条在流动」一眼可见。夜间头部亮端是近白，白天是高饱和色，两种底色都看得清。
-- **夜间浮条改质朴灰**：夜间不再用蓝色调。面板换成中性灰（上 0x3E3E40 / 下 0x2B2B2D），播放键、队列图标、次级键图标全部改为银灰系，只靠亮度而不是彩度区分层次；边缘柔光也从冷蓝换成中性灰白，整条浮条是沉下来的哑光质感。
-- **磨砂与悬浮感**：面板再透一点（夜间 92%、日间 95%），外层光晕铺得更宽更淡（14 层、最宽 20dp），淡淡柔和地散开而不是一圈亮边，悬浮感更明显。
+- **进度环改成柔美的「流光溢彩」**：不再做彩虹进度条。已播弧整条一个颜色，均匀连贯；配色由封面主色推算——取它的近互补色相（+165°）再把饱和度与亮度顶到最高，封面是蓝是绿是黑、是亮是暗，进度环都跳得出来。
+- **流光是连续渐细的一条光**：用 18 段连续弧插值出粗细与明暗的过渡——头部最亮最粗，越往尾部越细越淡，色调也随之平滑过渡。没有白头、没有硬边、没有色阶断层，看上去是一条柔美的流光而不是几截拼起来的色块。头部不再额外加光斑（深色封面上会糊成脏色），也不新建任何画刷。
+- **播放键改莫兰迪绿**：低饱和的灰绿，夜里用更柔更暗的一档（#8FA795），不刺眼；日间更深一点（#6F8F78），白天也抓得住眼。队列图标随之换成同族的绿。
+- **夜间浮条改质朴灰**：面板换成中性灰（上 0x3E3E40 / 下 0x2B2B2D），次级键图标、边缘柔光都是中性灰白，整条浮条是沉下来的哑光质感，不再是蓝调。
+- **磨砂透明质感加强**：面板更透（日间 92%、夜间 88%），磨砂颗粒从 8.5%–9.5% 提到 11%–13%，颗粒更明显，浮条像一块磨过的玻璃。
 - **裁掉系统通知**：车机没有系统通知栏，通知一律无效。已移除通知权限（POST_NOTIFICATIONS / POST_PROMOTED_NOTIFICATIONS）的声明与运行时申请、相关设置键（notification_permission_prompt_handled，连同导出白名单一并清理）以及手机向的提示文案（原文提到 vivo / iQOO 与桌面歌词）。
 
 ### 说明
@@ -18,14 +20,16 @@ English changelog
 
 ### Changes
 
-- **The progress ring is now a flowing iridescent light instead of a rainbow**: the ring now reads the cover's dominant hue, takes a near-complementary hue (165 degrees away) and pushes saturation and brightness to the top, so it jumps out of any cover. The three hues only spread 26 degrees apart - flowing colour rather than a rainbow band - and a bright streak keeps travelling around the ring (tail + mid + core, about 6 seconds per lap) so the motion is obvious at a glance. The head is near-white at night and fully saturated by day, legible on both backgrounds.
-- **The night bar is now plain grey**: no more blue at night. The panel is neutral grey (0x3E3E40 top / 0x2B2B2D bottom), and the play key, queue icon and secondary icons all moved to a silver family, so the hierarchy is carried by brightness instead of colour. The edge glow is neutral grey-white too - the whole bar reads as a matte, quiet slab.
-- **Frost and depth**: the panel is a touch more transparent (92% at night, 95% by day) and the outer halo spreads wider and fainter (14 layers, up to 20 dp), so it dissolves softly instead of ending in a bright rim.
+- **The progress ring is now a soft, flowing light**: no more rainbow. The played arc is one uniform colour, and the colour itself is derived from the cover - a near-complementary hue (165 degrees away) pushed to high saturation and brightness, so the ring jumps out of any cover.
+- **The flow light is continuous and tapers**: 18 interpolated arc segments produce a smooth falloff in thickness and brightness - brightest and widest at the head, thinning and fading toward the tail, with the hue easing along with it. No white head, no hard edges, no banding: one graceful streak instead of a few glued-together blocks. The head carries no extra glow blob (it smudges on dark covers), and no brush is allocated.
+- **The play key is Morandi green**: a low-saturation grey-green, softer and darker at night (#8FA795) so it never glares, a little deeper by day (#6F8F78) so it still reads in daylight. The queue icon moved to the same green family.
+- **The night bar is plain grey**: neutral grey panel (0x3E3E40 top / 0x2B2B3D bottom) with neutral grey-white secondary icons and edge glow - a matte, quiet slab instead of a blue one.
+- **Frost strengthened**: the panel is more transparent (92% by day, 88% at night) and the grain went from 8.5-9.5% to 11-13%, so the bar reads as frosted glass.
 - **System notifications removed**: a head unit has no notification shade, so notifications are pointless here. The POST_NOTIFICATIONS / POST_PROMOTED_NOTIFICATIONS declarations and the runtime request are gone, along with the related setting key (including its export whitelist entry) and the phone-oriented hint text.
 
 ### Notes
 
-- **The media foreground-service notification stays**: Android requires a foreground service to carry a notification, and removing it makes the system kill background playback. It never appears in a car notification shade, so it costs nothing in daily use.
+- **The media foreground-service notification stays**: Android requires a foreground service to carry a notification, and removing it makes the system kill background playback. It never appears in a car notification shade.
 - The library pull-to-refresh was left alone (it still works as a refresh entry point); say the word if that should go too.
 
 # 0.2.67：在线歌词简体优先（繁简判定 + 取词择优）

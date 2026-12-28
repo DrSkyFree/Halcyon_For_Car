@@ -69,20 +69,20 @@ internal val MiniIconSolidLight = Color(0xFF1E2333)
 internal val MiniIconSolidDark = Color(0xFFD4D4D6)
 
 /**
- * 日间的品牌蓝：比夜间版更深更饱和。
+ * 日间的莫兰迪绿：低饱和的灰绿，白天环境光强也够抓眼，又不刺眼。
  *
- * 白天环境光强，浅色面板上的按钮必须够"抓眼"才认得出；
- * 但饱和度仍留有余地，避免在阳光下显脏。
+ * 莫兰迪绿的好处是亮度不低但彩度低，长时间看不累，
+ * 也不会在浅色面板上显脏。
  */
-internal val MiniAccentLight = Color(0xFF3C6AD8)
+internal val MiniAccentLight = Color(0xFF6F8F78)
 
 /**
- * 夜间的主色：质朴银灰，不再用蓝色。
+ * 夜间的莫兰迪绿：比日间更柔更暗，深色底上不刺眼。
  *
- * 车机夜间是整屏深色，蓝色元素在深色里会显得"发亮"、抢戏；
- * 换成中性银灰后整个浮条是沉下来的哑光质感，只靠亮度而不是彩度区分层次。
+ * 夜里高饱和的按键会显得"发亮"、抢戏；
+ * 这一档把彩度和亮度都压下来，只留一点柔和的绿意。
  */
-internal val MiniAccentDark = Color(0xFFB4B8BF)
+internal val MiniAccentDark = Color(0xFF8FA795)
 
 /**
  * 车机浮条的材质参数。
@@ -145,12 +145,12 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x12FFFFFF),
                 iconSolid = MiniIconSolidDark,
                 accent = MiniAccentDark,
-                accentDeep = Color(0xFF6E727A),
-                playIcon = Color(0xFFF2F3F5),
-                queueIcon = Color(0xFFAEB2BA),
+                accentDeep = Color(0xFF5F7266),
+                playIcon = Color(0xFFEEF2EC),
+                queueIcon = Color(0xFF9BAEA6),
                 accentShadow = Color(0x70000000),
                 accentInnerLight = Color(0x47FFFFFF),
-                accentInnerShade = Color(0x5714181C),
+                accentInnerShade = Color(0x571A241D),
                 keyOutline = Color(0x42FFFFFF),
                 keySheen = Color(0x47FFFFFF),
                 ringTrack = Color(0x30FFFFFF),
@@ -177,12 +177,12 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x9EFFFFFF),
                 iconSolid = MiniIconSolidLight,
                 accent = MiniAccentLight,
-                accentDeep = Color(0xFF24439B),
-                playIcon = Color(0xFFFFFFFF),
-                queueIcon = Color(0xFF4A78E0),
+                accentDeep = Color(0xFF4A6555),
+                playIcon = Color(0xFFFBFDFB),
+                queueIcon = Color(0xFF7C9C85),
                 accentShadow = Color(0x3D283E69),
                 accentInnerLight = Color(0x57FFFFFF),
-                accentInnerShade = Color(0x4D10224C),
+                accentInnerShade = Color(0x4D16291E),
                 keyOutline = Color(0x57FFFFFF),
                 keySheen = Color(0x57FFFFFF),
                 ringTrack = Color(0x211C1C1E),
@@ -477,16 +477,15 @@ internal fun MiniCoverDisc(
                     )
                     val p = progress.coerceIn(0f, 1f)
                     val playedSweep = 360f * p
-                    // 已播弧：三段相近色相，中段最实、两端稍淡。
-                    val playedBrush = Brush.sweepGradient(
-                        0f to ringColors[0].copy(alpha = 0.62f),
-                        0.5f to ringColors[1],
-                        1f to ringColors[2].copy(alpha = 0.62f),
-                        center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f),
+                    // 已播弧：整条一个颜色，均匀连贯；色彩的流动交给滑行的流光去做，
+                    // 免得整圈渐变在短弧上被截断成几段色阶。
+                    val playedColor = ringColors[1]
+                    // 进度端点：同色系里提亮一点，不用纯白（纯白在深色底上很突兀）。
+                    val headColor = blendColors(
+                        playedColor,
+                        Color(0xFFFFFFFF),
+                        if (isDark) 0.22f else 0.10f
                     )
-                    // 头部亮端：进度位置一眼可见（夜里用近白，白天用高饱和色）。
-                    val headColor =
-                        if (isDark) Color(0xFFFFFFFF).copy(alpha = 0.95f) else ringColors[1]
                     onDrawBehind {
                         // 轨道：极淡，只作为进度位置的静默参照。
                         drawArc(
@@ -501,7 +500,7 @@ internal fun MiniCoverDisc(
                         if (p <= 0.001f) return@onDrawBehind
                         // 已播过的弧：流光溢彩。
                         drawArc(
-                            brush = playedBrush,
+                            color = playedColor,
                             startAngle = 0f,
                             sweepAngle = playedSweep,
                             useCenter = false,
@@ -529,10 +528,11 @@ internal fun MiniCoverDisc(
                     }
                 }
         )
-        // 流光层：一道持续绕环流动的亮光（尾迹 + 中段 + 亮芯），
-        // 「进度条在流动」因此一眼可见。
-        // 单独一层绘制：流光逐帧变化，若塞进进度环的 drawWithCache，
-        // 渐变画刷会每帧重建，白白吃掉车机 CPU。
+        // 流光层：一道绕环滑行的柔光，头部最亮最粗，越往尾部越细越淡。
+        //
+        // 用连续的多段弧插值出粗细与明暗的渐变（而不是几层固定的描边），
+        // 这样线条是匀的、色是连的，看上去是一条柔美的流光，而不是几截拼起来的色块。
+        // 全程不新建画刷，逐帧只重画，车机小堆不添负担。
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -544,49 +544,36 @@ internal fun MiniCoverDisc(
                         size.width - inset * 2,
                         size.height - inset * 2
                     )
+                    val headColor = ringColors[1]
+                    val tailColor = ringColors[0]
                     // 亮光顺时针绕环流动。
                     val streak = (phase * 360f) % 360f
-                    // 亮芯：夜里是暖白（深底上一眼可见），白天是高饱和色（浅底上才看得见）。
-                    val core = if (isDark) Color(0xFFFFF3DC) else ringColors[1]
-                    // 尾迹：宽而淡。
-                    drawArc(
-                        color = ringColors[1].copy(alpha = 0.20f),
-                        startAngle = streak - 46f,
-                        sweepAngle = 46f,
-                        useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(
-                            width = stroke + 4.2f,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                    val tailLength = 54f
+                    val segments = 18
+                    for (i in 0 until segments) {
+                        val t0 = i / segments.toFloat()
+                        val t1 = (i + 1) / segments.toFloat()
+                        val mid = (t0 + t1) * 0.5f
+                        // 从头部到尾部的衰减：越靠尾部越细、越淡。
+                        val fade = 1f - mid
+                        val alpha = 0.06f + 0.72f * fade * fade
+                        val width = stroke + 3.4f * fade
+                        val color = blendColors(headColor, tailColor, mid)
+                        drawArc(
+                            color = color.copy(alpha = alpha),
+                            startAngle = streak - tailLength * t1,
+                            sweepAngle = tailLength * (t1 - t0) + 0.8f,
+                            useCenter = false,
+                            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(
+                                width = width,
+                                cap = androidx.compose.ui.graphics.StrokeCap.Round
+                            )
                         )
-                    )
-                    // 中段：更实一点。
-                    drawArc(
-                        color = ringColors[1].copy(alpha = 0.55f),
-                        startAngle = streak - 18f,
-                        sweepAngle = 18f,
-                        useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(
-                            width = stroke + 2.6f,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    )
-                    // 亮芯：最亮的一小段。
-                    drawArc(
-                        color = core,
-                        startAngle = streak - 5f,
-                        sweepAngle = 5f,
-                        useCenter = false,
-                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(
-                            width = stroke + 1.6f,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    )
+                    }
+                    // 头部不再额外加光斑：光斑在深色封面上会糊成一块脏色，
+                    // 头部只要靠流光本身的"最亮最粗"就够了。
                 }
         )
     }
@@ -614,6 +601,22 @@ private fun progressRingColors(base: Color, isDark: Boolean): List<Color> {
         Color.hsv(wrapHue(ringHue - spread), s, v),
         Color.hsv(ringHue, s, v),
         Color.hsv(wrapHue(ringHue + spread), s, v)
+    )
+}
+
+/**
+ * 两个颜色之间线性插值。
+ *
+ * 流光从头部到尾部要连续过渡到另一种色调，
+ * 逐段插值才能做到没有色阶断层。
+ */
+private fun blendColors(from: Color, to: Color, fraction: Float): Color {
+    val t = fraction.coerceIn(0f, 1f)
+    return Color(
+        red = from.red + (to.red - from.red) * t,
+        green = from.green + (to.green - from.green) * t,
+        blue = from.blue + (to.blue - from.blue) * t,
+        alpha = from.alpha + (to.alpha - from.alpha) * t
     )
 }
 
