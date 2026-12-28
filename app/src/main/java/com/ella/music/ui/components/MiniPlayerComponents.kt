@@ -161,11 +161,19 @@ internal fun MiniPlayerCoverProgress(
         }
         if (!isPlaying) return@LaunchedEffect
         var lastFrameNanos = 0L
+        var lastUpdateNanos = 0L
+        var pendingMs = 0f
         while (isActive) {
             withFrameNanos { frameNanos ->
                 if (lastFrameNanos != 0L) {
-                    val elapsedMs = (frameNanos - lastFrameNanos) / 1_000_000f
-                    coverRotation = (coverRotation + elapsedMs * 360f / 20_000f) % 360f
+                    pendingMs += (frameNanos - lastFrameNanos) / 1_000_000f
+                    // 唱片一圈 20 秒，30fps 已经足够顺滑；
+                    // 逐 vsync 刷新只会把车机 CPU 吃满。
+                    if (lastUpdateNanos == 0L || frameNanos - lastUpdateNanos >= 33_000_000L) {
+                        coverRotation = (coverRotation + pendingMs * 360f / 20_000f) % 360f
+                        pendingMs = 0f
+                        lastUpdateNanos = frameNanos
+                    }
                 }
                 lastFrameNanos = frameNanos
             }

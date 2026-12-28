@@ -1,3 +1,41 @@
+# 0.2.66：进度环动态配色 + 播放页行距收紧 + 单次滑动不再回桌面 + 逐帧分配治理
+
+中文更新日志
+
+### 变更
+
+- **进度环不再和封面撞色**：以前进度环是以封面主色为中心展开的彩虹，蓝封面配蓝环等于看不见。现在先分析封面主色的色相与明度，把彩虹整体旋转到与封面相差约 165°（近互补）的位置：蓝封面配橙紫、绿封面配品红、暖色封面配青蓝；饱和度与亮度也随封面明暗自动调整，深封面配亮环、浅封面配稍沉的饱和环，环永远是画面里最跳的那个元素。
+- **播放页行距收紧，方形封面更大**：封面下方的固定占位让出约 18dp 给方形封面（封面区按权重自适应，会自动长大）；进度条、频谱与控制区的固定高度一个没动，各种样式的进度条不会被压住或截断。
+- **单次右滑不再回桌面**：车机上从右边缘滑一次会被系统带回桌面，与「连续滑两次完全退出」的约定打架。现在根节点用最低优先级的返回拦截兜住系统返回：主界面收到返回只提示「连续滑动两次将退出软件」，不再退出；内层页面自己的返回处理优先级更高，完全不受影响；真正退出仍然只认右边缘连续滑两次。
+- **逐帧分配治理**：车机日志显示播放页每秒制造约 30 万个短命对象、18 秒触发 16 次 GC。已修掉最明确的几个源头：
+  - 歌名/歌手跑马灯：滚动位移原本每帧都要重新排版两遍文字（Paragraph / TextLayoutResult 全新分配），现在只挪绘制变换（graphicsLayer），测量结果保持不变，文字不再逐帧重排；
+  - 跑马灯的 AnnotatedString 之前每次重组都新建，计时被反复重置，现在固定住实例；
+  - 心形图标每帧新建 Path，现在复用同一个对象；
+  - 中心频谱与 mini 唱片旋转改为 30fps 推进（频谱数据源本身就是 20ms 一帧，逐 vsync 只是白烧 CPU），频谱预期帧率的诊断同步改成 30，避免误报「可视化拖后腿」。
+
+### 说明
+
+- 本轮按「只做已知优化」执行，没有加新的分配归因埋点；剩余的分配来源留给下一版按数据继续收敛。
+- 歌词查找本来就在 IO 线程（日志里的 87~108ms 是 IO 墙钟耗时），主线程的歌词后处理搬到后台留到下一版。
+
+English changelog
+
+### Changes
+
+- **The progress ring no longer collides with the cover art**: the ring used to be a rainbow built around the cover's dominant hue, so a blue cover meant an invisible blue ring. The ring now reads the cover's hue and brightness first and rotates the whole rainbow roughly 165 degrees away (near-complementary): blue covers get warm orange-violet, green covers get magenta, warm covers get cyan. Saturation and brightness follow the cover too - bright rings on dark covers, deeper saturated rings on light ones - so the ring is always the most eye-catching element on screen.
+- **Tighter row spacing, a bigger square cover**: about 18 dp of fixed padding below the cover is handed back to the artwork (the cover box is weight-based, so it grows on its own). The fixed heights of the progress bar, the spectrum and the transport controls are untouched, so no progress style gets squashed or clipped.
+- **A single swipe no longer returns to the desktop**: on a head unit one swipe from the right edge was taken by the system back to the launcher, which fought with the "swipe twice to exit" rule. A lowest-priority back handler at the app root now absorbs the system back: on the main screen it only shows "swipe twice to exit" and stays put, inner pages keep their own higher-priority back handling, and a real exit still requires two consecutive right-edge swipes.
+- **Per-frame allocation cleanup**: the car log showed the player page creating roughly 300,000 short-lived objects per second and running 16 GCs in 18 seconds. The clearest sources are fixed:
+  - the title/artist marquee used to re-layout both texts every frame (fresh Paragraph / TextLayoutResult objects); it now only moves a draw transform (graphicsLayer) and keeps the measurement, so the text is never re-shaped per frame;
+  - the marquee's AnnotatedString was rebuilt on every recomposition, resetting its timer; it is now remembered;
+  - the heart icon built a new Path every frame; it now reuses one;
+  - the centered spectrum and the mini record rotation advance at 30 fps instead of every vsync (the spectrum data itself arrives every 20 ms, so the extra frames only burned CPU), and the expected-frame diagnostic was moved to 30 as well so it stops reporting a false lag.
+
+### Notes
+
+- This round follows "known optimizations only": no new allocation-attribution instrumentation was added, and the remaining allocation sources are left for the next round once there is data to act on.
+- The lyric lookup was already on the IO thread (the 87-108 ms in the log is IO wall time); moving the remaining main-thread lyric post-processing to a background dispatcher is deferred to the next release.
+
 # 0.2.65： mini 播放器拟物质感升级（柔化光晕 + 通透磨砂 + 日夜按钮配色 + 流动彩虹环）
 
 中文更新日志

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -228,8 +229,11 @@ internal fun PlayerMarqueeText(
         )
         return
     }
+    // AnnotatedString 每次重组都新建的话，下面的 remember(text) 键每帧都在变，
+    // 跑马灯的计时会被反复重置——先把实例固定住。
+    val annotated = remember(text) { AnnotatedString(text) }
     LyriconStyleMarqueeText(
-        text = AnnotatedString(text),
+        text = annotated,
         style = TextStyle(
             fontSize = fontSize,
             fontWeight = fontWeight,
@@ -240,6 +244,50 @@ internal fun PlayerMarqueeText(
         textAlign = textAlign,
         modifier = modifier
     )
+}
+
+/**
+ * 跑马灯的排版结果缓存。
+ *
+ * 滚动位移是绘制期的事：只挪 graphicsLayer 的 translationX，
+ * 不再把「当前时间」读进 Layout 的测量 lambda。
+ * 之前每帧都会重新排版两遍文字（Paragraph / TextLayoutResult 全新分配），
+ * 车机小堆上这就是每秒上万个临时对象，GC 直接被喂爆。
+ */
+private class MarqueeLayout {
+    var textWidthPx = 0f
+    var containerWidthPx = 0f
+    var overflowPx = 0f
+    var spacingPx = 0f
+    var enabled = false
+
+    val shouldScroll: Boolean get() = enabled && overflowPx > 0f
+
+    fun scrollOffsetPx(
+        elapsedMs: Float,
+        speedPxPerMs: Float,
+        initialDelayMs: Long,
+        loopDelayMs: Long
+    ): Float {
+        if (!shouldScroll) return 0f
+        return -lyriconMarqueeOffsetPx(
+            elapsedMs = elapsedMs,
+            textWidthPx = textWidthPx,
+            spacingPx = spacingPx,
+            speedPxPerMs = speedPxPerMs,
+            initialDelayMs = initialDelayMs,
+            loopDelayMs = loopDelayMs
+        )
+    }
+
+    fun alignOffsetPx(textAlign: TextAlign): Float {
+        if (shouldScroll) return 0f
+        return when (textAlign) {
+            TextAlign.Center -> ((containerWidthPx - textWidthPx) / 2f).coerceAtLeast(0f)
+            TextAlign.End, TextAlign.Right -> (containerWidthPx - textWidthPx).coerceAtLeast(0f)
+            else -> 0f
+        }
+    }
 }
 
 @Composable
@@ -258,6 +306,8 @@ internal fun LyriconStyleMarqueeText(
     val spacingPx = with(density) { ghostSpacing.toPx() }
     val speedPxPerMs = with(density) { speedDpPerSecond.dp.toPx() } / 1000f
     var elapsedMs by remember(text, enabled) { mutableFloatStateOf(0f) }
+    // 排版结果（文字宽度、溢出量）缓存下来：测量阶段写普通字段，不触发任何失效。
+    val metrics = remember(text, enabled) { MarqueeLayout() }
 
     LaunchedEffect(text, enabled) {
         elapsedMs = 0f
@@ -279,13 +329,30 @@ internal fun LyriconStyleMarqueeText(
                 text = text,
                 style = style.copy(textAlign = textAlign),
                 maxLines = 1,
-                overflow = TextOverflow.Visible
+                overflow = TextOverflow.Visible,
+                // 位移只改绘制变换：测量结果保持不变，文字不必逐帧重排。
+                modifier = Modifier.graphicsLayer {
+                    translationX = metrics.scrollOffsetPx(
+                        elapsedMs = elapsedMs,
+                        speedPxPerMs = speedPxPerMs,
+                        initialDelayMs = initialDelayMs,
+                        loopDelayMs = loopDelayMs
+                    ) + metrics.alignOffsetPx(textAlign)
+                }
             )
             BasicText(
                 text = text,
                 style = style.copy(textAlign = textAlign),
                 maxLines = 1,
-                overflow = TextOverflow.Visible
+                overflow = TextOverflow.Visible,
+                modifier = Modifier.graphicsLayer {
+                    translationX = metrics.scrollOffsetPx(
+                        elapsedMs = elapsedMs,
+                        speedPxPerMs = speedPxPerMs,
+                        initialDelayMs = initialDelayMs,
+                        loopDelayMs = loopDelayMs
+                    )
+                }
             )
         },
         modifier = modifier
@@ -297,34 +364,16 @@ internal fun LyriconStyleMarqueeText(
         val ghost = measurables[1].measure(textConstraints)
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else primary.width
         val height = primary.height
-        val overflowPx = (primary.width - width).coerceAtLeast(0)
-        val shouldScroll = enabled && overflowPx > 0
-        val x = if (shouldScroll) {
-            -lyriconMarqueeOffsetPx(
-                elapsedMs = elapsedMs,
-                textWidthPx = primary.width.toFloat(),
-                spacingPx = spacingPx,
-                speedPxPerMs = speedPxPerMs,
-                initialDelayMs = initialDelayMs,
-                loopDelayMs = loopDelayMs
-            )
-        } else {
-            when (textAlign) {
-                TextAlign.Center -> ((width - primary.width) / 2).coerceAtLeast(0).toFloat()
-                TextAlign.End, TextAlign.Right -> (width - primary.width).coerceAtLeast(0).toFloat()
-                else -> 0f
-            }
-        }
-        val unit = primary.width + spacingPx
+        metrics.textWidthPx = primary.width.toFloat()
+        metrics.containerWidthPx = width.toFloat()
+        metrics.overflowPx = (primary.width - width).coerceAtLeast(0).toFloat()
+        metrics.spacingPx = spacingPx
+        metrics.enabled = enabled
 
         layout(width, height) {
-            primary.placeRelativeWithLayer(0, 0) {
-                translationX = x
-            }
-            if (shouldScroll) {
-                ghost.placeRelativeWithLayer(0, 0) {
-                    translationX = x + unit
-                }
+            primary.placeRelative(0, 0)
+            if (metrics.shouldScroll) {
+                ghost.placeRelative((primary.width + spacingPx).toInt(), 0)
             }
         }
     }

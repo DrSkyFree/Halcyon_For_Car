@@ -601,20 +601,24 @@ internal fun MiniCoverDisc(
 private fun flowSpectrum(base: Color): List<Color> {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(base.toArgb(), hsv)
-    val hue = hsv[0]
-    val sat = hsv[1].coerceIn(0f, 1f)
-    val value = hsv[2].coerceIn(0f, 1f)
+    val coverHue = hsv[0]
+    val coverSat = hsv[1].coerceIn(0f, 1f)
+    val coverValue = hsv[2].coerceIn(0f, 1f)
+    // 彩虹中心色相取「封面主色 + 165°」（近互补）：
+    // 蓝封面配橙紫、绿封面配品红、暖色封面配青蓝——
+    // 进度环永远不会和封面糊成一片，再怎么换歌都一眼看得见。
+    val ringHue = (coverHue + 165f) % 360f
     // 九段色相：跨度更细、层次更多，彩虹因此过渡得更柔更顺。
     val steps = 9
     return List(steps) { i ->
         val t = i / (steps - 1f)
         val off = -52f + t * 112f
-        val h = ((hue + off) % 360f + 360f) % 360f
-        // 饱和度略降、亮度略提：鲜艳但不过曝，长时间看不刺眼。
-        val s = (sat * 0.84f).coerceIn(0.26f, 0.84f)
-        // 中段稍亮、两端稍暗：色带自己就有柔和的明暗起伏。
+        val h = ((ringHue + off) % 360f + 360f) % 360f
+        // 饱和度：封面越灰，环越艳，保证进度环始终是画面里最跳的那个元素。
+        val s = (0.70f + 0.16f * (1f - coverSat)).coerceIn(0.62f, 0.86f)
+        // 亮度：深封面配更亮的环，浅封面配稍沉的饱和色，两种底色都压得住。
         val d = (t - 0.5f) * 2f
-        val v = (value * 0.94f * (1f - 0.14f * d * d) + 0.17f).coerceIn(0.44f, 0.97f)
+        val v = ((0.95f - 0.12f * coverValue) * (1f - 0.14f * d * d)).coerceIn(0.68f, 0.97f)
         Color.hsv(h, s, v)
     }
 }

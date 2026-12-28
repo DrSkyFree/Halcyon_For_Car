@@ -200,6 +200,13 @@ fun EllaApp(
         kotlinx.coroutines.delay(2600)
         exitSwipeHintVisible = false
     }
+    // 车机：主界面上「从右边缘滑一次回桌面」与「连续滑两次完全退出」的约定打架。
+    // 这里用根节点上优先级最低的 BackHandler 兜住系统返回：
+    // 内层页面自己注册的返回处理后注册、优先级更高，完全不受影响；
+    // 主界面收到返回只弹提示、不退出，真正退出只认右边缘连续滑两次。
+    BackHandler(enabled = true) {
+        exitSwipeHintVisible = true
+    }
     val mainActivity = context as? MainActivity
     val launchIntent = remember { activity?.intent }
     val currentProcessingIntent = remember { mutableStateOf(launchIntent) }

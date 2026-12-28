@@ -363,17 +363,18 @@ internal fun HeartIcon(
     filled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    // 路径复用同一个对象：图标每帧都会重绘，新建 Path 就是逐帧分配。
+    val path = remember { Path() }
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val path = Path().apply {
-            moveTo(w * 0.50f, h * 0.86f)
-            cubicTo(w * 0.18f, h * 0.60f, w * 0.04f, h * 0.42f, w * 0.10f, h * 0.24f)
-            cubicTo(w * 0.17f, h * 0.04f, w * 0.39f, h * 0.05f, w * 0.50f, h * 0.25f)
-            cubicTo(w * 0.61f, h * 0.05f, w * 0.83f, h * 0.04f, w * 0.90f, h * 0.24f)
-            cubicTo(w * 0.96f, h * 0.42f, w * 0.82f, h * 0.60f, w * 0.50f, h * 0.86f)
-            close()
-        }
+        path.rewind()
+        path.moveTo(w * 0.50f, h * 0.86f)
+        path.cubicTo(w * 0.18f, h * 0.60f, w * 0.04f, h * 0.42f, w * 0.10f, h * 0.24f)
+        path.cubicTo(w * 0.17f, h * 0.04f, w * 0.39f, h * 0.05f, w * 0.50f, h * 0.25f)
+        path.cubicTo(w * 0.61f, h * 0.05f, w * 0.83f, h * 0.04f, w * 0.90f, h * 0.24f)
+        path.cubicTo(w * 0.96f, h * 0.42f, w * 0.82f, h * 0.60f, w * 0.50f, h * 0.86f)
+        path.close()
         if (filled) {
             drawPath(path, color)
         } else {

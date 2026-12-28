@@ -142,8 +142,11 @@ internal fun AudioVisualizer(
         com.ella.music.ui.UiPerfMonitor.sampler.visualizerExpectedFps =
             if (!enabled || !surfaceActive || !isPlaying) {
                 0f
-            } else {
+            } else if (rawsStyle) {
                 UiFrameSampler.LOW_VIS_FPS
+            } else {
+                // 中心频谱按 30fps 推进，预期帧率同步改成 30，避免诊断误报「可视化拖后腿」。
+                30f
             }
     }
     DisposableEffect(Unit) {
@@ -224,15 +227,19 @@ internal fun AudioVisualizer(
 
     LaunchedEffect(style, surfaceActive, isPlaying, centered) {
         if (!rawsStyle && surfaceActive && isPlaying) {
-            var previous = 0L
+            var lastAdvanceNanos = 0L
             while (isActive) {
                 withFrameNanos { now ->
-                    com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
-                    if (previous != 0L) {
-                        centered.advance(centeredTargets, (now - previous) / 1_000_000_000f)
+                    // 频谱按 30fps 推进：数据源本身就是 20ms 一帧，
+                    // 逐 vsync 推进只是白烧车机 CPU，视觉上看不出差别。
+                    if (lastAdvanceNanos == 0L) {
+                        lastAdvanceNanos = now
+                    } else if (now - lastAdvanceNanos >= 33_000_000L) {
+                        centered.advance(centeredTargets, (now - lastAdvanceNanos) / 1_000_000_000f)
+                        lastAdvanceNanos = now
+                        com.ella.music.ui.UiPerfMonitor.sampler.onVisualizerFrame()
+                        frame++
                     }
-                    previous = now
-                    frame++
                 }
             }
         } else {

@@ -702,7 +702,9 @@ internal fun CoverPlayerPage(
                                     modifier = Modifier.size(coverSize)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(14.dp))
+                            // 行距收紧：把封面下方的固定占位让出来给方形封面，
+                            // 间距仍留得住，不会挤在一起。
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -736,7 +738,7 @@ internal fun CoverPlayerPage(
                         if (!showCover) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         PlayerProgressBlock(
                             currentPosition = currentPosition,
                             duration = duration,
@@ -752,7 +754,7 @@ internal fun CoverPlayerPage(
                             fontFamily = fontFamily,
                             onInfoLongPress = null
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         LandscapeTransportControls(
                             isPlaying = visualIsPlaying,
                             shuffleEnabled = shuffleEnabled,
@@ -771,7 +773,8 @@ internal fun CoverPlayerPage(
                         if (!showCover) {
                             Spacer(modifier = Modifier.weight(1f))
                         }
-                        AppleMusicFooterActions(height = 72.dp)
+                        // 底部按钮行同样收一点，图标本身只有 30~38dp，视觉上不挤。
+                        AppleMusicFooterActions(height = 66.dp)
                     }
                 }
                 // 车机：右侧只有「队列面板 / 歌词面板」两种形态，用 AnimatedContent 平滑切换。
