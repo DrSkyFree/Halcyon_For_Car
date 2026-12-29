@@ -240,8 +240,9 @@ fun MiniPlayer(
         // 拟物面板材质：上亮下暗渐变 + 顶棱高光 + 底缘暗边，与预览图一致。
         // 面板留一点通透：实心到底会显得死板，让底下的页面隐约透上来，
         // 配合磨砂颗粒才有"玻璃"的错觉。夜间再透一点，深色下磨砂感更明显。
-        panelTopColor = material.topColor.copy(alpha = if (isLight) 0.86f else 0.78f),
-        panelBottomColor = material.bottomColor.copy(alpha = if (isLight) 0.86f else 0.78f),
+        // 日间透得太多、底下的列表透上来太干扰，收一点；夜间保持通透。
+        panelTopColor = material.topColor.copy(alpha = if (isLight) 0.92f else 0.80f),
+        panelBottomColor = material.bottomColor.copy(alpha = if (isLight) 0.92f else 0.80f),
         panelTopHighlight = material.topEdgeHighlight,
         panelBottomEdge = material.bottomEdgeShade,
         // 柔和双层投影：贴身层表达接触感，外层环境光晕表达悬浮感。
@@ -252,12 +253,11 @@ fun MiniPlayer(
         outerShadow = true,
         // 边缘柔光：内侧一圈递减的半透明描边，把硬边化成向外淡出的光晕；
         // 磨砂颗粒：细噪声覆盖，让实色面板不再是死色（Android 9 无 RenderEffect 时尤其需要）。
-        // 边缘羽化：面板自己的颜色向外散开多层，边界温润地化进背景，不再是一条硬边。
-        edgeFeatherAlpha = if (isLight) 0.20f else 0.26f,
-        edgeFeatherWidthDp = 15f,
-        // 边缘柔光：夜间用中性灰白，不再是冷蓝——整条浮条保持质朴灰的调子。
-        edgeGlowColor = if (isLight) Color(0xFFFFFFFF) else Color(0xFFEDEDF0),
-        edgeGlowAlpha = if (isLight) 0.45f else 0.32f,
+        // 玻璃光晕：一次真模糊的柔光，边缘不再有描边叠出来的毛刺。
+        // 夜间是中性灰白（不再冷蓝），日间是偏冷的玻璃色，白底上也读得出通透感。
+        edgeGlowColor = if (isLight) Color(0xFFB7C6DC) else Color(0xFFE9EDF6),
+        edgeGlowAlpha = if (isLight) 0.30f else 0.26f,
+        edgeGlowRadius = 22.dp,
         frostGrainAlpha = if (isLight) 0.13f else 0.15f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
@@ -1045,8 +1045,7 @@ private fun ExpandedMiniPlayerSurface(
     edgeGlowColor: androidx.compose.ui.graphics.Color? = null,
     edgeGlowAlpha: Float = 0f,
     frostGrainAlpha: Float = 0f,
-    edgeFeatherAlpha: Float = 0f,
-    edgeFeatherWidthDp: Float = 12f,
+    edgeGlowRadius: androidx.compose.ui.unit.Dp = 0.dp,
     outerShadow: Boolean = false,
     panelTopColor: Color? = null,
     panelBottomColor: Color? = null,
@@ -1079,8 +1078,7 @@ private fun ExpandedMiniPlayerSurface(
             edgeGlowColor = edgeGlowColor,
             edgeGlowAlpha = edgeGlowAlpha,
             frostGrainAlpha = frostGrainAlpha,
-            edgeFeatherAlpha = edgeFeatherAlpha,
-            edgeFeatherWidthDp = edgeFeatherWidthDp,
+            edgeGlowRadius = edgeGlowRadius,
             outerShadow = outerShadow,
             panelTopColor = panelTopColor,
             panelBottomColor = panelBottomColor,

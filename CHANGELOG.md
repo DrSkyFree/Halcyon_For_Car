@@ -1,3 +1,27 @@
+# 0.2.71：边缘改真模糊玻璃光晕，日间透明度收一点
+
+中文更新日志
+
+### 变更
+
+- **边缘不再有毛刺：以前的边缘是九层羽化 + 十四层光晕拼出来的，每层各带一条抗锯齿边，叠在一起就长出了毛刺，并且样本上只能“化开”而没有玻璃质感。现在改成一次真模糊（平台级软件遮罩，API 28 上可用）画出的玻璃光晕：一次成型，边缘干净、通透，不再有拓受。
+- **日间透明度收一点**：日间面板从 86% 收到 92%，底下的列表不再透上来干扰；夜间保持 80% 的通透。光晕攴成一圈真模糊（夜间中性灰白，日间偏冷的玻璃色），白底上也读得出透通感。
+
+### 说明
+
+- 日间主题下的玻璃边由暗色投影负责，夜间由光晕负责；两者叠在一起才是玻璃质感。
+
+English changelog
+
+### Changes
+
+- **No more jagged edges**: the edge used to be nine feather layers plus fourteen glow layers stacked together, and each layer carries its own antialiased boundary - stacked up they grew visible fuzz, and the result softened rather than reading as glass. The edge is now a single real blur (a platform-level software mask, available on API 28) that produces the glass halo in one pass: clean, translucent, no fuzz.
+- **Slightly less transparent in daylight**: the daylight panel goes from 86% to 92% so the list underneath no longer bleeds through and distracts; night keeps 80% and stays airy. The halo became a real blur (neutral grey-white at night, a cooler glass tone by day) so it still reads as translucent on a white page.
+
+### Notes
+
+- By day the glassy edge is carried by the dark shadow, at night by the light halo; it is the two together that make it read as glass.
+
 # 0.2.70：高频进度不再拖垮整棵界面树 + 队列构造分块让出 + 分配速率可量化
 
 中文更新日志

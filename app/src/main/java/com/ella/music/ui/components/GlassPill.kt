@@ -186,11 +186,9 @@ fun GlassPill(
     edgeGlowColor: Color? = null,
     edgeGlowAlpha: Float = 0f,
     frostGrainAlpha: Float = 0f,
-    // 边缘羽化：面板自身颜色向外散开的多层渐隐，让边界化进背景里而不是一条硬边。
-    // 0 表示关闭（其它调用点观感不变）。
-    edgeFeatherAlpha: Float = 0f,
-    // 羽化的最外层宽度（dp）。
-    edgeFeatherWidthDp: Float = 12f,
+    // 玻璃光晕：面板外一圈真模糊的柔光。
+    // 半径为 0 表示关闭（其它调用点观感不变）。
+    edgeGlowRadius: Dp = 0.dp,
     ambientShadowAlpha: Float = 0f,
     // 外置投影：把阴影画在裁剪之前，让投影与边缘光晕真正露在面板之外。
     // 默认关闭，保持其它调用点（手机底栏）原有观感不变。
@@ -321,56 +319,6 @@ fun GlassPill(
         }
     }
 
-    // 边缘羽化：把面板自己的颜色一层层往外推，越往外越淡。
-    // 每层都用面板同样的竖向渐变，因此羽化与面板严丝合缝，
-    // 边界不再是"切出来"的一条线，而是温润地化进背景。
-    val featherDecor = if (edgeFeatherAlpha > 0f) {
-        Modifier.drawBehind {
-            val top = panelTopColor ?: resolvedContainerColor
-            val bottom = panelBottomColor ?: resolvedContainerColor
-            val path = shapePathOf(this)
-            val layers = 9
-            for (i in 0 until layers) {
-                val t = i / (layers - 1f)
-                val width = (1.6f + t * edgeFeatherWidthDp).dp.toPx()
-                val alpha = edgeFeatherAlpha * (1f - t) * (1f - t)
-                drawPath(
-                    path = path,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(top, bottom),
-                        startY = 0f,
-                        endY = size.height
-                    ),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = width),
-                    alpha = alpha
-                )
-            }
-        }
-    } else Modifier
-
-    // 边缘柔光：多层递减的半透明描边，越靠外越淡。
-    // Android 9 没有 RenderEffect，真正的模糊做不出来，
-    // 于是用十几层描边叠出一条衰减曲线，边缘是"化开"的光晕而不是一条硬线。
-    fun edgeGlowDecor(layers: Int, peak: Float, maxWidthDp: Float): Modifier {
-        val glow = edgeGlowColor
-        val alpha = edgeGlowAlpha
-        if (glow == null || alpha <= 0f) return Modifier
-        return Modifier.drawBehind {
-            val path = shapePathOf(this)
-            for (i in 0 until layers) {
-                val t = if (layers <= 1) 0f else i / (layers - 1f)
-                // 宽度向外递增、透明度按平方衰减：叠加后正好是一条平滑的衰减曲线。
-                val width = (1.2f + t * maxWidthDp).dp.toPx()
-                val a = alpha * peak * (1f - t) * (1f - t)
-                drawPath(
-                    path = path,
-                    color = glow.copy(alpha = a),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = width)
-                )
-            }
-        }
-    }
-
     val grainDecor = if (frostGrainAlpha > 0f) {
         // 磨砂画刷必须在组合阶段取一次，drawBehind 的绘制 lambda 里不能再调 @Composable。
         val grain = rememberFrostGrainBrush()
@@ -383,17 +331,28 @@ fun GlassPill(
         modifier = modifier
             // outerShadow=true：阴影画在裁剪之前，才会真的露在面板之外。
             .then(if (outerShadow) shadowDecor else Modifier)
-            // 光晕外侧：裁剪之前画十几层，面板盖住内侧，只剩向外淡出的一团光晕。
-            // 羽化在最外层：面板颜色先化开，再叠一层淡淡的光晕。
-            .then(featherDecor)
-            // 外层光晕铺得更宽更淡：淡淡柔和地散开，而不是一圈亮边。
-            .then(edgeGlowDecor(layers = 14, peak = 0.085f, maxWidthDp = 20f))
+            // 玻璃光晕：一次真模糊画出的柔光。
+            // 之前是九层羽化 + 十四层光晕叠出来的，每层各带一条抗锯齿边，
+            // 叠在一起边缘就长出了毛刺；平台级模糊（API 28 走软件遮罩）一次成型，
+            // 边缘干净、通透，是玻璃该有的样子。
+            .then(
+                if (edgeGlowRadius > 0.dp && edgeGlowColor != null && edgeGlowAlpha > 0f) {
+                    Modifier.dropShadow(
+                        shape = resolvedShape,
+                        shadow = Shadow(
+                            radius = edgeGlowRadius,
+                            color = edgeGlowColor,
+                            alpha = edgeGlowAlpha
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clip(resolvedShape)
             .then(if (outerShadow) Modifier else shadowDecor)
             .then(glassModifier)
             .then(grainDecor)
-            // 光晕内侧：压在面板之上，边缘是一层慢慢化开的软亮边。
-            .then(edgeGlowDecor(layers = 6, peak = 0.13f, maxWidthDp = 5f))
             .then(if (highlight != null) Modifier.touchHighlight(highlight) else Modifier),
         content = content
     )
