@@ -53,6 +53,24 @@ internal enum class SearchFilter {
     }
 }
 
+/**
+ * 该筛选对应的分类类型；null 表示它不是分类标签。
+ *
+ * 分类标签（作曲家 / 编曲家 / 作词家 / 制作人 / 流派 / 年份）能不能出结果，
+ * 取决于曲库里真的有没有这类标签——实车曲库里绝大多数歌曲没有这些角色标签，
+ * 对应筛选就是点了空白的「无效标签」。
+ */
+internal val SearchFilter.categoryType: String?
+    get() = when (this) {
+        SearchFilter.Composers -> "composer"
+        SearchFilter.Arrangers -> "arranger"
+        SearchFilter.Lyricists -> "lyricist"
+        SearchFilter.Producers -> "producer"
+        SearchFilter.Genres -> "genre"
+        SearchFilter.Years -> "year"
+        else -> null
+    }
+
 internal val SearchFilter.acceptsSongResults: Boolean
     get() = this in listOf(SearchFilter.All, SearchFilter.Songs, SearchFilter.Lyrics)
 

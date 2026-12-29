@@ -87,6 +87,13 @@ internal fun LibrarySearchFilterBar(
     artistResultsCount: Int,
     playlistResultsCount: Int,
     categoryResultsByType: Map<String, List<*>>,
+    /**
+     * 曲库里真实有数据的分类类型。
+     *
+     * 只显示有数据的分类标签：实车曲库很少有作曲家/编曲家这类角色标签，
+     * 把它们摆出来只会得到点了空白的筛选条。
+     */
+    availableCategoryTypes: Set<String>,
     onFilterChange: (SearchFilter) -> Unit
 ) {
     Row(
@@ -97,7 +104,8 @@ internal fun LibrarySearchFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val visibleFilters = SearchFilter.entries.filter { item ->
-            !songOnlyResults || item.acceptsSongResults
+            (!songOnlyResults || item.acceptsSongResults) &&
+                (item.categoryType == null || item.categoryType in availableCategoryTypes)
         }
         visibleFilters.forEach { item ->
             val baseLabel = stringResource(item.labelRes())

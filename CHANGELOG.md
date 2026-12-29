@@ -1,3 +1,26 @@
+# 0.2.73：夜间光晕再收窄 + mini 浮条胶形化 + 搜索标签数据化裁剪
+
+中文更新日志
+
+### 变更
+
+- **夜间光晕继续收窄**：半径 13dp→9dp，光晕贴跟浮条边缘，清亮干净、不臂胅。日间模式保持不变。
+- **mini 浮条胶形化**：浮条高度 96dp→104dp（圆形封面直径 87dp），圆角 20dp↑48dp，圆角弧度接近圆形封面的半径，整条浮条是一个更光滑的胶囊。
+- **搜索页标签全量审查，无效的裁掉**：分类标签（作曲家 / 编曲家 / 作词家 / 制作人 / 流派 / 年份）是否能出结果，取决于曲库里真的有没有这类标签。现在只显示「曲库里真有数据」且「设置里没关掉」的分类；实车曲库里没有作曲家这类角色标签，就不再摆出来点了空的筛选条。当前分类不可用时，会自动回到「所有」，不留隐形筛选。「重复歌曲 / 无歌词 / TTML歌词」这三个内容过滤器与分类无关，保留。
+
+### 说明
+
+- 分类标签的显示是数据驱动的：曲库里确实有这类标签，标签就会出现；没有就不出现。
+
+English changelog
+
+### Changes
+
+- **The night halo tightens further**: the radius goes from 13 dp to 9 dp, so the glow hugs the floating bar instead of blooming out of it - clean rather than bloated. The day look is unchanged.
+- **The mini bar becomes a capsule**: the height goes from 96 dp to 104 dp (the circular cover is 87 dp across) and the corner radius from 20 dp to 48 dp, close to the radius of the circular cover, so the whole bar reads as one smooth capsule.
+- **The search filters are audited and the dead ones are cut**: whether a category filter (composer / arranger / lyricist / producer / genre / year) returns anything depends on whether the library really carries those tags. Only categories that have data and are not switched off in the settings are shown now; a car library without composer tags no longer offers a filter that comes up empty. If the current filter stops being available it falls back to "All" on its own, so no invisible filter can strand the results. The three content filters (duplicates / no lyrics / TTML lyrics) are unrelated to categories and stay.
+- The category chips are data driven: if the library really carries those tags, they show up.
+
 # 0.2.72：玻璃光晕烘成位图 + 动效图层隔离 + 流光降到 20fps
 
 中文更新日志

@@ -216,7 +216,8 @@ fun MiniPlayer(
         backdrop = glassBackdrop,
         cornerRadius = when {
             useGlassLayout -> resolvedCornerRadiusDp
-            else -> 20f
+            // 车机浮条做成胶囊：圆角接近圆形封面的半径，线条更优雅。
+            else -> 48f
         },
         glassEffect = glassEffect,
         disableRefraction = disableRefraction,
@@ -260,7 +261,7 @@ fun MiniPlayer(
         edgeGlowAlpha = if (isLight) 0.42f else 0.40f,
         // 夜间光晕收窄一档：白天的深色背景上太宽的光晕会显得臃肿。
         // 仍然是真模糊，不会出现硬边；日间保持原样不动。
-        edgeGlowRadius = if (isLight) 22.dp else 13.dp,
+        edgeGlowRadius = if (isLight) 22.dp else 9.dp,
         frostGrainAlpha = if (isLight) 0.13f else 0.15f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。
@@ -269,9 +270,9 @@ fun MiniPlayer(
             // 车机横屏：浮条横向加长（原 0.66 屏宽偏短，控件与信息挤在中段）。
             // 0.66 → 0.78 让浮条占据内容区更大的比例，横向更舒展。
             .fillMaxWidth(0.78f)
-            // 车机：浮条高度略大于圆形封面直径（76dp），上下留出呼吸空间，
+            // 车机：浮条高度略大于圆形封面直径（87dp），上下留出呼吸空间，
             // 视觉上更优雅从容，不再只是刚好裹住封面。
-            .height(96.dp)
+            .height(104.dp)
             .padding(horizontal = 16.dp)
             .miniMorphAnchor(radius = if (liquidGlass) resolvedCornerRadiusDp.dp else 0.dp)
             .pointerInput(song.id) {

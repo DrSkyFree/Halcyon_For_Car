@@ -372,6 +372,22 @@ fun LibrarySearchScreen(
         }
     }
 
+    // 分类标签全量审查：只有「曲库里真的有这类标签」且「用户没在设置里关掉」的分类，
+    // 才配出现在筛选条上。实车曲库几乎没有作曲家/编曲家这类角色标签，
+    // 摆出来只会得到点了空白的筛选条。
+    val availableCategoryTypes = remember(songs, searchAllCategoryTypes) {
+        listOf("composer", "arranger", "lyricist", "producer", "genre", "year")
+            .filter { it in searchAllCategoryTypes }
+            .filter { mainViewModel.getMetadataCategoryItems(it).isNotEmpty() }
+            .toSet()
+    }
+    // 当前筛选已经不可用时回到「所有」，否则结果会被一个看不见的筛选卡住。
+    LaunchedEffect(availableCategoryTypes, filter) {
+        val type = filter.categoryType
+        if (type != null && type !in availableCategoryTypes) {
+            filter = SearchFilter.All
+        }
+    }
     val requestedCategoryTypes = remember(filter, searchAllCategoryTypes) {
         when (filter) {
             SearchFilter.All -> {
@@ -696,6 +712,7 @@ fun LibrarySearchScreen(
             artistResultsCount = artistResults.size,
             playlistResultsCount = playlistResults.size,
             categoryResultsByType = categoryResultsByType,
+            availableCategoryTypes = availableCategoryTypes,
             onFilterChange = { item ->
                 filter = item
                 if (!item.supportsDuplicateFilter) duplicatesOnly = false
