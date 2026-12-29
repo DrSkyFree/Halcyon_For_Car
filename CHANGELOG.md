@@ -1,3 +1,29 @@
+# 0.2.70：高频进度不再拖垮整棵界面树 + 队列构造分块让出 + 分配速率可量化
+
+中文更新日志
+
+### 变更
+
+- **播放进度不再拖着整棵界面树重组**：进度是高频流，以前在 AppScreen 顶层直接读数值，每 250ms 就把整个 AppScreen 作用域拖进一次重组——主界面、曲库列表、侧栏全部跟着重画，是持续 CPU 与 GC 压力的最大单一来源。现在顶层只建状态对象，数值由真正需要它的组件（底部 dock / mini 播放器）自己读，上层作用域不再被高频进度牵连。
+- **队列构造分块让出线程**：整条曲库一千多首的 MediaItem 构造要 700ms 以上，后台线程不���出就会把一颗核占满，主线程首帧被挤成长帧（车机实测点歌时 1133ms 的超长帧）。现在每 64 首让出一次线程，后台构造不再抢主线程的 CPU。
+- **诊断包可直接读出分配速率**：新增 ART 累计分配对象数（art.gc.objects-allocated），两次导出之间相减就是这段时间真正分配出去的对象总数，直接给出「对象/秒」。GC 记录只说回收了多少，这一项才说得清到底谁在分配。
+
+### 说明
+
+- 本轮依据车机实测（GC 71.5 次/分钟、估算分配 610MB/分钟、堆 75MB 只剩 7% 空闲、App CPU 165%~190%）定位并治理；剩余的稳态分配来源已可量化，下一轮按新指标继续收敛。
+
+English changelog
+
+### Changes
+
+- **The playback position no longer drags the whole UI tree into recomposition**: the position is a high-frequency stream and used to be read as a plain value at the top of AppScreen, so every 250ms the entire AppScreen scope recomposed - home page, library list and rail all repainted. That was the single biggest source of sustained CPU and GC pressure. The top level now only creates a state object; the components that actually need the number (the bottom dock and the mini player) read it themselves, and the upper scopes stay untouched.
+- **The queue is built in chunks that yield**: constructing the MediaItems for a thousand-plus song queue takes over 700ms, and a background thread that never yields occupies a whole core and squeezes the UI thread's first frame into a long frame (the 1133ms long frame measured when starting a song on the car). The build now yields every 64 songs.
+- **The diagnostic bundle can now state the allocation rate**: it reports the ART cumulative allocated-object count, and the difference between two exports is exactly how many objects were allocated in between, printed as objects per second. GC records only say how much was reclaimed; this says who is allocating.
+
+### Notes
+
+- This round was driven by the car measurements (71.5 GCs per minute, ~610 MB/min allocated, 75MB heap with only 7% free, App CPU 165-190%). The remaining steady-state allocation is now measurable, and the next round can converge on it with data.
+
 # 0.2.69：进度环真彩虹 + 流光变慢取环色 + 播放键去硬描边 + 浮条更通透
 
 中文更新日志

@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,7 +122,8 @@ internal fun FloatingBottomControls(
     currentSong: Song?,
     isPlaying: Boolean,
     coverRotationEnabled: Boolean,
-    currentPosition: Long,
+    /** 播放位置：状态对象，只有真正读它的组件才会随进度重组。 */
+    currentPosition: State<Long>,
     duration: Long,
     miniPlayerRightButton: Int = 0,
     miniPlayerSwipeToOpenPlayer: Boolean = true,
@@ -286,7 +288,11 @@ internal fun FloatingBottomControls(
                 showMiniPlayer = showMiniPlayer,
                 currentSong = currentSong,
                 isPlaying = isPlaying,
-                progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
+                progress = if (duration > 0L) {
+                    currentPosition.value.toFloat() / duration.toFloat()
+                } else {
+                    0f
+                },
                 coverRotationEnabled = coverRotationEnabled,
                 miniPlayerRightButton = miniPlayerRightButton,
                 swipeUpToOpenPlayer = miniPlayerSwipeToOpenPlayer,
@@ -317,7 +323,11 @@ internal fun FloatingBottomControls(
             CompactBottomDock(
                 song = currentSong,
                 isPlaying = isPlaying,
-                progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
+                progress = if (duration > 0L) {
+                    currentPosition.value.toFloat() / duration.toFloat()
+                } else {
+                    0f
+                },
                 coverRotationEnabled = coverRotationEnabled,
                 swipeUpToOpenPlayer = miniPlayerSwipeToOpenPlayer,
                 albumArtUri = mainViewModel.getAlbumArtUri(currentSong.albumId),
@@ -353,7 +363,11 @@ internal fun FloatingBottomControls(
                             MiniPlayer(
                                 song = song,
                                 isPlaying = isPlaying,
-                                progress = if (duration > 0L) currentPosition.toFloat() / duration.toFloat() else 0f,
+                                progress = if (duration > 0L) {
+                                    currentPosition.value.toFloat() / duration.toFloat()
+                                } else {
+                                    0f
+                                },
                                 coverRotationEnabled = coverRotationEnabled,
                                 albumArtUri = mainViewModel.getAlbumArtUri(song.albumId),
                                 loadCoverArt = mainViewModel::getMiniPlayerCoverArtBitmap,

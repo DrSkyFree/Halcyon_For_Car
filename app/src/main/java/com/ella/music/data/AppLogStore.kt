@@ -314,6 +314,7 @@ object AppLogStore {
             appendLine()
             appendLine("== 性能目标核对（本轮优化目标 vs 实测） ==")
             appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportSummary())
+            appendLine(allocatedObjectsSummary())
             appendLine()
             appendLine("== Frame stats (滑动 / 动画帧率, 每 5s 一个窗口) ==")
             appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportText())
@@ -337,6 +338,43 @@ object AppLogStore {
             appendLine("== GC / 卡顿 (应用进程的 GC 记录) ==")
             appendLine(summarizeGcLines(dump))
         }
+    }
+
+    /** 上一次导出时的累计分配对象数（用于算两次导出之间的分配速率）。 */
+    private var lastAllocatedObjects = -1L
+    private var lastAllocatedAtMs = 0L
+
+    /**
+     * ART 累计分配对象数与分配速率。
+     *
+     * 这是运行时唯一能直接量化「每秒分配多少对象」的指标：
+     * 两次导出之间相减，就是这段时间真正分配出去的对象总数。
+     * GC 记录只告诉你「回收了多少」，这里才能告诉你「到底谁在分配」。
+     */
+    private fun allocatedObjectsSummary(): String {
+        val now = java.lang.System.currentTimeMillis()
+        val stats = runCatching { android.os.Debug.getRuntimeStats().toList() }.getOrNull()
+        var total = -1L
+        stats?.forEach { entry ->
+            if (entry.first == "art.gc.objects-allocated") {
+                total = entry.second.toLongOrNull() ?: -1L
+            }
+        }
+        if (total < 0L) {
+            return "累计分配对象数=（该 ROM 未提供 art.gc.objects-allocated）"
+        }
+        val previous = lastAllocatedObjects
+        val previousAt = lastAllocatedAtMs
+        lastAllocatedObjects = total
+        lastAllocatedAtMs = now
+        if (previous < 0L || previousAt <= 0L) {
+            return "累计分配对象数=" + total + "（首次导出，下次可算出分配速率）"
+        }
+        val delta = (total - previous).coerceAtLeast(0L)
+        val seconds = ((now - previousAt) / 1000L).coerceAtLeast(1L)
+        val perSecond = delta / seconds
+        return "累计分配对象数=" + total +
+            "  本次导出新增=" + delta + "（约 " + perSecond + " 对象/秒）"
     }
 
     /**

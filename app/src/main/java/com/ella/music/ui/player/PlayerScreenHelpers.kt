@@ -32,6 +32,7 @@ import com.ella.music.data.model.AudioInfo
 import com.ella.music.data.model.Song
 import com.ella.music.ui.components.loadAndroidTypeface
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.State
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.io.File
@@ -143,7 +144,32 @@ internal fun rememberThrottledPlayerPosition(
     anchorKey: Any?,
     livePositionProvider: () -> Long = { positionFlow.value },
     intervalMs: Long = 250L
-): Long {
+): Long = rememberThrottledPlayerPositionState(
+    positionFlow = positionFlow,
+    isPlaying = isPlaying,
+    anchorKey = anchorKey,
+    livePositionProvider = livePositionProvider,
+    intervalMs = intervalMs
+).value
+
+/**
+ * 节流后的播放位置，**以状态对象**返回。
+ *
+ * 之前返回的是数值，调用方一读就把整个作用域拖进重组：
+ * 顶层 AppScreen 每 250ms 重组一次，主界面、曲库列表、侧栏全部跟着重画，
+ * 这是持续 CPU 与 GC 压力的最大单一来源。
+ *
+ * 改成返回 State 之后，只有真正读取 .value 的叶子组件才会重组，
+ * 上层作用域完全不受高频进度影响。
+ */
+@Composable
+internal fun rememberThrottledPlayerPositionState(
+    positionFlow: StateFlow<Long>,
+    isPlaying: Boolean,
+    anchorKey: Any?,
+    livePositionProvider: () -> Long = { positionFlow.value },
+    intervalMs: Long = 250L
+): State<Long> {
     val latestPlaying by rememberUpdatedState(isPlaying)
     val latestLivePositionProvider by rememberUpdatedState(livePositionProvider)
     return produceState(initialValue = positionFlow.value, positionFlow, anchorKey) {
@@ -169,7 +195,7 @@ internal fun rememberThrottledPlayerPosition(
             }
             delay(intervalMs)
         }
-    }.value
+    }
 }
 
 internal fun String.toPlayerLyricFontFamily(weight: Int, italic: Boolean): FontFamily? {

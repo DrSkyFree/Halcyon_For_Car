@@ -36,7 +36,7 @@ import com.ella.music.ui.display.LocalDisplaySettings
 import com.ella.music.ui.exitAppCompletely
 import com.ella.music.ui.exitByDoubleEdgeSwipe
 import com.ella.music.ui.player.PlayerMorphState
-import com.ella.music.ui.player.rememberThrottledPlayerPosition
+import com.ella.music.ui.player.rememberThrottledPlayerPositionState
 import com.ella.music.ui.player.LocalPlayerMorphSurface
 import com.ella.music.ui.player.LocalPlayerMorph
 import com.ella.music.ui.player.playerMorphSurface
@@ -578,9 +578,12 @@ fun EllaApp(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    // 播放进度是 10 Hz 的高频流。挂在 AppScreen 顶层会让整个 AppScreen 作用域以 10 Hz 重组，
-    // 这是持续运行 CPU 占用最大的单一来源；改成节流读取，UI 只在需要时更新。
-    val currentPosition = rememberThrottledPlayerPosition(
+    // 播放进度是高频流。以前在 AppScreen 顶层直接读数值，每 250ms 就把整个 AppScreen
+    // 作用域拖进一次重组——主界面、曲库列表、侧栏全部跟着重画，
+    // 是持续 CPU 与 GC 压力的最大单一来源。
+    // 现在只在这里建状态对象，数值由真正需要它的组件（底部 dock / mini 播放器）自己读，
+    // 上层作用域不再被高频进度牵连。
+    val currentPositionState = rememberThrottledPlayerPositionState(
         positionFlow = playerViewModel.currentPosition,
         isPlaying = isPlaying,
         anchorKey = currentSong?.id
@@ -853,7 +856,7 @@ fun EllaApp(
                     currentSong = currentSong,
                     isPlaying = isPlaying,
                     coverRotationEnabled = miniPlayerCoverRotation,
-                    currentPosition = currentPosition,
+                    currentPosition = currentPositionState,
                     duration = duration,
                     miniPlayerRightButton = miniPlayerRightButton,
                     miniPlayerSwipeToOpenPlayer = miniPlayerSwipeToOpenPlayer,

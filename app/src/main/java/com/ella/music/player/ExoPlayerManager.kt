@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.Collections
@@ -904,7 +905,17 @@ class ExoPlayerManager(private val context: Context) {
         pendingPlaylistApplyJob?.cancel()
         pendingPlaylistApplyJob = commandScope.launch {
             val buildStartNanos = System.nanoTime()
-            val mediaItems = withContext(Dispatchers.Default) { queueSongs.map(::songToMediaItem) }
+            val mediaItems = withContext(Dispatchers.Default) {
+                // 分块构造并周期性让出线程：整条曲库一千多首要构造近一秒，
+                // 不让出就会把一颗核占满，主线程的首帧被挤成长帧
+                // （车机实测点歌时 1133ms 的超长帧就是这么来的）。
+                val built = ArrayList<MediaItem>(queueSongs.size)
+                queueSongs.forEachIndexed { index, song ->
+                    built.add(songToMediaItem(song))
+                    if (index % 64 == 63) yield()
+                }
+                built
+            }
             val buildMs = (System.nanoTime() - buildStartNanos) / 1_000_000L
             AppLogStore.debug(
                 context,
