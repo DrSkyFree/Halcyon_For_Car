@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -23,6 +24,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -310,12 +313,63 @@ fun GlassPill(
         )
 
     // 面板轮廓路径：柔光与羽化共用，避免各写一份。
-    fun shapePathOf(scope: androidx.compose.ui.graphics.drawscope.DrawScope): Path {
-        val outline = resolvedShape.createOutline(scope.size, scope.layoutDirection, scope)
+    fun shapePathOf(
+        scopeSize: androidx.compose.ui.geometry.Size,
+        scopeLayoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density
+    ): Path {
+        val outline = resolvedShape.createOutline(scopeSize, scopeLayoutDirection, density)
         return when (outline) {
             is Outline.Generic -> outline.path
             is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
             is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+        }
+    }
+
+    /**
+     * 玻璃光晕：把模糊结果烘成一张位图。
+     *
+     * 直接用 dropShadow 在 API 28 上是软件模糊，浮条每帧重绘都要重新模糊一遍，
+     * 一帧就能吃掉几十毫秒；烘成位图之后模糊只在尺寸变化时算一次，每帧只剩一次贴图。
+     */
+    fun glassGlowDecor(): Modifier {
+        val glow = edgeGlowColor ?: return Modifier
+        val alpha = edgeGlowAlpha
+        val radius = edgeGlowRadius
+        if (alpha <= 0f || radius <= 0.dp) return Modifier
+        return Modifier.drawWithCache {
+            val blurPx = radius.toPx()
+            val margin = (blurPx * 1.6f).toInt().coerceAtLeast(1)
+            val bitmap = android.graphics.Bitmap.createBitmap(
+                (size.width + margin * 2).toInt().coerceAtLeast(1),
+                (size.height + margin * 2).toInt().coerceAtLeast(1),
+                android.graphics.Bitmap.Config.ARGB_8888
+            )
+            val canvas = android.graphics.Canvas(bitmap)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(
+                    (alpha * 255).toInt().coerceIn(0, 255),
+                    (glow.red * 255).toInt().coerceIn(0, 255),
+                    (glow.green * 255).toInt().coerceIn(0, 255),
+                    (glow.blue * 255).toInt().coerceIn(0, 255)
+                )
+                style = android.graphics.Paint.Style.FILL
+                maskFilter = android.graphics.BlurMaskFilter(
+                    blurPx,
+                    android.graphics.BlurMaskFilter.Blur.NORMAL
+                )
+            }
+            canvas.save()
+            canvas.translate(margin.toFloat(), margin.toFloat())
+            canvas.drawPath(shapePathOf(size, layoutDirection, this).asAndroidPath(), paint)
+            canvas.restore()
+            val image = bitmap.asImageBitmap()
+            onDrawBehind {
+                drawImage(
+                    image = image,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(-margin, -margin)
+                )
+            }
         }
     }
 
@@ -331,24 +385,10 @@ fun GlassPill(
         modifier = modifier
             // outerShadow=true：阴影画在裁剪之前，才会真的露在面板之外。
             .then(if (outerShadow) shadowDecor else Modifier)
-            // 玻璃光晕：一次真模糊画出的柔光。
-            // 之前是九层羽化 + 十四层光晕叠出来的，每层各带一条抗锯齿边，
-            // 叠在一起边缘就长出了毛刺；平台级模糊（API 28 走软件遮罩）一次成型，
-            // 边缘干净、通透，是玻璃该有的样子。
-            .then(
-                if (edgeGlowRadius > 0.dp && edgeGlowColor != null && edgeGlowAlpha > 0f) {
-                    Modifier.dropShadow(
-                        shape = resolvedShape,
-                        shadow = Shadow(
-                            radius = edgeGlowRadius,
-                            color = edgeGlowColor,
-                            alpha = edgeGlowAlpha
-                        )
-                    )
-                } else {
-                    Modifier
-                }
-            )
+            // 玻璃光晕：模糊结果烘成位图，只在尺寸变化时算一次。
+            // 直接用 dropShadow 在 API 28 上是软件模糊：浮条每帧重绘都要重新模糊一遍
+            // （十几 dp 半径、整条浮条那么大），一帧就能吃掉几十毫秒，帧率被它拖垮。
+            .then(glassGlowDecor())
             .clip(resolvedShape)
             .then(if (outerShadow) Modifier else shadowDecor)
             .then(glassModifier)

@@ -256,7 +256,8 @@ fun MiniPlayer(
         // 玻璃光晕：一次真模糊的柔光，边缘不再有描边叠出来的毛刺。
         // 夜间是中性灰白（不再冷蓝），日间是偏冷的玻璃色，白底上也读得出通透感。
         edgeGlowColor = if (isLight) Color(0xFFB7C6DC) else Color(0xFFE9EDF6),
-        edgeGlowAlpha = if (isLight) 0.30f else 0.26f,
+        // 烘成位图后模糊会把能量摊开，峰值比描边叠加低，透明度相应提高一档。
+        edgeGlowAlpha = if (isLight) 0.42f else 0.44f,
         edgeGlowRadius = 22.dp,
         frostGrainAlpha = if (isLight) 0.13f else 0.15f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——

@@ -31,6 +31,7 @@ import kotlin.math.sin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -420,7 +421,7 @@ internal fun MiniCoverDisc(
                 if (lastNanos != 0L) {
                     // 约 30fps 更新一次：车机 CPU 紧张，重绘频率压一半更稳。
                     acc += (now - lastNanos) / 1_000_000f
-                    if (acc >= 32f) {
+                    if (acc >= 50f) {
                         // 流光绕环一圈约 8 秒：慢下来才看得出是「流」而不是闪。
                         shimmerPhase = (shimmerPhase + acc / 1000f * 0.125f) % 1f
                         acc = 0f
@@ -476,6 +477,8 @@ internal fun MiniCoverDisc(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // 同理：彩虹环单独成层，进度变化时只重绘环本身。
+                .graphicsLayer()
                 .drawWithCache {
                     val stroke = 2.6.dp.toPx()
                     val inset = stroke / 2f + 1.dp.toPx()
@@ -549,6 +552,9 @@ internal fun MiniCoverDisc(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // 独立图层：流光每帧变化，隔离之后只重绘这个小环，
+                // 不会连带整条浮条（封面、按钮、标题）一起重画。
+                .graphicsLayer()
                 .drawBehind {
                     val phase = shimmerPhase
                     val stroke = 2.6.dp.toPx()
@@ -563,7 +569,8 @@ internal fun MiniCoverDisc(
                     // 光环带着环的色一起走，视觉上就是同一条彩虹在流动。
                     val headColor = ringPalette.colorAt(streak / 360f)
                     val tailLength = 54f
-                    val segments = 18
+                    // 12 段足够平滑；段数越少，每帧的绘制与分配越省。
+                    val segments = 12
                     for (i in 0 until segments) {
                         val t0 = i / segments.toFloat()
                         val t1 = (i + 1) / segments.toFloat()

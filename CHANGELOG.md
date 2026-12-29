@@ -1,3 +1,31 @@
+# 0.2.72：玻璃光晕烘成位图 + 动效图层隔离 + 流光降到 20fps
+
+中文更新日志
+
+### 变更
+
+- **光晕烘成位图，不再每帧重新模糊**：API 28 上的平台阴幕是软件模糊，浮条每帧重绘都要重新模糊一遍（十几 dp 半径、整条浮条那么大），一帧就能吃掉几十毫秒。现在只在尺寸变化时算一次模糊并烘成位图，每帧只剩一次贴图。
+- **动效图层隔离**：流光与彩虹环各自独立成层。之前它们每帧变化都会拉着整条浮条（封面、按钮、标题、文字）一起重画，现在只重绘那个小环。
+- **流光降到 20fps、段数 18→12**：流光本身很慢（一圈约 8 秒），20fps 完全足够；段数减少后精度不体感，但每帧的绘制与分配弑了三分之一。
+- **边缘光晕透明度提高一档**：模糊烘成位图后能量被摊开，强度需要补回来；日间 42% / 夜间 44%。
+
+### 说明
+
+- 本轮依据车机实测（GC 64.5 次/分钟、堆峰值 85.5→63.4MB、最长帧 666→483ms已达标）继续收敛每帧开销，不动任何功能与动效设计。
+
+English changelog
+
+### Changes
+
+- **The glass halo is baked into a bitmap instead of being re-blurred every frame**: on API 28 the platform shadow is a software blur, so the bar re-blurred itself every frame (tens of dp radius over the whole bar) and a single frame could cost tens of milliseconds. The blur is now computed once per size change and cached as a bitmap; each frame only draws that bitmap.
+- **The animated layers are isolated**: the flow light and the rainbow ring each live in their own layer. Previously any change to them repainted the entire bar (cover, buttons, title, text); now only the small ring is redrawn.
+- **The flow light runs at 20 fps with 12 segments**: the light circles the ring in about 8 seconds, so 20 fps is plenty; fewer segments cost less per frame while looking just as smooth.
+- **The halo is a bit stronger**: baking the blur into a bitmap spreads the energy out, so the alpha was raised to compensate (42% by day, 44% at night).
+
+### Notes
+
+- This round keeps converging the per-frame cost based on the car measurements (64.5 GCs per minute, peak heap 85.5 -> 63.4 MB, longest frame 666 -> 483 ms, now within target). No feature or animation design was changed.
+
 # 0.2.71：边缘改真模糊玻璃光晕，日间透明度收一点
 
 中文更新日志
