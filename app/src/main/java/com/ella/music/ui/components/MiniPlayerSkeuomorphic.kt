@@ -577,8 +577,12 @@ internal fun MiniCoverDisc(
                         val mid = (t0 + t1) * 0.5f
                         // 从头部到尾部的衰减：越靠尾部越细、越淡。
                         val fade = 1f - mid
-                        val alpha = 0.06f + 0.72f * fade * fade
-                        val width = stroke + 3.4f * fade
+                        // 明暗按三次方收敛：亮点集中在头部一小段，往外迅速化开，
+                        // 不会糊成一整块钝色。
+                        val alpha = 0.04f + 0.78f * fade * fade * fade
+                        // 头部粗细与进度条一致（不能比环身粗，否则像戴了个套），
+                        // 往尾部再逐渐收细，保留流光的锥形。
+                        val width = (stroke + 1.2f) * (0.5f + 0.5f * fade * fade)
                         val color = ringPalette.colorAt(
                             ((streak - tailLength * mid) / 360f + 1f) % 1f
                         )

@@ -226,20 +226,31 @@ fun GlassPill(
                 )
                 .drawWithContent {
                     drawContent()
-                    // 顶棱高光：面板上缘一条极淡的亮线。
+                    // 顶棱高光：整宽的实线在面板上下缘会变成两条硬边，
+                    // 改成一小段渐变——高光会化开，边缘不再是一条线。
                     panelTopHighlight?.let { top ->
+                        val band = 7.dp.toPx()
                         drawRect(
-                            color = top,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(top, Color.Transparent),
+                                startY = 0f,
+                                endY = band
+                            ),
                             topLeft = Offset(0f, 0f),
-                            size = androidx.compose.ui.geometry.Size(size.width, 1.5f),
+                            size = androidx.compose.ui.geometry.Size(size.width, band),
                         )
                     }
-                    // 底缘暗边：面板下缘一条压暗的细线，强化厚度。
+                    // 底缘暗边：同样改成渐变，厚度感来自渐变而不是一根硬线。
                     panelBottomEdge?.let { bottom ->
+                        val band = 9.dp.toPx()
                         drawRect(
-                            color = bottom,
-                            topLeft = Offset(0f, size.height - 2f),
-                            size = androidx.compose.ui.geometry.Size(size.width, 2f),
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, bottom),
+                                startY = size.height - band,
+                                endY = size.height
+                            ),
+                            topLeft = Offset(0f, size.height - band),
+                            size = androidx.compose.ui.geometry.Size(size.width, band),
                         )
                     }
                 }

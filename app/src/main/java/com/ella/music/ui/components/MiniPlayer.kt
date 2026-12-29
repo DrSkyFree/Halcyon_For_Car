@@ -257,8 +257,10 @@ fun MiniPlayer(
         // 夜间是中性灰白（不再冷蓝），日间是偏冷的玻璃色，白底上也读得出通透感。
         edgeGlowColor = if (isLight) Color(0xFFB7C6DC) else Color(0xFFE9EDF6),
         // 烘成位图后模糊会把能量摊开，峰值比描边叠加低，透明度相应提高一档。
-        edgeGlowAlpha = if (isLight) 0.42f else 0.44f,
-        edgeGlowRadius = 22.dp,
+        edgeGlowAlpha = if (isLight) 0.42f else 0.40f,
+        // 夜间光晕收窄一档：白天的深色背景上太宽的光晕会显得臃肿。
+        // 仍然是真模糊，不会出现硬边；日间保持原样不动。
+        edgeGlowRadius = if (isLight) 22.dp else 13.dp,
         frostGrainAlpha = if (isLight) 0.13f else 0.15f,
         // 车机横屏：mini 播放器是贴底的横向浮条，但需要更舒适的高度——
         // 不再只是刚好包住圆形封面，而是留出上下呼吸空间，视觉更舒展优雅。

@@ -6,8 +6,12 @@
 
 - **光晕烘成位图，不再每帧重新模糊**：API 28 上的平台阴幕是软件模糊，浮条每帧重绘都要重新模糊一遍（十几 dp 半径、整条浮条那么大），一帧就能吃掉几十毫秒。现在只在尺寸变化时算一次模糊并烘成位图，每帧只剩一次贴图。
 - **动效图层隔离**：流光与彩虹环各自独立成层。之前它们每帧变化都会拉着整条浮条（封面、按钮、标题、文字）一起重画，现在只重绘那个小环。
+- **流光明暗过渡更锐**：亮部收敛成头部一小段，往外快速化开，不再浆成一整块钝色。
+- **流光头部粗细与进度条一致**：流光的头部原来比环身粗，像戴了个套；现在头部与进度条同粗，往尾部再逐渐收细。
+- **面板上下缘的硬线去掉**：顶棱高光与底缘暗边原来是整宽的实线，在大屏上就是两条硬边；现在改成渐变，高光化开、徕度也化开。
 - **流光降到 20fps、段数 18→12**：流光本身很慢（一圈约 8 秒），20fps 完全足够；段数减少后精度不体感，但每帧的绘制与分配弑了三分之一。
-- **边缘光晕透明度提高一档**：模糊烘成位图后能量被摊开，强度需要补回来；日间 42% / 夜间 44%。
+- **边缘光晕透明度提高一档**：模糊烘成位图后能量被摊开，强度需要补回来；日间 42% / 夜间 40%。
+- **夜间光晕收窄**：夜间光晕半径 22dp→13dp，白天的深色背景上太宽的光晕会显得臂胀，收窄后干净一些仍然是真模糊，不会出现硬边；日间模式不动。
 
 ### 说明
 
@@ -19,8 +23,12 @@ English changelog
 
 - **The glass halo is baked into a bitmap instead of being re-blurred every frame**: on API 28 the platform shadow is a software blur, so the bar re-blurred itself every frame (tens of dp radius over the whole bar) and a single frame could cost tens of milliseconds. The blur is now computed once per size change and cached as a bitmap; each frame only draws that bitmap.
 - **The animated layers are isolated**: the flow light and the rainbow ring each live in their own layer. Previously any change to them repainted the entire bar (cover, buttons, title, text); now only the small ring is redrawn.
+- **The flow light falls off more sharply**: the bright part is concentrated in a short stretch near the head and dissolves quickly outward, instead of smearing into one blunt block of colour.
+- **The flow light head matches the ring's thickness**: it used to be wider than the progress bar, which looked like a cap stuck on it. The head is now exactly as thick as the ring and tapers toward the tail.
+- **The hard lines along the top and bottom of the panel are gone**: the top highlight and the bottom shade used to be full-width solid lines, which read as two hard edges on a large screen. Both are now short gradients, so the sheen dissolves and the edge is soft.
 - **The flow light runs at 20 fps with 12 segments**: the light circles the ring in about 8 seconds, so 20 fps is plenty; fewer segments cost less per frame while looking just as smooth.
-- **The halo is a bit stronger**: baking the blur into a bitmap spreads the energy out, so the alpha was raised to compensate (42% by day, 44% at night).
+- **The halo is a bit stronger**: baking the blur into a bitmap spreads the energy out, so the alpha was raised to compensate (42% by day, 40% at night).
+- **The night halo is tighter**: its radius goes from 22 dp to 13 dp - a wide halo on the dark night background reads as bloated. It is still a real blur (no hard edges), and the day look is untouched.
 
 ### Notes
 
