@@ -1,3 +1,33 @@
+# 0.2.74：交互响应与跳转活跃度埋点
+
+中文更新日志
+
+### 变更
+
+- **新增「交互与跳转响应」诊断一节**（诊断包里）：三项新指标，直接对应「流畅度 / 按钮跳转流畅 / 能手跟手」：
+  - **输入→出帧延迟**：按下到画面动起来间隔了多久（中位 / p90 / 最大），这就是「响应度与跟手」的硬指标；
+  - **跳转首帧耗时**：打开/关闭播放页、切换页面各记一笔，直接看「点了多少录才出画面」；
+  - **长帧归因**：超过 100ms 的帧逐条留痕（带页面场景），卡顿发生在哪一刻、哪一页一欅说清楚。
+- **手势摘要**：每次滑动记一条「时长 + 位移 + 终点」，用来判断手势是否跟手（与坐标的节流无关，手势本身不受节流影响）。
+
+### 说明
+
+- 输入与跳转的计时与帧探针绑定，与日志抓取开关无关，始终采集。
+
+English changelog
+
+### Changes
+
+- **A new "interaction and navigation response" section in the diagnostic bundle**, with three numbers that map directly onto smoothness, button-to-screen latency and gesture follow-through:
+  - **input-to-frame latency**: how long it takes from the press to the screen actually moving (median / p90 / max). This is the hard number for responsiveness and follow-through.
+  - **navigation first-frame cost**: one line each for opening/closing the player and switching pages, so you can see directly how long a tap took to produce a frame.
+  - **long-frame attribution**: every frame over 100 ms is recorded individually with the page it happened on, so stalls are traceable to a moment and a screen.
+- **Gesture summary**: each swipe now records its duration and distance plus the end point, which is what tells you whether a gesture keeps up with the finger.
+
+### Notes
+
+- Input and navigation timing is bound to the frame probe, so it is collected whether or not log capture is switched on.
+
 # 0.2.73：夜间光晕再收窄 + mini 浮条胶形化 + 搜索标签数据化裁剪
 
 中文更新日志

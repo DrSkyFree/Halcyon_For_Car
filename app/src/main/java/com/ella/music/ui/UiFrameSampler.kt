@@ -47,6 +47,9 @@ internal class UiFrameSampler {
 
     /** Choreographer 帧回调：每渲染一帧记一次。 */
     fun onFrame(frameTimeNanos: Long) {
+        // 输入 / 跳转的计时要在最前面结算：窗口初始化那一帧也要算进去，
+        // 否则「点下去到第一帧」的延迟会被漏掉。
+        settlePendingInteractions(frameTimeNanos)
         if (windowStartNanos < 0L) {
             windowStartNanos = frameTimeNanos
             lastFrameNanos = frameTimeNanos
@@ -56,6 +59,13 @@ internal class UiFrameSampler {
         val deltaMs = (frameTimeNanos - lastFrameNanos) / 1_000_000f
         if (deltaMs > longestFrameMs) longestFrameMs = deltaMs
         if (deltaMs > JANK_FRAME_MS) jankFrames += 1
+        // 长帧逐条留痕：导出时能看到卡顿发生在哪一刻、哪个页面。
+        if (deltaMs > LONG_FRAME_MS) {
+            synchronized(longFrameEvents) {
+                longFrameEvents.addLast(fmt(deltaMs) + "ms @ " + currentScene)
+                while (longFrameEvents.size > MAX_INTERACTION_SAMPLES) longFrameEvents.removeFirst()
+            }
+        }
         lastFrameNanos = frameTimeNanos
     }
 
@@ -71,6 +81,110 @@ internal class UiFrameSampler {
 
     fun onVisualizerFrame() {
         visualizerFrames += 1
+    }
+
+    // ===== 交互响应 / 跳转首帧 / 长帧归因 =====
+
+    /** 记录一次输入的时刻：下一个帧回调会算出「输入 → 出帧」的延迟。 */
+    private var pendingInputAtNanos = 0L
+    private var pendingInputLabel = ""
+
+    /** 记录一次跳转的时刻：下一个帧回调会算出「跳转 → 首帧」的耗时。 */
+    private var pendingNavAtNanos = 0L
+    private var pendingNavLabel = ""
+
+    /** 最近的输入响应事件（形如「点击 -> 32ms」）。 */
+    private val inputEvents = ArrayDeque<String>()
+
+    /** 最近的输入响应延迟（毫秒），用于算中位与 p90。 */
+    private val inputLatenciesMs = ArrayDeque<Long>()
+
+    /** 最近的跳转首帧耗时（形如「打开播放页 -> 118ms」）。 */
+    private val navFirstFrames = ArrayDeque<String>()
+
+    /** 最近的长帧事件（>100ms），带页面场景，用来定位卡顿发生在哪一刻。 */
+    private val longFrameEvents = ArrayDeque<String>()
+
+    /** 结算挂起的输入 / 跳转计时：把「输入 → 出帧」「跳转 → 首帧」记下来。 */
+    private fun settlePendingInteractions(frameTimeNanos: Long) {
+        if (pendingInputAtNanos != 0L) {
+            val latency = ((frameTimeNanos - pendingInputAtNanos) / 1_000_000L).coerceAtLeast(0L)
+            synchronized(inputEvents) {
+                inputEvents.addLast(pendingInputLabel + " -> " + latency + "ms")
+                while (inputEvents.size > MAX_INTERACTION_SAMPLES) inputEvents.removeFirst()
+            }
+            synchronized(inputLatenciesMs) {
+                inputLatenciesMs.addLast(latency)
+                while (inputLatenciesMs.size > MAX_INTERACTION_SAMPLES) inputLatenciesMs.removeFirst()
+            }
+            pendingInputAtNanos = 0L
+        }
+        if (pendingNavAtNanos != 0L) {
+            val cost = ((frameTimeNanos - pendingNavAtNanos) / 1_000_000L).coerceAtLeast(0L)
+            synchronized(navFirstFrames) {
+                navFirstFrames.addLast(pendingNavLabel + " -> " + cost + "ms")
+                while (navFirstFrames.size > MAX_INTERACTION_SAMPLES) navFirstFrames.removeFirst()
+            }
+            pendingNavAtNanos = 0L
+        }
+    }
+
+    /**
+     * 记一次输入（按下瞬间）。
+     *
+     * 这是「响应度 / 跟手」最直接的度量：用户点下去到画面动起来之间隔了多久。
+     * 与日志抓取开关无关，始终采集。
+     */
+    fun noteInput(label: String) {
+        // 多个输入挤在���帧之前时取最早的那次：它对应最坏的一次响应。
+        if (pendingInputAtNanos == 0L) {
+            pendingInputAtNanos = System.nanoTime()
+            pendingInputLabel = label
+        }
+    }
+
+    /** 记一次跳转（页面/浮层切换的瞬间）：下一个帧回调算出首帧耗时。 */
+    fun noteNavigation(label: String) {
+        pendingNavAtNanos = System.nanoTime()
+        pendingNavLabel = label
+    }
+
+    /**
+     * 交互与跳转响应的诊断文本。
+     *
+     * 一次回答三个问题：点下去多久有反应、跳转多久出首帧、卡顿发生在哪一刻哪一页。
+     */
+    fun exportInteractions(): String {
+        val events = synchronized(inputEvents) { inputEvents.toList() }
+        val latencies = synchronized(inputLatenciesMs) { inputLatenciesMs.toList() }
+        val navs = synchronized(navFirstFrames) { navFirstFrames.toList() }
+        val longs = synchronized(longFrameEvents) { longFrameEvents.toList() }
+        return buildString {
+            if (latencies.isEmpty()) {
+                appendLine("输入响应延迟：暂无样本")
+            } else {
+                val sorted = latencies.sorted()
+                val p50 = sorted[sorted.size / 2]
+                val p90 = sorted[(sorted.size * 9 / 10).coerceAtMost(sorted.size - 1)]
+                appendLine(
+                    "输入响应延迟（输入→出帧）：样本 " + sorted.size + " 条  中位 " + p50 +
+                        "ms  p90 " + p90 + "ms  最大 " + sorted.last() + "ms"
+                )
+                events.takeLast(12).forEach { appendLine("    " + it) }
+            }
+            if (navs.isEmpty()) {
+                appendLine("跳转首帧耗时：暂无样本")
+            } else {
+                appendLine("跳转首帧耗时（最近 " + navs.size + " 次）：")
+                navs.takeLast(12).forEach { appendLine("    " + it) }
+            }
+            if (longs.isEmpty()) {
+                appendLine("长帧（>100ms）：本次会话没有")
+            } else {
+                appendLine("长帧（>100ms）最近 " + longs.size + " 次：")
+                longs.takeLast(12).forEach { appendLine("    " + it) }
+            }
+        }.trimEnd()
     }
 
     /**
@@ -208,6 +322,12 @@ internal class UiFrameSampler {
          * 车机实测 visFps±30 → 可视化比界面慢半拍。
          */
         const val LOW_VIS_FPS = 45f
+
+        /** 交互类样本保留条数（输入响应 / 跳转首帧 / 长帧各一份）。 */
+        const val MAX_INTERACTION_SAMPLES = 40
+
+        /** 超过这个毫秒数的帧算长帧，逐条记录用于归因。 */
+        const val LONG_FRAME_MS = 100f
 
         /** 导出时保留的最近样本数。 */
         const val MAX_RECENT_SAMPLES = 12

@@ -24,6 +24,10 @@ object AppInteractionLogger {
 
     @Volatile private var enabled = false
     private var appContext: Context? = null
+    /** 手势起点：用来算一次手势的时长与位移（跟手程度）。 */
+    private var gestureDownAt = 0L
+    private var gestureDownX = 0f
+    private var gestureDownY = 0f
     private var lastTouchLogAt = 0L
     private var lastFrameReportAt = 0L
     private var droppedFrames = 0
@@ -69,10 +73,7 @@ object AppInteractionLogger {
 
     /** 在 MainActivity.dispatchTouchEvent 调用，记录点击/手势（已节流）。 */
     fun logTouch(event: MotionEvent) {
-        if (!enabled) return
         val now = System.currentTimeMillis()
-        if (now - lastTouchLogAt < TOUCH_THROTTLE_MS) return
-        lastTouchLogAt = now
         val action = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> "DOWN"
             MotionEvent.ACTION_UP -> "UP"
@@ -80,8 +81,42 @@ object AppInteractionLogger {
             MotionEvent.ACTION_CANCEL -> "CANCEL"
             else -> "OTHER"
         }
-        appContext?.let {
-            AppLogStore.debug(it, TAG_TOUCH, "手势 $action @ (${event.x.toInt()},${event.y.toInt()}) pointers=${event.pointerCount}")
+        // 输入时刻交给帧采样器：即使日志抓取没开，也要量出「输入 → 出帧」的延迟。
+        if (action == "DOWN") {
+            com.ella.music.ui.UiPerfMonitor.sampler.noteInput("点击")
+        }
+        // 手势摘要：时长与位移，跟手程度直接看这两个数。
+        // 状态跟踪不受坐标节流影响，日志才准。
+        var gestureSummary: String? = null
+        when (action) {
+            "DOWN" -> {
+                gestureDownAt = now
+                gestureDownX = event.x
+                gestureDownY = event.y
+            }
+            "UP", "CANCEL" -> {
+                if (gestureDownAt > 0L) {
+                    val dx = event.x - gestureDownX
+                    val dy = event.y - gestureDownY
+                    val distance = kotlin.math.sqrt(dx * dx + dy * dy)
+                    if (distance > 24f) {
+                        gestureSummary = "手势滑动 时长 " + (now - gestureDownAt) + "ms 位移 " +
+                            distance.toInt() + "px 终点(" + event.x.toInt() + "," + event.y.toInt() + ")"
+                    }
+                    gestureDownAt = 0L
+                }
+            }
+        }
+        if (!enabled) return
+        appContext?.let { ctx ->
+            gestureSummary?.let { AppLogStore.debug(ctx, TAG_TOUCH, it) }
+            if (now - lastTouchLogAt < TOUCH_THROTTLE_MS) return
+            lastTouchLogAt = now
+            AppLogStore.debug(
+                ctx,
+                TAG_TOUCH,
+                "手势 " + action + " @ (" + event.x.toInt() + "," + event.y.toInt() + ") pointers=" + event.pointerCount
+            )
         }
     }
 

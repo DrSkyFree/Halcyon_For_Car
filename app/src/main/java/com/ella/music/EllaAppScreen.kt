@@ -223,6 +223,10 @@ fun EllaApp(
     LaunchedEffect(showPlayerOverlay) {
         com.ella.music.ui.UiPerfMonitor.sampler.currentScene =
             if (showPlayerOverlay) "播放页" else "主界面"
+        // 跳转首帧埋点：按钮点了之后，画面多久才真的动起来。
+        com.ella.music.ui.UiPerfMonitor.sampler.noteNavigation(
+            if (showPlayerOverlay) "打开播放页" else "关闭播放页"
+        )
     }
     // 快捷方式 / 深链打开播放器时，冷启动的导航状态恢复会再触发一次路由变化；
     // 记下打开时刻，让「路由变化就收起播放器」的逻辑在这段时间内不要把它关掉。
@@ -318,6 +322,10 @@ fun EllaApp(
         showPlayerOverlay = true
         playerDismissProgress = 0f
         navController.popBackStack()
+    }
+    // 路由跳转首帧埋点：点侧栏/底栏切页后多久出画面。
+    LaunchedEffect(currentRouteIdentity) {
+        com.ella.music.ui.UiPerfMonitor.sampler.noteNavigation("切换页面 " + currentRouteIdentity)
     }
     LaunchedEffect(currentRouteIdentity, navBackStackEntry?.id) {
         val saved = returnToPlayerRoute ?: return@LaunchedEffect
