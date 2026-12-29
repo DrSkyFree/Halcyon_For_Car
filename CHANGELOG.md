@@ -5,6 +5,7 @@
 ### 变更
 
 - **边缘不再有毛刺：以前的边缘是九层羽化 + 十四层光晕拼出来的，每层各带一条抗锯齿边，叠在一起就长出了毛刺，并且样本上只能“化开”而没有玻璃质感。现在改成一次真模糊（平台级软件遮罩，API 28 上可用）画出的玻璃光晕：一次成型，边缘干净、通透，不再有拓受。
+- **日间播放键回到莫兰轹蓝**：日间的播放键与队列图标用回之前的莫兰轹蓝（#3C6AD8），夜间保留现在的莫兰轹绿（#8FA795），日夜各用一套。
 - **日间透明度收一点**：日间面板从 86% 收到 92%，底下的列表不再透上来干扰；夜间保持 80% 的通透。光晕攴成一圈真模糊（夜间中性灰白，日间偏冷的玻璃色），白底上也读得出透通感。
 
 ### 说明
@@ -16,6 +17,7 @@ English changelog
 ### Changes
 
 - **No more jagged edges**: the edge used to be nine feather layers plus fourteen glow layers stacked together, and each layer carries its own antialiased boundary - stacked up they grew visible fuzz, and the result softened rather than reading as glass. The edge is now a single real blur (a platform-level software mask, available on API 28) that produces the glass halo in one pass: clean, translucent, no fuzz.
+- **The daylight play key is back to Morandi blue**: the daylight play key and queue icon use the earlier Morandi blue (#3C6AD8) again, while night keeps the Morandi green (#8FA795) - one palette per theme.
 - **Slightly less transparent in daylight**: the daylight panel goes from 86% to 92% so the list underneath no longer bleeds through and distracts; night keeps 80% and stays airy. The halo became a real blur (neutral grey-white at night, a cooler glass tone by day) so it still reads as translucent on a white page.
 
 ### Notes

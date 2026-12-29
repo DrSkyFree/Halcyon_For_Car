@@ -69,12 +69,12 @@ internal val MiniIconSolidLight = Color(0xFF1E2333)
 internal val MiniIconSolidDark = Color(0xFFD4D4D6)
 
 /**
- * 日间的莫兰迪绿：低饱和的灰绿，白天环境光强也够抓眼，又不刺眼。
+ * 日间的莫兰迪蓝：低饱和的灰蓝，白天环境光强也够抓眼，又不刺眼。
  *
- * 莫兰迪绿的好处是亮度不低但彩度低，长时间看不累，
+ * 彩度压低的好处是亮度不低但刺眼度低，长时间看不累，
  * 也不会在浅色面板上显脏。
  */
-internal val MiniAccentLight = Color(0xFF6F8F78)
+internal val MiniAccentLight = Color(0xFF3C6AD8)
 
 /**
  * 夜间的莫兰迪绿：比日间更柔更暗，深色底上不刺眼。
@@ -177,12 +177,12 @@ internal fun rememberMiniBarMaterial(): MiniBarMaterial {
                 wellSheen = Color(0x9EFFFFFF),
                 iconSolid = MiniIconSolidLight,
                 accent = MiniAccentLight,
-                accentDeep = Color(0xFF4A6555),
-                playIcon = Color(0xFFFBFDFB),
-                queueIcon = Color(0xFF7C9C85),
+                accentDeep = Color(0xFF24439B),
+                playIcon = Color(0xFFFFFFFF),
+                queueIcon = Color(0xFF4A78E0),
                 accentShadow = Color(0x3D283E69),
                 accentInnerLight = Color(0x57FFFFFF),
-                accentInnerShade = Color(0x4D16291E),
+                accentInnerShade = Color(0x4D10224C),
                 keyOutline = Color(0x57FFFFFF),
                 keySheen = Color(0x57FFFFFF),
                 ringTrack = Color(0x211C1C1E),
