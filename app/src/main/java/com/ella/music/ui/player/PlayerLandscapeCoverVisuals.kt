@@ -8,6 +8,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -98,6 +100,16 @@ internal fun LandscapeCoverStack(
     val selectedIndex = remember(songs, songKey, selectedQueueIndex) {
         resolveCoverFlowQueueIndex(songs, songKey, selectedQueueIndex)
     }
+    val context = LocalContext.current
+    val settingsManager = remember(context) { SettingsManager.getInstance(context) }
+    val coverFlowTilt by settingsManager.playerCoverFlowTilt.collectAsState(
+        initial = SettingsManager.DEFAULT_PLAYER_COVERFLOW_TILT
+    )
+    val coverFlowDepth by settingsManager.playerCoverFlowDepth.collectAsState(
+        initial = SettingsManager.DEFAULT_PLAYER_COVERFLOW_DEPTH
+    )
+    val coverFlowElastic by settingsManager.playerCoverFlowElastic.collectAsState(initial = true)
+    val coverFlowVisibleGate by settingsManager.playerCoverFlowVisibleGate.collectAsState(initial = true)
     val pager = rememberPagerState(initialPage = selectedIndex) { songs.size }
     val latestSelected by rememberUpdatedState(selectedIndex)
     val latestSelect by rememberUpdatedState(onSelectSong)
@@ -129,8 +141,17 @@ internal fun LandscapeCoverStack(
                     is CoverFlowSyncCommand.Scroll -> {
                         animation?.cancel()
                         animation = launch {
-                            pager.animateScrollToPage(command.page,
-                                animationSpec = tween(durationMillis = 200))
+                            pager.animateScrollToPage(
+                                command.page,
+                                animationSpec = if (coverFlowElastic) {
+                                    spring(
+                                        dampingRatio = CoverFlowGeometry.FLING_DAMPING,
+                                        stiffness = CoverFlowGeometry.FLING_STIFFNESS
+                                    )
+                                } else {
+                                    tween(durationMillis = 200)
+                                }
+                            )
                         }
                     }
                 }
@@ -146,23 +167,51 @@ internal fun LandscapeCoverStack(
             contentPadding = PaddingValues(horizontal = ((maxWidth - step) / 2f).coerceAtLeast(0.dp)),
             beyondViewportPageCount = 2, userScrollEnabled = swipeEnabled && songs.size > 1,
             key = { page -> "${songs[page].playlistIdentityKey()}:$page" },
-            flingBehavior = PagerDefaults.flingBehavior(pager,
-                snapAnimationSpec = tween(durationMillis = 200))
+            flingBehavior = PagerDefaults.flingBehavior(
+                pager,
+                // 弹性 fling 替掉固定 tween(200ms)：
+                // 固定时长在快速滑动时速度突变，观感是「一截一截」的；
+                // 弹簧按当前速度续接，手感连贯。
+                snapAnimationSpec = if (coverFlowElastic) {
+                    spring(
+                        dampingRatio = CoverFlowGeometry.FLING_DAMPING,
+                        stiffness = CoverFlowGeometry.FLING_STIFFNESS
+                    )
+                } else {
+                    tween(durationMillis = 200)
+                }
+            )
         ) { page ->
             val itemSong = songs[page]
             val isCenter = page == pager.currentPage
             val isCurrent = itemSong.playlistIdentityKey() == songKey
+            // 几何统一交给纯函数算：每帧零分配，且 zIndex 按整数档位量化。
+            val position = (page - pager.currentPage).toFloat() - pager.currentPageOffsetFraction
+            val density = LocalDensity.current
+            // 每帧复用同一个姿态对象：车机小堆，每帧新建对象会推高 GC。
+            val pose = remember { CoverFlowPose() }
+            CoverFlowGeometry.pose(
+                position = position,
+                maxTiltDegrees = coverFlowTilt.toFloat(),
+                depthScale = coverFlowDepth / 100f,
+                cameraDistance = 18f * density.density,
+                coverSizePx = with(density) { coverSize.toPx() },
+                out = pose
+            )
+            // 可见性门控：太远的封面完全不参与绘制，也不进布局。
+            if (coverFlowVisibleGate && !pose.visible) return@HorizontalPager
             val coverModifier = Modifier.requiredSize(coverSize)
-                .zIndex(10f - abs(page - pager.currentPage))
+                .zIndex(pose.zIndex)
                 .graphicsLayer {
-                    val position = (page - pager.currentPage).toFloat() - pager.currentPageOffsetFraction
                     val distance = abs(position)
                     translationY = 8.dp.toPx() * distance
-                    scaleX = (1f - distance * 0.13f).coerceAtLeast(0.58f)
-                    scaleY = scaleX
-                    alpha = (1f - distance * 0.14f).coerceAtLeast(0.34f)
-                    rotationY = -position * 13f
-                    cameraDistance = 18f * density
+                    // 中心前凸：相机距离由 pose 给出（中心更近 = 透视更强 = 视觉上顶出）。
+                    // 中心前凸：中心项额外放大，视觉上顶出到观众一侧。
+                    scaleX = pose.scale
+                    scaleY = pose.scale
+                    alpha = pose.alpha
+                    rotationY = pose.tiltDegrees
+                    cameraDistance = pose.cameraDistance
                 }
             Box(modifier = if (isCenter && onCenterCoverClick != null)
                 coverModifier.playerNoIndicationClick(onCenterCoverClick) else coverModifier,

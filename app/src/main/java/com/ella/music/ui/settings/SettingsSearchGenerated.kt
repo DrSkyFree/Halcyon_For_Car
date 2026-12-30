@@ -6,6 +6,10 @@ import com.ella.music.R
 internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_shortcut_items, R.string.settings_player_shortcut_items_summary, target = SettingsSearchTarget.AppearancePage("player_action_menu"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_vertical_actions, R.string.settings_action_menu_summary, target = SettingsSearchTarget.AppearancePage("player_action_menu"), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_tilt, R.string.settings_player_coverflow_tilt_summary, target = SettingsSearchTarget.AppearancePage("cover_flow"), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_depth, R.string.settings_player_coverflow_depth_summary, target = SettingsSearchTarget.AppearancePage("cover_flow"), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_elastic, R.string.settings_player_coverflow_elastic_summary, target = SettingsSearchTarget.AppearancePage("cover_flow"), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_visible_gate, R.string.settings_player_coverflow_visible_gate_summary, target = SettingsSearchTarget.AppearancePage("cover_flow"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_appearance_theme_page, R.string.settings_appearance_theme_page_summary, target = SettingsSearchTarget.AppearancePage("hub"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_display_font_page, R.string.settings_display_font_page_summary, target = SettingsSearchTarget.AppearancePage("hub"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_appearance_player_page, R.string.settings_appearance_player_page_summary, target = SettingsSearchTarget.AppearancePage("hub"), sheet = ""),
@@ -48,6 +52,7 @@ internal val generatedSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_player_subtitle_marquee, R.string.settings_player_subtitle_marquee_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_title_opens_album, R.string.settings_player_title_opens_album_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, R.string.settings_player_landscape_style_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
+    SettingsSearchDefinition(R.string.settings_player_coverflow, R.string.settings_player_coverflow_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_transport_button_outlines, R.string.settings_transport_button_outlines_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_tap_seek, R.string.settings_player_tap_seek_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),
     SettingsSearchDefinition(R.string.settings_player_cover_swipe, R.string.settings_player_cover_swipe_summary, target = SettingsSearchTarget.AppearancePage("player"), sheet = ""),

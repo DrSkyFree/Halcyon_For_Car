@@ -287,6 +287,10 @@ class SettingsManager(private val context: Context) :
         val KEY_SONG_INFO_LAYOUT = stringPreferencesKey("song_info_layout")
         val KEY_QUEUE_TOOLBAR_LAYOUT = stringPreferencesKey("queue_toolbar_layout")
         val KEY_PLAYER_LANDSCAPE_STYLE = intPreferencesKey("player_landscape_style")
+        val KEY_PLAYER_COVERFLOW_TILT = intPreferencesKey("player_coverflow_tilt")
+        val KEY_PLAYER_COVERFLOW_DEPTH = intPreferencesKey("player_coverflow_depth")
+        val KEY_PLAYER_COVERFLOW_ELASTIC = booleanPreferencesKey("player_coverflow_elastic")
+        val KEY_PLAYER_COVERFLOW_VISIBLE_GATE = booleanPreferencesKey("player_coverflow_visible_gate")
         val KEY_PLAYER_KEEP_SCREEN_ON = booleanPreferencesKey("player_keep_screen_on")
         val KEY_QUEUE_REMEMBER_SCROLL = booleanPreferencesKey("queue_remember_scroll")
         val KEY_PLAYER_LANDSCAPE_HIDE_SYSTEM_BARS = booleanPreferencesKey("player_landscape_hide_system_bars")
@@ -568,6 +572,16 @@ class SettingsManager(private val context: Context) :
         const val DEFAULT_AUDIO_VISUALIZER_HEIGHT = 100
         const val MIN_AUDIO_VISUALIZER_HEIGHT = 50
         const val MAX_AUDIO_VISUALIZER_HEIGHT = 200
+        /** CoverFlow 侧翻角下限（度）。0 = 不侧翻（纯平面）。 */
+        const val MIN_PLAYER_COVERFLOW_TILT = 0
+        /** CoverFlow 侧翻角上限（度）。Vinyl 用 63，车机取 48。 */
+        const val MAX_PLAYER_COVERFLOW_TILT = 63
+        const val DEFAULT_PLAYER_COVERFLOW_TILT = 48
+        /** CoverFlow 中心前凸深度比例下限（百分比）。 */
+        const val MIN_PLAYER_COVERFLOW_DEPTH = 0
+        /** CoverFlow 中心前凸深度比例上限（百分比）。 */
+        const val MAX_PLAYER_COVERFLOW_DEPTH = 40
+        const val DEFAULT_PLAYER_COVERFLOW_DEPTH = 18
         const val PLAYER_LANDSCAPE_STYLE_WIDE = 0
         const val PLAYER_LANDSCAPE_STYLE_COVER_FLOW = 2
         const val DEFAULT_PLAYER_LANDSCAPE_STYLE = PLAYER_LANDSCAPE_STYLE_WIDE
@@ -1386,6 +1400,10 @@ class SettingsManager(private val context: Context) :
             setInt(KEY_PLAYER_TITLE_POSITION)
             setInt(KEY_PLAYER_PAGE_STYLE)
             setInt(KEY_PLAYER_LANDSCAPE_STYLE)
+            setInt(KEY_PLAYER_COVERFLOW_TILT)
+            setInt(KEY_PLAYER_COVERFLOW_DEPTH)
+            setBoolean(KEY_PLAYER_COVERFLOW_ELASTIC)
+            setBoolean(KEY_PLAYER_COVERFLOW_VISIBLE_GATE)
             setInt(KEY_PLAYER_LYRIC_TEXT_ALIGN)
             setInt(KEY_PLAYER_MINI_LYRIC_SCALE)
             setInt(KEY_PLAYER_MINI_LYRIC_PRIMARY_SIZE)

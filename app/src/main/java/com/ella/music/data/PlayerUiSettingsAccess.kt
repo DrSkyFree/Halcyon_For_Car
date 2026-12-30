@@ -28,6 +28,10 @@ import com.ella.music.data.SettingsManager.Companion.KEY_APPLE_MUSIC_USE_APPLE_F
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_FAVORITE_HEART_PINK
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_KEEP_SCREEN_ON
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_LANDSCAPE_STYLE
+import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVERFLOW_TILT
+import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVERFLOW_DEPTH
+import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVERFLOW_ELASTIC
+import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_COVERFLOW_VISIBLE_GATE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_PAGE_STYLE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_ACTION_MENU_LAYOUT
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYER_SHORTCUT_ITEMS
@@ -111,6 +115,14 @@ interface PlayerUiSettingsAccess {
     val queueToolbarLayout: Flow<String>
     val queueRememberScrollPosition: Flow<Boolean>
     val playerLandscapeStyle: Flow<Int>
+    val playerCoverFlowTilt: Flow<Int>
+    val playerCoverFlowDepth: Flow<Int>
+    val playerCoverFlowElastic: Flow<Boolean>
+    val playerCoverFlowVisibleGate: Flow<Boolean>
+    suspend fun setPlayerCoverFlowTilt(value: Int)
+    suspend fun setPlayerCoverFlowDepth(value: Int)
+    suspend fun setPlayerCoverFlowElastic(enabled: Boolean)
+    suspend fun setPlayerCoverFlowVisibleGate(enabled: Boolean)
     val playerLandscapeHideSystemBars: Flow<Boolean>
     suspend fun setPlayerLandscapeHideSystemBars(enabled: Boolean)
     val playerKeepScreenOn: Flow<Boolean>
@@ -289,6 +301,14 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.data.map { it[SettingsManager.KEY_QUEUE_REMEMBER_SCROLL] ?: false }
     override val playerLandscapeStyle: Flow<Int> =
         context.dataStore.data.map { SettingsManager.normalizePlayerLandscapeStyle(it[KEY_PLAYER_LANDSCAPE_STYLE]) }
+    override val playerCoverFlowTilt: Flow<Int> =
+        context.dataStore.data.map { it[KEY_PLAYER_COVERFLOW_TILT] ?: SettingsManager.DEFAULT_PLAYER_COVERFLOW_TILT }
+    override val playerCoverFlowDepth: Flow<Int> =
+        context.dataStore.data.map { it[KEY_PLAYER_COVERFLOW_DEPTH] ?: SettingsManager.DEFAULT_PLAYER_COVERFLOW_DEPTH }
+    override val playerCoverFlowElastic: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_PLAYER_COVERFLOW_ELASTIC] ?: true }
+    override val playerCoverFlowVisibleGate: Flow<Boolean> =
+        context.dataStore.data.map { it[KEY_PLAYER_COVERFLOW_VISIBLE_GATE] ?: true }
     override val playerKeepScreenOn: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_PLAYER_KEEP_SCREEN_ON] ?: false }
     override val playerLandscapeHideSystemBars: Flow<Boolean> =
@@ -699,6 +719,32 @@ internal class PlayerUiSettingsAccessImpl(private val context: Context) : Player
         context.dataStore.edit {
             it[KEY_PLAYER_LANDSCAPE_STYLE] = SettingsManager.normalizePlayerLandscapeStyle(style)
         }
+    }
+
+    override suspend fun setPlayerCoverFlowTilt(value: Int) {
+        context.dataStore.edit {
+            it[KEY_PLAYER_COVERFLOW_TILT] = value.coerceIn(
+                SettingsManager.MIN_PLAYER_COVERFLOW_TILT,
+                SettingsManager.MAX_PLAYER_COVERFLOW_TILT
+            )
+        }
+    }
+
+    override suspend fun setPlayerCoverFlowDepth(value: Int) {
+        context.dataStore.edit {
+            it[KEY_PLAYER_COVERFLOW_DEPTH] = value.coerceIn(
+                SettingsManager.MIN_PLAYER_COVERFLOW_DEPTH,
+                SettingsManager.MAX_PLAYER_COVERFLOW_DEPTH
+            )
+        }
+    }
+
+    override suspend fun setPlayerCoverFlowElastic(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_PLAYER_COVERFLOW_ELASTIC] = enabled }
+    }
+
+    override suspend fun setPlayerCoverFlowVisibleGate(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_PLAYER_COVERFLOW_VISIBLE_GATE] = enabled }
     }
 
     override suspend fun setPlayerKeepScreenOn(enabled: Boolean) {

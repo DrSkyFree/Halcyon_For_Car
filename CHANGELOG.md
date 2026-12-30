@@ -1,3 +1,48 @@
+# 0.2.77：横屏 CoverFlow 封面墙升级（移植 Vinyl 3D 唱片架）
+
+中文更新日志
+
+### 变更
+
+- **横屏 CoverFlow 封面墙升级**：移植 Vinyl 的 3D 唱片架交互，封面墙从「平面淡出」变成真正的立体书架：
+  - **侧翻角 13 度 → 48 度**：两侧封面绕纵轴明显侧翻，纵深更强；靠近中心的一段用正弦曲线过渡，侧翻更柔和。
+  - **中心前凸**：中心封面朝观众一侧顶出来（放大 + 相机拉近形成透视），两侧依次后退。
+  - **zIndex 量化分档**：层级按整数档位量化，不再随每帧小数变化触发 layout 重排。
+  - **弹性滑动**：快速滑动后封面按惯性滑到位并轻微回弹，替掉原先固定 200 毫秒的生硬过渡。
+  - **远端封面不绘制**：离中心超过三张的封面直接不参与绘制与布局，降低车机负载。
+- **新增「CoverFlow 封面墙微调」设置页**（设置 → 外观 → 播放页 → CoverFlow 封面墙微调），可个性化调节：
+  - **封面侧翻角**：0–63 度，默认 48 度（0 度为纯平面）。
+  - **中心前凸强度**：0–40%，默认 18%。
+  - **弹性滑动**：开 = 弹性惯性回弹，关 = 固定 200 毫秒过渡。
+  - **远端封面不绘制**：开关可见性门控。
+
+### 说明
+
+- **每帧零分配**：几何计算复用同一个姿态对象，不新建任何对象（Vinyl 是直接写 DOM、不建对象）；单测里有专门的零分配断言守着这一点。
+- 新增的四个设置项已纳入设置备份与恢复，换机不丢。
+- 该 Compose 版本没有 translationZ 属性，中心前凸用「中心项放大 + 相机拉近」等效实现，视觉上同样是中心封面顶出。
+
+English changelog
+
+### Changes
+
+- **The landscape CoverFlow album wall is upgraded**: the 3D record-shelf interaction from Vinyl is ported over, turning a flat fading row into a real shelf:
+  - **Side tilt 13° → 48°**: covers beside the centre visibly rotate around the vertical axis for real depth; the stretch near the centre follows a sine curve so the tilt eases in smoothly.
+  - **Centre pushed forward**: the centre cover protrudes towards the viewer (scaled up with the camera pulled closer for stronger perspective) while the sides recede in turn.
+  - **Quantised z-index buckets**: stacking order snaps to integer buckets instead of shifting on every fractional frame, which no longer triggers layout reordering.
+  - **Elastic fling**: a fast swipe now coasts to a stop with a slight overshoot, replacing the rigid fixed 200 ms transition.
+  - **Far covers are not drawn**: covers more than three positions away from the centre are skipped entirely for both drawing and layout, cutting load on the head unit.
+- **A new "CoverFlow album wall fine-tuning" settings page** (Settings → Appearance → Player → CoverFlow album wall fine-tuning) exposes:
+  - **Cover side tilt**: 0–63°, 48° by default (0° means a completely flat row).
+  - **Centre protrusion strength**: 0–40%, 18% by default.
+  - **Elastic fling**: on = inertial overshoot, off = a fixed 200 ms transition.
+  - **Far covers are not drawn**: the switch for the visibility gate.
+
+### Notes
+
+- **Zero allocation per frame**: the geometry calculation reuses a single pose object and creates nothing new (Vinyl writes straight to the DOM and builds no objects); a dedicated zero-allocation assertion in the unit tests guards this.
+- The four new preferences take part in settings backup and restore, so they survive a device change.
+- This Compose version has no translationZ property, so the centre protrusion is achieved equivalently by scaling the centre item up and pulling the camera closer — visually the centre cover still protrudes.
 # 0.2.76：音频诊断补全（链路 / 解码 / 采样 / 抖动 / 响度 / 输出）
 
 中文更新日志

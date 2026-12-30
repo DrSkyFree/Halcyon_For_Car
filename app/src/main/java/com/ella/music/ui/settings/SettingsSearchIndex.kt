@@ -66,6 +66,11 @@ private val manualSettingsSearchCatalog = listOf(
     SettingsSearchDefinition(R.string.settings_transport_button_outlines, R.string.settings_transport_button_outlines_summary, "播放页 控制 按钮 轮廓 外框", SettingsSearchTarget.Appearance("transport_button_outlines")),
     SettingsSearchDefinition(R.string.settings_player_quality_chip_outline, R.string.settings_player_quality_chip_outline_summary, "播放页 进度条 音质 标签 轮廓 外框", SettingsSearchTarget.Appearance("player_quality_chip_outline")),
     SettingsSearchDefinition(R.string.settings_player_landscape_style, null, "横屏播放 宽屏 歌词 CoverFlow 流光 经典分栏 铺满封面", SettingsSearchTarget.Appearance("player_landscape")),
+    SettingsSearchDefinition(R.string.settings_player_coverflow, R.string.settings_player_coverflow_summary, "横屏播放 CoverFlow 封面墙 侧翻角 前凸 弹性 可见性", SettingsSearchTarget.Appearance("player_coverflow_tilt")),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_tilt, R.string.settings_player_coverflow_tilt_summary, "横屏播放 CoverFlow 封面墙 侧翻角 度数", SettingsSearchTarget.Appearance("player_coverflow_tilt")),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_depth, R.string.settings_player_coverflow_depth_summary, "横屏播放 CoverFlow 封面墙 中心 前凸 纵深", SettingsSearchTarget.Appearance("player_coverflow_depth")),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_elastic, R.string.settings_player_coverflow_elastic_summary, "横屏播放 CoverFlow 封面墙 弹性 滑动 惯性", SettingsSearchTarget.Appearance("player_coverflow_elastic")),
+    SettingsSearchDefinition(R.string.settings_player_coverflow_visible_gate, R.string.settings_player_coverflow_visible_gate_summary, "横屏播放 CoverFlow 封面墙 远端 不绘制 可见性 性能", SettingsSearchTarget.Appearance("player_coverflow_visible_gate")),
 
     SettingsSearchDefinition(R.string.settings_cover_media, R.string.settings_cover_media_summary, "封面 艺术家封面 影像", SettingsSearchTarget.CoverMedia("cover_media")),
 

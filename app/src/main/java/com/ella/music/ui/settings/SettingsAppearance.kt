@@ -30,12 +30,16 @@ import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.DisplaySettingsStore
 import com.ella.music.ui.display.ResolutionAdaptPreset
 import com.ella.music.ui.components.EllaSpinnerPreference
+import kotlin.math.roundToInt
 
 internal const val APPEARANCE_PAGE_HUB = "hub"
 internal const val APPEARANCE_PAGE_THEME = "theme"
 internal const val APPEARANCE_PAGE_SYSTEM_BARS = "system_bars"
 internal const val APPEARANCE_PAGE_BACKGROUND = "background"
 internal const val APPEARANCE_PAGE_PLAYER = "player"
+
+/** CoverFlow 封面墙微调子页：侧翻角、中心前凸、弹性滑动、可见性门控。 */
+internal const val APPEARANCE_PAGE_COVER_FLOW = "cover_flow"
 internal const val APPEARANCE_PAGE_LIST = "list"
 internal const val APPEARANCE_PAGE_PLAYER_ACTION_MENU = "player_action_menu"
 internal const val APPEARANCE_PAGE_LIST_ACTION_MENU = "list_action_menu"
@@ -92,6 +96,9 @@ internal fun appearanceSubpageForHighlight(highlight: String?): String {
         "player_title_position", "player_landscape", "player_cover_content_color",
         "player_favorite_heart_pink", "player_cover_swipe" -> APPEARANCE_PAGE_PLAYER
 
+        "player_coverflow_tilt", "player_coverflow_depth", "player_coverflow_elastic",
+        "player_coverflow_visible_gate" -> APPEARANCE_PAGE_COVER_FLOW
+
         else -> APPEARANCE_PAGE_THEME
     }
 }
@@ -110,6 +117,20 @@ internal fun SettingsAppearanceSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager.getInstance(context) }
+    val coverFlowTilt by settingsManager.playerCoverFlowTilt.collectCachedAsState(
+        "playerCoverFlowTilt",
+        SettingsManager.DEFAULT_PLAYER_COVERFLOW_TILT
+    )
+    val coverFlowDepth by settingsManager.playerCoverFlowDepth.collectCachedAsState(
+        "playerCoverFlowDepth",
+        SettingsManager.DEFAULT_PLAYER_COVERFLOW_DEPTH
+    )
+    val coverFlowElastic by settingsManager.playerCoverFlowElastic.collectCachedAsState(
+        "playerCoverFlowElastic", true
+    )
+    val coverFlowVisibleGate by settingsManager.playerCoverFlowVisibleGate.collectCachedAsState(
+        "playerCoverFlowVisibleGate", true
+    )
     val playerActionMenuLayout by settingsManager.playerActionMenuLayout.collectCachedAsState("playerActionMenuLayout", "")
     val listActionMenuLayout by settingsManager.listActionMenuLayout.collectCachedAsState("listActionMenuLayout", "")
     val songInfoLayout by settingsManager.songInfoLayout.collectCachedAsState("songInfoLayout", "")
@@ -185,6 +206,62 @@ internal fun SettingsAppearanceSection(
         )
         return
     }
+    if (page == APPEARANCE_PAGE_COVER_FLOW) {
+        SettingsCardGroup {
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_player_coverflow_tilt) {
+                SettingsFloatSliderPreference(
+                    title = stringResource(R.string.settings_player_coverflow_tilt),
+                    summary = stringResource(R.string.settings_player_coverflow_tilt_summary),
+                    value = coverFlowTilt.toFloat(),
+                    valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_TILT.toFloat()..
+                        SettingsManager.MAX_PLAYER_COVERFLOW_TILT.toFloat(),
+                    steps = 0,
+                    decimalPlaces = 0,
+                    valueText = stringResource(R.string.settings_player_coverflow_tilt_value, coverFlowTilt),
+                    onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowTilt(it.roundToInt()) } }
+                )
+            }
+            // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_player_coverflow_depth) {
+                SettingsFloatSliderPreference(
+                    title = stringResource(R.string.settings_player_coverflow_depth),
+                    summary = stringResource(R.string.settings_player_coverflow_depth_summary),
+                    value = coverFlowDepth.toFloat(),
+                    valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_DEPTH.toFloat()..
+                        SettingsManager.MAX_PLAYER_COVERFLOW_DEPTH.toFloat(),
+                    steps = 0,
+                    decimalPlaces = 0,
+                    valueText = stringResource(R.string.settings_player_coverflow_depth_value, coverFlowDepth),
+                    onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowDepth(it.roundToInt()) } }
+                )
+            }
+            // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_player_coverflow_elastic) {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_player_coverflow_elastic),
+                    summary = stringResource(R.string.settings_player_coverflow_elastic_summary),
+                    checked = coverFlowElastic,
+                    onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowElastic(it) } }
+                )
+            }
+            // search-anchor:end
+            // search-anchor:start
+            SettingsSearchAnchor(R.string.settings_player_coverflow_visible_gate) {
+                SwitchPreference(
+                    title = stringResource(R.string.settings_player_coverflow_visible_gate),
+                    summary = stringResource(R.string.settings_player_coverflow_visible_gate_summary),
+                    checked = coverFlowVisibleGate,
+                    onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowVisibleGate(it) } }
+                )
+            }
+            // search-anchor:end
+        }
+        return
+    }
+
     if (page == APPEARANCE_PAGE_VISUALIZER) {
         // 「更多操作 > 可视化设置」弹窗里的全部选项与操作，在这里做详细设置。
         val visualizerEnabled by settingsManager.audioVisualizerEnabled.collectAsState(initial = false)
@@ -1099,6 +1176,14 @@ internal fun SettingsAppearanceSection(
                             scope.launch { settingsManager.setPlayerLandscapeStyle(style) }
                         }
                     }
+                )
+                } // search-anchor:end
+                // search-anchor:start
+                SettingsSearchAnchor(R.string.settings_player_coverflow) {
+                ArrowPreference(
+                    title = stringResource(R.string.settings_player_coverflow),
+                    summary = stringResource(R.string.settings_player_coverflow_summary),
+                    onClick = { onNavigateToAppearancePage(APPEARANCE_PAGE_COVER_FLOW) }
                 )
                 } // search-anchor:end
 
