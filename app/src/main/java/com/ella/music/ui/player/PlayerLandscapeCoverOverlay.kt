@@ -275,13 +275,8 @@ internal fun LandscapeCoverPlaybackOverlay(
                                 coverControlsVisible = true
                                 coverControlsInteraction++
                             },
-                            // 封面墙模式：原本倒影的位置改放 mini 歌词（单行）。
-                            reflectionLyric = {
-                                CoverFlowMiniLyric(
-                                    lyric = lyrics.getOrNull(currentLyricIndex),
-                                    background = palette.bottom,
-                                )
-                            },
+                            // 封面墙模式不画封面倒影，倒影那块位置改放 mini 歌词。
+                            hideReflection = true,
                             centerOverlay = if (coverControlsVisible) {
                                 {
                                     Box(
@@ -320,6 +315,22 @@ internal fun LandscapeCoverPlaybackOverlay(
             }
             if (!hideNeighborCovers) {
                 Spacer(modifier = Modifier.height(8.dp))
+            }
+            // 封面墙模式下，mini 歌词落在封面正下方（原倒影所在的位置）：
+            // 倒影已移除，这里正好把空出来的地方填上，不额外占用纵向空间。
+            if (coverFlowLyricSlot) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp)
+                        .padding(horizontal = 34.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CoverFlowMiniLyric(
+                        lyric = lyrics.getOrNull(currentLyricIndex),
+                        background = palette.bottom,
+                    )
+                }
             }
             // 封面墙模式下 mini 歌词已经占了封面下方的位置，底部不再重复铺一份歌词。
             if (!hideNeighborCovers && lyrics.isNotEmpty() && !coverFlowLyricSlot) {
