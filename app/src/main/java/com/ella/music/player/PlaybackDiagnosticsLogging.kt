@@ -49,7 +49,11 @@ internal object AudioHealthWatch {
         }
         val gap = player.bufferedPosition - player.currentPosition
         val state = playbackStateName(player.playbackState)
-        if (!AudioPipelineHealth.isUnderrun(player.isPlaying, state, gap)) {
+        val underrun = AudioPipelineHealth.isUnderrun(player.isPlaying, state, gap)
+        // 水位无论高低都留一个样本：只有「低到报警」才记录的话，
+        // 导出包里看不到水位分布，也就无法判断抖动是偶发还是持续。
+        AudioDiagnostics.noteBufferGap(gap, underrun)
+        if (!underrun) {
             lowCount = 0
             return
         }

@@ -50,10 +50,14 @@ private fun bindReplayGain(
         }.collectLatest { (mode, preamp, song) ->
             if (mode == SettingsManager.REPLAY_GAIN_OFF || song == null) {
                 applyGain(1f)
+                // 增益快照落进诊断：两首歌音量不一致时，要能看出是 ReplayGain 没生效还是别的原因。
+                AudioDiagnostics.noteGain(1f, 1f, 0f, false, "rg=off")
             } else {
                 applyGain(replayGainMultiplier(repository.getCachedReplayGain(song, mode), preamp))
                 val tag = withContext(Dispatchers.IO) { repository.getReplayGain(song, mode) }
-                applyGain(replayGainMultiplier(tag, preamp))
+                val applied = replayGainMultiplier(tag, preamp)
+                applyGain(applied)
+                AudioDiagnostics.noteGain(applied, 1f, 0f, false, song.title.take(40))
             }
         }
     }

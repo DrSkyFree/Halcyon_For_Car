@@ -378,6 +378,14 @@ class PlaybackService : MediaLibraryService() {
                         peakLimiterEnabled = settings.peakLimiterEnabled
                     )
                 equalizerAudioProcessor.setSettings(equalizerSettings)
+                // EQ 主增益与压缩器开关落进诊断：判断「声音被压扁/爆掉」时需要它们。
+                AudioDiagnostics.noteGain(
+                    replayGain = AudioDiagnostics.replayGainLinear(),
+                    volumeGain = 1f,
+                    eqMasterGainDb = equalizerSettings.masterGainDb,
+                    compressorEnabled = equalizerSettings.compressorEnabled,
+                    label = "eq"
+                )
             }
         }
         var localOutputBackend = PlaybackAudioOutputState.info.value.outputBackend

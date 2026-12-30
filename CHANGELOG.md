@@ -1,3 +1,36 @@
+# 0.2.76：音频诊断补全（链路 / 解码 / 采样 / 抖动 / 响度 / 输出）
+
+中文更新日志
+
+### 变更
+
+- **诊断包新增「音频诊断」一节**：一节里回答六个问题——声音走哪条链路、解码成什么格式、采样率是多少、抖不抖、响度对不对、从哪个设备出去。
+- **抖动有了真正的度量**：以前只在水位低到 200ms 以下才报警一条日志，导出包里看不到水位分布，也就分不清抖动是偶发还是持续。现在每次巡检都留一个水位样本，导出时给出中位 / p90 / 最低 / 最高与欠载次数。
+- **响度与增益留痕**：ReplayGain 实际生效的增益（dB）、EQ 主增益、压缩器开关、音量倍率都进诊断包，并保留最近若干条快照。「两首歌音量不一样」这类问题，现在能直接看出是 ReplayGain 没生效、EQ 压过、还是文件本身响度差。
+- **输出电平可判读**：输出峰值、RMS、削波样本数进诊断包。峰值接近 1 且削波计数高 = 声音被压爆；RMS 明显偏低 = 整体偏小。
+- **输出设备与路由留痕**：实际输出设备名与类型（蓝牙 / 有线耳机 / USB / 内置扬声器）、输出后端（AudioTrack / AAudio / OpenSL ES）、源与输出的采样率声道数、是否处于重采样，全部进诊断包。蓝牙断续或走错设备时不必再靠猜。
+
+### 说明
+
+- **音频线程不新增开销**：输出电平复用本来就要测的峰值扫描（可视化一直在用），只顺带累加 RMS 与削波计数，不新增处理器、不复制缓冲区、不做 FFT。
+- **水位采样沿用原有 3 秒巡检节奏**，不新增定时器与后台线程。
+- 诊断统计全部用定长环形缓冲与标量，车机小堆下不增长。
+
+English changelog
+
+### Changes
+
+- **A new "audio diagnostics" section in the diagnostic bundle**, answering six questions in one place: which chain the audio takes, what it decodes to, what the sample rate is, whether it stutters, whether the loudness is right, and which device it comes out of.
+- **Jitter now has a real measurement**: previously a log line appeared only when the buffer level fell below 200 ms, so the exported bundle showed no level distribution and could not tell an occasional stutter from a persistent one. Every health check now leaves a level sample, and the export reports median / p90 / minimum / maximum plus the underrun count.
+- **Loudness and gain are recorded**: the ReplayGain actually applied (in dB), the EQ master gain, the compressor state and the volume factor all reach the bundle, together with a short history of snapshots. For "these two songs play at different volumes" you can now see whether ReplayGain did not apply, the EQ is squashing it, or the files simply differ in loudness.
+- **Output level becomes readable**: output peak, RMS and clipped-sample count are exported. A peak close to 1 with a high clip count means the output is being crushed; a clearly low RMS means it is simply quiet.
+- **Output device and route are recorded**: the real output device name and type (Bluetooth / wired headset / USB / built-in speaker), the output backend (AudioTrack / AAudio / OpenSL ES), source versus output sample rate and channel count, and whether resampling is active all reach the bundle. No more guessing when Bluetooth audio drops out or the wrong device is picked.
+
+### Notes
+
+- **No extra cost on the audio thread**: the output level reuses the peak scan that was already running for the visualizer, and only accumulates RMS and clip counts on the way. No new processor, no buffer copy, no FFT.
+- **Level sampling keeps the existing 3-second health-check cadence**; no new timer and no new background thread.
+- All diagnostic state lives in fixed-size ring buffers and scalars, so it does not grow on the head unit's small heap.
 # 0.2.75：诊断口径修正 + 音质读取不再反复重试
 
 中文更新日志

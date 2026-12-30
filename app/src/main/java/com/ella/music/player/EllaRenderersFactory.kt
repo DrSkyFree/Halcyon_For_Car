@@ -119,6 +119,11 @@ class EllaRenderersFactory(context: Context) : DefaultRenderersFactory(context) 
             else -> "AudioTrack"
         }
         PlaybackAudioOutputState.updateBackend(resolvedBackend)
+        // 输出后端与实际设备落进诊断：蓝牙断续、内置扬声器走错时能直接看出来。
+        AudioDiagnostics.noteOutputRoute(
+            deviceName = context.currentAudioDeviceLabel(),
+            deviceType = resolvedBackend
+        )
         if (oboeAvailable) {
             val audioApi = if (backend == SettingsManager.AUDIO_OUTPUT_BACKEND_OPENSLES) 2 else 1
             return OboeAudioSink(

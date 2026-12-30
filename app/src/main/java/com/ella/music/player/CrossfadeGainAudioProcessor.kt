@@ -114,7 +114,11 @@ internal class WaveformLevelAudioProcessor : BaseAudioProcessor() {
         // made the crossfade coordinator repeatedly restart the current song.
         val input = inputBuffer.duplicate()
         val byteCount = input.remaining()
-        level = level * 0.68f + measurePeak(input, encoding) * 0.32f
+        // 峰值本就要测（给可视化用），顺手把 RMS 与削波数一起算出来，
+        // 不新增处理器、不复制缓冲区：音频线程上只多累加几个数。
+        val measured = measureLevel(input, encoding)
+        level = level * 0.68f + measured.peak * 0.32f
+        AudioDiagnostics.noteOutputLevel(measured.peak, measured.rms, measured.clipped)
         val output = replaceOutputBuffer(byteCount)
         if (output === inputBuffer) {
             if (aliasCopyBuffer.size < byteCount) {
@@ -141,26 +145,45 @@ internal class WaveformLevelAudioProcessor : BaseAudioProcessor() {
         aliasCopyBuffer = ByteArray(0)
     }
 
-    private fun measurePeak(buffer: ByteBuffer, encoding: Int): Float {
+    /**
+     * 一段 PCM 的峰值 / RMS / 削波样本数。
+     *
+     * 诊断用：判断「声音被压爆（削波）」还是「整体偏小（RMS 低）」。
+     * 只在已有峰值扫描里顺带累加，不额外遍历缓冲区。
+     */
+    private data class LevelMeasurement(val peak: Float, val rms: Float, val clipped: Long)
+
+    private fun measureLevel(buffer: ByteBuffer, encoding: Int): LevelMeasurement {
         val sample = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         var peak = 0f
+        var sumSquares = 0.0
+        var count = 0
+        var clipped = 0L
+        fun take(value: Float) {
+            val a = abs(value)
+            if (a > peak) peak = a
+            if (a >= 0.999f) clipped++
+            sumSquares += value.toDouble() * value.toDouble()
+            count++
+        }
         when (encoding) {
             C.ENCODING_PCM_FLOAT -> while (sample.remaining() >= 4) {
-                peak = max(peak, abs(sample.float).coerceAtMost(1f))
+                take(sample.float.coerceIn(-1f, 1f))
             }
             C.ENCODING_PCM_16BIT -> while (sample.remaining() >= 2) {
-                peak = max(peak, abs(sample.short.toInt()) / 32768f)
+                take(sample.short.toInt() / 32768f)
             }
             C.ENCODING_PCM_24BIT -> while (sample.remaining() >= 3) {
                 val raw = (sample.get().toInt() and 0xff) or
                     ((sample.get().toInt() and 0xff) shl 8) or
                     (sample.get().toInt() shl 16)
-                peak = max(peak, abs(raw) / 8_388_608f)
+                take(raw / 8_388_608f)
             }
             C.ENCODING_PCM_32BIT -> while (sample.remaining() >= 4) {
-                peak = max(peak, abs(sample.int.toLong()).toFloat() / 2_147_483_648f)
+                take(sample.int.toLong().toFloat() / 2_147_483_648f)
             }
         }
-        return peak.coerceIn(0f, 1f)
+        val rms = if (count > 0) kotlin.math.sqrt(sumSquares / count).toFloat() else 0f
+        return LevelMeasurement(peak.coerceIn(0f, 1f), rms.coerceIn(0f, 1f), clipped)
     }
 }
