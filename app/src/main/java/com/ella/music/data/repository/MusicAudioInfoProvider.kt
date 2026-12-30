@@ -128,6 +128,9 @@ internal class MusicAudioInfoProvider(
             qualityCache.put(cacheKey, info)
             return info
         }
+        // readQualityInfoBlocking 已经在同一个路径上探过一次：
+        // 它成功就走上面的分支，它失败（SAF 路径等）这里再开一次解封装器
+        // 只会重复抛同样的异常、重复打一遍堆栈。失败就直接用估算值兜底。
         val info = runCatching {
             val extractor = MediaExtractor()
             try {

@@ -1,3 +1,40 @@
+# 0.2.75：诊断口径修正 + 音质读取不再反复重试
+
+中文更新日志
+
+### 变更
+
+- **诊断摘要改为「全程口径」**：之前摘要只统计最近 12 个帧采样窗口（60 秒），会话前段最差的那段（点歌 + 连续切歌）会被直接丢掉，导出的均值因此长期偏乐观——实测同一份日志，最近 12 窗的 fps 均值 33.9、最长帧 483ms，而全程 25 窗的 fps 均值 27.6、最长帧 2267ms。现在保留 40 个窗口（200 秒），摘要同时给出「全程」与「最近 12 窗」两套口径并标明差异，看优化是否生效不再被带偏。
+- **GC 统计补上三项关键读数**：
+  - **GC 可见窗口**：明确写出 GC 记录只覆盖 logcat 缓冲里的一段（车机 logcat 是滚动缓冲，早于该区间的 GC 记录不在诊断包内），避免把「早期没有 GC 行」误读成「早期没有 GC」。
+  - **GC 暂停时长（paused）**：实测均值仅 273µs、最大 618µs——GC 几乎不冻结主线程，它的代价是持续占用 CPU。判断「GC 风暴导致卡顿」还是「每帧工作量过大」全靠这一条。
+  - **GC 释放对象数与对象/秒**：实测约 28.9 万对象/秒、平均对象仅 23.6 字节，直接说明稳态分配源是海量小对象，不是大数组或大位图。
+- **GC 原始记录标注为回显**：诊断包里 GC 记录出现两处（logcat 段 + GC 段），现在明确提示「计数请以上面的 GC 次数为准」，不再有人把同一批记录数两遍。
+- **读不出来的音质文件不再反复重试**：车机的 SAF 路径（content://）用 MediaExtractor 打开必然失败，而失败时不会写入缓存，于是同一个文件每次被访问都重新开一次解封装器、重新抛一次异常、重新打一遍 12 行堆栈——既刷屏又持续占 CPU。现在失败一次就记住，之后直接跳过。
+- **去掉重复探测**：同一个文件的音质信息原本会被探两次（AudioTagRepository 一次、MusicAudioInfoProvider 自己再一次），现在失败路径只探一次。
+
+### 说明
+
+- **未改动 U 盘挂载与扫描导入链路**：读音质的 I/O 语义一个字没动。扫描导入走的是 MediaStore 查询 + 文件系统直读 + 文档树查询，标签补全走的是 ParcelFileDescriptor，都与本次改动无关；因此 U 盘挂载识别、文件夹枚举与导入行为完全不变。
+- 音质读取失败时仍退回估算码率，界面显示与改动前一致。
+
+English changelog
+
+### Changes
+
+- **The diagnostic summary now reports the whole session**: it previously averaged only the most recent 12 frame windows (60 seconds), which silently dropped the worst stretch of the session (picking a song plus rapid track changes). On the very same log, the recent-12 view read 33.9 average fps and a 483 ms worst frame, while the full 25 windows read 27.6 average fps and a 2267 ms worst frame. The sampler now keeps 40 windows (200 seconds) and the summary prints both a full-session and a recent-12 breakdown, flagging when they disagree, so "did this round help" can no longer be judged from an optimistic average.
+- **Three more readings in the GC section**:
+  - **GC visibility window**: states explicitly that GC records only cover the stretch still held in the (rolling) logcat buffer, so "no GC lines early on" is not mistaken for "no GC early on".
+  - **GC pause time**: measured at 273 µs average and 618 µs worst — GC barely freezes the main thread; its real cost is steady CPU burn. This one number decides whether you are chasing a GC storm or per-frame work.
+  - **Objects freed and objects/second**: measured at roughly 289k objects/second averaging only 23.6 bytes each, which shows the steady allocation source is a flood of tiny objects rather than large arrays or bitmaps.
+- **Echoed GC records are labelled**: the bundle lists GC records twice (logcat section and GC section); the second copy now says that the count to trust is the one printed above it.
+- **Unreadable files are no longer retried repeatedly**: opening a SAF path (content://) with MediaExtractor always fails on this head unit, and because failures were never cached, every access re-opened a demuxer, re-threw an exception and re-printed a 12-line stack trace — noisy and permanently CPU-hungry. A failure is now remembered and skipped afterwards.
+- **Duplicate probing removed**: quality info was probed twice for the same file (once in AudioTagRepository, once again in MusicAudioInfoProvider); the failing path now probes only once.
+
+### Notes
+
+- **The USB mount and scan/import path is untouched**: no I/O semantics changed. Scanning imports through MediaStore queries, direct filesystem reads and document-tree queries, and tag enrichment through ParcelFileDescriptors — none of which this change touches — so USB detection, folder enumeration and importing behave exactly as before.
+- When quality info still cannot be read, the UI still falls back to an estimated bitrate, exactly as before.
 # 0.2.74：交互响应与跳转活跃度埋点
 
 中文更新日志

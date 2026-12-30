@@ -246,14 +246,47 @@ internal class UiFrameSampler {
     }
 
     /**
-     * 目标核对摘要：把最近窗口的实测值与本轮优化目标逐项对照。
+     * 目标核对摘要：把实测值与本轮优化目标逐项对照。
      *
      * 只有「fps=xx jank=xx」这样的原始窗口很难判断优化有没有生效，
      * 这里直接给出逐项结论，并按页面拆开最差窗口，定位到底哪一页慢。
+     *
+     * 摘要同时给出「全程」与「最近 12 窗」两套口径：
+     * 只看最近 12 个窗口会把会话前段最差的那段（点歌 + 连续切歌）直接丢掉，
+     * 导出的均值因此长期偏乐观，判断优化是否生效会被带偏。
      */
     fun exportSummary(): String {
-        val samples = synchronized(recent) { recent.toList() }.filter { it.windowMs > 0L }
-        if (samples.isEmpty()) return "（尚未采样到界面帧数据，无法核对目标）"
+        val all = synchronized(recent) { recent.toList() }.filter { it.windowMs > 0L }
+        if (all.isEmpty()) return "（尚未采样到界面帧数据，无法核对目标）"
+        val recentTail = all.takeLast(RECENT_TAIL_SAMPLES)
+        return buildString {
+            appendLine(
+                "目标: fps>=" + fmt(TARGET_FPS) +
+                    " | jank<=" + fmt(TARGET_JANK) + "/5s" +
+                    " | cpu<=" + fmt(TARGET_CPU) + "%" +
+                    " | heap<=" + fmt(TARGET_HEAP) + "MB" +
+                    " | 最长帧<" + fmt(TARGET_LONGEST_FRAME_MS) + "ms"
+            )
+            appendLine(
+                "窗口数=" + all.size + "（" +
+                    all.groupBy { it.scene.ifBlank { "未知" } }
+                        .entries.joinToString(" / ") { e -> e.key + " " + e.value.size } + "）"
+            )
+            appendLine()
+            appendLine("── 全程口径（本次会话全部 " + all.size + " 个窗口）──")
+            appendBlock(all)
+            if (recentTail.size < all.size) {
+                appendLine()
+                appendLine("── 最近 " + recentTail.size + " 窗（仅供与上一轮口径对比）──")
+                appendBlock(recentTail)
+                appendLine()
+                appendLine("注：两套口径差异大 = 会话前段出过明显更差的情况，请以上面「全程口径」为准。")
+            }
+        }.trimEnd()
+    }
+
+    /** 一组窗口的逐项指标与页面拆分。 */
+    private fun StringBuilder.appendBlock(samples: List<UiFrameSample>) {
         val byScene = samples.groupBy { it.scene.ifBlank { "未知" } }
         val fpsAvg = samples.map { it.fps }.average().toFloat()
         val fpsMin = samples.minOf { it.fps }
@@ -264,33 +297,20 @@ internal class UiFrameSampler {
         val heapAvg = samples.map { it.heapUsedMb }.average().toFloat()
         val heapMax = samples.maxOf { it.heapUsedMb }
         val longestMax = samples.maxOf { it.longestFrameMs }
-        return buildString {
+        appendLine("fps    均值 " + fmt(fpsAvg) + "  最低 " + fmt(fpsMin) + "  -> " + verdict(fpsMin >= TARGET_FPS))
+        appendLine("jank   均值 " + fmt(jankAvg) + "  最高 " + fmt(jankMax.toFloat()) + "  -> " + verdict(jankMax <= TARGET_JANK))
+        appendLine("cpu    均值 " + fmt(cpuAvg) + "%  峰值 " + fmt(cpuMax) + "%  -> " + verdict(cpuMax <= TARGET_CPU))
+        appendLine("heap   均值 " + fmt(heapAvg) + "MB 峰值 " + fmt(heapMax) + "MB  -> " + verdict(heapMax <= TARGET_HEAP))
+        appendLine("最长帧 " + fmt(longestMax) + "ms  -> " + verdict(longestMax < TARGET_LONGEST_FRAME_MS))
+        for ((scene, list) in byScene) {
             appendLine(
-                "目标: fps>=" + fmt(TARGET_FPS) +
-                    " | jank<=" + fmt(TARGET_JANK) + "/5s" +
-                    " | cpu<=" + fmt(TARGET_CPU) + "%" +
-                    " | heap<=" + fmt(TARGET_HEAP) + "MB" +
-                    " | 最长帧<" + fmt(TARGET_LONGEST_FRAME_MS) + "ms"
+                "  [" + scene + "] fps 最低 " + fmt(list.minOf { it.fps }) +
+                    " / jank 最高 " + fmt(list.maxOf { it.jankFrames }.toFloat()) +
+                    " / cpu 峰值 " + fmt(list.maxOf { it.cpuPercent }) + "%" +
+                    " / 最长帧 " + fmt(list.maxOf { it.longestFrameMs }) + "ms" +
+                    " / 堆峰值 " + fmt(list.maxOf { it.heapUsedMb }) + "MB"
             )
-            appendLine(
-                "窗口数=" + samples.size + "（" +
-                    byScene.entries.joinToString(" / ") { e -> e.key + " " + e.value.size } + "）"
-            )
-            appendLine("fps    均值 " + fmt(fpsAvg) + "  最低 " + fmt(fpsMin) + "  -> " + verdict(fpsMin >= TARGET_FPS))
-            appendLine("jank   均值 " + fmt(jankAvg) + "  最高 " + fmt(jankMax.toFloat()) + "  -> " + verdict(jankMax <= TARGET_JANK))
-            appendLine("cpu    均值 " + fmt(cpuAvg) + "%  峰值 " + fmt(cpuMax) + "%  -> " + verdict(cpuMax <= TARGET_CPU))
-            appendLine("heap   均值 " + fmt(heapAvg) + "MB 峰值 " + fmt(heapMax) + "MB  -> " + verdict(heapMax <= TARGET_HEAP))
-            appendLine("最长帧 " + fmt(longestMax) + "ms  -> " + verdict(longestMax < TARGET_LONGEST_FRAME_MS))
-            for ((scene, list) in byScene) {
-                appendLine(
-                    "  [" + scene + "] fps 最低 " + fmt(list.minOf { it.fps }) +
-                        " / jank 最高 " + fmt(list.maxOf { it.jankFrames }.toFloat()) +
-                        " / cpu 峰值 " + fmt(list.maxOf { it.cpuPercent }) + "%" +
-                        " / 最长帧 " + fmt(list.maxOf { it.longestFrameMs }) + "ms" +
-                        " / 堆峰值 " + fmt(list.maxOf { it.heapUsedMb }) + "MB"
-                )
-            }
-        }.trimEnd()
+        }
     }
 
     private fun verdict(ok: Boolean): String = if (ok) "达标" else "未达标"
@@ -329,8 +349,16 @@ internal class UiFrameSampler {
         /** 超过这个毫秒数的帧算长帧，逐条记录用于归因。 */
         const val LONG_FRAME_MS = 100f
 
-        /** 导出时保留的最近样本数。 */
-        const val MAX_RECENT_SAMPLES = 12
+        /**
+         * 导出时保留的最近样本数。
+         *
+         * 12 太少了：会话前段最差的那段（点歌 + 连续切歌）会被直接丢掉，
+         * 摘要只反映「最近状态」，看起来永远比实际好。40 个窗口 = 200 秒。
+         */
+        const val MAX_RECENT_SAMPLES = 40
+
+        /** 摘要里「最近 N 窗」对比口径的窗口数（与上一轮口径保持一致）。 */
+        const val RECENT_TAIL_SAMPLES = 12
     }
 }
 

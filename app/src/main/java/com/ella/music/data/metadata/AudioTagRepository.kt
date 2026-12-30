@@ -102,6 +102,16 @@ class AudioTagRepository(
     private val tagsCache = LruCache<String, AudioTagInfo>(64)
     private val qualityCache = LruCache<String, AudioQualityInfo>(64)
 
+    /**
+     * 读取音质失败的路径：负缓存，避免同一个读不出来的文件被反复重试。
+     *
+     * 车机的 SAF 路径（content://）用 MediaExtractor 打开必然失败，
+     * 而失败时不会写 qualityCache，于是每次访问都重新开一次解封装器、
+     * 重新抛一次异常、重新打一遍堆栈：既刷日志又持续占 CPU。
+     * 失败一次就记住，之后直接返回 null。
+     */
+    private val qualityFailedCache = LruCache<String, Boolean>(64)
+
     suspend fun readTags(path: String, contentStamp: String? = null): AudioTagInfo? = withContext(Dispatchers.IO) {
         val key = cacheKey(path, contentStamp) ?: return@withContext null
         tagsCache.get(key)?.let { return@withContext it }
@@ -168,6 +178,8 @@ class AudioTagRepository(
     fun readQualityInfoBlocking(path: String): AudioQualityInfo? {
         val key = cacheKey(path) ?: return null
         qualityCache.get(key)?.let { return it }
+        // 已经确认读不出来（SAF 路径等）：直接返回，不再重复开解封装器、重复抛异常。
+        if (qualityFailedCache.get(key) == true) return null
         val wavMetadata = WavMetadataReader.read(path)
         val quality = runCatching {
             val extractor = MediaExtractor()
@@ -204,6 +216,10 @@ class AudioTagRepository(
             Log.w(TAG, "Failed to read quality info for $path", it)
             wavMetadata?.takeIf { metadata -> metadata.hasQuality }?.toAudioQualityInfo()
         }
+        if (quality == null) {
+            // 记下失败：同一个文件下次直接跳过，不再重复探一次。
+            qualityFailedCache.put(key, true)
+        }
         return quality?.also { qualityCache.put(key, it) }
     }
 
@@ -213,6 +229,7 @@ class AudioTagRepository(
         lyricsCache.remove(key)
         tagsCache.remove(key)
         qualityCache.remove(key)
+        qualityFailedCache.remove(key)
         for (bitmapKey in coverBitmapCache.snapshot().keys) {
             if (bitmapKey.startsWith("$key:")) coverBitmapCache.remove(bitmapKey)
         }
@@ -224,6 +241,7 @@ class AudioTagRepository(
         lyricsCache.evictAll()
         tagsCache.evictAll()
         qualityCache.evictAll()
+        qualityFailedCache.evictAll()
     }
 
     private suspend fun <T> readWithFallback(

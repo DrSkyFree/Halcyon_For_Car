@@ -431,9 +431,41 @@ object AppLogStore {
                         " MB/分钟（回收量合计 " + String.format(Locale.US, "%.0f", freedMb) +
                         "MB / 覆盖 " + String.format(Locale.US, "%.0f", spanSeconds) + " 秒）"
                 )
+                // logcat 缓冲是滚动窗口：这里只覆盖会话末段，早期窗口没有 GC 记录。
+                // 不说清楚的话，看分析者会把「早期没有 GC 行」误读成「早期没有 GC」。
+                appendLine(
+                    "GC 可见窗口=" + String.format(Locale.US, "%.0f", spanSeconds) +
+                        " 秒（logcat 缓冲已滚动，早于该区间的 GC 记录不在本包内，" +
+                        "不可据此判断那一段有没有 GC）"
+                )
+                val pausedUs = lines.mapNotNull { line ->
+                    Regex("paused ([\\d.]+)(us|ms)").find(line)?.let { m ->
+                        val v = m.groupValues[1].toDoubleOrNull() ?: return@let null
+                        if (m.groupValues[2] == "ms") v * 1000.0 else v
+                    }
+                }
+                if (pausedUs.isNotEmpty()) {
+                    appendLine(
+                        "GC 暂停(paused) 均=" + String.format(Locale.US, "%.0f", pausedUs.average()) +
+                            "us  最大=" + String.format(Locale.US, "%.0f", pausedUs.max()) +
+                            "us  -> 主线程几乎不被停住，GC 的代价是占用 CPU 而非冻结界面"
+                    )
+                }
+                val freedObjects = lines.sumOf { line ->
+                    Regex("freed ([0-9]+)[(]").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                }
+                if (freedObjects > 0L) {
+                    appendLine(
+                        "GC 释放对象数=" + freedObjects +
+                            "  约 " + String.format(Locale.US, "%.0f", freedObjects / spanSeconds) +
+                            " 对象/秒  平均对象 " +
+                            String.format(Locale.US, "%.1f", freedMb * 1048576.0 / freedObjects) + " 字节"
+                    )
+                }
             } else {
                 appendLine("（GC 时间戳不足，无法计算频率与分配速率）")
             }
+            appendLine("（以下为 GC 原始记录，与上方 System logcat 段内容重复；计数请以上面的 GC 次数为准）")
             lines.takeLast(20).forEach { appendLine(it.trim()) }
         }.trimEnd()
     }
