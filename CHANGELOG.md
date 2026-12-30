@@ -1,4 +1,34 @@
-# 0.2.77：横屏 CoverFlow 封面墙升级（移植 Vinyl 3D 唱片架）
+# 0.2.78：横屏样式改名 + CoverFlow 去倒影改 mini 歌词 + 修复音频电平显示
+
+中文更新日志
+
+### 变更
+
+- **横屏样式更名**：「平板/大屏自适应播放页」改为「左右双栏显示」，「CoverFlow 封面墙微调」改为「CoverFlow设置」，名称更直白。
+- **切到 CoverFlow 封面墙时自动关闭播放页可视化**：封面墙本身就是主视觉，可视化叠在上面既抢注意力又吃 CPU；切过去时自动关掉（用户之后仍可手动打开）。
+- **封面墙去掉封面倒影**：倒影是平面播放页的元素，在立体书架里会和两侧侧翻的封面打架，还要额外再加载一张封面位图。现在封面下方那块位置改放 **mini 歌词（单行）**。
+- **mini 歌词颜色随背景动态变化**：背景是随封面主色变化的深色渐变，写死白字在浅色封面上会看不清；现在按背景亮度动态选深色或浅色字，并保证与背景的亮度差足够大。
+- **修复音频诊断的电平显示**：输出峰值与 RMS 之前取「最后一次测量值」，而音频缓冲喂满后管道会空，最后一次测量往往是 0，导出包里一直显示「峰值 0.000 / RMS 0.000」看不出真实电平；现在峰值取会话内最大值、RMS 取累计均值。
+
+### 说明
+
+- mini 歌词沿用现有的歌词数据与选中行，只换呈现位置与排版，不新增任何歌词来源。
+- 底部整块歌词在封面墙模式下不再重复显示（mini 歌词已经占了封面下方的位置）。
+
+English changelog
+
+### Changes
+
+- **Clearer landscape style names**: "平板/大屏自适应播放页" becomes "左右双栏显示", and "CoverFlow 封面墙微调" becomes "CoverFlow设置".
+- **The visualizer now turns itself off when you switch to the CoverFlow wall**: the wall is the main visual already, so the visualizer on top of it both fights for attention and burns CPU. It is switched off on entering; you can still turn it back on manually.
+- **The cover reflection is gone from the wall**: a reflection belongs to the flat player page, fights with the tilted side covers in a 3D shelf, and costs one more cover bitmap to decode. The space below the cover now carries a **single-line mini lyric** instead.
+- **Mini lyric colour follows the background**: the backdrop is a dark gradient derived from the cover's dominant colour, so a fixed white text disappears on a light cover. The colour is now chosen from the background luminance with a guaranteed contrast margin.
+- **Fixed the audio level readout**: output peak and RMS used to show the last measurement, and since the audio pipe drains once the buffer is full, that measurement is usually 0 — the bundle always printed "峰值 0.000 / RMS 0.000". Peak is now the session maximum and RMS the running average.
+
+### Notes
+
+- The mini lyric reuses the existing lyric data and active line; only its placement and layout changed, no new lyric source was added.
+- The full lyric block at the bottom no longer duplicates the mini lyric while the wall is active.# 0.2.77：横屏 CoverFlow 封面墙升级（移植 Vinyl 3D 唱片架）
 
 中文更新日志
 

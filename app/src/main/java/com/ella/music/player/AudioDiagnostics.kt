@@ -70,6 +70,10 @@ internal object AudioDiagnostics {
     @Volatile
     private var clippedSamples = 0L
 
+    /** RMS 累计值与样本数：RMS 取会话内均值而不是最后一次测量。 */
+    private var rmsSum = 0f
+    private var rmsCount = 0
+
     /** EQ 主增益（dB）。 */
     @Volatile
     private var eqMasterGainDb = 0f
@@ -109,8 +113,15 @@ internal object AudioDiagnostics {
      * 避免在音频线程上分摊额外开销。
      */
     fun noteOutputLevel(peak: Float, rms: Float, clipped: Long) {
-        outputPeak = peak
-        outputRms = rms
+        // 峰值取会话内最大值，RMS 取累计均值。
+        // 音频缓冲喂满后管道会空，最后一次测量往往是 0；
+        // 直接覆盖会让导出包永远显示「峰值 0.000」，看不出真实电平。
+        if (peak > outputPeak) outputPeak = peak
+        if (rms > 0f) {
+            rmsSum += rms
+            rmsCount += 1
+            outputRms = rmsSum / rmsCount
+        }
         clippedSamples += clipped
     }
 
@@ -158,6 +169,8 @@ internal object AudioDiagnostics {
         outputPeak = 0f
         outputRms = 0f
         clippedSamples = 0L
+        rmsSum = 0f
+        rmsCount = 0
     }
 
     /**

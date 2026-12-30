@@ -152,6 +152,9 @@ internal fun LandscapeCoverPlaybackOverlay(
     var hideNeighborCovers by remember(songKey, hideNeighborCoversInitially) {
         mutableStateOf(hideNeighborCoversInitially)
     }
+    // 有歌词时启用封面墙下方的 mini 歌词槽：封面墙去掉了倒影，
+    // 原本倒影的位置空出来放歌词，底部就不必再铺一整块歌词。
+    val coverFlowLyricSlot = !hideNeighborCovers && lyrics.isNotEmpty()
     LaunchedEffect(coverControlsVisible, coverControlsInteraction) {
         if (coverControlsVisible) {
             delay(2_000L)
@@ -272,6 +275,13 @@ internal fun LandscapeCoverPlaybackOverlay(
                                 coverControlsVisible = true
                                 coverControlsInteraction++
                             },
+                            // 封面墙模式：原本倒影的位置改放 mini 歌词（单行）。
+                            reflectionLyric = {
+                                CoverFlowMiniLyric(
+                                    lyric = lyrics.getOrNull(currentLyricIndex),
+                                    background = palette.bottom,
+                                )
+                            },
                             centerOverlay = if (coverControlsVisible) {
                                 {
                                     Box(
@@ -311,7 +321,8 @@ internal fun LandscapeCoverPlaybackOverlay(
             if (!hideNeighborCovers) {
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            if (!hideNeighborCovers && lyrics.isNotEmpty()) {
+            // 封面墙模式下 mini 歌词已经占了封面下方的位置，底部不再重复铺一份歌词。
+            if (!hideNeighborCovers && lyrics.isNotEmpty() && !coverFlowLyricSlot) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

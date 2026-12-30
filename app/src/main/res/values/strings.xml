@@ -831,8 +831,8 @@
     <string name="settings_player_title_position_above_cover">封面上方</string>
     <string name="settings_player_landscape_style">默认横屏播放样式</string>
     <string name="settings_player_landscape_style_summary">横屏播放样式：%1$s</string>
-    <string name="settings_player_landscape_style_wide">平板/大屏自适应播放页</string>
-    <string name="settings_player_coverflow">CoverFlow 封面墙微调</string>
+    <string name="settings_player_landscape_style_wide">左右双栏显示</string>
+    <string name="settings_player_coverflow">CoverFlow设置</string>
     <string name="settings_player_coverflow_summary">调整横屏封面墙的侧翻角、中心前凸、滑动弹性与远端可见性</string>
     <string name="settings_player_coverflow_tilt">封面侧翻角</string>
     <string name="settings_player_coverflow_tilt_summary">两侧封面绕纵轴侧翻的角度；0 度为纯平面，48 度为默认</string>

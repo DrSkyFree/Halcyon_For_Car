@@ -92,6 +92,8 @@ internal fun LandscapeCoverStack(
     coverWidthFraction: Float = 0.30f,
     onCenterCoverClick: (() -> Unit)? = null,
     centerOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    /** 封面墙模式下替代倒影的 mini 歌词（单行）。为空则仍画倒影。 */
+    reflectionLyric: (@Composable BoxScope.() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val songs = remember(playlist, currentSong) { playlist.ifEmpty { listOfNotNull(currentSong) } }
@@ -216,8 +218,13 @@ internal fun LandscapeCoverStack(
             Box(modifier = if (isCenter && onCenterCoverClick != null)
                 coverModifier.playerNoIndicationClick(onCenterCoverClick) else coverModifier,
                 contentAlignment = Alignment.Center) {
-                LandscapeCoverReflection(itemSong, embeddedCover.takeIf { isCurrent },
-                    cornerRadius = 14.dp, alpha = 0.28f)
+                // 封面墙模式不画倒影：倒影是平面页的元素，在立体书架里会
+                // 和两侧侧翻的封面打架，而且要额外再加载一张封面位图。
+                // 原本倒影所在的位置改放 mini 歌词（由调用方提供）。
+                if (reflectionLyric == null) {
+                    LandscapeCoverReflection(itemSong, embeddedCover.takeIf { isCurrent },
+                        cornerRadius = 14.dp, alpha = 0.28f)
+                }
                 Box(Modifier.matchParentSize().playerMorphArtwork(enabled = isCenter).clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                     LandscapeStackCoverImage(itemSong, embeddedCover.takeIf { isCurrent }, Modifier.fillMaxSize())

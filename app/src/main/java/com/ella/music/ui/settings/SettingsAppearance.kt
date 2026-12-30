@@ -210,58 +210,53 @@ internal fun SettingsAppearanceSection(
         SettingsCardGroup {
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_coverflow_tilt) {
-                SettingsFloatSliderPreference(
-                    title = stringResource(R.string.settings_player_coverflow_tilt),
-                    summary = stringResource(R.string.settings_player_coverflow_tilt_summary),
-                    value = coverFlowTilt.toFloat(),
-                    valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_TILT.toFloat()..
-                        SettingsManager.MAX_PLAYER_COVERFLOW_TILT.toFloat(),
-                    steps = 0,
-                    decimalPlaces = 0,
-                    valueText = stringResource(R.string.settings_player_coverflow_tilt_value, coverFlowTilt),
-                    onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowTilt(it.roundToInt()) } }
-                )
-            }
-            // search-anchor:end
+            SettingsFloatSliderPreference(
+                title = stringResource(R.string.settings_player_coverflow_tilt),
+                summary = stringResource(R.string.settings_player_coverflow_tilt_summary),
+                value = coverFlowTilt.toFloat(),
+                valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_TILT.toFloat()..
+                    SettingsManager.MAX_PLAYER_COVERFLOW_TILT.toFloat(),
+                steps = 0,
+                decimalPlaces = 0,
+                valueText = stringResource(R.string.settings_player_coverflow_tilt_value, coverFlowTilt),
+                onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowTilt(it.roundToInt()) } }
+            )
+            } // search-anchor:end
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_coverflow_depth) {
-                SettingsFloatSliderPreference(
-                    title = stringResource(R.string.settings_player_coverflow_depth),
-                    summary = stringResource(R.string.settings_player_coverflow_depth_summary),
-                    value = coverFlowDepth.toFloat(),
-                    valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_DEPTH.toFloat()..
-                        SettingsManager.MAX_PLAYER_COVERFLOW_DEPTH.toFloat(),
-                    steps = 0,
-                    decimalPlaces = 0,
-                    valueText = stringResource(R.string.settings_player_coverflow_depth_value, coverFlowDepth),
-                    onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowDepth(it.roundToInt()) } }
-                )
-            }
-            // search-anchor:end
+            SettingsFloatSliderPreference(
+                title = stringResource(R.string.settings_player_coverflow_depth),
+                summary = stringResource(R.string.settings_player_coverflow_depth_summary),
+                value = coverFlowDepth.toFloat(),
+                valueRange = SettingsManager.MIN_PLAYER_COVERFLOW_DEPTH.toFloat()..
+                    SettingsManager.MAX_PLAYER_COVERFLOW_DEPTH.toFloat(),
+                steps = 0,
+                decimalPlaces = 0,
+                valueText = stringResource(R.string.settings_player_coverflow_depth_value, coverFlowDepth),
+                onValueChange = { scope.launch { settingsManager.setPlayerCoverFlowDepth(it.roundToInt()) } }
+            )
+            } // search-anchor:end
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_coverflow_elastic) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_player_coverflow_elastic),
-                    summary = stringResource(R.string.settings_player_coverflow_elastic_summary),
-                    checked = coverFlowElastic,
-                    onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowElastic(it) } }
-                )
-            }
-            // search-anchor:end
+            SwitchPreference(
+                title = stringResource(R.string.settings_player_coverflow_elastic),
+                summary = stringResource(R.string.settings_player_coverflow_elastic_summary),
+                checked = coverFlowElastic,
+                onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowElastic(it) } }
+            )
+            } // search-anchor:end
             // search-anchor:start
             SettingsSearchAnchor(R.string.settings_player_coverflow_visible_gate) {
-                SwitchPreference(
-                    title = stringResource(R.string.settings_player_coverflow_visible_gate),
-                    summary = stringResource(R.string.settings_player_coverflow_visible_gate_summary),
-                    checked = coverFlowVisibleGate,
-                    onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowVisibleGate(it) } }
-                )
-            }
-            // search-anchor:end
+            SwitchPreference(
+                title = stringResource(R.string.settings_player_coverflow_visible_gate),
+                summary = stringResource(R.string.settings_player_coverflow_visible_gate_summary),
+                checked = coverFlowVisibleGate,
+                onCheckedChange = { scope.launch { settingsManager.setPlayerCoverFlowVisibleGate(it) } }
+            )
+            } // search-anchor:end
         }
         return
     }
-
     if (page == APPEARANCE_PAGE_VISUALIZER) {
         // 「更多操作 > 可视化设置」弹窗里的全部选项与操作，在这里做详细设置。
         val visualizerEnabled by settingsManager.audioVisualizerEnabled.collectAsState(initial = false)
@@ -1173,7 +1168,16 @@ internal fun SettingsAppearanceSection(
                     selectedIndex = selectedPlayerLandscapeStyle,
                     onSelectedIndexChange = { index ->
                         playerLandscapeStyleOptions.getOrNull(index)?.first?.let { style ->
-                            scope.launch { settingsManager.setPlayerLandscapeStyle(style) }
+                            scope.launch {
+                                settingsManager.setPlayerLandscapeStyle(style)
+                                // 切到 CoverFlow 封面墙时默认关掉播放页可视化：
+                                // 封面墙本身已经是主视觉，两个动效叠在一起既抢注意力又吃 CPU。
+                                if (style == SettingsManager.PLAYER_LANDSCAPE_STYLE_COVER_FLOW &&
+                                    audioVisualizerEnabled
+                                ) {
+                                    settingsManager.setAudioVisualizerEnabled(false)
+                                }
+                            }
                         }
                     }
                 )
