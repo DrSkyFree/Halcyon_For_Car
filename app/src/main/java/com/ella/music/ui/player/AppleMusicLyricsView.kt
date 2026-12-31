@@ -314,15 +314,29 @@ internal fun AppleMusicLyricsView(
             return@LaunchedEffect
         }
         var lastFrameNs = 0L
+        // 真实位置来自 MediaController（跨进程 Binder 调用）。
+        // 车机实测：每帧问一次会把帧时间顶到 25~40ms（刚过掉帧阈值），
+        // 而 CPU 只有 54%、堆稳定 —— 瓶颈就是这每帧一次的 IPC。
+        // 所以按固定间隔读一次真实位置，帧间用本地时钟插值推算：
+        // Binder 调用从每秒 60 次降到 10 次，歌词扫光观感不变。
+        var anchorWallMs = android.os.SystemClock.elapsedRealtime()
+        var anchorPositionMs = latestCurrentPositionMs
+        var lastLiveSampleMs = 0L
         while (true) {
             val frameNs = withFrameNanos { it }
-            // PlayerScreen's progress value is throttled to 250 ms for ordinary UI. Using it
-            // with a 150 ms interpolation ceiling freezes the sweep between every two ticks.
-            // MediaController's getter maintains its own real-time position (including speed,
-            // buffering and seeks); this does not run the ViewModel's heavyweight update loop.
-            val livePosition = latestLivePositionProvider?.invoke()
-            val sampled = livePosition ?: latestCurrentPositionMs
+            val now = android.os.SystemClock.elapsedRealtime()
             val playing = latestPlaying
+            val livePosition = if (now - lastLiveSampleMs >= LIVE_SAMPLE_INTERVAL_MS) {
+                lastLiveSampleMs = now
+                latestLivePositionProvider?.invoke()
+            } else {
+                null
+            }
+            if (livePosition != null) {
+                anchorWallMs = now
+                anchorPositionMs = livePosition
+            }
+            val sampled = livePosition ?: anchorPositionMs + (now - anchorWallMs)
             if (lastFrameNs == 0L) {
                 lastFrameNs = frameNs
                 smoothPositionMs = sampled
@@ -330,9 +344,12 @@ internal fun AppleMusicLyricsView(
             }
             val dtMs = (frameNs - lastFrameNs) / 1_000_000L
             lastFrameNs = frameNs
+            // 插值帧刻意传 livePositionMs = null：非空值会被当成「权威实时位置」，
+            // 再和 250ms 节流的粗采样比距离，超过 1.5 秒就判定成用户跳转而直接采纳，
+            // 插值位置与粗采样本来就可能差一秒多，那样歌词会莫名跳行。
             smoothPositionMs = lyricFramePositionMs(
                 livePositionMs = livePosition,
-                displayMs = smoothPositionMs,
+                displayMs = if (playing && livePosition == null) sampled else smoothPositionMs,
                 sampledMs = sampled,
                 frameDeltaMs = dtMs,
                 playing = playing

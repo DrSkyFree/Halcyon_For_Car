@@ -1,3 +1,34 @@
+# 0.2.79：歌词帧时钟去掉每帧跨进程调用（车机卡顿主因）
+
+中文更新日志
+
+### 变更
+
+- **歌词与进度不再每帧问一次播放器要真实位置**：真实位置来自 MediaController，是一次跨进程 Binder 调用。车机上一次 IPC 就够吃掉半个帧预算，而这条调用原本发生在**每一帧**里。
+  - 改为**每 100ms 读一次真实位置，帧间用本地时钟插值推算**；
+  - 跨进程调用从每秒 60 次降到 10 次；
+  - 歌词扫光观感不变（插值误差不超过 100ms，肉眼不可见）。
+- **插值帧不再误判成「用户跳转」**：本地插值出来的位置与 250ms 节流的粗采样本来就可能差一秒以上，之前会被当成跳转而直接采纳，歌词偶尔莫名跳行；现在插值帧走本地平滑分支，位置按帧间隔稳步推进。
+
+### 说明
+
+- **这是车机实测定位到的主因**：播放页稳定在 28~39fps、每帧 25~40ms（刚过 25ms 掉帧阈值），但 CPU 只有 54%、堆稳定 49MB、输入延迟中位 2ms、跳转首帧 0ms。资源都不紧张，只有「每帧多做一次 IPC」能解释这个稳定的帧时间上限。
+- 改动只涉及歌词/进度的时间来源，不改播放、不改歌词内容、不改界面。
+
+English changelog
+
+### Changes
+
+- **Lyrics and progress no longer ask the player for the real position every frame**: the real position comes from MediaController, which is a cross-process Binder call. One IPC is enough to eat half a frame budget on this head unit, and that call used to happen **on every frame**.
+  - The real position is now read **every 100 ms, with local-clock interpolation in between**;
+  - cross-process calls drop from 60 per second to 10;
+  - the karaoke sweep looks identical (interpolation error stays under 100 ms).
+- **Interpolated frames are no longer mistaken for a seek**: an interpolated position can easily differ from the 250 ms-throttled coarse sample by more than a second, and that used to be adopted as a seek, making the lyrics jump lines at random. Interpolated frames now take the local smoothing path and advance steadily frame by frame.
+
+### Notes
+
+- **This is the root cause identified by measurement on the head unit**: the player page sits at a stable 28~39 fps with 25~40 ms frames (just past the 25 ms jank threshold), yet CPU is only 54%, heap is steady at 49 MB, input latency is 2 ms at the median and navigation first frame is 0 ms. Nothing is resource-starved — only "one extra IPC per frame" explains that stable frame-time ceiling.
+- The change touches only where the lyric/progress clock gets its time. Playback, lyric content and the UI are unchanged.
 # 0.2.78：横屏样式改名 + CoverFlow 去倒影改 mini 歌词 + 修复音频电平显示
 
 中文更新日志
