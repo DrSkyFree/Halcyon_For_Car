@@ -572,6 +572,8 @@ private fun AppleMusicKaraokeWord(
     // cheap layer-only motion.
     val lineGeometry = remember { KaraokeLineGeometry() }
     val glyphLayout = remember { KaraokeGlyphLayout() }
+    // 遮罩与画笔复用缓存：见 KaraokeBrushCache 的说明。
+    val brushCache = remember { KaraokeBrushCache() }
     val rubyContent: @Composable () -> Unit = {
         if (ruby.isNotBlank() && rubyStyle != null) {
             val tracking = when {
@@ -670,7 +672,8 @@ private fun AppleMusicKaraokeWord(
                 glowColor = glowColor,
                 glowRadius = glowRadius,
                 rainbowEnabled = rainbowEnabled,
-                lineGeometry = lineGeometry
+                lineGeometry = lineGeometry,
+                brushCache = brushCache
             )
             rubyContent()
         }
@@ -740,6 +743,82 @@ private class KaraokeGlyphLayout {
 }
 
 /**
+ * 卡拉OK 遮罩与渐变画笔的复用缓存。
+ *
+ * 扫光进度每帧都在变，原实现每帧都新建停靠点数组和 Brush：在车机的小堆上，
+ * 这一个歌词行每秒就能造出几百个短命对象，整屏歌词一起滚时 GC 立刻被压满。
+ * 这里按「量化后的进度 + 方向 + 羽化宽度」做键，命中就复用上一次的数组与画笔；
+ * 进度量化到 1/64 步，视觉上看不出差别，但重建频率下降一到两个数量级。
+ */
+private class KaraokeBrushCache {
+    private var stopsKey: Int = Int.MIN_VALUE
+    private var stopsIsRtl: Boolean = false
+    private var stopsFeather: Float = 0f
+    private var stopsValue: Array<Pair<Float, Color>> = emptyArray()
+
+    private var maskKey: Int = Int.MIN_VALUE
+    private var maskWidth: Float = 0f
+    private var maskBrush: Brush? = null
+
+    private var glowKey: Int = Int.MIN_VALUE
+    private var glowWidth: Float = 0f
+    private var glowBrush: Brush? = null
+
+    /** 进度量化：1/64 步足够细，肉眼看不出跳变。 */
+    private fun quantize(progress: Float): Int = (progress.coerceIn(0f, 1f) * 64f).toInt()
+
+    fun stops(progress: Float, isRtl: Boolean, feather: Float): Array<Pair<Float, Color>> {
+        val key = quantize(progress)
+        if (key == stopsKey && isRtl == stopsIsRtl && feather == stopsFeather) {
+            return stopsValue
+        }
+        stopsKey = key
+        stopsIsRtl = isRtl
+        stopsFeather = feather
+        stopsValue = karaokeHaloMaskStops(progress, isRtl, feather)
+        // 停靠点变了，两种画笔都必须重建。
+        maskKey = Int.MIN_VALUE
+        glowKey = Int.MIN_VALUE
+        return stopsValue
+    }
+
+    /** 揭示遮罩画笔：与停靠点数组一一对应。 */
+    fun maskBrush(stops: Array<Pair<Float, Color>>, width: Float): Brush {
+        val key = stops.size * 1000 + stops.count { it.first > 0f }
+        if (key == maskKey && width == maskWidth) {
+            return maskBrush ?: Brush.horizontalGradient(colorStops = stops, startX = 0f, endX = width)
+        }
+        maskKey = key
+        maskWidth = width
+        maskBrush = Brush.horizontalGradient(colorStops = stops, startX = 0f, endX = width)
+        return maskBrush!!
+    }
+
+    /** 发光遮罩画笔：同样按停靠点形状缓存，但 alpha 是平方后的另一组颜色。 */
+    fun glowMaskBrush(stops: Array<Pair<Float, Color>>, padding: Int, width: Float): Brush {
+        val key = stops.size * 1000 + stops.count { it.first > 0f }
+        val end = padding + width
+        if (key == glowKey && end == glowWidth) {
+            return glowBrush ?: Brush.horizontalGradient(
+                colorStops = stops.map { (x, color) -> x to color.copy(alpha = color.alpha * color.alpha) }
+                    .toTypedArray(),
+                startX = padding.toFloat(),
+                endX = end
+            )
+        }
+        glowKey = key
+        glowWidth = end
+        glowBrush = Brush.horizontalGradient(
+            colorStops = stops.map { (x, color) -> x to color.copy(alpha = color.alpha * color.alpha) }
+                .toTypedArray(),
+            startX = padding.toFloat(),
+            endX = end
+        )
+        return glowBrush!!
+    }
+}
+
+/**
  * One karaoke unit, measured once and repainted from the playback clock.
  *
  * The previous renderer stacked up to four [BasicText] children per word and rebuilt their
@@ -764,7 +843,8 @@ private fun AppleMusicKaraokeGlyphs(
     glowColor: Color? = null,
     glowRadius: Float = 0f,
     rainbowEnabled: Boolean = false,
-    lineGeometry: KaraokeLineGeometry? = null
+    lineGeometry: KaraokeLineGeometry? = null,
+    brushCache: KaraokeBrushCache
 ) {
     val referenceMotion = LocalReferenceLyricMotion.current
     val sustainTailExtended = LocalLyricSustainTailExtended.current
@@ -804,7 +884,9 @@ private fun AppleMusicKaraokeGlyphs(
             val feather = if (referenceMotion) {
                 (30.dp.toPx() / wordWidth).coerceIn(0.15f, 1f)
             } else DefaultKaraokeFeather
-            val revealStops = karaokeHaloMaskStops(progress, isRtl, feather)
+            // 遮罩停靠点与渐变画笔每帧都会变：这里按量化后的进度缓存，
+            // 避免每帧新建数组与 Brush（车机小堆上这就是每帧垃圾的主要来源）。
+            val revealStops = brushCache.stops(progress, isRtl, feather)
 
             // Blur the already-revealed glyph, never a shadow of the complete word. Blurring
             // first exposed golden contours ahead of the pale fill, especially on CJK units.
@@ -817,9 +899,10 @@ private fun AppleMusicKaraokeGlyphs(
                 maskedGlow.record(size = IntSize(layout.size.width + padding * 2, layout.size.height * 3)) {
                     drawText(textLayoutResult = layout, color = glowColor.copy(alpha = glowColor.alpha * baseAlpha),
                         topLeft = Offset(padding.toFloat(), glyphY))
-                    drawRect(Brush.horizontalGradient(
-                        colorStops = revealStops.map { (x, color) -> x to color.copy(alpha = color.alpha * color.alpha) }.toTypedArray(),
-                        startX = padding.toFloat(), endX = padding + wordWidth), blendMode = BlendMode.DstIn)
+                    drawRect(
+                        brush = brushCache.glowMaskBrush(revealStops, padding, wordWidth),
+                        blendMode = BlendMode.DstIn
+                    )
                 }
                 withTransform({ translate(-padding.toFloat(), -glyphY) }) { drawLayer(maskedGlow) }
             }
@@ -850,10 +933,7 @@ private fun AppleMusicKaraokeGlyphs(
                     )
                     if (progress < 1f) {
                         drawRect(
-                            brush = Brush.horizontalGradient(
-                                colorStops = revealStops,
-                                startX = 0f, endX = haloWidth
-                            ),
+                            brush = brushCache.maskBrush(revealStops, haloWidth),
                             topLeft = haloBounds.topLeft, size = haloBounds.size,
                             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
                         )
@@ -942,7 +1022,7 @@ private fun AppleMusicKaraokeGlyphs(
                             drawText(textLayoutResult = layout, color = fillColor)
                         }
                         drawRect(
-                            brush = Brush.horizontalGradient(colorStops = revealStops, startX = 0f, endX = wordWidth),
+                            brush = brushCache.maskBrush(revealStops, wordWidth),
                             topLeft = Offset(0f, -layout.size.height.toFloat()),
                             size = androidx.compose.ui.geometry.Size(wordWidth, layout.size.height * 3f),
                             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn

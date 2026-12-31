@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.ella.music.data.isMediaStoreAlbumArtworkUri
 import com.ella.music.data.model.Song
 import com.ella.music.data.repository.audioExtension
@@ -117,6 +118,15 @@ fun rememberSongArtworkState(
         else -> coverUrl ?: albumArtUri
     }
 
+    // The loader lambdas must NOT take part in produceState's keys: a lambda literal is a new
+    // instance on every recomposition, so the loader restarted on every frame. That reset the
+    // resolved cover (the cover blanked and reappeared) and re-ran the IO decode each time,
+    // which is exactly the short-lived-object storm seen on the head unit.
+    // rememberUpdatedState keeps one stable holder whose value always points at the latest
+    // lambda, so the loader identity stays constant while the song changes.
+    val stableLoadCoverArt = rememberUpdatedState(loadCoverArt)
+    val stableLoadOriginalCoverArt = rememberUpdatedState(loadOriginalCoverArt)
+
     // Changing produceState's inputs restarts its loader but retains the remembered value.
     // A different song needs a fresh state before the mini player paints its next frame.
     val state = androidx.compose.runtime.key(cacheKey) {
@@ -137,7 +147,6 @@ fun rememberSongArtworkState(
             albumArtUri,
             cacheFamily,
             shouldTryEmbedded,
-            loadOriginalCoverArt,
             cacheVariant
         ) {
             val currentSong = song
@@ -150,13 +159,15 @@ fun rememberSongArtworkState(
                     runCatching {
                         // 迷你播放器 / 播放页的封面必须立刻出现，不能排在
                         // 滚动与扫描的闸门后面；曲库列表的小图则可以等。
+                        val originalLoader = stableLoadOriginalCoverArt.value
+                        val coverLoader = stableLoadCoverArt.value
                         if (usage == ArtworkUsage.MiniPlayer) {
                             CoverLoadLimiter.runPriority {
-                                loadOriginalCoverArt?.invoke(currentSong) ?: loadCoverArt?.invoke(currentSong)
+                                originalLoader?.invoke(currentSong) ?: coverLoader?.invoke(currentSong)
                             }
                         } else {
                             CoverLoadLimiter.run {
-                                loadOriginalCoverArt?.invoke(currentSong) ?: loadCoverArt?.invoke(currentSong)
+                                originalLoader?.invoke(currentSong) ?: coverLoader?.invoke(currentSong)
                             }
                         }
                     }.getOrNull()

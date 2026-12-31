@@ -1,3 +1,35 @@
+# 0.2.81：未开强制全屏时自动避让状态栏与 Dock，封面闪烁与分配风暴修复
+
+中文更新日志
+
+### 变更
+
+- **未开启强制全屏时，自动避让上边状态栏与下面 Dock 各 7%**：车机 ROM 把状态栏和底部 Dock 做成固定层，WindowInsets 在这台机器上不可靠。现在只要没开「强制全屏」，应用就会自动留出上下各 7% 的安全区——歌词不再被底部 Dock 裁掉半行，设置页内容也不再压到 Dock 上。
+- **用户边距可以更大，但不会被压到自动避让之下**：设置里的「上边距 / 下边距」仍可自由调大（留更多空白），但调到 0 也仍会保留 7% 的自动避让下限。
+- **左右双栏播放页的歌词底部再多留一段**：歌词面板底部安全区从 72dp 增加到 100dp，最后一行歌词不会压在 Dock 上。
+- **封面滑动选中后不再短暂消失再出现**：根因是封面加载器每次重组都是新实例，被当成「换了歌」从而重置封面并重新解码。现在加载器引用保持稳定，换歌时封面直接接上，不会闪。
+- **卡拉OK 歌词扫光不再每帧新建渐变画笔**：扫光进度每帧都在变，原实现每帧都重建停靠点数组和 Brush，整屏歌词一起滚时每秒能造出几百个短命对象。现在按量化后的进度缓存复用，视觉无差别。
+
+### 说明
+
+- 车机日志（20261231-182541）显示：可见窗口内 GC 触发 45 次、释放约 1381 万个对象，平均对象仅 19.7 字节——典型的「大量极小的短命对象」风暴。GC 暂停中位数只有几百微秒，说明主线程没被冻结，代价体现在 CPU 占用上（均值 116%、峰值 172%）。
+- 本轮针对两条最主要的分配来源做了收敛：封面加载器的重复重启（每次都重跑一次 IO 解码），以及卡拉OK 扫光的逐帧画笔重建。
+- 设置页此前已在 0.2.81 前完成三项缓存收敛：下拉框条目表、边距档位表、分辨率预设文案。
+
+English changelog
+
+### Changes
+
+- **The head unit now avoids the status bar and the Dock automatically (7% each) unless full screen is forced**: the ROM renders the status bar and the bottom Dock as fixed layers and does not report usable insets. Whenever "Force full screen" is off, the app now reserves 7% of the screen height at the top and at the bottom, so the lyric is no longer clipped by the Dock and settings content never sits under it.
+- **Margins may grow but never shrink below the automatic avoidance**: the top/bottom margin settings can still be raised for extra breathing room, but setting them to 0 keeps the 7% automatic reserve.
+- **The two-column player's lyric pane keeps a larger bottom safe area**: its bottom padding goes from 72 dp to 100 dp, so the last lyric line no longer lands under the Dock.
+- **The cover no longer vanishes and reappears after swiping and selecting**: the artwork loader produced a new instance on every recomposition, which was treated as "a different song" and reset the cover, forcing a re-decode. The loader reference is now stable, so the cover continues seamlessly across songs.
+- **The karaoke sweep no longer builds a new gradient brush every frame**: the sweep progress changes every frame, and the previous renderer rebuilt the stop array and the brush each time, producing hundreds of short-lived objects per second while a lyric line scrolled. The stops and brushes are now cached against a quantised progress value, with no visible difference.
+
+### Notes
+
+- The head unit log (20261231-182541) shows 45 GCs inside the visible window, freeing about 13.8 million objects averaging only 19.7 bytes each - the signature of a storm of very small short-lived objects. GC pauses stayed in the hundreds of microseconds, so the main thread was never frozen; the cost showed up as CPU load (116% average, 172% peak).
+- This release converges the two largest allocation sources found: the artwork loader restarting on every recomposition (re-running the IO decode each time) and the karaoke sweep rebuilding its brush every frame.
 # 0.2.80：CoverFlow 播放页封面与迷你歌词整体上移
 
 中文更新日志

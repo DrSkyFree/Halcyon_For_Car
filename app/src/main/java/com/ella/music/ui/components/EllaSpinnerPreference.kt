@@ -56,20 +56,26 @@ internal fun EllaSpinnerPreference(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
-    EllaSpinnerEntriesPreference(
-        entries = listOf(
+    // 条目只在内容或选中项变化时才重建：每次重组都重建会制造大量短命对象，
+    // 车机小堆上这就是 GC 风暴的来源。
+    val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
+    val entries = remember(items, selectedIndex) {
+        listOf(
             DropdownEntry(
                 items = items.mapIndexed { index, item ->
                     item.copy(
                         selected = index == selectedIndex,
                         onClick = {
-                            onSelectedIndexChange?.invoke(index)
+                            currentOnSelectedIndexChange?.invoke(index)
                             item.onClick?.invoke()
                         },
                     )
                 }
             )
-        ),
+        )
+    }
+    EllaSpinnerEntriesPreference(
+        entries = entries,
         title = title,
         modifier = modifier,
         titleColor = titleColor,

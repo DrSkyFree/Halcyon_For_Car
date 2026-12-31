@@ -66,6 +66,33 @@ class DisplayCompatibilityTest {
     }
 
     @Test
+    fun carAutoAvoidKeepsSevenPercentForStatusBarAndDock() {
+        // 车机 ROM 把状态栏与底部 Dock 做成固定层：未开启强制全屏时，
+        // 上下各自动避让 7%，用户把边距调到 0 也不能突破这个下限。
+        val auto = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
+        assertEquals(7, auto)
+        assertEquals(7, DisplayCompatibility.effectiveMarginPercent(0, auto))
+        assertEquals(7, DisplayCompatibility.effectiveMarginPercent(7, auto))
+        // 用户想留更多空白时按用户设置走。
+        assertEquals(15, DisplayCompatibility.effectiveMarginPercent(15, auto))
+        // 全屏时不自动避让（内容就是要铺满整屏）。
+        assertEquals(0, DisplayCompatibility.effectiveMarginPercent(0, 0))
+    }
+
+    @Test
+    fun carPresetReservesStatusBarAndDockEqually() {
+        val preset = DisplaySettingsStore.presetFor(DeviceProfile.CAR_LANDSCAPE)
+        assertEquals(
+            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
+            preset.marginTopPercent
+        )
+        assertEquals(
+            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
+            preset.marginBottomPercent
+        )
+    }
+
+    @Test
     fun fontScaleAloneIsNeverReduced() {
         assertEquals(1.75f, DisplayCompatibility.resolveFontScale(1f, 175, 1f), 0.001f)
         assertEquals(1.0f, DisplayCompatibility.resolveFontScale(1f, 100, 1f), 0.001f)

@@ -157,12 +157,20 @@ internal fun SettingsAppearanceSection(
             profile = displaySettings.deviceProfile
         )
     }
-    val resolutionAdaptPresetLabels = listOf(
-        stringResource(R.string.settings_resolution_adapt_preset_default),
-        stringResource(R.string.settings_resolution_adapt_preset_car_landscape),
-        stringResource(R.string.settings_resolution_adapt_preset_car_real),
-        stringResource(R.string.settings_resolution_adapt_preset_car_high_density)
-    )
+    // 标签先取出来再缓存：直接 listOf(...) 每次重组都是新列表，
+    // 下面的 remember 一直失效，预设项也就跟着每次重建。
+    val presetDefaultLabel = stringResource(R.string.settings_resolution_adapt_preset_default)
+    val presetCarLandscapeLabel = stringResource(R.string.settings_resolution_adapt_preset_car_landscape)
+    val presetCarRealLabel = stringResource(R.string.settings_resolution_adapt_preset_car_real)
+    val presetHighDensityLabel = stringResource(R.string.settings_resolution_adapt_preset_car_high_density)
+    val resolutionAdaptPresetLabels = remember(
+        presetDefaultLabel,
+        presetCarLandscapeLabel,
+        presetCarRealLabel,
+        presetHighDensityLabel
+    ) {
+        listOf(presetDefaultLabel, presetCarLandscapeLabel, presetCarRealLabel, presetHighDensityLabel)
+    }
     val resolutionAdaptPresetEntries = remember(resolutionAdaptPresetLabels) {
         resolutionAdaptPresetLabels.map { DropdownItem(title = it) }
     }

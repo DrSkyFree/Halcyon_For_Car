@@ -292,7 +292,9 @@ internal fun LandscapeStackCoverImage(
         usage = ArtworkUsage.MiniPlayer,
         showDefaultWhenMissing = false
     )
-    val coverModel = embeddedCover ?: artworkState.model
+    // 封面墙自己那份封面优先：它按歌曲缓存，换歌时不会先空一帧再出现；
+    // 播放器的 embeddedCover 只在封面墙那份还没解出来时兜底。
+    val coverModel = artworkState.model ?: embeddedCover
     if (coverModel != null) {
         SafeCoverImage(
             model = coverModel,

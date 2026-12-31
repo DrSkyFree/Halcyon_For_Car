@@ -174,8 +174,9 @@ class DisplaySettingsStore(private val context: Context) {
         fun presetFor(profile: DeviceProfile): DisplaySettings =
             DisplaySettings(
                 deviceProfile = profile,
-                marginTopPercent = 7,
-                marginBottomPercent = 0,
+                marginTopPercent = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
+                // 底部 Dock 是固定层：与状态栏对称留 7%，播放页歌词才不会被裁掉。
+                marginBottomPercent = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
                 marginLeftPercent = 0,
                 marginRightPercent = 0,
                 fullscreen = false

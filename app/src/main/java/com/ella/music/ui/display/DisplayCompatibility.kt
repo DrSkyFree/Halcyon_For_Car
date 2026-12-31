@@ -19,6 +19,24 @@ package com.ella.music.ui.display
 object DisplayCompatibility {
 
     /**
+     * 车机固定层的自动避让百分比（上下各 7%）。
+     *
+     * 车机 ROM 把状态栏与底部 Dock 做成固定层，WindowInsets 在这台机器上不可靠：
+     * 未开启强制全屏时，应用必须自动给上边状态栏与下面 Dock 各留 7%，
+     * 否则播放页的歌词会被底部 Dock 裁掉半行（实测 1920x990 的车机屏）。
+     */
+    const val CAR_AUTO_AVOID_PERCENT = 7
+
+    /**
+     * 有效边距百分比：用户设定值与自动避让下限取大者。
+     *
+     * 用户可以把边距调得更大（留更多空白），但不能调到比自动避让更小，
+     * 否则内容会被固定层盖住。
+     */
+    fun effectiveMarginPercent(userPercent: Int, autoAvoidPercent: Int): Int =
+        if (autoAvoidPercent <= 0) userPercent else maxOf(userPercent, autoAvoidPercent)
+
+    /**
      * 文本总倍率上限（字号 × 界面缩放）。
      *
      * 取值等于「字体大小」滑杆的最大值 175%：单独设置字号时不会被削减，

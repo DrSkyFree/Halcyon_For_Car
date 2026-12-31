@@ -1561,9 +1561,9 @@
     <string name="car_display_zoom_effective_summary">请求 %1$d%%，当前设备实际生效 %2$d%%（总量受分辨率适配上限约束）</string>
     <string name="car_display_margin_group">屏幕边距</string>
     <string name="car_display_margin_top">上边距</string>
-    <string name="car_display_margin_top_summary">按屏幕高度百分比设置，避开中控状态栏</string>
+    <string name="car_display_margin_top_summary">按屏幕高度百分比设置，避开中控状态栏（未开启强制全屏时自动避让 7%）</string>
     <string name="car_display_margin_bottom">下边距</string>
-    <string name="car_display_margin_bottom_summary">按屏幕高度百分比设置</string>
+    <string name="car_display_margin_bottom_summary">按屏幕高度百分比设置，避开底部 Dock（未开启强制全屏时自动避让 7%）</string>
     <string name="car_display_margin_left">左边距</string>
     <string name="car_display_margin_left_summary">按屏幕宽度百分比设置</string>
     <string name="car_display_margin_right">右边距</string>

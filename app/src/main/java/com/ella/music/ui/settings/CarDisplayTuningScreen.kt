@@ -100,7 +100,8 @@ internal fun CarDisplayTuningScreen(
 
         SmallTitle(text = stringResource(R.string.car_display_margin_group))
 
-        val margins = marginItems()
+        // 档位是固定值：每次重组都新建一份会让四个下拉框整表重建。
+        val margins = CAR_DISPLAY_MARGIN_ITEMS
 
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_top) {
@@ -181,7 +182,7 @@ internal fun CarDisplayTuningScreen(
 }
 
 
-/** 生成边距档位选项（0-30 的整数百分比）。 */
-private fun marginItems(): List<DropdownItem> =
+/** 边距档位选项（0-30 的整数百分比）：常量，只建一次。 */
+private val CAR_DISPLAY_MARGIN_ITEMS: List<DropdownItem> =
     (0..DisplaySettingsStore.MAX_MARGIN_PERCENT).map { percent -> DropdownItem(text = "$percent%") }
 

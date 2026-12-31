@@ -74,11 +74,20 @@ fun ProvideDisplaySettings(
         val padding = if (settings.fullscreen) {
             PaddingValues(top = reservedTop, bottom = reservedBottom)
         } else {
+            // 未开启强制全屏：上边自动避让状态栏、下边自动避让 Dock（各 7%）。
+            // 用户设定的边距可以更大，但不能小于自动避让下限。
+            val autoAvoid = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
+            val topPercent = DisplayCompatibility.effectiveMarginPercent(
+                settings.marginTopPercent, autoAvoid
+            )
+            val bottomPercent = DisplayCompatibility.effectiveMarginPercent(
+                settings.marginBottomPercent, autoAvoid
+            )
             PaddingValues(
                 start = (screenWidthDp * settings.marginLeftPercent / 100f).coerceAtLeast(0.dp),
-                top = (screenHeightDp * settings.marginTopPercent / 100f).coerceAtLeast(0.dp),
+                top = (screenHeightDp * topPercent / 100f).coerceAtLeast(0.dp),
                 end = (screenWidthDp * settings.marginRightPercent / 100f).coerceAtLeast(0.dp),
-                bottom = (screenHeightDp * settings.marginBottomPercent / 100f).coerceAtLeast(0.dp)
+                bottom = (screenHeightDp * bottomPercent / 100f).coerceAtLeast(0.dp)
             )
         }
         androidx.compose.foundation.layout.Box(

@@ -3,6 +3,7 @@ package com.ella.music.ui.components
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -46,48 +47,71 @@ fun SafeCoverImage(
         mutableStateOf(model is Bitmap && !model.isRecycled)
     }
     var retainedPainter by remember { mutableStateOf<Painter?>(null) }
+    // 上一张已经画过的位图：下一张封面还没解好时先留住它，封面就不会闪一下再出现。
+    var retainedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val retainedImage = remember(retainedBitmap) { retainedBitmap?.asImageBitmap() }
     if (lane != null && artworkKey != null) {
         SideEffect { lane.scene.artworkReady[artworkKey] = artworkReady }
         DisposableEffect(lane.scene, artworkKey) {
             onDispose { lane.scene.artworkReady.remove(artworkKey) }
         }
     }
-    val request = remember(context, model, sizePx, loadOriginal) {
-        ImageRequest.Builder(context)
-            .data(model)
-            .apply {
-                if (loadOriginal) {
-                    size(Size.ORIGINAL)
-                } else {
-                    size(sizePx)
+    // 已解码好的位图直接画，不再交给 Coil：重排一次请求会多一次解码，
+    // 中间插一个空白帧 —— 换歌时看起来就是封面短暂消失再出现一次。
+    val bitmapModel = (model as? Bitmap)?.takeIf { !it.isRecycled }
+    val effectiveModel: Any? = if (model is Bitmap) bitmapModel else model
+    val bitmapImage = remember(bitmapModel) { bitmapModel?.asImageBitmap() }
+    LaunchedEffect(bitmapModel) {
+        if (bitmapModel != null) retainedBitmap = bitmapModel
+    }
+    val request = remember(context, effectiveModel, sizePx, loadOriginal) {
+        if (effectiveModel is Bitmap) {
+            null
+        } else {
+            ImageRequest.Builder(context)
+                .data(effectiveModel)
+                .apply {
+                    if (loadOriginal) {
+                        size(Size.ORIGINAL)
+                    } else {
+                        size(sizePx)
+                    }
                 }
-            }
-            .build()
+                .build()
+        }
     }
 
     Box(modifier = modifier) {
-        if (showDefaultPlaceholder && model == null) {
+        if (showDefaultPlaceholder && effectiveModel == null) {
             DefaultAlbumCover(modifier = Modifier.fillMaxSize())
         } else if (retainArtwork && !artworkReady) {
-            retainedPainter?.let {
+            // 下一张封面还没解好时，先留住上一张：画面不会整块空掉一帧。
+            if (retainedImage != null) {
                 Image(
-                    painter = it,
+                    bitmap = retainedImage,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = contentScale
                 )
+            } else {
+                retainedPainter?.let {
+                    Image(
+                        painter = it,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = contentScale
+                    )
+                }
             }
         }
-        if (model is Bitmap && !model.isRecycled && artworkKey != null) {
-            // Resolved library bitmaps already exist. Re-enqueueing them through Coil on
-            // every layout change introduces a blank painter frame, even on a cache hit.
+        if (bitmapImage != null) {
             Image(
-                bitmap = model.asImageBitmap(),
+                bitmap = bitmapImage,
                 contentDescription = contentDescription,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = contentScale
             )
-        } else if (model != null) {
+        } else if (effectiveModel != null) {
             AsyncImage(
                 model = request,
                 contentDescription = contentDescription,

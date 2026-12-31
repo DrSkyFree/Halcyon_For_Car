@@ -900,7 +900,8 @@ internal fun CoverPlayerPage(
                                 onOpeningLyricPreview = onOpeningLyricPreview,
                                 onOpeningLyricCommit = onOpeningLyricCommit,
                                 topContentPadding = 8.dp,
-                                bottomContentPadding = 72.dp,
+                                // 底部再多留一段：车机 Dock 是固定层，歌词最后一行不能压在它上面。
+                                bottomContentPadding = 72.dp + 28.dp,
                                 lineSpacing = 18.dp,
                                 focusOffsetRatio = lyricFocusRatio,
                                 modifier = Modifier.fillMaxSize()
