@@ -70,6 +70,14 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Mic
 import com.ella.music.ui.components.GlassChevronBackwardIcon
 
+/**
+ * CoverFlow 模式下 mini 歌词槽的固定高度。
+ *
+ * 封面墙用 weight(1f) 撑满剩余空间，歌词槽若只有最小高度就会被顶到屏幕最下沿、
+ * 贴着边缘看不见。给固定高度后封面墙相应变矮，封面整体上移，歌词也落在屏内。
+ */
+internal val COVER_FLOW_LYRIC_SLOT_HEIGHT = 56.dp
+
 @Composable
 internal fun LandscapeCoverPlaybackOverlay(
     song: Song?,
@@ -223,7 +231,8 @@ internal fun LandscapeCoverPlaybackOverlay(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(vertical = 20.dp),
+                // 底部留更多余量：mini 歌词要稳稳落在屏内，不能贴着屏幕边缘。
+                .padding(top = 20.dp, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (!hideNeighborCovers) {
@@ -251,6 +260,9 @@ internal fun LandscapeCoverPlaybackOverlay(
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(top = if (hideNeighborCovers) 0.dp else 18.dp)
+                    // 封面墙模式：底部让出 mini 歌词的位置。
+                    // 封面在剩下的区域里居中，因此整体上移；歌词也落在屏内而不是贴着下沿。
+                    .padding(bottom = if (coverFlowLyricSlot) 40.dp else 0.dp)
                     // Follow the finger (damped) so swiping the cover wall feels direct; the
                     // offset springs back to 0 on release while the song change re-centers.
                     .graphicsLayer { if (hideNeighborCovers) translationX = dragOffset * 0.5f }
@@ -322,7 +334,10 @@ internal fun LandscapeCoverPlaybackOverlay(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp)
+                        // 固定高度而不是最小高度：封面墙用 weight(1f) 撑满剩余空间，
+                        // 歌词槽若只有最小高度，就会被顶到屏幕最下沿、贴着边缘看不见。
+                        // 给它确定的高度，封面墙相应变矮、封面整体上移，歌词也上移。
+                        .height(COVER_FLOW_LYRIC_SLOT_HEIGHT)
                         .padding(horizontal = 34.dp),
                     contentAlignment = Alignment.Center
                 ) {

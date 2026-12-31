@@ -1,3 +1,30 @@
+# 0.2.80：CoverFlow 播放页封面与迷你歌词整体上移
+
+中文更新日志
+
+### 变更
+
+- **CoverFlow 播放页的封面整体上移**：封面墙原先用 weight(1f) 撑满剩余空间，把下方的迷你歌词顶到屏幕最下沿。现在封面墙底部为歌词让出位置，封面在剩余区域里居中，整体上移。
+- **迷你歌词上移并确保可见**：歌词槽原先只有最小高度（40dp），会被封面墙挤到屏幕边缘之外而看不见。现在改为固定高度（56dp），歌词稳稳落在屏内、封面下方，不再贴着下沿。
+- **底部留白加大**：页面底部留白 20dp → 30dp，歌词与导航栏之间不再挤在一起。
+
+### 说明
+
+- 只影响 CoverFlow 封面墙模式；「左右双栏显示」与 MV 全屏的布局不变（歌词槽与封面墙让位都是按模式条件生效的）。
+- 位置调整不涉及播放、歌词内容或动画逻辑。
+
+English changelog
+
+### Changes
+
+- **The CoverFlow player page lifts its covers and mini lyric upwards**: the cover wall used to claim all remaining space with weight(1f), pushing the mini lyric off the bottom edge of the screen. The cover wall now yields the bottom to the lyric, so the covers centre in the remaining area and move up as a whole.
+- **The mini lyric moves up and is guaranteed visible**: its slot previously only had a minimum height (40 dp), so the cover wall squeezed it past the screen edge where it could not be seen. It is now a fixed height (56 dp), so the lyric sits safely inside the screen, directly below the covers, no longer hugging the bottom.
+- **More bottom margin**: page bottom padding goes from 20 dp to 30 dp, so the lyric is not crowded against the navigation bar.
+
+### Notes
+
+- Only the CoverFlow wall layout is affected. The two-column layout and the full-screen MV layout are unchanged (both the lyric slot and the cover wall's give-way are applied conditionally per mode).
+- This is a pure layout adjustment: playback, lyric content and animation behaviour are untouched.
 # 0.2.79：歌词帧时钟去掉每帧跨进程调用（车机卡顿主因）
 
 中文更新日志
