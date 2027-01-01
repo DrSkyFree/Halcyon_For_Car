@@ -103,8 +103,9 @@ internal fun CarDisplayTuningScreen(
 
         // 档位是固定值：每次重组都新建一份会让四个下拉框整表重建。
         val margins = CAR_DISPLAY_MARGIN_ITEMS
-        // 未开启强制全屏时上下各自动避让 7%：这里回显真正生效的值，
-        // 免得下拉框写着 0% 而实际留了 7%，用户以为设置没生效。
+        // 未开启强制全屏时，上下各自动避让 7%（状态栏 / Dock 是固定层）。
+        // 这 7% 是下限而不是叠加值，所以可选项也从 7% 起：
+        // 否则用户选中 0% 却看到 7%，会以为设置没生效而反复调整。
         val autoAvoid = if (settings.fullscreen) {
             0
         } else {
@@ -112,26 +113,37 @@ internal fun CarDisplayTuningScreen(
         }
         val effectiveTop = DisplayCompatibility.effectiveMarginPercent(settings.marginTopPercent, autoAvoid)
         val effectiveBottom = DisplayCompatibility.effectiveMarginPercent(settings.marginBottomPercent, autoAvoid)
+        // 上下两项在非全屏时只提供 7% 起的档位；左右两项不受自动避让影响。
+        val verticalMargins = if (autoAvoid > 0) {
+            margins.drop(autoAvoid)
+        } else {
+            margins
+        }
+        val verticalOffset = if (autoAvoid > 0) autoAvoid else 0
 
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_top) {
         EllaSpinnerPreference(
-            items = margins,
-            selectedIndex = effectiveTop,
+            items = verticalMargins,
+            selectedIndex = (effectiveTop - verticalOffset).coerceIn(0, verticalMargins.lastIndex),
             title = stringResource(R.string.car_display_margin_top),
             summary = stringResource(R.string.car_display_margin_top_summary),
-            onSelectedIndexChange = { index -> scope.launch { store.setMarginTop(index) } }
+            onSelectedIndexChange = { index ->
+                scope.launch { store.setMarginTop(index + verticalOffset) }
+            }
         )
         } // search-anchor:end
 
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_bottom) {
         EllaSpinnerPreference(
-            items = margins,
-            selectedIndex = effectiveBottom,
+            items = verticalMargins,
+            selectedIndex = (effectiveBottom - verticalOffset).coerceIn(0, verticalMargins.lastIndex),
             title = stringResource(R.string.car_display_margin_bottom),
             summary = stringResource(R.string.car_display_margin_bottom_summary),
-            onSelectedIndexChange = { index -> scope.launch { store.setMarginBottom(index) } }
+            onSelectedIndexChange = { index ->
+                scope.launch { store.setMarginBottom(index + verticalOffset) }
+            }
         )
         } // search-anchor:end
 

@@ -1,3 +1,26 @@
+# 0.2.83：上下边距档位与自动避让下限对齐
+
+中文更新日志
+
+### 变更
+
+- **未开启强制全屏时，上下边距的档位从 7% 起**：自动避让的 7% 是下限而不是叠加值。此前下拉框会列出 0%~30% 全档位，但选中 0% 后实际仍按 7% 生效，用户会以为设置没生效而反复调整。现在非全屏时上下两项只提供 7%~30%，选中值与实际生效值始终一致；开启强制全屏后自动避让取消，档位恢复 0%~30%。
+
+### 说明
+
+- 本次只调整设置页的档位范围与回显，不改变任何已生效的避让行为：未开启强制全屏时上下仍各避让 7%。
+- 左右边距不受自动避让影响，档位保持 0%~30% 不变。
+
+English changelog
+
+### Changes
+
+- **The top and bottom margin options now start at 7% when full screen is not forced**: the automatic 7% avoidance is a floor rather than an extra amount. The spinners used to offer the full 0%-30% range, but picking 0% still resulted in 7% being applied, so the setting looked like it had not taken effect. With full screen off, the top and bottom now offer 7%-30%, so the selected value always matches the value in effect; turning on forced full screen cancels the avoidance and restores the full 0%-30% range.
+
+### Notes
+
+- This release only adjusts the option range and the read-back in the settings screen; it does not change any avoidance behaviour that is already in effect: the top and bottom still each reserve 7% when full screen is not forced.
+- The left and right margins are not affected by the automatic avoidance and keep their 0%-30% range.
 # 0.2.82：更正封面闪烁归因，扫光缓存改为像素级，边距显示与实际一致
 
 中文更新日志

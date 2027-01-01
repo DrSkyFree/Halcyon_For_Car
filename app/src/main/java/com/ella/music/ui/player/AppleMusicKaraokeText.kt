@@ -894,10 +894,9 @@ private fun AppleMusicKaraokeGlyphs(
             val feather = if (referenceMotion) {
                 (30.dp.toPx() / wordWidth).coerceIn(0.15f, 1f)
             } else DefaultKaraokeFeather
-            // 遮罩停靠点与渐变画笔每帧都会变：这里按量化后的进度缓存，
+            // 遮罩停靠点与渐变画笔每帧都会变：这里按扫光边缘的像素位置缓存，
             // 避免每帧新建数组与 Brush（车机小堆上这就是每帧垃圾的主要来源）。
-            val wordWidthPx = layout.size.width.toFloat().coerceAtLeast(1f)
-            val revealStops = brushCache.stops(progress, isRtl, feather, wordWidthPx)
+            val revealStops = brushCache.stops(progress, isRtl, feather, wordWidth)
 
             // Blur the already-revealed glyph, never a shadow of the complete word. Blurring
             // first exposed golden contours ahead of the pale fill, especially on CJK units.
