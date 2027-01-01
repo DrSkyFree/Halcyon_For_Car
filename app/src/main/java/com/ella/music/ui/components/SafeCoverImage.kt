@@ -56,8 +56,12 @@ fun SafeCoverImage(
             onDispose { lane.scene.artworkReady.remove(artworkKey) }
         }
     }
-    // 已解码好的位图直接画，不再交给 Coil：重排一次请求会多一次解码，
-    // 中间插一个空白帧 —— 换歌时看起来就是封面短暂消失再出现一次。
+    // 已解码好的位图直接画，不再交给 Coil。
+    //
+    // 换歌时封面短暂消失再出现一次的根因就在这里：位图原先仍被交给 Coil，
+    // 而 Coil 在拿到新请求后会先给出空画笔，直到解码完成才补上真正的图，
+    // 中间那一帧就是空白。封面墙没有 morph lane（artworkKey 为 null），
+    // 因此这条路径必然被走到。位图直接画就没有这个空档。
     val bitmapModel = (model as? Bitmap)?.takeIf { !it.isRecycled }
     val effectiveModel: Any? = if (model is Bitmap) bitmapModel else model
     val bitmapImage = remember(bitmapModel) { bitmapModel?.asImageBitmap() }

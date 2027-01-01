@@ -93,6 +93,24 @@ class DisplayCompatibilityTest {
     }
 
     @Test
+    fun usableCanvasMatchesTheAutoAvoidActuallyApplied() {
+        // 分辨率适配推导可用画布时，必须与真正生效的边距一致：
+        // 用户把上下都设成 0，未开强制全屏时实际留 7%+7%，
+        // 画布按 0 算就会比真实画布大 14%，密度推错。
+        val settings = DisplaySettings(
+            marginTopPercent = 0,
+            marginBottomPercent = 0,
+            marginLeftPercent = 0,
+            marginRightPercent = 0
+        )
+        val pixels = DisplayCompatibility.usablePixels(settings, 1920, 990)
+        val auto = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
+        val expectedHeight = (990 * (100 - auto - auto) / 100f).toInt()
+        assertEquals(expectedHeight, pixels.heightPx)
+        assertEquals(1920, pixels.widthPx)
+    }
+
+    @Test
     fun fontScaleAloneIsNeverReduced() {
         assertEquals(1.75f, DisplayCompatibility.resolveFontScale(1f, 175, 1f), 0.001f)
         assertEquals(1.0f, DisplayCompatibility.resolveFontScale(1f, 100, 1f), 0.001f)

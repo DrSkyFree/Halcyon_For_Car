@@ -1,3 +1,38 @@
+# 0.2.82：更正封面闪烁归因，扫光缓存改为像素级，边距显示与实际一致
+
+中文更新日志
+
+### 变更
+
+- **更正封面闪烁的根因说明**：真正的根因是「已解码好的封面位图仍被交给 Coil」——Coil 拿到新请求后会先给出空画笔，直到解码完成才补上真正的图，中间那一帧就是空白。上一版把它记成了封面加载器重复重启，那条路径在封面墙上并不会触发（封面墙没有 morph lane），描述已改准，避免下一轮照着错的方向优化。
+- **卡拉OK 扫光的缓存改为按像素级量化**：上一版按进度比例量化（1/64 步），会让扫光边缘以固定步长跳动，肉眼能看到扫光在爬。现在按扫光边缘的像素位置量化，每次重建最多差 1px（肉眼不可见），同时慢速扫光时画笔重建次数仍远少于逐帧重建。
+- **画笔缓存的失效判断改用版本号**：原先用停靠点数组的形状做键，形状相同的不同数组会误判为命中；现在每次重建自增版本号，判定准确。
+- **离屏层的画笔复用**：两处 saveLayer 每帧新建 Paint，改为复用同一个实例。
+- **边距下拉框回显真正生效的值**：未开启强制全屏时上下各自动避让 7%，此前下拉框仍显示用户设定的 0%，看着像设置没生效。现在直接显示生效值。
+- **分辨率适配按同一套有效边距推导可用画布**：此前适配按用户设定值算，与实际留白差 7%，推导出的密度与真实画布对不上（内容会溢出或偏小）。
+
+### 说明
+
+- 本次是对 0.2.81 的修正与补齐，功能主线（Dock/状态栏 7% 自动避让）保持不变。
+- 已在模拟器（1920x1080 @ 160dpi，与车机一致）实测：内容顶部起于 y=70、底部止于 y=1005，上下各约 7%，歌词完整可见、不被底部 Dock 裁切；左右双栏播放页的歌词 line1/line2/line3 全部显示。
+- 待确认：封面闪烁的修复依据是代码层面的根因（位图不再经由 Coil）与代码审查，**尚未在真机上用多首歌实际切歌验证**——模拟器里当时只排了一首歌，无法构成切歌样本。
+
+English changelog
+
+### Changes
+
+- **The cover flicker root cause is corrected**: the real cause was that an already-decoded cover bitmap was still handed to Coil, which yields an empty painter for the new request until the decode completes, and that intermediate frame was blank. The previous release recorded it as the artwork loader restarting, which never happens on the cover wall (there is no morph lane there), so the description was fixed to avoid optimising a path that never ran.
+- **The karaoke sweep cache now quantises per pixel**: the previous release quantised by progress ratio (1/64 steps), which made the sweep edge advance in visible fixed steps. It now quantises by the sweep edge position in pixels, so each rebuild differs by at most 1 px (imperceptible) while still rebuilding far less often than every frame.
+- **Brush invalidation uses a version counter**: the previous key was derived from the shape of the stop array, so different arrays with the same shape could be mistaken for a cache hit. Each rebuild now bumps a version, making the check exact.
+- **The offscreen layer paint is reused**: the two saveLayer calls created a new Paint every frame; they now share one instance.
+- **The margin spinners show the value actually in effect**: with full screen off the app reserves 7% at the top and bottom, but the spinners still displayed the user's 0%, which looked like the setting had not taken. They now show the effective value.
+- **Resolution adaptation derives its canvas from the same effective margins**: it previously used the user's raw values and was therefore 7% out of step with the real padding, so the derived density did not match the actual canvas (content could overflow or come out too small).
+
+### Notes
+
+- This release corrects and completes 0.2.81; the main feature (the automatic 7% avoidance of the status bar and the Dock) is unchanged.
+- Verified on an emulator at 1920x1080 @ 160 dpi, matching the head unit: content starts at y=70 and ends at y=1005, roughly 7% at each end, so the lyrics are fully visible and not clipped by the bottom Dock; in the two-column player all three lyric lines render.
+- To be confirmed: the cover flicker fix rests on the code-level root cause (bitmaps no longer go through Coil) and on code review. It has **not yet been verified on the real head unit by actually switching between several songs** - only one song was queued in the emulator, so that did not constitute a switching sample.
 # 0.2.81：未开强制全屏时自动避让状态栏与 Dock，封面闪烁与分配风暴修复
 
 中文更新日志
@@ -13,7 +48,7 @@
 ### 说明
 
 - 车机日志（20261231-182541）显示：可见窗口内 GC 触发 45 次、释放约 1381 万个对象，平均对象仅 19.7 字节——典型的「大量极小的短命对象」风暴。GC 暂停中位数只有几百微秒，说明主线程没被冻结，代价体现在 CPU 占用上（均值 116%、峰值 172%）。
-- 本轮针对两条最主要的分配来源做了收敛：封面加载器的重复重启（每次都重跑一次 IO 解码），以及卡拉OK 扫光的逐帧画笔重建。
+- 本轮针对两条最主要的分配来源做了收敛：卡拉OK 扫光的逐帧画笔重建（改为按像素位置缓存），以及封面位图反复经由 Coil 重排请求带来的重复解码。
 - 设置页此前已在 0.2.81 前完成三项缓存收敛：下拉框条目表、边距档位表、分辨率预设文案。
 
 English changelog

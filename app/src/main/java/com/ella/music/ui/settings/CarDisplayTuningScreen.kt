@@ -21,6 +21,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.DisplaySettingsStore
 import com.ella.music.ui.display.DeviceProfile
+import com.ella.music.ui.display.DisplayCompatibility
 import com.ella.music.ui.display.currentResolutionSpec
 import com.ella.music.ui.settings.SettingsSearchAnchor
 import kotlinx.coroutines.launch
@@ -102,12 +103,21 @@ internal fun CarDisplayTuningScreen(
 
         // 档位是固定值：每次重组都新建一份会让四个下拉框整表重建。
         val margins = CAR_DISPLAY_MARGIN_ITEMS
+        // 未开启强制全屏时上下各自动避让 7%：这里回显真正生效的值，
+        // 免得下拉框写着 0% 而实际留了 7%，用户以为设置没生效。
+        val autoAvoid = if (settings.fullscreen) {
+            0
+        } else {
+            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
+        }
+        val effectiveTop = DisplayCompatibility.effectiveMarginPercent(settings.marginTopPercent, autoAvoid)
+        val effectiveBottom = DisplayCompatibility.effectiveMarginPercent(settings.marginBottomPercent, autoAvoid)
 
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_top) {
         EllaSpinnerPreference(
             items = margins,
-            selectedIndex = settings.marginTopPercent,
+            selectedIndex = effectiveTop,
             title = stringResource(R.string.car_display_margin_top),
             summary = stringResource(R.string.car_display_margin_top_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginTop(index) } }
@@ -118,7 +128,7 @@ internal fun CarDisplayTuningScreen(
         SettingsSearchAnchor(R.string.car_display_margin_bottom) {
         EllaSpinnerPreference(
             items = margins,
-            selectedIndex = settings.marginBottomPercent,
+            selectedIndex = effectiveBottom,
             title = stringResource(R.string.car_display_margin_bottom),
             summary = stringResource(R.string.car_display_margin_bottom_summary),
             onSelectedIndexChange = { index -> scope.launch { store.setMarginBottom(index) } }

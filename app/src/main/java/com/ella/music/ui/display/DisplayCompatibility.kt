@@ -71,8 +71,13 @@ object DisplayCompatibility {
         if (settings.fullscreen) {
             return ContentPixels(screenWidthPx.coerceAtLeast(1), screenHeightPx.coerceAtLeast(1))
         }
+        // 未开启强制全屏时上下各自动避让 7%：可用画布必须按实际生效的边距算，
+        // 否则分辨率适配推导出的密度与真实留白对不上（内容会溢出或过小）。
+        val autoAvoid = CAR_AUTO_AVOID_PERCENT
+        val topPercent = effectiveMarginPercent(settings.marginTopPercent, autoAvoid)
+        val bottomPercent = effectiveMarginPercent(settings.marginBottomPercent, autoAvoid)
         val widthRatio = (100 - settings.marginLeftPercent - settings.marginRightPercent).coerceIn(20, 100) / 100f
-        val heightRatio = (100 - settings.marginTopPercent - settings.marginBottomPercent).coerceIn(20, 100) / 100f
+        val heightRatio = (100 - topPercent - bottomPercent).coerceIn(20, 100) / 100f
         return ContentPixels(
             widthPx = (screenWidthPx * widthRatio).toInt().coerceAtLeast(1),
             heightPx = (screenHeightPx * heightRatio).toInt().coerceAtLeast(1)

@@ -119,9 +119,8 @@ fun rememberSongArtworkState(
     }
 
     // The loader lambdas must NOT take part in produceState's keys: a lambda literal is a new
-    // instance on every recomposition, so the loader restarted on every frame. That reset the
-    // resolved cover (the cover blanked and reappeared) and re-ran the IO decode each time,
-    // which is exactly the short-lived-object storm seen on the head unit.
+    // instance on every recomposition, so any caller that passes one would restart the loader
+    // on every frame, resetting the resolved cover and re-running the IO decode.
     // rememberUpdatedState keeps one stable holder whose value always points at the latest
     // lambda, so the loader identity stays constant while the song changes.
     val stableLoadCoverArt = rememberUpdatedState(loadCoverArt)

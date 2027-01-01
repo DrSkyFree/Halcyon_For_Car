@@ -756,19 +756,32 @@ private class KaraokeBrushCache {
     private var stopsFeather: Float = 0f
     private var stopsValue: Array<Pair<Float, Color>> = emptyArray()
 
-    private var maskKey: Int = Int.MIN_VALUE
+    /** 平方 alpha 的停靠点：与 [stopsValue] 一起重建，避免每帧再做一次 map。 */
+    private var glowStopsValue: Array<Pair<Float, Color>> = emptyArray()
+
+    /** 每次停靠点重建都自增：画笔缓存用它判断是否过期，不依赖数组形状。 */
+    private var version: Int = 0
+
+    private var maskVersion: Int = -1
     private var maskWidth: Float = 0f
     private var maskBrush: Brush? = null
 
-    private var glowKey: Int = Int.MIN_VALUE
+    private var glowVersion: Int = -1
     private var glowWidth: Float = 0f
     private var glowBrush: Brush? = null
 
-    /** 进度量化：1/64 步足够细，肉眼看不出跳变。 */
-    private fun quantize(progress: Float): Int = (progress.coerceIn(0f, 1f) * 64f).toInt()
+    /** 离屏层用的画笔复用：saveLayer 每帧新建 Paint 会持续制造垃圾。 */
+    val layerPaint = androidx.compose.ui.graphics.Paint()
 
-    fun stops(progress: Float, isRtl: Boolean, feather: Float): Array<Pair<Float, Color>> {
-        val key = quantize(progress)
+    /**
+     * 停靠点按「扫光边缘的像素位置」量化，而不是按进度比例。
+     *
+     * 按比例量化（例如 1/64 步）会让边缘以固定步长跳动，肉眼能看到扫光在爬；
+     * 按像素量化则每次重建最多差 1px，肉眼不可见，
+     * 同时慢速扫光时画笔的重建次数远少于逐帧重建。
+     */
+    fun stops(progress: Float, isRtl: Boolean, feather: Float, wordWidth: Float): Array<Pair<Float, Color>> {
+        val key = (progress.coerceIn(0f, 1f) * wordWidth).toInt()
         if (key == stopsKey && isRtl == stopsIsRtl && feather == stopsFeather) {
             return stopsValue
         }
@@ -776,41 +789,38 @@ private class KaraokeBrushCache {
         stopsIsRtl = isRtl
         stopsFeather = feather
         stopsValue = karaokeHaloMaskStops(progress, isRtl, feather)
-        // 停靠点变了，两种画笔都必须重建。
-        maskKey = Int.MIN_VALUE
-        glowKey = Int.MIN_VALUE
+        glowStopsValue = stopsValue.map { (x, color) ->
+            x to color.copy(alpha = color.alpha * color.alpha)
+        }.toTypedArray()
+        version++
         return stopsValue
     }
 
     /** 揭示遮罩画笔：与停靠点数组一一对应。 */
     fun maskBrush(stops: Array<Pair<Float, Color>>, width: Float): Brush {
-        val key = stops.size * 1000 + stops.count { it.first > 0f }
-        if (key == maskKey && width == maskWidth) {
+        if (version == maskVersion && width == maskWidth) {
             return maskBrush ?: Brush.horizontalGradient(colorStops = stops, startX = 0f, endX = width)
         }
-        maskKey = key
+        maskVersion = version
         maskWidth = width
         maskBrush = Brush.horizontalGradient(colorStops = stops, startX = 0f, endX = width)
         return maskBrush!!
     }
 
-    /** 发光遮罩画笔：同样按停靠点形状缓存，但 alpha 是平方后的另一组颜色。 */
+    /** 发光遮罩画笔：alpha 是平方后的那一组颜色，与主遮罩分开缓存。 */
     fun glowMaskBrush(stops: Array<Pair<Float, Color>>, padding: Int, width: Float): Brush {
-        val key = stops.size * 1000 + stops.count { it.first > 0f }
         val end = padding + width
-        if (key == glowKey && end == glowWidth) {
+        if (version == glowVersion && end == glowWidth) {
             return glowBrush ?: Brush.horizontalGradient(
-                colorStops = stops.map { (x, color) -> x to color.copy(alpha = color.alpha * color.alpha) }
-                    .toTypedArray(),
+                colorStops = glowStopsValue,
                 startX = padding.toFloat(),
                 endX = end
             )
         }
-        glowKey = key
+        glowVersion = version
         glowWidth = end
         glowBrush = Brush.horizontalGradient(
-            colorStops = stops.map { (x, color) -> x to color.copy(alpha = color.alpha * color.alpha) }
-                .toTypedArray(),
+            colorStops = glowStopsValue,
             startX = padding.toFloat(),
             endX = end
         )
@@ -886,7 +896,8 @@ private fun AppleMusicKaraokeGlyphs(
             } else DefaultKaraokeFeather
             // 遮罩停靠点与渐变画笔每帧都会变：这里按量化后的进度缓存，
             // 避免每帧新建数组与 Brush（车机小堆上这就是每帧垃圾的主要来源）。
-            val revealStops = brushCache.stops(progress, isRtl, feather)
+            val wordWidthPx = layout.size.width.toFloat().coerceAtLeast(1f)
+            val revealStops = brushCache.stops(progress, isRtl, feather, wordWidthPx)
 
             // Blur the already-revealed glyph, never a shadow of the complete word. Blurring
             // first exposed golden contours ahead of the pale fill, especially on CJK units.
@@ -913,7 +924,8 @@ private fun AppleMusicKaraokeGlyphs(
                     haloWidth + 24.dp.toPx(), layout.size.height * 2f
                 )
                 val haloCanvas = drawContext.canvas
-                haloCanvas.saveLayer(haloBounds, androidx.compose.ui.graphics.Paint())
+                val haloPaint = brushCache.layerPaint.apply { alpha = 1f }
+                haloCanvas.saveLayer(haloBounds, haloPaint)
                 try {
                     // Only the sung letters contribute to a held-note halo.
                     val durationScale = ((sustainDurationMs - 600L).coerceAtLeast(0L) / 2_400f)
@@ -1006,9 +1018,10 @@ private fun AppleMusicKaraokeGlyphs(
                     // Paint the bright glyph through exactly the same reveal mask as its halo.
                     // Reference motion still controls lift/breathe; it cannot advance the fill edge.
                     val fillCanvas = drawContext.canvas
+                    val fillPaint = brushCache.layerPaint.apply { alpha = 1f }
                     fillCanvas.saveLayer(
                         androidx.compose.ui.geometry.Rect(0f, -layout.size.height.toFloat(), wordWidth, layout.size.height * 2f),
-                        androidx.compose.ui.graphics.Paint()
+                        fillPaint
                     )
                     try {
                         if (useRainbow) {
