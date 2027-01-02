@@ -27,8 +27,14 @@ class UsbScanTraceTest {
         AppLogStore.clear(RuntimeEnvironment.getApplication())
     }
 
+    private fun liveSnapshot() = run {
+        // 实时快照在有订阅者时按 250ms 节流，测试里主动刷新一次再读。
+        AppLogStore.refreshLive()
+        AppLogStore.liveEntries.value
+    }
+
     private fun exportedText(): String =
-        AppLogStore.liveEntries.value.joinToString("\n") { it.message }
+        liveSnapshot().joinToString("\n") { it.message }
 
     @Test
     fun everyPipelineStageLandsInActiveBuffer() {
@@ -66,7 +72,7 @@ class UsbScanTraceTest {
     @Test
     fun failureTraceIsWarningLevelSoItSurvivesHighFrequencyLogs() {
         UsbScanTrace.failed("enumerate", "SecurityException")
-        val warning = AppLogStore.liveEntries.value.first { it.message.startsWith("failed") }
+        val warning = liveSnapshot().first { it.message.startsWith("failed") }
         assertEquals("WARNING", warning.level)
         assertTrue(warning.message.contains("phase=enumerate"))
         assertTrue(warning.message.contains("reason=SecurityException"))
@@ -75,7 +81,7 @@ class UsbScanTraceTest {
     @Test
     fun enrichedDetailIsOmittedWhenBlank() {
         UsbScanTrace.trigger("pullToRefresh")
-        val msg = AppLogStore.liveEntries.value.first { it.message.startsWith("trigger") }.message
+        val msg = liveSnapshot().first { it.message.startsWith("trigger") }.message
         assertEquals("trigger source=pullToRefresh", msg)
         assertTrue(!msg.contains("detail="))
     }

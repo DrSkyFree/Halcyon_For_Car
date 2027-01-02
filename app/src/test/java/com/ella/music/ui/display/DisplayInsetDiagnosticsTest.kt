@@ -53,4 +53,31 @@ class DisplayInsetDiagnosticsTest {
         assertTrue(text.contains("userTop=0%"))
         assertTrue(text.contains("userBottom=7%"))
     }
+
+    @Test
+    fun snapshotRecordsFullscreenOverridesAndVerdict() {
+        // 强制全屏 + 覆盖状态栏 + 未覆盖 Dock：顶部应为 0，底部预留检测到的 Dock 高度。
+        DisplayInsetDiagnostics.record(
+            fullscreen = true,
+            topPx = 0,
+            bottomPx = 56,
+            leftPx = 0,
+            rightPx = 0,
+            insetTopPx = 24,
+            insetBottomPx = 56,
+            userTopPercent = 7,
+            userBottomPercent = 7,
+            overrideStatusBar = true,
+            overrideNavigationBar = false,
+            reservedTopPx = 0,
+            reservedBottomPx = 56
+        )
+        val text = DisplayInsetDiagnostics.exportText()
+        assertTrue(text.contains("overrideStatusBar=true"))
+        assertTrue(text.contains("overrideNav=false"))
+        assertTrue(text.contains("reservedBottom=56px"))
+        assertTrue(text.contains("判定(最新)"))
+        assertTrue(text.contains("已生效"))
+        assertTrue(text.contains("预留 Dock 56px / 检测 56px，足够"))
+    }
 }

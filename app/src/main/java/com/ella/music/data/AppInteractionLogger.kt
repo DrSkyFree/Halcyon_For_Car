@@ -56,6 +56,7 @@ object AppInteractionLogger {
 
     /** 由日志抓取开关联动：开启才开始埋点，关闭立即停止。 */
     fun setEnabled(context: Context, on: Boolean) {
+        val wasEnabled = enabled
         appContext = context.applicationContext
         enabled = on
         if (on) {
@@ -64,10 +65,10 @@ object AppInteractionLogger {
                 lastFrameReportAt = System.currentTimeMillis()
                 runCatching { Choreographer.getInstance().postFrameCallback(frameCallback) }
             }
-            AppLogStore.info(context, TAG_TOUCH, "交互/性能埋点已开启")
+            if (!wasEnabled) AppLogStore.info(context, TAG_TOUCH, "交互/性能埋点已开启")
         } else {
             frameCallbackRegistered = false
-            Choreographer.getInstance().removeFrameCallback(frameCallback)
+            runCatching { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         }
     }
 
@@ -85,6 +86,9 @@ object AppInteractionLogger {
         if (action == "DOWN") {
             com.ella.music.ui.UiPerfMonitor.sampler.noteInput("点击")
         }
+        // 滑动过程中的 MOVE 不落日志：每 400ms 一条 MOVE 只会把实时列表刷满，且无法用于判断。
+        // 一次手势的时长与位移已在 UP 时以「手势滑动」摘要记下，信息不丢。
+        if (action == "MOVE") return
         // 手势摘要：时长与位移，跟手程度直接看这两个数。
         // 状态跟踪不受坐标节流影响，日志才准。
         var gestureSummary: String? = null

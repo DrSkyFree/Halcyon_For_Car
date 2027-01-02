@@ -58,17 +58,20 @@ internal fun rememberDownloadWritePermissionRequest(
 internal fun StorageWritePermissionDialog(
     show: Boolean,
     onDismiss: () -> Unit,
-    onRequest: () -> Unit
+    onRequest: () -> Unit,
+    title: String = stringResource(R.string.storage_permission_title),
+    summary: String = stringResource(R.string.storage_permission_message),
+    confirmText: String = stringResource(R.string.storage_permission_grant)
 ) {
     EllaMiuixDialog(
         show = show,
-        title = stringResource(R.string.storage_permission_title),
-        summary = stringResource(R.string.storage_permission_message),
+        title = title,
+        summary = summary,
         onDismissRequest = onDismiss
     ) {
         EllaMiuixDialogActions(
             cancelText = stringResource(R.string.common_cancel),
-            confirmText = stringResource(R.string.storage_permission_grant),
+            confirmText = confirmText,
             onCancel = onDismiss,
             onConfirm = onRequest
         )

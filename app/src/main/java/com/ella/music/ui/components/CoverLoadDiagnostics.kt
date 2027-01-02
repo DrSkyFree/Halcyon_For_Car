@@ -23,6 +23,15 @@ internal object CoverLoadDiagnostics {
     /** 一次封面加载的起始时刻（毫秒），按模型标识分组。 */
     private val startedAt = HashMap<String, Long>()
 
+    // 汇总计数：一眼判断「闪烁修复」是否落在位图直画路径上（coil 请求数应为 0）。
+    private var requests = 0
+    private var decoded = 0
+    private var failed = 0
+    private var coilRequests = 0
+    private var bitmapRequests = 0
+    private var totalDecodeMs = 0L
+    private var maxDecodeMs = 0L
+
     /**
      * 记录一次封面请求。
      *
@@ -34,6 +43,8 @@ internal object CoverLoadDiagnostics {
         val now = nowMs()
         synchronized(lock) {
             startedAt[key] = now
+            requests++
+            if (viaCoil) coilRequests++ else bitmapRequests++
             val via = if (viaCoil) "coil" else "bitmap"
             events.addLast("request | key=$key | via=$via | size=${sizePx}px")
             while (events.size > MAX_EVENTS) events.removeFirst()
@@ -48,13 +59,16 @@ internal object CoverLoadDiagnostics {
      */
     fun recordDecoded(key: String, viaCoil: Boolean) {
         val now = nowMs()
-        val elapsedMs = synchronized(lock) {
-            val start = startedAt.remove(key)
-            if (start == null) -1L else now - start
-        }
-        val via = if (viaCoil) "coil" else "bitmap"
-        val cost = if (elapsedMs >= 0) elapsedMs.toString() + "ms" else "?"
         synchronized(lock) {
+            val start = startedAt.remove(key)
+            val elapsedMs = if (start == null) -1L else now - start
+            decoded++
+            if (elapsedMs >= 0) {
+                totalDecodeMs += elapsedMs
+                if (elapsedMs > maxDecodeMs) maxDecodeMs = elapsedMs
+            }
+            val via = if (viaCoil) "coil" else "bitmap"
+            val cost = if (elapsedMs >= 0) elapsedMs.toString() + "ms" else "?"
             events.addLast("decoded | key=$key | via=$via | cost=$cost")
             while (events.size > MAX_EVENTS) events.removeFirst()
         }
@@ -69,18 +83,43 @@ internal object CoverLoadDiagnostics {
     fun recordFailed(key: String, reason: String) {
         synchronized(lock) {
             startedAt.remove(key)
+            failed++
             events.addLast("failed | key=$key | reason=$reason")
             while (events.size > MAX_EVENTS) events.removeFirst()
         }
     }
 
-    /** 最近的封面加载事件，按时间顺序。 */
-    fun exportText(): String = synchronized(lock) {
-        if (events.isEmpty()) {
-            "（本次会话没有记录到封面加载事件）"
+    /** 汇总行：请求/解码/失败计数、两条路径占比与平均解码耗时。 */
+    fun summaryText(): String = synchronized(lock) {
+        val avg = if (decoded > 0) totalDecodeMs / decoded else 0L
+        val blankVerdict = if (coilRequests == 0) {
+            "无「先空后有」空档路径（全部为位图直画）"
         } else {
-            events.joinToString("\n")
+            "存在 coil 解码请求 $coilRequests 次，可能产生空白帧"
         }
+        "汇总: 请求=$requests 解码=$decoded 失败=$failed | coil=$coilRequests bitmap=$bitmapRequests" +
+            " | 平均解码=${avg}ms 最大=${maxDecodeMs}ms | 判定: $blankVerdict"
+    }
+
+    /** 最近的封面加载事件，按时间顺序（首行为汇总，便于直接判定）。 */
+    fun exportText(): String = synchronized(lock) {
+        val summary = summaryTextLocked()
+        if (events.isEmpty()) {
+            "$summary\n（本次会话没有记录到封面加载事件）"
+        } else {
+            "判定: $summary\n" + events.joinToString("\n")
+        }
+    }
+
+    private fun summaryTextLocked(): String {
+        val avg = if (decoded > 0) totalDecodeMs / decoded else 0L
+        val blankVerdict = if (coilRequests == 0) {
+            "无「先空后有」空档路径（全部为位图直画）"
+        } else {
+            "存在 coil 解码请求 $coilRequests 次，可能产生空白帧"
+        }
+        return "汇总: 请求=$requests 解码=$decoded 失败=$failed | coil=$coilRequests bitmap=$bitmapRequests" +
+            " | 平均解码=${avg}ms 最大=${maxDecodeMs}ms | $blankVerdict"
     }
 
     /**

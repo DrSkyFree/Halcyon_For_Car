@@ -175,7 +175,13 @@ interface LibrarySettingsAccess {
     suspend fun setFullTagSearchEnabled(enabled: Boolean)
     suspend fun setSearchAllCategoryTypeEnabled(type: String, enabled: Boolean)
     suspend fun setSearchAllSongMatchTypeEnabled(type: String, enabled: Boolean)
-    suspend fun setLogCaptureEnabled(enabled: Boolean)
+    /**
+     * 设置日志抓取开关。
+     *
+     * 开启前会校验公共 Download 写权限与落盘会话能否建立；不满足时不改变状态并返回 false，
+     * 由日志页负责提示引导授权。
+     */
+    suspend fun setLogCaptureEnabled(enabled: Boolean): Boolean
     suspend fun setAllFilesAccessPromptHandled(handled: Boolean)
     suspend fun setArtistSeparators(separators: String)
     suspend fun setArtistProtectedNames(names: String)
@@ -578,11 +584,14 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         }
     }
 
-    override suspend fun setLogCaptureEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] = enabled }
+    override suspend fun setLogCaptureEnabled(enabled: Boolean): Boolean {
+        // 先让采集器与 Download 落盘会话就绪：开启失败（无权限/磁盘不可写）不落盘开关。
+        val applied = AppLogcatCollector.setEnabled(context, enabled)
+        if (enabled && !applied) return false
         // 开关与采集器必须同步：以前只落盘不启停采集器，
         // 会出现「开关显示关闭、采集器还在跑、日志还在动态刷新」的状态脱节。
-        AppLogcatCollector.setEnabled(context, enabled)
+        context.dataStore.edit { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] = enabled }
+        return true
     }
 
     override suspend fun setAllFilesAccessPromptHandled(handled: Boolean) {

@@ -37,25 +37,82 @@ object AppLogcatCollector {
     @Volatile private var lastStartFailed = false
     val startFailed: Boolean get() = lastStartFailed
 
-    /** 用户开启/关闭日志抓取。 */
-    fun setEnabled(context: Context, on: Boolean) {
-        _enabled.value = on
-        AppInteractionLogger.setEnabled(context, on)
-        if (on) start(context) else stop()
+    /** 持久化开关为开但缺少公共 Download 写权限：采集保持关闭，日志页据此弹授权引导。 */
+    private val _permissionMissing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val permissionMissing: kotlinx.coroutines.flow.StateFlow<Boolean> = _permissionMissing
+
+    /** 权限具备但公共 Download 仍写不进去（磁盘只读等）：不开启采集并提示。 */
+    private val _storageBlocked = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val storageBlocked: kotlinx.coroutines.flow.StateFlow<Boolean> = _storageBlocked
+
+    /**
+     * 用户开启/关闭日志抓取。
+     *
+     * 开启前同时校验两件事：公共 Download 的写权限、落盘会话能否真正建立；
+     * 任一不满足都不把开关置为开启（日志必须能落到 Download，不能只进内存）。
+     *
+     * @return 是否真正生效。
+     */
+    fun setEnabled(context: Context, on: Boolean): Boolean {
+        if (on) {
+            if (!PublicDownloadWriter.hasWritePermission(context)) {
+                _enabled.value = false
+                _permissionMissing.value = true
+                _storageBlocked.value = false
+                AppInteractionLogger.setEnabled(context, false)
+                stop()
+                return false
+            }
+            // 先建立 Download 落盘会话：建不起来（磁盘只读/目录不可写）就不算开启成功。
+            if (!LogCaptureSession.start(context)) {
+                _enabled.value = false
+                _storageBlocked.value = true
+                _permissionMissing.value = false
+                AppInteractionLogger.setEnabled(context, false)
+                stop()
+                return false
+            }
+            _permissionMissing.value = false
+            _storageBlocked.value = false
+            _enabled.value = true
+            AppInteractionLogger.setEnabled(context, true)
+            start(context)
+            AppLogStore.info(context, "LogCapture", "日志采集已开启，实时写入 ${LogCaptureSession.status.value.location ?: "Download"}")
+            return true
+        }
+        _enabled.value = false
+        AppInteractionLogger.setEnabled(context, false)
+        stop()
+        AppLogStore.info(context, "LogCapture", "日志采集已停止")
+        // 停止采集后收尾：排空队列、追加关键功能自检摘要、关闭文件。
+        LogCaptureSession.stop()
+        return true
     }
 
     /** 进程启动时按持久化开关恢复抓取，避免用户每次开机都要重新打开。 */
     fun restorePersistedState(context: Context) {
         runCatching {
-            val enabled = kotlinx.coroutines.runBlocking {
+            val persisted = kotlinx.coroutines.runBlocking {
                 com.ella.music.data.SettingsManager.getInstance(context)
                     .logCaptureEnabled
                     .first()
                     ?: false
             }
-            _enabled.value = enabled
-            AppInteractionLogger.setEnabled(context, enabled)
-            if (enabled) start(context) else stop()
+            if (!persisted) {
+                _enabled.value = false
+                AppInteractionLogger.setEnabled(context, false)
+                stop()
+                return@runCatching
+            }
+            if (!PublicDownloadWriter.hasWritePermission(context)) {
+                // 权限已被撤销（或换机恢复）：不启动采集，保持"等待授权"状态由日志页引导。
+                _enabled.value = false
+                _permissionMissing.value = true
+                AppInteractionLogger.setEnabled(context, false)
+                stop()
+                return@runCatching
+            }
+            setEnabled(context, true)
         }
     }
     private val lock = Any()
@@ -69,7 +126,6 @@ object AppLogcatCollector {
      * 一条读日志的常驻线程和一份环形缓冲，因此改为按需启停：只有打开日志页时才采集。
      */
     fun start(context: Context) {
-        AppLogStore.install(context)
         synchronized(lock) {
             if (running) return
             running = true
@@ -114,7 +170,8 @@ object AppLogcatCollector {
     }
 
     fun dumpRaw(): String {
-        val output = runLogcat(dumpOnly = true, tailLines = 0, maxBytes = 8 * 1024 * 1024)
+        // 4MB 上限：够用来看 GC 与系统侧报错，又不至于在 50MB 堆的车机上分配过大字符串。
+        val output = runLogcat(dumpOnly = true, tailLines = 0, maxBytes = 4 * 1024 * 1024)
         return output.ifBlank { "logcat 暂无可读内容\n" }
     }
 
@@ -250,11 +307,23 @@ internal object AppLogcatParser {
         return pending to parsed.boundedForSnapshot()
     }
 
+    /** 复用解析器：每行 new SimpleDateFormat + Calendar 会在导出上万行时造成明显分配。 */
+    private val formatter = ThreadLocal.withInitial {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+    }
+    private var cachedYearDate = ""
+    private var cachedYearPrefix = ""
+
     private fun parseThreadTime(date: String, time: String): Long {
-        val parser = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
-        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val prefix = synchronized(this) {
+            if (cachedYearDate != date) {
+                cachedYearDate = date
+                cachedYearPrefix = Calendar.getInstance().get(Calendar.YEAR).toString()
+            }
+            cachedYearPrefix
+        }
         return runCatching {
-            parser.parse("$year-$date $time")?.time
+            formatter.get()!!.parse("$prefix-$date $time")?.time
         }.getOrNull() ?: System.currentTimeMillis()
     }
 }

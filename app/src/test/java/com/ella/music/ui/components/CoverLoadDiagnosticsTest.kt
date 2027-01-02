@@ -42,4 +42,15 @@ class CoverLoadDiagnosticsTest {
         val text = CoverLoadDiagnostics.exportText()
         assertTrue(text.contains("via=bitmap"))
     }
+
+    @Test
+    fun exportStartsWithSummarySoVerdictIsImmediate() {
+        CoverLoadDiagnostics.recordRequest(key = "song-c", viaCoil = false, sizePx = 256)
+        CoverLoadDiagnostics.recordDecoded(key = "song-c", viaCoil = false)
+        CoverLoadDiagnostics.recordFailed(key = "song-d", reason = "decode failed")
+        val text = CoverLoadDiagnostics.exportText()
+        assertTrue(text, text.startsWith("判定: 汇总:"))
+        assertTrue(text.contains("失败=1"))
+        assertTrue(text.contains("bitmap="))
+    }
 }

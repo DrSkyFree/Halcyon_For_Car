@@ -106,7 +106,9 @@ fun ProvideDisplaySettings(
             topPx,
             bottomPx,
             leftPx,
-            rightPx
+            rightPx,
+            settings.overrideStatusBar,
+            settings.overrideNavigationBar
         ) {
             DisplayInsetDiagnostics.record(
                 fullscreen = settings.fullscreen,
@@ -117,7 +119,11 @@ fun ProvideDisplaySettings(
                 insetTopPx = statusBarInsetPx,
                 insetBottomPx = dockInsetPx,
                 userTopPercent = settings.marginTopPercent,
-                userBottomPercent = settings.marginBottomPercent
+                userBottomPercent = settings.marginBottomPercent,
+                overrideStatusBar = settings.overrideStatusBar,
+                overrideNavigationBar = settings.overrideNavigationBar,
+                reservedTopPx = with(density) { reservedTop.toPx().toInt() },
+                reservedBottomPx = with(density) { reservedBottom.toPx().toInt() }
             )
         }
 

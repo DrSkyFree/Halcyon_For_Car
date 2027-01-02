@@ -30,6 +30,11 @@ internal class BoundedAppLogBuffer(
     companion object { private const val ENTRY_OVERHEAD = 128 }
 }
 
+/** 与 [BoundedAppLogBuffer] 同口径的条目占用估算，供其它有界缓冲做字节预算。 */
+internal fun AppLogEntry.logSnapshotCost(): Int = 128 +
+    tag.length + level.length + type.length + message.length +
+    (detail?.length ?: 0) + (relatedId?.length ?: 0)
+
 internal fun AppLogEntry.boundedForSnapshot(maxTextChars: Int = 32_768): AppLogEntry {
     val budget = maxTextChars.coerceAtLeast(0)
     val message = message.take(budget)

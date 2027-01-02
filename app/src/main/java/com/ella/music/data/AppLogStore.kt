@@ -47,23 +47,9 @@ object AppLogStore {
     private const val FALLBACK_DUMP_INTERVAL_MS = 3_000L
 
     @Volatile private var lastFallbackDumpAt = 0L
-    private const val DEVICE_PROPERTY_READ_LIMIT_BYTES = 512 * 1024
-    private val BUILD_PROP_PATHS = listOf(
-        "/system/build.prop",
-        "/system/system/build.prop",
-        "/system/etc/prop.default",
-        "/system/etc/build.prop",
-        "/system_ext/build.prop",
-        "/system_ext/etc/build.prop",
-        "/product/build.prop",
-        "/product/etc/build.prop",
-        "/vendor/build.prop",
-        "/vendor/default.prop",
-        "/vendor/etc/build.prop",
-        "/odm/build.prop",
-        "/odm/etc/build.prop",
-        "/system_dlkm/build.prop"
-    )
+    private const val DEVICE_PROPERTY_READ_LIMIT_BYTES = 256 * 1024
+    /** 诊断包中 System logcat 只保留尾部这么多字符：完整段动辄数 MB，且与 App log 大量重复。 */
+    private const val SYSTEM_LOGCAT_REPORT_MAX_CHARS = 400_000
     private val timeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
 
     @Volatile
@@ -75,11 +61,11 @@ object AppLogStore {
         runCatching { File(context.applicationContext.filesDir, LEGACY_FILE_NAME).delete() }
     }
 
-    fun info(context: Context, tag: String, message: String, type: AppLogType = tag.detectLogType()) {
+    fun info(context: Context, tag: String, message: String, type: AppLogType = cachedLogType(tag)) {
         log(context.applicationContext, "INFO", type, tag, message)
     }
 
-    fun debug(context: Context, tag: String, message: String, type: AppLogType = tag.detectLogType()) {
+    fun debug(context: Context, tag: String, message: String, type: AppLogType = cachedLogType(tag)) {
         log(context.applicationContext, "DEBUG", type, tag, message)
     }
 
@@ -88,7 +74,7 @@ object AppLogStore {
         tag: String,
         message: String,
         throwable: Throwable? = null,
-        type: AppLogType = tag.detectLogType()
+        type: AppLogType = cachedLogType(tag)
     ) {
         log(
             context = context.applicationContext,
@@ -105,7 +91,7 @@ object AppLogStore {
         tag: String,
         message: String,
         throwable: Throwable? = null,
-        type: AppLogType = tag.detectLogType()
+        type: AppLogType = cachedLogType(tag)
     ) {
         log(
             context = context.applicationContext,
@@ -183,6 +169,13 @@ object AppLogStore {
                     .forEach { it.delete() }
             }
         }
+        // 日志采集开启时，崩溃报告同时留一份到公共 Download，车机上不用 ADB 也能取到。
+        if (LogCaptureSession.isActive && PublicDownloadWriter.hasWritePermission(appContext)) {
+            runCatching {
+                val downloadName = "RoadTune-crash-${exportTimeFormat()}.txt"
+                PublicDownloadWriter.write(appContext, downloadName, "text/plain", report.toByteArray(Charsets.UTF_8))
+            }
+        }
     }
 
     fun getCrashLogs(context: Context): List<File> {
@@ -240,17 +233,18 @@ object AppLogStore {
         val normalized = normalizeLevel(level)
         val safeTag = tag.ifBlank { "RoadTune" }.take(23)
         // 主动埋点入内存缓冲：这是实时日志的唯一可靠来源（车机 logcat 常不可读）。
-        activeBuffer.add(
-            AppLogEntry(
-                time = System.currentTimeMillis(),
-                level = normalized,
-                tag = safeTag,
-                message = message,
-                type = type.name,
-                detail = detail,
-                relatedId = relatedId
-            )
+        val entry = AppLogEntry(
+            time = System.currentTimeMillis(),
+            level = normalized,
+            tag = safeTag,
+            message = message,
+            type = type.name,
+            detail = detail,
+            relatedId = relatedId
         )
+        activeBuffer.add(entry)
+        // 采集开关开启时同步写入公共 Download 的会话文件（未开启时此调用立即返回）。
+        LogCaptureSession.append(entry)
         if (!echoToLogcat) return
         val priority = normalized.logPriority()
         Log.println(priority, safeTag, message)
@@ -262,10 +256,16 @@ object AppLogStore {
         }
     }
 
+    /** 立即发布一次实时快照（日志页打开 / 冻结列表时调用）。 */
+    fun refreshLive() {
+        activeBuffer.publishNow()
+    }
+
     fun read(context: Context): List<AppLogEntry> {
         // 主动埋点缓冲优先：实时、可靠，覆盖点击/播放/扫描/闪退全生命周期。
-        val active = activeBuffer.live.value
-        if (active.isNotEmpty()) return active
+        // 不再读 live 快照（它只在有订阅者时按节流发布），直接取缓冲里的完整条目。
+        val active = activeBuffer.exportEntries()
+        if (active.isNotEmpty()) return active.reversed()
         // 主动缓冲为空时才退回 logcat（例如进程刚启动、尚无应用埋点）。
         val snapshot = AppLogcatCollector.snapshot()
         if (snapshot.isNotEmpty()) return snapshot
@@ -282,16 +282,19 @@ object AppLogStore {
 
     fun buildDetailedReport(
         context: Context,
-        entries: List<AppLogEntry> = read(context),
+        entries: List<AppLogEntry> = emptyList(),
         scopeDescription: String? = null,
         /** 导出时间窗（分钟）：只保留这段时间内的日志，避免 logcat 过大。 */
         windowMinutes: Int = 30
     ): String {
         val appContext = context.applicationContext
-        val sinceMillis = System.currentTimeMillis() - windowMinutes.coerceAtLeast(1) * 60_000L
+        val now = System.currentTimeMillis()
+        val sinceMillis = now - windowMinutes.coerceAtLeast(1) * 60_000L
+        // 正文始终以主动缓冲为准；entries 参数仅作为缓冲为空时的兜底（兼容旧调用）。
+        val exported = activeBuffer.exportEntries(sinceMillis).ifEmpty { entries }
         return buildString {
             appendLine("Halcyon diagnostic info")
-            appendLine("Generated: ${formatTime(System.currentTimeMillis())}")
+            appendLine("Generated: ${formatTime(now)}")
             appendLine("App version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Package: ${appContext.packageName}")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
@@ -300,57 +303,136 @@ object AppLogStore {
             appendLine("== Device/build properties ==")
             appendDeviceProperties()
             scopeDescription?.takeIf { it.isNotBlank() }?.let { appendLine("Export scope: $it") }
-            appendLine("Log count: ${entries.size}")
-            appendLine("Error count: ${entries.count { it.level == "ERROR" }}")
-            appendLine("Warning count: ${entries.count { it.level == "WARNING" }}")
+            appendLine("Exported log lines (last $windowMinutes min): ${exported.size}")
+            appendLine("Error count: ${exported.count { it.level == "ERROR" }}")
+            appendLine("Warning count: ${exported.count { it.level == "WARNING" }}")
+            appendLine()
+            appendLine("== 采集状态 (本次会话) ==")
+            appendLine(describeCaptureState())
             appendLine()
             appendLine("== App log (authoritative, last $windowMinutes min) ==")
-            val appLog = activeBuffer.exportText({ formatTime(it) }, sinceMillis)
-            if (appLog.isBlank()) {
+            if (exported.isEmpty()) {
                 appendLine("（应用日志缓冲为空：可能未开启日志抓取，或本次会话没有新埋点）")
             } else {
-                appendLine(appLog)
+                exported.forEach { appendLine(formatEntryLine(it)) }
             }
             appendLine()
-            appendLine("== 性能目标核对（本轮优化目标 vs 实测） ==")
-            appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportSummary())
-            appendLine(allocatedObjectsSummary())
+            appendStructuredDiagnostics(includeSystemLogcat = true)
+        }
+    }
+
+    /** 单条应用日志的报告格式（时间 [级别] [Tag] 消息 | 附加信息）。 */
+    fun formatEntryLine(entry: AppLogEntry): String = buildString {
+        append(formatTime(entry.time))
+        append(" [").append(entry.level).append("] [").append(entry.tag).append("] ").append(entry.message)
+        entry.relatedId?.takeIf { it.isNotBlank() }?.let { append(" | related=").append(it) }
+        entry.detail?.takeIf { it.isNotBlank() }?.let { append(" | ").append(it) }
+    }
+
+    /**
+     * 关键功能自检各节。
+     *
+     * 导出报告与采集收尾摘要共用同一份口径，避免「导出能看、落盘文件看不到」。
+     * [includeSystemLogcat] 为 false 时（落盘收尾）只保留 GC 统计，不重复贴大段 logcat。
+     */
+    private fun StringBuilder.appendStructuredDiagnostics(
+        includeSystemLogcat: Boolean,
+        logcatDump: String? = null
+    ) {
+        appendLine("== 性能目标核对（本轮优化目标 vs 实测） ==")
+        appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportSummary())
+        appendLine(allocatedObjectsSummary())
+        appendLine()
+        appendLine("== 交互与跳转响应 (输入→出帧 / 跳转首帧 / 长帧归因) ==")
+        appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportInteractions())
+        appendLine()
+        appendLine("== Frame stats (滑动 / 动画帧率, 每 5s 一个窗口) ==")
+        appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportText())
+        appendLine()
+        appendLine("== 音频诊断 (链路 / 解码 / 采样 / 抖动 / 响度 / 输出) ==")
+        appendLine(com.ella.music.player.AudioDiagnostics.exportText())
+        appendLine()
+        appendLine("== 画面留白自检 (内容实际落点，用于排查被状态栏/Dock 裁切) ==")
+        appendLine(com.ella.music.ui.display.DisplayInsetDiagnostics.exportText())
+        appendLine()
+        appendLine("== 封面加载 (请求->解码->上屏，用于排查封面闪烁) ==")
+        appendLine(com.ella.music.ui.components.CoverLoadDiagnostics.exportText())
+        appendLine()
+        appendLine("== Audio pipeline (播放流状态时间线) ==")
+        val timeline = com.ella.music.player.PlaybackDiagnostics.timelineText()
+        appendLine(if (timeline.isBlank()) "（本次会话没有关键播放事件）" else timeline)
+        appendLine()
+        appendLine("== Memory & CPU ==")
+        appendRuntimeHealth()
+        val dump = logcatDump ?: runCatching { AppLogcatCollector.dumpRaw() }.getOrDefault("")
+        if (includeSystemLogcat) {
             appendLine()
-            appendLine("== 交互与跳转响应 (输入→出帧 / 跳转首帧 / 长帧归因) ==")
-            appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportInteractions())
-            appendLine()
-            appendLine("== Frame stats (滑动 / 动画帧率, 每 5s 一个窗口) ==")
-            appendLine(com.ella.music.ui.UiPerfMonitor.sampler.exportText())
-            appendLine()
-            appendLine("== 音频诊断 (链路 / 解码 / 采样 / 抖动 / 响度 / 输出) ==")
-            appendLine(com.ella.music.player.AudioDiagnostics.exportText())
-            appendLine()
-            appendLine("== 画面留白自检 (内容实际落点，用于排查被状态栏/Dock 裁切) ==")
-            appendLine(com.ella.music.ui.display.DisplayInsetDiagnostics.exportText())
-            appendLine()
-            appendLine("== 封面加载 (请求->解码->上屏，用于排查封面闪烁) ==")
-            appendLine(com.ella.music.ui.components.CoverLoadDiagnostics.exportText())
-            appendLine()
-            appendLine("== Audio pipeline (播放流状态时间线) ==")
-            val timeline = com.ella.music.player.PlaybackDiagnostics.timelineText()
-            appendLine(if (timeline.isBlank()) "（本次会话没有关键播放事件）" else timeline)
-            appendLine()
-            appendLine("== Memory & CPU ==")
-            appendRuntimeHealth()
-            appendLine()
-            appendLine("== System logcat (supplementary) ==")
-            val dump = AppLogcatCollector.dumpRaw()
+            appendLine(
+                "== System logcat (supplementary, tail ${SYSTEM_LOGCAT_REPORT_MAX_CHARS / 1024}K chars) =="
+            )
             if (dump.isBlank()) {
                 appendLine("logcat 暂无可读内容")
             } else {
-                append(dump)
-                if (!dump.endsWith("\n")) appendLine()
+                val tail = dump.takeLastChars(SYSTEM_LOGCAT_REPORT_MAX_CHARS)
+                if (tail.length < dump.length) {
+                    appendLine("（仅保留尾部 ${tail.length} 字符，前 ${dump.length - tail.length} 字符已省略）")
+                }
+                append(tail)
+                if (!tail.endsWith("\n")) appendLine()
             }
-            appendLine()
-            appendLine("== GC / 卡顿 (应用进程的 GC 记录) ==")
-            appendLine(summarizeGcLines(dump))
         }
+        appendLine()
+        appendLine("== GC / 卡顿 (应用进程 GC 记录统计) ==")
+        appendLine(summarizeGcLines(dump))
     }
+
+    /**
+     * 采集会话结束时的收尾摘要：状态汇总 + 关键功能自检各节。
+     *
+     * 采集落盘的会话文件以实时日志为主体，停止时追加本摘要，使单个文件即可独立判断
+     * 本轮修复/新增功能是否生效，无需再手动导出诊断包。
+     */
+    fun buildCaptureTrailer(context: Context, status: LogCaptureStatus): String = buildString {
+        appendLine()
+        appendLine("== 采集结束 ==")
+        appendLine("结束时间: ${formatTime(System.currentTimeMillis())}")
+        appendLine("开始时间: ${formatTime(status.startedAt)}")
+        appendLine("保存位置: ${status.location ?: "<未知>"}")
+        appendLine(
+            "写入日志: ${status.lines} 条 / ${status.bytes} 字节 / 共 ${status.parts} 卷" +
+                (if (status.dropped > 0) " / 队列溢出丢弃 ${status.dropped} 条" else "") +
+                (if (status.failures > 0) " / 写入失败 ${status.failures} 次" else "")
+        )
+        appendLine()
+        appendLine("== 关键功能自检摘要 ==")
+        appendLine(
+            "应用版本: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) / " +
+                "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        )
+        appendLine()
+        appendStructuredDiagnostics(includeSystemLogcat = false)
+        appendLine()
+        appendLine("== 采集结束（文件到此为止） ==")
+    }.trimEnd()
+
+    /** 日志采集与落盘状态一行式描述（报告与日志页共用口径）。 */
+    fun describeCaptureState(): String {
+        val status = LogCaptureSession.status.value
+        val ctx = appContext
+        return buildString {
+            appendLine("captureSwitch=${if (AppLogcatCollector.enabled.value) "ON" else "OFF"}")
+            appendLine("logcatCollector=${if (AppLogcatCollector.isRunning) "running" else "stopped"}")
+            appendLine(
+                "sinkActive=${status.active} | file=${status.fileName ?: "<无>"} | lines=${status.lines}" +
+                    " | bytes=${status.bytes} | parts=${status.parts} | dropped=${status.dropped}" +
+                    " | writeFailures=${status.failures}"
+            )
+            appendLine("savePermission=${if (ctx != null) PublicDownloadWriter.hasWritePermission(ctx) else false}")
+        }.trimEnd()
+    }
+
+    private fun String.takeLastChars(maxChars: Int): String =
+        if (length <= maxChars) this else substring(length - maxChars)
 
     /** 上一次导出时的累计分配对象数（用于算两次导出之间的分配速率）。 */
     private var lastAllocatedObjects = -1L
@@ -402,14 +484,14 @@ object AppLogStore {
         }
         // ART 的 GC 行是 "total 248.178ms" 这样的小数格式。
         val durations = lines.mapNotNull { line ->
-            Regex("total ([\\d.]+)ms").find(line)?.groupValues?.get(1)?.toDoubleOrNull()
+            GC_TOTAL_REGEX.find(line)?.groupValues?.get(1)?.toDoubleOrNull()
         }
         val totalMs = durations.sum()
         val longestMs = durations.maxOrNull() ?: 0.0
         val slowCount = durations.count { it >= 100.0 }
         // 回收时间戳：用来算 GC 频率与分配速率，直接回答「分配风暴压住了没有」。
         val stamps = lines.mapNotNull { line ->
-            val m = Regex("([0-9]{2}):([0-9]{2}):([0-9]{2})[.]([0-9]{3})").find(line)
+            val m = GC_STAMP_REGEX.find(line)
             if (m == null) {
                 null
             } else {
@@ -418,7 +500,7 @@ object AppLogStore {
             }
         }
         val freedMb = lines.sumOf { line ->
-            Regex("freed [0-9]+[(]([0-9]+)MB[)]").find(line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+            GC_FREED_MB_REGEX.find(line)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
         }
         return buildString {
             appendLine(
@@ -448,7 +530,7 @@ object AppLogStore {
                         "不可据此判断那一段有没有 GC）"
                 )
                 val pausedUs = lines.mapNotNull { line ->
-                    Regex("paused ([\\d.]+)(us|ms)").find(line)?.let { m ->
+                    GC_PAUSED_REGEX.find(line)?.let { m ->
                         val v = m.groupValues[1].toDoubleOrNull() ?: return@let null
                         if (m.groupValues[2] == "ms") v * 1000.0 else v
                     }
@@ -461,7 +543,7 @@ object AppLogStore {
                     )
                 }
                 val freedObjects = lines.sumOf { line ->
-                    Regex("freed ([0-9]+)[(]").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                    GC_FREED_OBJECTS_REGEX.find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
                 }
                 if (freedObjects > 0L) {
                     appendLine(
@@ -474,10 +556,15 @@ object AppLogStore {
             } else {
                 appendLine("（GC 时间戳不足，无法计算频率与分配速率）")
             }
-            appendLine("（以下为 GC 原始记录，与上方 System logcat 段内容重复；计数请以上面的 GC 次数为准）")
-            lines.takeLast(20).forEach { appendLine(it.trim()) }
+            appendLine("（原始 GC 行见报告 System logcat 段或设备 logcat，此处只保留统计，不重复贴出）")
         }.trimEnd()
     }
+
+    private val GC_TOTAL_REGEX = Regex("total ([\\d.]+)ms")
+    private val GC_STAMP_REGEX = Regex("([0-9]{2}):([0-9]{2}):([0-9]{2})[.]([0-9]{3})")
+    private val GC_FREED_MB_REGEX = Regex("freed [0-9]+[(]([0-9]+)MB[)]")
+    private val GC_PAUSED_REGEX = Regex("paused ([\\d.]+)(us|ms)")
+    private val GC_FREED_OBJECTS_REGEX = Regex("freed ([0-9]+)[(]")
 
     /**
      * Adds the same low-level context that is normally requested alongside a bug report.  The
@@ -542,22 +629,10 @@ object AppLogStore {
             process.destroy()
             output.takeIf { it.isNotBlank() }?.let {
                 appendLine()
-                appendLine("-- getprop --")
+                appendLine("-- getprop（设备属性全集；不再重复转储 build.prop 文件，内容与此重复） --")
                 appendLine(it.trimEnd())
             }
         }.onFailure { appendLine("getprop: <unavailable: ${it.javaClass.simpleName}>") }
-
-        BUILD_PROP_PATHS.forEach { path ->
-            val file = File(path)
-            if (!file.isFile) return@forEach
-            appendLine()
-            appendLine("-- $path --")
-            runCatching {
-                appendLine(file.inputStream().use { it.readLimitedText(DEVICE_PROPERTY_READ_LIMIT_BYTES) }.trimEnd())
-            }.onFailure {
-                appendLine("<unreadable: ${it.javaClass.simpleName}>")
-            }
-        }
     }
 
     private fun java.io.InputStream.readLimitedText(limitBytes: Int): String {
@@ -590,10 +665,7 @@ object AppLogStore {
      * 返回实际保存的 File，失败返回 null。
      */
     fun exportToDownload(context: Context): String? {
-        val report = buildDetailedReport(
-            context = context,
-            entries = activeBuffer.mergedForExport().ifEmpty { read(context) }
-        )
+        val report = buildDetailedReport(context = context)
         val fileName = "RoadTune-log-${exportTimeFormat()}.txt"
         // 优先写公共 Download：Android 9 需要写权限，Android 10+ 走 MediaStore 免权限。
         PublicDownloadWriter.write(context, fileName, "text/plain", report.toByteArray(Charsets.UTF_8))?.let {
@@ -630,6 +702,24 @@ internal fun normalizeLogLevel(level: String): String = when (level.uppercase(Lo
     "W", "WARN", "WARNING" -> "WARNING"
     "E", "ERROR", "CRASH", "F", "FATAL" -> "ERROR"
     else -> level.uppercase(Locale.ROOT).ifBlank { "INFO" }
+}
+
+/**
+ * 按 Tag 缓存日志分类。
+ *
+ * 以前 `info/debug/warn/error` 的默认参数每次调用都 `tag.detectLogType()`：
+ * 小写化 + 约 60 个关键词扫描，高频埋点（队列/播放）每一条都在分配字符串。
+ * Tag 集合是有限的应用常量，按 Tag 记忆后只剩一次 Map 读取。
+ */
+private val logTypeCache = java.util.concurrent.ConcurrentHashMap<String, AppLogType>()
+
+internal fun cachedLogType(tag: String): AppLogType {
+    val cached = logTypeCache[tag]
+    if (cached != null) return cached
+    val detected = tag.detectLogType()
+    if (logTypeCache.size > 512) logTypeCache.clear()
+    logTypeCache[tag] = detected
+    return detected
 }
 
 internal fun String.detectLogType(): AppLogType {
