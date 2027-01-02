@@ -322,8 +322,12 @@ internal fun AppleMusicLyricsView(
         var anchorWallMs = android.os.SystemClock.elapsedRealtime()
         var anchorPositionMs = latestCurrentPositionMs
         var lastLiveSampleMs = 0L
+        var lastEmitNs = 0L
         while (true) {
             val frameNs = withFrameNanos { it }
+            // 歌词扫光按 30fps 更新即可：逐 vsync 写状态会让活动歌词行每个 vsync 重绘，
+            // 车机实测是主页面掉帧与分配风暴的主要来源之一（同 0.2.79 帧时钟去 IPC 思路）。
+            if (lastEmitNs != 0L && frameNs - lastEmitNs < 33_000_000L) continue
             val now = android.os.SystemClock.elapsedRealtime()
             val playing = latestPlaying
             val livePosition = if (now - lastLiveSampleMs >= LIVE_SAMPLE_INTERVAL_MS) {
@@ -337,13 +341,13 @@ internal fun AppleMusicLyricsView(
                 anchorPositionMs = livePosition
             }
             val sampled = livePosition ?: anchorPositionMs + (now - anchorWallMs)
-            if (lastFrameNs == 0L) {
-                lastFrameNs = frameNs
+            if (lastEmitNs == 0L) {
+                lastEmitNs = frameNs
                 smoothPositionMs = sampled
                 continue
             }
-            val dtMs = (frameNs - lastFrameNs) / 1_000_000L
-            lastFrameNs = frameNs
+            val dtMs = (frameNs - lastEmitNs) / 1_000_000L
+            lastEmitNs = frameNs
             // 插值帧刻意传 livePositionMs = null：非空值会被当成「权威实时位置」，
             // 再和 250ms 节流的粗采样比距离，超过 1.5 秒就判定成用户跳转而直接采纳，
             // 插值位置与粗采样本来就可能差一秒多，那样歌词会莫名跳行。

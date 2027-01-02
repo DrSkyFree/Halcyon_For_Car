@@ -40,8 +40,12 @@ internal fun rememberLyricFramePosition(
         var anchorWallMs = SystemClock.elapsedRealtime()
         var anchorPositionMs = sampledMs.coerceAtLeast(0L)
         var lastLiveSampleMs = 0L
+        var lastEmitNs = 0L
         while (true) {
             val frame = withFrameNanos { it }
+            // 30fps 上限：与歌词页同口径，避免逐 vsync 写状态驱动整行重绘。
+            if (lastEmitNs != 0L && frame - lastEmitNs < 33_000_000L) continue
+            lastEmitNs = frame
             val now = SystemClock.elapsedRealtime()
             // 到达采样间隔才问一次播放器；其余帧用本地时钟推算。
             if (now - lastLiveSampleMs >= liveSampleIntervalMs) {

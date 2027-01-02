@@ -28,6 +28,12 @@ val LocalDisplaySettings = staticCompositionLocalOf { DisplaySettings() }
  */
 val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CAR_LANDSCAPE }
 
+/** 根容器当前实际施加的底部留白（像素）。底部悬浮条据此补足与系统 Dock 的差额，避免二次避让把迷你播放器顶得过高。 */
+val LocalAppliedBottomInsetPx = staticCompositionLocalOf { 0 }
+
+/** 边距百分比换算所参照的屏高（像素，未缩放密度）。设置页推荐值必须用它，才能与边距实际生效值同尺。 */
+val LocalDisplayMarginHeightPx = staticCompositionLocalOf { 0 }
+
 /**
  * 把显示配置套用到整棵组件树。
  *
@@ -35,12 +41,13 @@ val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CA
  * - 界面缩放通过 [LocalDensity] 的 density 放大，不使用 graphicsLayer.scale，
  *   这样文字与矢量图标都会重新按新密度栅格化，不会出现模糊；
  * - 字号缩放通过 fontScale 叠加在系统 fontScale 之上；
- * - 四边边距用百分比换算为 dp，并在全屏开启时整体跳过；
- *   全屏时默认预留状态栏 / Dock 占位，可用「全屏覆盖」开关取消预留。
+ * - 四边边距用百分比换算为 dp，并在全屏开启时整体跳过：
+ *   强制全屏即为真全屏（内容铺满整屏，系统栏由 CarSystemUi 隐藏，车机 Dock 被覆盖）；
+ *   非全屏时按用户设定的百分比留白避让（首次安装会按检测到的系统栏自动预设）。
  *
  * @param settings 当前显示设置
- * @param statusBarInsetPx 检测到的状态栏高度（像素）。全屏且未开启「全屏覆盖状态栏」时按此预留顶部。
- * @param dockInsetPx 检测到的底部 Dock / 导航栏高度（像素）。全屏且未开启「全屏覆盖 Dock」时按此预留底部。
+ * @param statusBarInsetPx 检测到的状态栏高度（像素），用于留白诊断。
+ * @param dockInsetPx 检测到的底部 Dock / 导航栏高度（像素），用于留白诊断。
  * @param screenWidthDp 屏幕可用宽度（dp），用于换算左右边距百分比。
  * @param screenHeightDp 屏幕可用高度（dp），用于换算上下边距百分比。
  * @param content 组件树内容
@@ -63,23 +70,11 @@ fun ProvideDisplaySettings(
         LocalDisplaySettings provides settings,
         LocalDeviceProfileMetrics provides metrics
     ) {
-        // 全屏默认预留系统栏占位（避让状态栏 / Dock）；
-        // 设置页「全屏覆盖状态栏 / 全屏覆盖 Dock」开启后内容才延伸覆盖。
-        // 两侧各按检测到的实际高度预留（状态栏 / Dock 分开测量，不再互借）。
-        val reservedTop = if (settings.fullscreen && !settings.overrideStatusBar) {
-            with(LocalDensity.current) { statusBarInsetPx.toDp() }
-        } else {
-            0.dp
-        }
-        val reservedBottom = if (settings.fullscreen && !settings.overrideNavigationBar) {
-            with(LocalDensity.current) { dockInsetPx.toDp() }
-        } else {
-            0.dp
-        }
+        // 真全屏：四边不留白，系统栏 / Dock 由窗口层隐藏并覆盖；
+        // 非全屏：留白就是用户设定的百分比（0%–30%）。
         val padding = if (settings.fullscreen) {
-            PaddingValues(top = reservedTop, bottom = reservedBottom)
+            PaddingValues(0.dp)
         } else {
-            // 未开启强制全屏：上下左右一致，留白就是用户设定的百分比（0%–30%）。
             PaddingValues(
                 start = (screenWidthDp * settings.marginLeftPercent / 100f).coerceAtLeast(0.dp),
                 top = (screenHeightDp * settings.marginTopPercent / 100f).coerceAtLeast(0.dp),
@@ -91,6 +86,7 @@ fun ProvideDisplaySettings(
         // 歌词被底部 Dock 裁切这类问题，画面上看得出，日志里却查不到——
         // 有了这条快照，导出诊断包就能直接看出「下边只留了 0px」。
         val density = LocalDensity.current
+        val marginBaseHeightPx = with(density) { screenHeightDp.toPx().toInt() }
         val topPx = with(density) { padding.calculateTopPadding().toPx().toInt() }
         val bottomPx = with(density) { padding.calculateBottomPadding().toPx().toInt() }
         val leftPx = with(density) { padding.calculateStartPadding(LocalLayoutDirection.current).toPx().toInt() }
@@ -106,9 +102,7 @@ fun ProvideDisplaySettings(
             topPx,
             bottomPx,
             leftPx,
-            rightPx,
-            settings.overrideStatusBar,
-            settings.overrideNavigationBar
+            rightPx
         ) {
             DisplayInsetDiagnostics.record(
                 fullscreen = settings.fullscreen,
@@ -119,18 +113,42 @@ fun ProvideDisplaySettings(
                 insetTopPx = statusBarInsetPx,
                 insetBottomPx = dockInsetPx,
                 userTopPercent = settings.marginTopPercent,
-                userBottomPercent = settings.marginBottomPercent,
-                overrideStatusBar = settings.overrideStatusBar,
-                overrideNavigationBar = settings.overrideNavigationBar,
-                reservedTopPx = with(density) { reservedTop.toPx().toInt() },
-                reservedBottomPx = with(density) { reservedBottom.toPx().toInt() }
+                userBottomPercent = settings.marginBottomPercent
             )
         }
 
-        androidx.compose.foundation.layout.Box(
-            Modifier.padding(padding)
+        // 真全屏功能运行日志：留白随全屏开关 / 用户边距变化记录一条，
+        // 与 DisplayInsetDiagnostics 快照互补，导出诊断包后可复现每一步显示效果。
+        val logContext = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(
+            settings.fullscreen,
+            topPx,
+            bottomPx,
+            leftPx,
+            rightPx
         ) {
-            content()
+            com.ella.music.data.AppLogStore.info(
+                logContext,
+                "DisplayFrame",
+                if (settings.fullscreen) {
+                    "真全屏运行：top=${topPx}px bottom=${bottomPx}px（真全屏应为 0）"
+                } else {
+                    "边距避让：top=${topPx}px bottom=${bottomPx}px " +
+                        "left=${leftPx}px right=${rightPx}px " +
+                        "(insetTop=$statusBarInsetPx insetBottom=$dockInsetPx)"
+                }
+            )
+        }
+
+        CompositionLocalProvider(
+            LocalAppliedBottomInsetPx provides bottomPx,
+            LocalDisplayMarginHeightPx provides marginBaseHeightPx
+        ) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(padding)
+            ) {
+                content()
+            }
         }
     }
 }

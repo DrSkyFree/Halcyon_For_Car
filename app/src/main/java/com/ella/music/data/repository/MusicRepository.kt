@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import coil3.imageLoader
 import com.ella.music.data.exception.WritePermissionRequiredException
 import com.ella.music.data.AppLogStore
 import com.ella.music.data.AppLogType
@@ -608,6 +609,30 @@ class MusicRepository(private val context: Context) {
 
     /** 清空歌词内存缓存（维护页「清除歌词缓存」）。 */
     fun clearLyricsCache() = lyricsManager.clearCache()
+
+    /**
+     * 清空封面缓存（本地内嵌 + 在线获取）：
+     * 内存中的封面数据/位图/状态缓存，以及 Coil 的内存与磁盘缓存。
+     * 不改动歌曲文件与外挂封面文件本身。
+     */
+    fun clearCoverCache() {
+        coverArtManager.clearCache()
+        runCatching {
+            context.imageLoader.memoryCache?.clear()
+            context.imageLoader.diskCache?.clear()
+        }
+    }
+
+    /**
+     * 清空音乐标签信息缓存：内存中的标签/音质/元数据缓存，
+     * 以及扫描得到的元数据与音质统计磁盘文件。音频文件内写死的标签不受影响。
+     */
+    suspend fun clearTagInfoCache() = withContext(Dispatchers.IO) {
+        audioTagRepository.clearCache()
+        tagInfoCache.clear()
+        runCatching { java.io.File(context.filesDir, "music_metadata_cache.json").delete() }
+        runCatching { java.io.File(context.filesDir, "audio_quality_cache.json").delete() }
+    }
 
     fun getReplayGain(song: Song, mode: Int = SettingsManager.REPLAY_GAIN_AUTO): Float? =
         audioInfoProvider.getReplayGain(song, mode)

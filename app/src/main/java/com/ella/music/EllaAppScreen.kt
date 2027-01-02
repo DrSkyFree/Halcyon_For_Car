@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -81,7 +79,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import com.ella.music.data.AllFilesAccess
 import com.ella.music.data.BottomBarGlassEffect
 import com.ella.music.data.BottomBarStyle
 import com.ella.music.data.SettingsManager
@@ -358,8 +355,9 @@ fun EllaApp(
     // Drive the surface/artwork morph instead of adding/removing the whole
     // (very heavy) PlayerScreen each time. This removes the first-composition cost that used
     // to land on the slide-in animation frames and caused a stutter on every open.
-    var playerEverShown by remember { mutableStateOf(startupPlayerOpen) }
-    val playerResident = showPlayerOverlay || playerEverShown
+    // 只在播放页可见（含打开 / 收起动画）期间保留这棵很重的组合树；
+    // 收起动画结束后立即释放：常驻会让歌词帧时钟、封面流与整页 4Hz 位置重组在后台持续占满 CPU / 堆。
+    var playerPresent by remember { mutableStateOf(startupPlayerOpen) }
     // 0f = expanded player, 1f = collapsed mini-player.
     val playerOpenAnim = remember {
         Animatable(if (startupPlayerOpen) 0f else 1f)
@@ -369,7 +367,7 @@ fun EllaApp(
         else (1f - playerOpenAnim.value) * (1f - playerDismissProgress)
     } }
     playerMorph.onOpeningStart = {
-        playerEverShown = true
+        playerPresent = true
         playerDismissProgress = 0f
         playerOverlayOpenToken++
     }
@@ -378,12 +376,13 @@ fun EllaApp(
         showPlayerOverlay = true
     }
     LaunchedEffect(showPlayerOverlay) {
-        if (showPlayerOverlay) playerEverShown = true
+        if (showPlayerOverlay) playerPresent = true
         val target = if (showPlayerOverlay) 0f else 1f
         if (snapPlayerOverlay) {
             playerOpenAnim.snapTo(target)
             playerMorph.openingProgress = null
             snapPlayerOverlay = false
+            if (!showPlayerOverlay) playerPresent = false
         } else {
             playerOpenAnim.animateTo(
                 targetValue = target,
@@ -399,6 +398,7 @@ fun EllaApp(
                     }
                 )
             )
+            if (!showPlayerOverlay) playerPresent = false
         }
     }
     val openingPlayer by remember { androidx.compose.runtime.derivedStateOf { playerMorph.openingProgress != null } }
@@ -557,17 +557,6 @@ fun EllaApp(
     val currentSong by playerViewModel.currentSong.collectAsState()
     val isPlaying by playerViewModel.isPlaying.collectAsState()
     val librarySongs by mainViewModel.songs.collectAsState()
-
-    val allFilesAccessLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) {
-        scope.launch {
-            settingsManager.setAllFilesAccessPromptHandled(true)
-            if (AllFilesAccess.isGranted(context)) {
-                mainViewModel.scanMusic()
-            }
-        }
-    }
 
     DisposableEffect(lifecycleOwner, mainViewModel, playerViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -936,7 +925,7 @@ fun EllaApp(
                 }
             }
             }
-            if (playerResident) {
+            if (playerPresent) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

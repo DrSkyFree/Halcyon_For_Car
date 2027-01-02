@@ -271,6 +271,42 @@ class MainActivity : ComponentActivity() {
             val configuration = LocalConfiguration.current
             val screenWidthDp = with(LocalDensity.current) { configuration.screenWidthDp.dp }
             val screenHeightDp = with(LocalDensity.current) { configuration.screenHeightDp.dp }
+            val densityForMargins = LocalDensity.current
+            // 与 DisplayFrame 中边距换算完全同源：screenHeightDp * density = 边距百分比实际参照的高度。
+            val screenHeightPxForMargins = with(densityForMargins) { screenHeightDp.toPx().toInt() }
+            // 首次安装打开：按检测到的状态栏 / Dock 推荐值自动预设上下边距，后续用户可手动调整。
+            LaunchedEffect(displaySettings.autoMarginSeeded, screenHeightPxForMargins) {
+                if (displaySettings.autoMarginSeeded || screenHeightPxForMargins <= 0) return@LaunchedEffect
+                // 等首帧布局完成，给运行时 inset 上报的机会（取不到时 CarSystemUi 会退回系统资源）。
+                androidx.compose.runtime.withFrameNanos { }
+                androidx.compose.runtime.withFrameNanos { }
+                val bars = CarSystemUi.detectSystemBars(this@MainActivity)
+                // 系统栏 / Dock 检测参数必须能从日志里追溯（真全屏方案分析用）。
+                com.ella.music.data.AppLogStore.info(
+                    this@MainActivity,
+                    "DisplayMargin",
+                    "系统栏检测 statusBar=${bars.statusBarPx}px dock=${bars.dockPx}px " +
+                        "screenHeight=$screenHeightPxForMargins px"
+                )
+                if (bars.statusBarPx <= 0 && bars.dockPx <= 0) return@LaunchedEffect
+                val top = com.ella.music.ui.display.DisplayCompatibility.recommendedMarginPercent(
+                    bars.statusBarPx, screenHeightPxForMargins
+                )
+                val bottom = com.ella.music.ui.display.DisplayCompatibility.recommendedMarginPercent(
+                    bars.dockPx, screenHeightPxForMargins
+                )
+                if (top > 0 || bottom > 0) {
+                    val applied = displaySettingsStore.seedAutoMarginsIfNeeded(top, bottom)
+                    if (applied) {
+                        com.ella.music.data.AppLogStore.info(
+                            this@MainActivity,
+                            "DisplayMargin",
+                            "首次安装按系统栏检测预设边距 top=$top% bottom=$bottom% " +
+                                "(statusBar=${bars.statusBarPx}px dock=${bars.dockPx}px screenHeight=$screenHeightPxForMargins px)"
+                        )
+                    }
+                }
+            }
 
             // 强制全屏状态变化时重新套用窗口 flag，并启动 / 停止 2000ms 周期重挂。
             LaunchedEffect(displaySettings.fullscreen) {
@@ -278,9 +314,17 @@ class MainActivity : ComponentActivity() {
             }
 
             // 状态栏 / Dock 分别检测（运行时 inset 优先，上报 0 时退回系统资源），
-            // 全屏且未覆盖的一侧按各自高度预留，覆盖后预留 0。
+            // 全屏时窗口层隐藏系统栏，非全屏时按用户边距避让。
             val detectedSystemBars = remember(displaySettings.fullscreen) {
-                CarSystemUi.detectSystemBars(this@MainActivity)
+                CarSystemUi.detectSystemBars(this@MainActivity).also {
+                    // 检测结果随全屏开关记录一条：对比全屏前后的 inset 变化，用于真全屏方案分析。
+                    com.ella.music.data.AppLogStore.info(
+                        this@MainActivity,
+                        "DisplayMargin",
+                        "系统栏参数(全屏=${displaySettings.fullscreen}) " +
+                            "statusBar=${it.statusBarPx}px dock=${it.dockPx}px"
+                    )
+                }
             }
             ProvideDisplaySettings(
                 settings = displaySettings,
@@ -406,6 +450,17 @@ class MainActivity : ComponentActivity() {
     private fun setFullscreenEnabled(enabled: Boolean) {
         if (fullscreenActive == enabled) return
         fullscreenActive = enabled
+        // 只在状态切换时记一条（2000ms 周期重挂不刷日志）：真全屏功能运行轨迹可追溯。
+        com.ella.music.data.AppLogStore.info(
+            this,
+            "Fullscreen",
+            if (enabled) {
+                "强制全屏开启：隐藏系统状态栏与导航栏，DOCK 由应用覆盖并自动隐藏 " +
+                    "(sdk=${Build.VERSION.SDK_INT})"
+            } else {
+                "强制全屏关闭：恢复系统栏，按用户边距避让"
+            }
+        )
         val runnable = fullscreenRemountRunnable
         if (enabled) {
             CarSystemUi.applyFullscreen(window)

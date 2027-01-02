@@ -22,8 +22,6 @@ internal object DisplaySettingsBackup {
     private val marginLeftKey = floatPreferencesKey("display_margin_left")
     private val marginRightKey = floatPreferencesKey("display_margin_right")
     private val fullscreenKey = booleanPreferencesKey("display_fullscreen")
-    private val statusBarKey = booleanPreferencesKey("display_override_status_bar")
-    private val navBarKey = booleanPreferencesKey("display_override_nav_bar")
 
     private data class Entry<T>(val key: Preferences.Key<T>, val type: SettingsBackupValueType)
 
@@ -33,9 +31,7 @@ internal object DisplaySettingsBackup {
         Entry(marginBottomKey, SettingsBackupValueType.FLOAT),
         Entry(marginLeftKey, SettingsBackupValueType.FLOAT),
         Entry(marginRightKey, SettingsBackupValueType.FLOAT),
-        Entry(fullscreenKey, SettingsBackupValueType.BOOLEAN),
-        Entry(statusBarKey, SettingsBackupValueType.BOOLEAN),
-        Entry(navBarKey, SettingsBackupValueType.BOOLEAN)
+        Entry(fullscreenKey, SettingsBackupValueType.BOOLEAN)
     )
 
     fun schema(): Map<String, SettingsBackupValueType> =
@@ -56,8 +52,6 @@ internal object DisplaySettingsBackup {
                     marginLeftKey -> prefs[marginLeftKey] = (raw as Number).toFloat()
                     marginRightKey -> prefs[marginRightKey] = (raw as Number).toFloat()
                     fullscreenKey -> prefs[fullscreenKey] = raw as Boolean
-                    statusBarKey -> prefs[statusBarKey] = raw as Boolean
-                    navBarKey -> prefs[navBarKey] = raw as Boolean
                 }
             }
         }

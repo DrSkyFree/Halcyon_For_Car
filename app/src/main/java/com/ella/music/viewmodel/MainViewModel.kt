@@ -125,7 +125,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var cachedLibraryLoadJob: Job? = null
     private var searchSnapshotPrewarmJob: Job? = null
     private var libraryAnalysisPrewarmJob: Job? = null
-    private var autoScanRequested = false
     @Volatile private var usbVolumeRescanJob: Job? = null
     @Volatile private var incrementalRescanPending = false
     private val metadataCategoryItemsCache = ConcurrentHashMap<String, MetadataCategoryItemsCacheEntry>()
@@ -307,18 +306,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.emitScanSummary(summary)
             preloadLibrarySearchSnapshot()
             scheduleLibraryAnalysisPrewarm()
-        }
-    }
-
-    fun scanMusicIfAutoEnabled() {
-        if (autoScanRequested) return
-        autoScanRequested = true
-        if (scanJob?.isActive == true || isScanning.value) return
-        scanJob = viewModelScope.launch {
-            awaitCachedLibraryRestoreBeforeScanning()
-            if (!settingsManager.coldStartAutoScan.first()) return@launch
-            // 车机版裁剪（D-02）：只有本地曲库一种来源。
-            scanFromCurrentSettings(fullRescan = false, deepRescan = false)
         }
     }
 
@@ -609,6 +596,17 @@ summary
     /** 清空歌词缓存（内存中的歌词行与格式可用性缓存）。 */
     suspend fun clearLyricsCache() {
         repository.clearLyricsCache()
+    }
+
+    /** 清空封面缓存（本地内嵌 + 在线获取）：含内存缓存与 Coil 磁盘缓存。 */
+    suspend fun clearCoverCache() {
+        repository.clearCoverCache()
+        clearArtworkModelMemoryCache()
+    }
+
+    /** 清空音乐标签信息缓存：标签/音质/元数据的内存与磁盘缓存，不改动音频文件。 */
+    suspend fun clearTagInfoCache() {
+        repository.clearTagInfoCache()
     }
 
     /** 统计「其他缓存」占用（字节）。 */

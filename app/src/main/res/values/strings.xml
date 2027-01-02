@@ -106,6 +106,12 @@
     <string name="settings_services">服务与数据</string>
     <string name="settings_maintenance">维护</string>
     <string name="settings_maintenance_summary">缓存清理与恢复默认配置</string>
+    <string name="settings_clear_cover_cache">清除封面缓存</string>
+    <string name="settings_clear_cover_cache_summary">清除歌曲封面的内存与磁盘缓存（本地内嵌与在线获取），下次显示时重新加载</string>
+    <string name="settings_clear_cover_cache_done">封面缓存已清除</string>
+    <string name="settings_clear_tag_cache">清除标签信息缓存</string>
+    <string name="settings_clear_tag_cache_summary">清除扫描得到的标签、音质与元数据缓存，下次访问重新解析；音频文件内标签不受影响</string>
+    <string name="settings_clear_tag_cache_done">标签信息缓存已清除</string>
     <string name="settings_clear_lyrics_cache">清除歌词缓存</string>
     <string name="settings_clear_lyrics_cache_summary">清除已解析的歌词与格式缓存，下次播放时重新读取</string>
     <string name="settings_clear_lyrics_cache_done">歌词缓存已清除</string>
@@ -1561,9 +1567,9 @@
     <string name="car_display_zoom_effective_summary">请求 %1$d%%，当前设备实际生效 %2$d%%（总量受分辨率适配上限约束）</string>
     <string name="car_display_margin_group">屏幕边距</string>
     <string name="car_display_probe_title">系统栏检测</string>
-    <string name="car_display_probe_summary_both">状态栏约 %1$d px，推荐上边距 %2$d%%；底部 Dock 约 %3$d px，推荐下边距 %4$d%%</string>
-    <string name="car_display_probe_summary_top_only">状态栏约 %1$d px，推荐上边距 %2$d%%；底部 Dock 未检测到，请手动调整下边距</string>
-    <string name="car_display_probe_summary_bottom_only">状态栏未检测到，请手动调整上边距；底部 Dock 约 %1$d px，推荐下边距 %2$d%%</string>
+    <string name="car_display_probe_summary_both">状态栏约 %1$d px，推荐上边距 %2$d%%；底部 Dock 约 %3$d px，推荐下边距 %4$d%%（首次安装打开时会按推荐值自动预设，可再手动调整）</string>
+    <string name="car_display_probe_summary_top_only">状态栏约 %1$d px，推荐上边距 %2$d%%（首次安装会自动预设）；底部 Dock 未检测到，请手动调整下边距</string>
+    <string name="car_display_probe_summary_bottom_only">状态栏未检测到，请手动调整上边距；底部 Dock 约 %1$d px，推荐下边距 %2$d%%（首次安装会自动预设）</string>
     <string name="car_display_probe_summary_none">未检测到状态栏与 Dock 高度（车机未上报且无系统资源），请按画面手动调整边距</string>
     <string name="car_display_margin_top">上边距</string>
     <string name="car_display_margin_top_summary">按屏幕高度百分比设置（0%–30%），避开中控状态栏；强制全屏时不可调</string>
@@ -1575,7 +1581,7 @@
     <string name="car_display_margin_right_summary">按屏幕宽度百分比设置</string>
     <string name="car_display_fullscreen_group">全屏</string>
     <string name="car_display_fullscreen">强制全屏</string>
-    <string name="car_display_fullscreen_summary">隐藏系统状态栏与导航栏，开启后四边边距不生效</string>
+    <string name="car_display_fullscreen_summary">真全屏：隐藏系统状态栏与导航栏，应用铺满整屏并覆盖车机 Dock；开启后四边边距置灰不可调，关闭后按边距避让</string>
     <string name="player_copy_to_music_folder">复制到音乐目录</string>
 
     <string name="settings_backup_export_success_to_download">已导出到 Download：%1$s</string>

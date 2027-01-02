@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.map
  * 持久化键名沿用 abts_car 已真机验证的语义，便于两套实现对照：
  * display_device / display_scale / display_text_scale /
  * display_margin_top / display_margin_bottom / display_margin_left / display_margin_right /
- * display_fullscreen / display_override_status_bar / display_override_nav_bar。
- * （display_cover_scale 已在 0.2.48 移除：封面随整体缩放，不再单独调。）
+ * display_fullscreen。
+ * （display_cover_scale 已在 0.2.48 移除；display_override_status_bar / display_override_nav_bar
+ * 已在 0.2.86 移除——强制全屏即为真全屏，不再有单独覆盖某一侧的模式。）
  *
  * 全部数值都带范围保护，损坏或越界的备份数据会被收敛到合法区间，
  * 保证旧版本升级后设置页不会崩溃。
@@ -32,17 +33,10 @@ data class DisplaySettings(
     val marginLeftPercent: Int = 0,
     /** 右边距，按屏宽百分比，0-30。 */
     val marginRightPercent: Int = 0,
-    /** 强制全屏，开启后四周边距不生效。 */
+    /** 强制全屏，开启后四周不留白、边距不生效且全部置灰。 */
     val fullscreen: Boolean = false,
-    /**
-     * 全屏时是否由应用覆盖状态栏占位（默认关 = 预留避让）。
-     * 开启后全屏内容延伸到状态栏区域，关闭则保留其占位空间。
-     */
-    val overrideStatusBar: Boolean = false,
-    /**
-     * 全屏时是否由应用覆盖 Dock/导航栏占位（默认关 = 预留避让）。
-     */
-    val overrideNavigationBar: Boolean = false
+    /** 首次安装的自动边距预设是否已执行（之后不再自动改写用户边距）。 */
+    val autoMarginSeeded: Boolean = false
 ) {
     /** 是否处于车机形态（用于全局判断隐藏手机专属交互）。 */
     val isCar: Boolean get() = deviceProfile.isCar
@@ -63,8 +57,7 @@ class DisplaySettingsStore(private val context: Context) {
         val MARGIN_LEFT = floatPreferencesKey("display_margin_left")
         val MARGIN_RIGHT = floatPreferencesKey("display_margin_right")
         val FULLSCREEN = booleanPreferencesKey("display_fullscreen")
-        val OVERRIDE_STATUS_BAR = booleanPreferencesKey("display_override_status_bar")
-        val OVERRIDE_NAV_BAR = booleanPreferencesKey("display_override_nav_bar")
+        val AUTO_MARGIN_SEEDED = booleanPreferencesKey("display_auto_margin_seeded")
     }
 
     /** 监听显示设置变化，供 Compose 根容器实时响应。 */
@@ -76,8 +69,7 @@ class DisplaySettingsStore(private val context: Context) {
             marginLeftPercent = (prefs[Keys.MARGIN_LEFT] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             marginRightPercent = (prefs[Keys.MARGIN_RIGHT] ?: 0f).toInt().coerceIn(0, MAX_MARGIN_PERCENT),
             fullscreen = prefs[Keys.FULLSCREEN] ?: false,
-            overrideStatusBar = prefs[Keys.OVERRIDE_STATUS_BAR] ?: false,
-            overrideNavigationBar = prefs[Keys.OVERRIDE_NAV_BAR] ?: false
+            autoMarginSeeded = prefs[Keys.AUTO_MARGIN_SEEDED] ?: false
         )
     }
 
@@ -103,8 +95,6 @@ class DisplaySettingsStore(private val context: Context) {
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
-            prefs[Keys.OVERRIDE_STATUS_BAR] = false
-            prefs[Keys.OVERRIDE_NAV_BAR] = false
             prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
             prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }
@@ -130,19 +120,45 @@ class DisplaySettingsStore(private val context: Context) {
         update { it[Keys.MARGIN_RIGHT] = percent.coerceIn(0, MAX_MARGIN_PERCENT).toFloat() }
     }
 
-    /** 设置强制全屏。 */
+    /**
+     * 设置强制全屏。
+     *
+     * 真全屏语义：开启后隐藏系统状态栏与导航栏（车机 Dock 被应用覆盖并自动隐藏），
+     * 四边不留白、边距设置全部置灰；关闭后恢复常规形态，按用户边距避让。
+     */
     suspend fun setFullscreen(enabled: Boolean) {
-        update { it[Keys.FULLSCREEN] = enabled }
+        update { prefs -> prefs[Keys.FULLSCREEN] = enabled }
     }
 
-    /** 设置全屏时是否覆盖状态栏占位。 */
-    suspend fun setOverrideStatusBar(enabled: Boolean) {
-        update { it[Keys.OVERRIDE_STATUS_BAR] = enabled }
-    }
-
-    /** 设置全屏时是否覆盖 Dock/导航栏占位。 */
-    suspend fun setOverrideNavigationBar(enabled: Boolean) {
-        update { it[Keys.OVERRIDE_NAV_BAR] = enabled }
+    /**
+     * 首次安装打开后按系统栏检测的建议值预设上 / 下边距。
+     *
+     * 只在「尚未预设过」且用户当前上下边距都还是默认 0%（且未开全屏）时写入；
+     * 之后用户手动调整的值永远不会被覆盖。返回是否实际写入了边距。
+     */
+    suspend fun seedAutoMarginsIfNeeded(recommendedTop: Int, recommendedBottom: Int): Boolean {
+        if (recommendedTop <= 0 && recommendedBottom <= 0) return false
+        var applied = false
+        update { prefs ->
+            if (prefs[Keys.AUTO_MARGIN_SEEDED] == true) return@update
+            val currentTop = (prefs[Keys.MARGIN_TOP] ?: 0f).toInt()
+            val currentBottom = (prefs[Keys.MARGIN_BOTTOM] ?: 0f).toInt()
+            val untouched = currentTop == 0 && currentBottom == 0 &&
+                prefs[Keys.FULLSCREEN] != true
+            prefs[Keys.AUTO_MARGIN_SEEDED] = true
+            if (untouched) {
+                if (recommendedTop > 0) {
+                    prefs[Keys.MARGIN_TOP] =
+                        recommendedTop.coerceIn(0, MAX_MARGIN_PERCENT).toFloat()
+                }
+                if (recommendedBottom > 0) {
+                    prefs[Keys.MARGIN_BOTTOM] =
+                        recommendedBottom.coerceIn(0, MAX_MARGIN_PERCENT).toFloat()
+                }
+                applied = true
+            }
+        }
+        return applied
     }
 
     /** 恢复当前设备形态的预设值（并退出全屏）。 */
@@ -154,8 +170,6 @@ class DisplaySettingsStore(private val context: Context) {
             prefs[Keys.MARGIN_LEFT] = preset.marginLeftPercent.toFloat()
             prefs[Keys.MARGIN_RIGHT] = preset.marginRightPercent.toFloat()
             prefs[Keys.FULLSCREEN] = preset.fullscreen
-            prefs[Keys.OVERRIDE_STATUS_BAR] = false
-            prefs[Keys.OVERRIDE_NAV_BAR] = false
             prefs[SettingsManager.KEY_APP_FONT_SCALE_PERCENT] = fontScalePercentFor(profile)
             prefs[SettingsManager.KEY_APP_DISPLAY_SCALE_PERCENT] = displayScalePercentFor(profile)
         }

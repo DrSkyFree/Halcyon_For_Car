@@ -117,6 +117,24 @@ internal fun SettingsMaintenanceScreen(
                     } // search-anchor:end
 
                     // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_clear_cover_cache) {
+                    ArrowPreference(
+                        title = stringResource(R.string.settings_clear_cover_cache),
+                        summary = stringResource(R.string.settings_clear_cover_cache_summary),
+                        onClick = {
+                            scope.launch {
+                                mainViewModel.clearCoverCache()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_clear_cover_cache_done),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                    } // search-anchor:end
+
+                    // search-anchor:start
                     SettingsSearchAnchor(R.string.settings_clear_lyrics_cache) {
                     ArrowPreference(
                         title = stringResource(R.string.settings_clear_lyrics_cache),
@@ -127,6 +145,24 @@ internal fun SettingsMaintenanceScreen(
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.settings_clear_lyrics_cache_done),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                    } // search-anchor:end
+
+                    // search-anchor:start
+                    SettingsSearchAnchor(R.string.settings_clear_tag_cache) {
+                    ArrowPreference(
+                        title = stringResource(R.string.settings_clear_tag_cache),
+                        summary = stringResource(R.string.settings_clear_tag_cache_summary),
+                        onClick = {
+                            scope.launch {
+                                mainViewModel.clearTagInfoCache()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_clear_tag_cache_done),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }

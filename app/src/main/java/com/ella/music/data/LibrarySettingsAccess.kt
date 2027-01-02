@@ -37,7 +37,6 @@ import com.ella.music.data.SettingsManager.Companion.KEY_LOCAL_PLAYLIST_SCAN_PRO
 import com.ella.music.data.SettingsManager.Companion.KEY_LYRIC_TIMING_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_METADATA_EDITOR_ID
 import com.ella.music.data.SettingsManager.Companion.KEY_MIN_DURATION
-import com.ella.music.data.SettingsManager.Companion.KEY_ALL_FILES_ACCESS_PROMPT_HANDLED
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAY_NEXT_MODE
 import com.ella.music.data.SettingsManager.Companion.KEY_PLAYLIST_CUSTOM_ORDER
 import com.ella.music.data.SettingsManager.Companion.KEY_SCAN_EXCLUDE_FOLDERS
@@ -67,6 +66,7 @@ import com.ella.music.storage.SafLocations
 import com.ella.music.storage.SafUriMatcher
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -82,7 +82,6 @@ import kotlinx.coroutines.flow.map
  * restart collection on every recomposition.
  */
 interface LibrarySettingsAccess {
-    val coldStartAutoScan: Flow<Boolean>
     /** 曲库下拉刷新是否触发文件系统扫描（默认关闭）。 */
     val libraryPullRefreshScan: Flow<Boolean>
     /** 插入 U 盘是否自动扫描（默认关闭）。 */
@@ -127,7 +126,6 @@ interface LibrarySettingsAccess {
     val localPlaylistScanPromptHandled: Flow<Boolean>
     /** 全局日志抓取开关。 */
     val logCaptureEnabled: Flow<Boolean>
-    val allFilesAccessPromptHandled: Flow<Boolean>
     val artistSeparators: Flow<String>
     val artistProtectedNames: Flow<String>
     val parseFeaturedArtists: Flow<Boolean>
@@ -182,7 +180,6 @@ interface LibrarySettingsAccess {
      * 由日志页负责提示引导授权。
      */
     suspend fun setLogCaptureEnabled(enabled: Boolean): Boolean
-    suspend fun setAllFilesAccessPromptHandled(handled: Boolean)
     suspend fun setArtistSeparators(separators: String)
     suspend fun setArtistProtectedNames(names: String)
     suspend fun setParseFeaturedArtists(enabled: Boolean)
@@ -204,9 +201,17 @@ interface LibrarySettingsAccess {
 
 internal class LibrarySettingsAccessImpl(private val context: Context) : LibrarySettingsAccess {
 
-    override val coldStartAutoScan: Flow<Boolean> = context.dataStore.data.map {
-        it[SettingsManager.KEY_COLD_START_AUTO_SCAN] ?: SettingsManager.DEFAULT_COLD_START_AUTO_SCAN
+    init {
+        // 需求（0.2.86）：APP 安装打开后不允许自动扫描本机媒体入库，
+        // 只允许用户在扫描设置里手动添加 / 手动触发扫描。
+        // 更早版本曾存在「冷启动自动扫描」开关，升级安装会残留 true；这里进程启动时清除该持久值。
+        val legacyColdStartAutoScan = SettingsManager.KEY_COLD_START_AUTO_SCAN
+        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+            runCatching { context.dataStore.edit { it.remove(legacyColdStartAutoScan) } }
+        }
     }
+
     override val autoScanLocalPlaylists: Flow<Boolean> =
         context.dataStore.data.map { it[KEY_AUTO_SCAN_LOCAL_PLAYLISTS] ?: false }
 
@@ -356,8 +361,6 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         context.dataStore.data.map { it[KEY_LOCAL_PLAYLIST_SCAN_PROMPT_HANDLED] ?: false }
     override val logCaptureEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] ?: false }
-    override val allFilesAccessPromptHandled: Flow<Boolean> =
-        context.dataStore.data.map { it[KEY_ALL_FILES_ACCESS_PROMPT_HANDLED] ?: false }
     override val artistSeparators: Flow<String> = context.dataStore.data.map {
         resolvedArtistSeparators(it[KEY_ARTIST_SEPARATORS])
     }
@@ -588,14 +591,15 @@ internal class LibrarySettingsAccessImpl(private val context: Context) : Library
         // 先让采集器与 Download 落盘会话就绪：开启失败（无权限/磁盘不可写）不落盘开关。
         val applied = AppLogcatCollector.setEnabled(context, enabled)
         if (enabled && !applied) return false
+        if (enabled) {
+            // 需求（0.2.86）：日志开关打开后采集一次车机硬件配置信息
+            // （含系统栏 / Dock 检测参数），便于后期分析真全屏实现方案。
+            runCatching { AppLogStore.info(context, "Device", DeviceHardwareInfo.snapshot(context)) }
+        }
         // 开关与采集器必须同步：以前只落盘不启停采集器，
         // 会出现「开关显示关闭、采集器还在跑、日志还在动态刷新」的状态脱节。
         context.dataStore.edit { it[SettingsManager.KEY_LOG_CAPTURE_ENABLED] = enabled }
         return true
-    }
-
-    override suspend fun setAllFilesAccessPromptHandled(handled: Boolean) {
-        context.dataStore.edit { it[KEY_ALL_FILES_ACCESS_PROMPT_HANDLED] = handled }
     }
 
     override suspend fun setArtistSeparators(separators: String) {

@@ -36,7 +36,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
  * 键名与取值范围与 abts_car 保持一致，便于两套实现互面对照：
  * - 界面缩放 80% - 160%
  * - 四边边距 0 - 30%
- * - 全屏（可分别覆盖状态栏 / Dock 占位）
+ * - 强制全屏（真全屏：隐藏系统栏并覆盖车机 Dock，边距全部置灰）
  *
  * 界面缩放自「主题与界面」移入本页：它与封面、边距一样属于「屏幕缩放」，
  * 和「分辨率适配」「使用设备」叠乘后的总量由 [com.ella.music.ui.display.DisplayCompatibility] 收敛，
@@ -104,15 +104,17 @@ internal fun CarDisplayTuningScreen(
 
         // 档位是固定值：每次重组都新建一份会让四个下拉框整表重建。
         val margins = CAR_DISPLAY_MARGIN_ITEMS
-        // 边距可调性（自上而下逐级收窄）：
-        // - 强制全屏开启：四边边距整体不生效，全部置灰；
-        // - 全屏覆盖状态栏：上边距置灰；全屏覆盖 Dock：下边距置灰（两项开关仅在强制全屏下可用）。
+        // 边距可调性：强制全屏即为真全屏，四边边距全部置灰；
+        // 非全屏时四边都可调（首次安装已按系统栏检测自动预设上下边距）。
         val marginsLocked = settings.fullscreen
-        val topMarginEnabled = !marginsLocked && !settings.overrideStatusBar
-        val bottomMarginEnabled = !marginsLocked && !settings.overrideNavigationBar
+        val topMarginEnabled = !marginsLocked
+        val bottomMarginEnabled = !marginsLocked
         // 系统栏检测：给出状态栏 / Dock 实测高度与推荐边距百分比。
-        // 与分辨率智能适配同源：按物理像素占屏高的比例向上取整，0 = 未检测到。
-        val screenHeightPx = remember(context) { context.resources.displayMetrics.heightPixels }
+        // 推荐值与边距实际生效共用 DisplayFrame 下发的同一屏高基准（未缩放密度），
+        // 否则设置页自身缩放过密度后算出的推荐值会比实际生效值偏小，按推荐设置仍可能贴到 Dock。
+        val providedHeightPx = com.ella.music.ui.display.LocalDisplayMarginHeightPx.current
+        val screenHeightPx = if (providedHeightPx > 0) providedHeightPx
+        else remember(context) { context.resources.displayMetrics.heightPixels }
         val detectedBars = remember(context, settings.fullscreen) {
             CarSystemUi.detectSystemBars(context)
         }
@@ -208,38 +210,8 @@ internal fun CarDisplayTuningScreen(
             summary = stringResource(R.string.car_display_fullscreen_summary),
             checked = settings.fullscreen,
             onCheckedChange = { value ->
-                scope.launch {
-                    store.setFullscreen(value)
-                    // 退出强制全屏时清掉两个覆盖开关：它们只在全屏下有意义，
-                    // 留着 true 会让下次进入全屏时边距被意外置灰。
-                    if (!value) {
-                        store.setOverrideStatusBar(false)
-                        store.setOverrideNavigationBar(false)
-                    }
-                }
+                scope.launch { store.setFullscreen(value) }
             }
-        )
-        } // search-anchor:end
-
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.car_display_override_status_bar) {
-        SwitchPreference(
-            title = stringResource(R.string.car_display_override_status_bar),
-            summary = stringResource(R.string.car_display_override_status_bar_summary),
-            checked = settings.overrideStatusBar,
-            enabled = settings.fullscreen,
-            onCheckedChange = { value -> scope.launch { store.setOverrideStatusBar(value) } }
-        )
-        } // search-anchor:end
-
-        // search-anchor:start
-        SettingsSearchAnchor(R.string.car_display_override_nav_bar) {
-        SwitchPreference(
-            title = stringResource(R.string.car_display_override_nav_bar),
-            summary = stringResource(R.string.car_display_override_nav_bar_summary),
-            checked = settings.overrideNavigationBar,
-            enabled = settings.fullscreen,
-            onCheckedChange = { value -> scope.launch { store.setOverrideNavigationBar(value) } }
         )
         } // search-anchor:end
     }

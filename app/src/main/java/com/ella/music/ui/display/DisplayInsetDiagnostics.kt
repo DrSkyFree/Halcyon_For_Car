@@ -9,9 +9,9 @@ import java.util.ArrayDeque
  * 内容被它们盖住时，画面上看着「歌词少了一行 / 按钮点不到」，
  * 但日志里什么也看不出来——日志记的是 inset 高度，不是内容实际落在哪里。
  *
- * 这里把根容器真正算出来的四边留白记下来，同时记下全屏覆盖开关、用户设定、
- * 检测到的栏高与据此预留的高度：导出诊断包时一眼能看出
- * 「底部只留了 0px，内容一定压在 Dock 上」，也能判断覆盖开关是否真的生效。
+ * 这里把根容器真正算出来的四边留白记下来，同时记下全屏状态、用户设定
+ * 与检测到的栏高：导出诊断包时一眼能看出
+ * 「底部只留了 0px，内容一定压在 Dock 上」。
  */
 internal object DisplayInsetDiagnostics {
     private val lock = Any()
@@ -31,10 +31,6 @@ internal object DisplayInsetDiagnostics {
      * @param insetBottomPx 检测到的底部 Dock / 导航栏高度（像素，0 = 未检测到）
      * @param userTopPercent 用户设定的上边距百分比
      * @param userBottomPercent 用户设定的下边距百分比
-     * @param overrideStatusBar 是否开启「全屏覆盖状态栏」
-     * @param overrideNavigationBar 是否开启「全屏覆盖 Dock」
-     * @param reservedTopPx 全屏时为状态栏预留的高度（像素）
-     * @param reservedBottomPx 全屏时为 Dock 预留的高度（像素）
      */
     fun record(
         fullscreen: Boolean,
@@ -45,11 +41,7 @@ internal object DisplayInsetDiagnostics {
         insetTopPx: Int,
         insetBottomPx: Int,
         userTopPercent: Int,
-        userBottomPercent: Int,
-        overrideStatusBar: Boolean = false,
-        overrideNavigationBar: Boolean = false,
-        reservedTopPx: Int = 0,
-        reservedBottomPx: Int = 0
+        userBottomPercent: Int
     ) {
         val snapshot = Snapshot(
             fullscreen = fullscreen,
@@ -60,11 +52,7 @@ internal object DisplayInsetDiagnostics {
             insetTopPx = insetTopPx,
             insetBottomPx = insetBottomPx,
             userTopPercent = userTopPercent,
-            userBottomPercent = userBottomPercent,
-            overrideStatusBar = overrideStatusBar,
-            overrideNavigationBar = overrideNavigationBar,
-            reservedTopPx = reservedTopPx,
-            reservedBottomPx = reservedBottomPx
+            userBottomPercent = userBottomPercent
         )
         synchronized(lock) {
             snapshots.addLast(snapshot)
@@ -102,11 +90,7 @@ internal object DisplayInsetDiagnostics {
         val insetTopPx: Int,
         val insetBottomPx: Int,
         val userTopPercent: Int,
-        val userBottomPercent: Int,
-        val overrideStatusBar: Boolean,
-        val overrideNavigationBar: Boolean,
-        val reservedTopPx: Int,
-        val reservedBottomPx: Int
+        val userBottomPercent: Int
     ) {
         fun line(): String = buildString {
             append("fullscreen=").append(fullscreen)
@@ -118,26 +102,19 @@ internal object DisplayInsetDiagnostics {
             append(" | insetBottom=").append(insetBottomPx).append("px")
             append(" | userTop=").append(userTopPercent).append("%")
             append(" | userBottom=").append(userBottomPercent).append("%")
-            append(" | overrideStatusBar=").append(overrideStatusBar)
-            append(" | overrideNav=").append(overrideNavigationBar)
-            append(" | reservedTop=").append(reservedTopPx).append("px")
-            append(" | reservedBottom=").append(reservedBottomPx).append("px")
         }
 
         fun verdict(): String = if (fullscreen) {
-            val topState = when {
-                overrideStatusBar -> "覆盖状态栏(检测 ${insetTopPx}px，顶部留白应为 0，实际 ${topPx}px" +
-                    (if (topPx == 0) "，已生效)" else "，未生效)")
-                insetTopPx > 0 -> "预留状态栏 ${topPx}px / 检测 ${insetTopPx}px" +
-                    (if (topPx >= insetTopPx) "，足够" else "，不足")
-                else -> "未检测到状态栏(顶部留白 ${topPx}px)"
+            // 真全屏：四边留白都应为 0，系统栏 / Dock 由窗口层隐藏。
+            val topState = if (topPx == 0) {
+                "顶部留白 0px（已生效）"
+            } else {
+                "顶部留白 ${topPx}px（全屏应为 0，未生效）"
             }
-            val bottomState = when {
-                overrideNavigationBar -> "覆盖 Dock(检测 ${insetBottomPx}px，底部留白应为 0，实际 ${bottomPx}px" +
-                    (if (bottomPx == 0) "，已生效)" else "，未生效)")
-                insetBottomPx > 0 -> "预留 Dock ${bottomPx}px / 检测 ${insetBottomPx}px" +
-                    (if (bottomPx >= insetBottomPx) "，足够" else "，不足")
-                else -> "未检测到 Dock(底部留白 ${bottomPx}px)"
+            val bottomState = if (bottomPx == 0) {
+                "底部留白 0px（已生效）"
+            } else {
+                "底部留白 ${bottomPx}px（全屏应为 0，未生效）"
             }
             "全屏模式：$topState；$bottomState"
         } else {

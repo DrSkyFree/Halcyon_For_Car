@@ -556,7 +556,7 @@ object AppLogStore {
             } else {
                 appendLine("（GC 时间戳不足，无法计算频率与分配速率）")
             }
-            appendLine("（原始 GC 行见报告 System logcat 段或设备 logcat，此处只保留统计，不重复贴出）")
+            appendLine("（原始 GC 行见报告 System logcat 段或设备 logcat，此处只保留统计，不重复贴出；GC 次数等计数请以上面的 GC 次数为准）")
         }.trimEnd()
     }
 

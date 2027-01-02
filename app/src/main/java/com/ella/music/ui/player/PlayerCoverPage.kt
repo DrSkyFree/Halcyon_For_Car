@@ -670,6 +670,9 @@ internal fun CoverPlayerPage(
                     showCover: Boolean = true,
                     applySystemInsets: Boolean = true
                 ) {
+                    // 实际可见性：播放页收起 / 被遮挡时停止跑马灯与歌词帧时钟，
+                    // 不能再用写死的 true，否则常驻期间后台每帧都在渲染活动歌词行。
+                    val surfaceActive = LocalPlayerSurfaceActive.current
                     Column(
                         modifier = modifier
                             .then(
@@ -723,8 +726,8 @@ internal fun CoverPlayerPage(
                                 fontFamily = fontFamily,
                                  onArtistClick = onArtist,
                                  onTitleLongClick = onSongInfo,
-                                titleMarqueeEnabled = true,
-                                artistMarqueeEnabled = true,
+                                titleMarqueeEnabled = surfaceActive,
+                                artistMarqueeEnabled = surfaceActive,
                                 modifier = Modifier
                                     .weight(1f)
                                     .widthIn(min = 0.dp)
@@ -877,7 +880,7 @@ internal fun CoverPlayerPage(
                                 currentPositionMs = currentPosition,
                                 isPlaying = isPlaying,
                                 isPaused = isActuallyPaused,
-                                pageVisible = true,
+                                pageVisible = LocalPlayerSurfaceActive.current,
                                 showTranslation = showTranslation,
                                 showPronunciation = showPronunciation,
                                 fontFamily = fontFamily,

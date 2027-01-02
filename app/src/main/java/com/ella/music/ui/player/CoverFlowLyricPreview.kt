@@ -19,7 +19,9 @@ internal fun CoverFlowLyricPreview(
     lyrics: List<LyricLine>, index: Int, sampledMs: Long, playing: Boolean, offsetMs: Long,
     showTranslation: Boolean, font: FontFamily?, translationFont: FontFamily?, onSeek: (Long) -> Unit
 ) {
-    val position = rememberLyricFramePosition(sampledMs, playing, offsetMs = offsetMs)
+    // 仅封面流实际可见时才驱动逐帧位置时钟；后台常驻时完全停掉。
+    val surfaceActive = LocalPlayerSurfaceActive.current
+    val position = rememberLyricFramePosition(sampledMs, playing, active = surfaceActive, offsetMs = offsetMs)
     val gaps = remember(lyrics) { lyrics.interludes() }
     val waiting by remember(gaps, position) {
         derivedStateOf { gaps.firstOrNull { it.isActiveAt(position.value) } }

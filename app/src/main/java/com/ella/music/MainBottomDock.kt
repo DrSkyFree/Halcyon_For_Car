@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -212,6 +211,21 @@ internal fun FloatingBottomControls(
     }
     val dockBackdrop = if (useGlass) backdrop else null
     val dockLiquidGlass = useGlass && floatingBottomBar
+    // 底部悬浮条与系统 Dock 的间距：
+    // 根显示容器已经按用户「下边距」或全屏预留高度避开 Dock 时，这里只补足仍然差的那段
+    // （再加 8dp 观感间距），不再叠加一整份 navigationBars 内边距；否则两层避让会把
+    // 迷你播放器顶得离 Dock 过远。只有根容器完全没预留（如边距 0%）时才退回原来的避让量。
+    val dockDensity = androidx.compose.ui.platform.LocalDensity.current
+    val appliedBottomPx = com.ella.music.ui.display.LocalAppliedBottomInsetPx.current
+    val displaySettings = com.ella.music.ui.display.LocalDisplaySettings.current
+    val navigationInsetPx = with(dockDensity) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().roundToPx()
+    }
+    val floatingBottomExtra = with(dockDensity) {
+        val neededPx = if (displaySettings.fullscreen) 0 else navigationInsetPx
+        val shortfallPx = (neededPx - appliedBottomPx).coerceAtLeast(0)
+        shortfallPx.toDp() + 8.dp
+    }
     // The expanded dock lifts floating bars by the navigation inset itself; individual styles
     // must not pad a second time.
     CompositionLocalProvider(
@@ -270,8 +284,7 @@ internal fun FloatingBottomControls(
                         // Keep a small visual lift even on OEMs that report a zero navigation inset
                         // while the gesture handle is visible (ColorOS does this in some modes).
                         Modifier
-                            .navigationBarsPadding()
-                            .padding(bottom = 8.dp)
+                            .padding(bottom = floatingBottomExtra)
                     } else {
                         Modifier
                     }
