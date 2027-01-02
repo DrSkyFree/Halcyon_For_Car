@@ -65,6 +65,11 @@ fun SafeCoverImage(
     val bitmapModel = (model as? Bitmap)?.takeIf { !it.isRecycled }
     val effectiveModel: Any? = if (model is Bitmap) bitmapModel else model
     val bitmapImage = remember(bitmapModel) { bitmapModel?.asImageBitmap() }
+    // 封面加载埋点用的标识：尽量用稳定的歌曲键，避免每次重组重新拼字符串。
+    val coverKey = remember(artworkIdentity, effectiveModel) {
+        artworkIdentity ?: effectiveModel?.toString() ?: "none"
+    }
+    val viaCoil = effectiveModel != null && effectiveModel !is Bitmap
     LaunchedEffect(bitmapModel) {
         if (bitmapModel != null) retainedBitmap = bitmapModel
     }
@@ -82,6 +87,17 @@ fun SafeCoverImage(
                     }
                 }
                 .build()
+        }
+    }
+    // 封面加载埋点：记下走的是位图直画还是 Coil 解码，以及解码耗时。
+    // 「封面闪一下」只能来自 Coil 这条路（解码完成前没有画面），
+    // 日志里有这几行，排查时就不用再靠读代码去猜。
+    LaunchedEffect(coverKey, viaCoil, sizePx) {
+        if (effectiveModel == null) return@LaunchedEffect
+        CoverLoadDiagnostics.recordRequest(key = coverKey, viaCoil = viaCoil, sizePx = sizePx)
+        // 位图直画没有解码等待，请求与完成在同一协程里紧接着记，保证配对顺序。
+        if (!viaCoil) {
+            CoverLoadDiagnostics.recordDecoded(key = coverKey, viaCoil = false)
         }
     }
 
@@ -124,6 +140,13 @@ fun SafeCoverImage(
                 onSuccess = { state ->
                     artworkReady = true
                     retainedPainter = state.painter
+                    CoverLoadDiagnostics.recordDecoded(key = coverKey, viaCoil = true)
+                },
+                onError = { state ->
+                    CoverLoadDiagnostics.recordFailed(
+                        key = coverKey,
+                        reason = "coil: " + state.result.throwable.javaClass.simpleName
+                    )
                 }
             )
         }

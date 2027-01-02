@@ -18,6 +18,7 @@ import com.ella.music.R
 import com.ella.music.data.SettingsManager
 import com.ella.music.ui.components.EllaSpinnerPreference
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import com.ella.music.ui.display.CarSystemUi
 import com.ella.music.ui.display.DisplaySettings
 import com.ella.music.ui.display.DisplaySettingsStore
 import com.ella.music.ui.display.DeviceProfile
@@ -103,33 +104,59 @@ internal fun CarDisplayTuningScreen(
 
         // 档位是固定值：每次重组都新建一份会让四个下拉框整表重建。
         val margins = CAR_DISPLAY_MARGIN_ITEMS
-        // 未开启强制全屏时，上下各自动避让 7%（状态栏 / Dock 是固定层）。
-        // 这 7% 是下限而不是叠加值，所以可选项也从 7% 起：
-        // 否则用户选中 0% 却看到 7%，会以为设置没生效而反复调整。
-        val autoAvoid = if (settings.fullscreen) {
-            0
-        } else {
-            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
+        // 边距可调性（自上而下逐级收窄）：
+        // - 强制全屏开启：四边边距整体不生效，全部置灰；
+        // - 全屏覆盖状态栏：上边距置灰；全屏覆盖 Dock：下边距置灰（两项开关仅在强制全屏下可用）。
+        val marginsLocked = settings.fullscreen
+        val topMarginEnabled = !marginsLocked && !settings.overrideStatusBar
+        val bottomMarginEnabled = !marginsLocked && !settings.overrideNavigationBar
+        // 系统栏检测：给出状态栏 / Dock 实测高度与推荐边距百分比。
+        // 与分辨率智能适配同源：按物理像素占屏高的比例向上取整，0 = 未检测到。
+        val screenHeightPx = remember(context) { context.resources.displayMetrics.heightPixels }
+        val detectedBars = remember(context, settings.fullscreen) {
+            CarSystemUi.detectSystemBars(context)
         }
-        val effectiveTop = DisplayCompatibility.effectiveMarginPercent(settings.marginTopPercent, autoAvoid)
-        val effectiveBottom = DisplayCompatibility.effectiveMarginPercent(settings.marginBottomPercent, autoAvoid)
-        // 上下两项在非全屏时只提供 7% 起的档位；左右两项不受自动避让影响。
-        val verticalMargins = if (autoAvoid > 0) {
-            margins.drop(autoAvoid)
-        } else {
-            margins
+        val recommendedTop = remember(detectedBars, screenHeightPx) {
+            DisplayCompatibility.recommendedMarginPercent(detectedBars.statusBarPx, screenHeightPx)
         }
-        val verticalOffset = if (autoAvoid > 0) autoAvoid else 0
+        val recommendedBottom = remember(detectedBars, screenHeightPx) {
+            DisplayCompatibility.recommendedMarginPercent(detectedBars.dockPx, screenHeightPx)
+        }
+        val probeSummary = when {
+            detectedBars.statusBarPx > 0 && detectedBars.dockPx > 0 -> stringResource(
+                R.string.car_display_probe_summary_both,
+                detectedBars.statusBarPx, recommendedTop,
+                detectedBars.dockPx, recommendedBottom
+            )
+            detectedBars.statusBarPx > 0 -> stringResource(
+                R.string.car_display_probe_summary_top_only,
+                detectedBars.statusBarPx, recommendedTop
+            )
+            detectedBars.dockPx > 0 -> stringResource(
+                R.string.car_display_probe_summary_bottom_only,
+                detectedBars.dockPx, recommendedBottom
+            )
+            else -> stringResource(R.string.car_display_probe_summary_none)
+        }
+
+        // search-anchor:start
+        SettingsSearchAnchor(R.string.car_display_probe_title) {
+        BasicComponent(
+            title = stringResource(R.string.car_display_probe_title),
+            summary = probeSummary
+        )
+        } // search-anchor:end
 
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_top) {
         EllaSpinnerPreference(
-            items = verticalMargins,
-            selectedIndex = (effectiveTop - verticalOffset).coerceIn(0, verticalMargins.lastIndex),
+            items = margins,
+            selectedIndex = settings.marginTopPercent.coerceIn(0, margins.lastIndex),
             title = stringResource(R.string.car_display_margin_top),
             summary = stringResource(R.string.car_display_margin_top_summary),
+            enabled = topMarginEnabled,
             onSelectedIndexChange = { index ->
-                scope.launch { store.setMarginTop(index + verticalOffset) }
+                scope.launch { store.setMarginTop(index) }
             }
         )
         } // search-anchor:end
@@ -137,12 +164,13 @@ internal fun CarDisplayTuningScreen(
         // search-anchor:start
         SettingsSearchAnchor(R.string.car_display_margin_bottom) {
         EllaSpinnerPreference(
-            items = verticalMargins,
-            selectedIndex = (effectiveBottom - verticalOffset).coerceIn(0, verticalMargins.lastIndex),
+            items = margins,
+            selectedIndex = settings.marginBottomPercent.coerceIn(0, margins.lastIndex),
             title = stringResource(R.string.car_display_margin_bottom),
             summary = stringResource(R.string.car_display_margin_bottom_summary),
+            enabled = bottomMarginEnabled,
             onSelectedIndexChange = { index ->
-                scope.launch { store.setMarginBottom(index + verticalOffset) }
+                scope.launch { store.setMarginBottom(index) }
             }
         )
         } // search-anchor:end
@@ -151,9 +179,10 @@ internal fun CarDisplayTuningScreen(
         SettingsSearchAnchor(R.string.car_display_margin_left) {
         EllaSpinnerPreference(
             items = margins,
-            selectedIndex = settings.marginLeftPercent,
+            selectedIndex = settings.marginLeftPercent.coerceIn(0, margins.lastIndex),
             title = stringResource(R.string.car_display_margin_left),
             summary = stringResource(R.string.car_display_margin_left_summary),
+            enabled = !marginsLocked,
             onSelectedIndexChange = { index -> scope.launch { store.setMarginLeft(index) } }
         )
         } // search-anchor:end
@@ -162,9 +191,10 @@ internal fun CarDisplayTuningScreen(
         SettingsSearchAnchor(R.string.car_display_margin_right) {
         EllaSpinnerPreference(
             items = margins,
-            selectedIndex = settings.marginRightPercent,
+            selectedIndex = settings.marginRightPercent.coerceIn(0, margins.lastIndex),
             title = stringResource(R.string.car_display_margin_right),
             summary = stringResource(R.string.car_display_margin_right_summary),
+            enabled = !marginsLocked,
             onSelectedIndexChange = { index -> scope.launch { store.setMarginRight(index) } }
         )
         } // search-anchor:end
@@ -177,7 +207,17 @@ internal fun CarDisplayTuningScreen(
             title = stringResource(R.string.car_display_fullscreen),
             summary = stringResource(R.string.car_display_fullscreen_summary),
             checked = settings.fullscreen,
-            onCheckedChange = { value -> scope.launch { store.setFullscreen(value) } }
+            onCheckedChange = { value ->
+                scope.launch {
+                    store.setFullscreen(value)
+                    // 退出强制全屏时清掉两个覆盖开关：它们只在全屏下有意义，
+                    // 留着 true 会让下次进入全屏时边距被意外置灰。
+                    if (!value) {
+                        store.setOverrideStatusBar(false)
+                        store.setOverrideNavigationBar(false)
+                    }
+                }
+            }
         )
         } // search-anchor:end
 
@@ -187,6 +227,7 @@ internal fun CarDisplayTuningScreen(
             title = stringResource(R.string.car_display_override_status_bar),
             summary = stringResource(R.string.car_display_override_status_bar_summary),
             checked = settings.overrideStatusBar,
+            enabled = settings.fullscreen,
             onCheckedChange = { value -> scope.launch { store.setOverrideStatusBar(value) } }
         )
         } // search-anchor:end
@@ -197,6 +238,7 @@ internal fun CarDisplayTuningScreen(
             title = stringResource(R.string.car_display_override_nav_bar),
             summary = stringResource(R.string.car_display_override_nav_bar_summary),
             checked = settings.overrideNavigationBar,
+            enabled = settings.fullscreen,
             onCheckedChange = { value -> scope.launch { store.setOverrideNavigationBar(value) } }
         )
         } // search-anchor:end

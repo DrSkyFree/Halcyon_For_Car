@@ -20,6 +20,14 @@ import androidx.core.view.WindowInsetsControllerCompat
  *
  * 所有实现都在 Activity 层完成，不依赖跨语言通道。
  */
+/**
+ * 系统栏检测结果（像素）。
+ *
+ * 0 表示该侧未检测到（车机不上报且系统资源也取不到），
+ * 此时界面只能依赖用户手动设置的边距。
+ */
+data class DetectedSystemBars(val statusBarPx: Int, val dockPx: Int)
+
 object CarSystemUi {
 
     private const val TAG = "CarSystemUi"
@@ -59,6 +67,63 @@ object CarSystemUi {
             root.systemWindowInsetTop
         }
     }
+
+    /**
+     * 检测状态栏高度（像素）。
+     *
+     * 先用窗口运行时上报的 inset；车机 ROM 把状态栏做成固定层或全屏隐藏后，
+     * 运行时通常上报 0，此时退回系统资源 `android:dimen/status_bar_height`。
+     * 两者都取不到时返回 0（表示本机不可检测）。
+     */
+    fun statusBarHeightPx(activity: android.app.Activity): Int {
+        val runtime = statusBarInsetPx(activity)
+        if (runtime > 0) return runtime
+        return dimensionPx(activity, "status_bar_height")
+    }
+
+    /**
+     * 检测底部 Dock / 导航栏高度（像素）。
+     *
+     * 先用窗口运行时上报的 navigationBars 底部 inset；上报 0 时退回系统资源，
+     * 横屏车机优先取 `navigation_bar_height_landscape`，再退回通用值。
+     * 都取不到时返回 0（表示本机不可检测，只能手动调边距）。
+     */
+    @Suppress("DEPRECATION")
+    fun dockHeightPx(activity: android.app.Activity): Int {
+        val decor = activity.window?.decorView ?: return 0
+        val root = decor.rootWindowInsets
+        val runtime = if (root != null) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                root.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            } else {
+                root.systemWindowInsetBottom
+            }
+        } else {
+            0
+        }
+        if (runtime > 0) return runtime
+        val landscape = dimensionPx(activity, "navigation_bar_height_landscape")
+        if (landscape > 0) return landscape
+        return dimensionPx(activity, "navigation_bar_height")
+    }
+
+    /** 从 Context 定位 Activity 后执行状态栏 / Dock 检测。 */
+    fun detectSystemBars(context: Context): DetectedSystemBars {
+        val activity = context.findActivityOrNull() ?: return DetectedSystemBars(0, 0)
+        return DetectedSystemBars(statusBarHeightPx(activity), dockHeightPx(activity))
+    }
+
+    private tailrec fun Context.findActivityOrNull(): android.app.Activity? = when (this) {
+        is android.app.Activity -> this
+        is android.content.ContextWrapper -> baseContext.findActivityOrNull()
+        else -> null
+    }
+
+    /** 读取 `android:dimen/<name>` 的像素值，资源不存在时返回 0。 */
+    private fun dimensionPx(context: Context, name: String): Int = runCatching {
+        val id = context.resources.getIdentifier(name, "dimen", "android")
+        if (id > 0) context.resources.getDimensionPixelSize(id) else 0
+    }.getOrDefault(0)
 
     /**
      * 应用强制全屏。

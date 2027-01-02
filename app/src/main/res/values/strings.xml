@@ -1560,10 +1560,15 @@
     <string name="car_display_zoom_effective_title">当前生效缩放</string>
     <string name="car_display_zoom_effective_summary">请求 %1$d%%，当前设备实际生效 %2$d%%（总量受分辨率适配上限约束）</string>
     <string name="car_display_margin_group">屏幕边距</string>
+    <string name="car_display_probe_title">系统栏检测</string>
+    <string name="car_display_probe_summary_both">状态栏约 %1$d px，推荐上边距 %2$d%%；底部 Dock 约 %3$d px，推荐下边距 %4$d%%</string>
+    <string name="car_display_probe_summary_top_only">状态栏约 %1$d px，推荐上边距 %2$d%%；底部 Dock 未检测到，请手动调整下边距</string>
+    <string name="car_display_probe_summary_bottom_only">状态栏未检测到，请手动调整上边距；底部 Dock 约 %1$d px，推荐下边距 %2$d%%</string>
+    <string name="car_display_probe_summary_none">未检测到状态栏与 Dock 高度（车机未上报且无系统资源），请按画面手动调整边距</string>
     <string name="car_display_margin_top">上边距</string>
-    <string name="car_display_margin_top_summary">按屏幕高度百分比设置，避开中控状态栏（未开启强制全屏时自动避让 7%）</string>
+    <string name="car_display_margin_top_summary">按屏幕高度百分比设置（0%–30%），避开中控状态栏；强制全屏时不可调</string>
     <string name="car_display_margin_bottom">下边距</string>
-    <string name="car_display_margin_bottom_summary">按屏幕高度百分比设置，避开底部 Dock（未开启强制全屏时自动避让 7%）</string>
+    <string name="car_display_margin_bottom_summary">按屏幕高度百分比设置（0%–30%），避开底部 Dock；强制全屏时不可调</string>
     <string name="car_display_margin_left">左边距</string>
     <string name="car_display_margin_left_summary">按屏幕宽度百分比设置</string>
     <string name="car_display_margin_right">右边距</string>

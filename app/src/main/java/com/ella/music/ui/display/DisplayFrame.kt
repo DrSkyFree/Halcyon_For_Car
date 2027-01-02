@@ -1,12 +1,16 @@
 package com.ella.music.ui.display
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -35,8 +39,8 @@ val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CA
  *   全屏时默认预留状态栏 / Dock 占位，可用「全屏覆盖」开关取消预留。
  *
  * @param settings 当前显示设置
- * @param statusBarInsetPx 状态栏实际高度（像素）。车机 ROM 常把状态栏做成固定层，
- *        WindowInsets 未必上报，此时由 Activity 直接读 rootWindowInsets 得到该值。
+ * @param statusBarInsetPx 检测到的状态栏高度（像素）。全屏且未开启「全屏覆盖状态栏」时按此预留顶部。
+ * @param dockInsetPx 检测到的底部 Dock / 导航栏高度（像素）。全屏且未开启「全屏覆盖 Dock」时按此预留底部。
  * @param screenWidthDp 屏幕可用宽度（dp），用于换算左右边距百分比。
  * @param screenHeightDp 屏幕可用高度（dp），用于换算上下边距百分比。
  * @param content 组件树内容
@@ -45,6 +49,7 @@ val LocalDeviceProfileMetrics = staticCompositionLocalOf { DeviceProfileTable.CA
 fun ProvideDisplaySettings(
     settings: DisplaySettings,
     statusBarInsetPx: Int = 0,
+    dockInsetPx: Int = 0,
     screenWidthDp: Dp,
     screenHeightDp: Dp,
     content: @Composable () -> Unit
@@ -60,36 +65,62 @@ fun ProvideDisplaySettings(
     ) {
         // 全屏默认预留系统栏占位（避让状态栏 / Dock）；
         // 设置页「全屏覆盖状态栏 / 全屏覆盖 Dock」开启后内容才延伸覆盖。
-        // Dock/导航栏高度 ROM 不上报，暂以状态栏高度近似预留底部占位。
+        // 两侧各按检测到的实际高度预留（状态栏 / Dock 分开测量，不再互借）。
         val reservedTop = if (settings.fullscreen && !settings.overrideStatusBar) {
             with(LocalDensity.current) { statusBarInsetPx.toDp() }
         } else {
             0.dp
         }
         val reservedBottom = if (settings.fullscreen && !settings.overrideNavigationBar) {
-            with(LocalDensity.current) { statusBarInsetPx.toDp() }
+            with(LocalDensity.current) { dockInsetPx.toDp() }
         } else {
             0.dp
         }
         val padding = if (settings.fullscreen) {
             PaddingValues(top = reservedTop, bottom = reservedBottom)
         } else {
-            // 未开启强制全屏：上边自动避让状态栏、下边自动避让 Dock（各 7%）。
-            // 用户设定的边距可以更大，但不能小于自动避让下限。
-            val autoAvoid = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
-            val topPercent = DisplayCompatibility.effectiveMarginPercent(
-                settings.marginTopPercent, autoAvoid
-            )
-            val bottomPercent = DisplayCompatibility.effectiveMarginPercent(
-                settings.marginBottomPercent, autoAvoid
-            )
+            // 未开启强制全屏：上下左右一致，留白就是用户设定的百分比（0%–30%）。
             PaddingValues(
                 start = (screenWidthDp * settings.marginLeftPercent / 100f).coerceAtLeast(0.dp),
-                top = (screenHeightDp * topPercent / 100f).coerceAtLeast(0.dp),
+                top = (screenHeightDp * settings.marginTopPercent / 100f).coerceAtLeast(0.dp),
                 end = (screenWidthDp * settings.marginRightPercent / 100f).coerceAtLeast(0.dp),
-                bottom = (screenHeightDp * bottomPercent / 100f).coerceAtLeast(0.dp)
+                bottom = (screenHeightDp * settings.marginBottomPercent / 100f).coerceAtLeast(0.dp)
             )
         }
+        // 留白自检：把真正生效的四边留白记下来。
+        // 歌词被底部 Dock 裁切这类问题，画面上看得出，日志里却查不到——
+        // 有了这条快照，导出诊断包就能直接看出「下边只留了 0px」。
+        val density = LocalDensity.current
+        val topPx = with(density) { padding.calculateTopPadding().toPx().toInt() }
+        val bottomPx = with(density) { padding.calculateBottomPadding().toPx().toInt() }
+        val leftPx = with(density) { padding.calculateStartPadding(LocalLayoutDirection.current).toPx().toInt() }
+        val rightPx = with(density) { padding.calculateEndPadding(LocalLayoutDirection.current).toPx().toInt() }
+        // 只在留白或设置真正变化时记一条：SideEffect 会在每次重组都拼字符串入队，
+        // 车机堆只有约 50MB，这里的记录不能跟着重组频率走。
+        LaunchedEffect(
+            settings.fullscreen,
+            settings.marginTopPercent,
+            settings.marginBottomPercent,
+            settings.marginLeftPercent,
+            settings.marginRightPercent,
+            topPx,
+            bottomPx,
+            leftPx,
+            rightPx
+        ) {
+            DisplayInsetDiagnostics.record(
+                fullscreen = settings.fullscreen,
+                topPx = topPx,
+                bottomPx = bottomPx,
+                leftPx = leftPx,
+                rightPx = rightPx,
+                insetTopPx = statusBarInsetPx,
+                insetBottomPx = dockInsetPx,
+                userTopPercent = settings.marginTopPercent,
+                userBottomPercent = settings.marginBottomPercent
+            )
+        }
+
         androidx.compose.foundation.layout.Box(
             Modifier.padding(padding)
         ) {

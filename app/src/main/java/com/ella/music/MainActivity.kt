@@ -277,9 +277,15 @@ class MainActivity : ComponentActivity() {
                 setFullscreenEnabled(displaySettings.fullscreen)
             }
 
+            // 状态栏 / Dock 分别检测（运行时 inset 优先，上报 0 时退回系统资源），
+            // 全屏且未覆盖的一侧按各自高度预留，覆盖后预留 0。
+            val detectedSystemBars = remember(displaySettings.fullscreen) {
+                CarSystemUi.detectSystemBars(this@MainActivity)
+            }
             ProvideDisplaySettings(
                 settings = displaySettings,
-                statusBarInsetPx = CarSystemUi.statusBarInsetPx(this@MainActivity),
+                statusBarInsetPx = detectedSystemBars.statusBarPx,
+                dockInsetPx = detectedSystemBars.dockPx,
                 screenWidthDp = screenWidthDp,
                 screenHeightDp = screenHeightDp
             ) {

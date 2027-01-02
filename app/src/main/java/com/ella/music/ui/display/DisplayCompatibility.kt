@@ -19,22 +19,25 @@ package com.ella.music.ui.display
 object DisplayCompatibility {
 
     /**
-     * 车机固定层的自动避让百分比（上下各 7%）。
+     * 车机横屏预设的默认上下边距百分比（7%）。
      *
-     * 车机 ROM 把状态栏与底部 Dock 做成固定层，WindowInsets 在这台机器上不可靠：
-     * 未开启强制全屏时，应用必须自动给上边状态栏与下面 Dock 各留 7%，
-     * 否则播放页的歌词会被底部 Dock 裁掉半行（实测 1920x990 的车机屏）。
+     * 仅作为新安装 / 恢复默认时的初始档位，不再作为强制下限：
+     * 上下边距与左右一样是用户可调的 0%–30%，选 0% 即真实生效 0%。
+     * 想自动避开状态栏 / Dock 时，由设置页的「系统栏检测」给出推荐档位。
      */
-    const val CAR_AUTO_AVOID_PERCENT = 7
+    const val CAR_PRESET_VERTICAL_MARGIN_PERCENT = 7
 
     /**
-     * 有效边距百分比：用户设定值与自动避让下限取大者。
+     * 系统栏检测得到的推荐边距百分比。
      *
-     * 用户可以把边距调得更大（留更多空白），但不能调到比自动避让更小，
-     * 否则内容会被固定层盖住。
+     * 向上取整：留白像素必须不小于检测到的栏高，例如 1080p 屏上 70px 的状态栏
+     * 对应 6.48% → 取 7%。检测不到（<=0）时返回 0，表示没有推荐值。
      */
-    fun effectiveMarginPercent(userPercent: Int, autoAvoidPercent: Int): Int =
-        if (autoAvoidPercent <= 0) userPercent else maxOf(userPercent, autoAvoidPercent)
+    fun recommendedMarginPercent(barPx: Int, screenHeightPx: Int): Int {
+        if (barPx <= 0 || screenHeightPx <= 0) return 0
+        val percent = kotlin.math.ceil(barPx * 100.0 / screenHeightPx).toInt()
+        return percent.coerceIn(0, DisplaySettingsStore.MAX_MARGIN_PERCENT)
+    }
 
     /**
      * 文本总倍率上限（字号 × 界面缩放）。
@@ -71,13 +74,9 @@ object DisplayCompatibility {
         if (settings.fullscreen) {
             return ContentPixels(screenWidthPx.coerceAtLeast(1), screenHeightPx.coerceAtLeast(1))
         }
-        // 未开启强制全屏时上下各自动避让 7%：可用画布必须按实际生效的边距算，
-        // 否则分辨率适配推导出的密度与真实留白对不上（内容会溢出或过小）。
-        val autoAvoid = CAR_AUTO_AVOID_PERCENT
-        val topPercent = effectiveMarginPercent(settings.marginTopPercent, autoAvoid)
-        val bottomPercent = effectiveMarginPercent(settings.marginBottomPercent, autoAvoid)
+        // 上下与左右一致：留白就是用户设定的百分比，不再叠加或抬高到 7% 下限。
         val widthRatio = (100 - settings.marginLeftPercent - settings.marginRightPercent).coerceIn(20, 100) / 100f
-        val heightRatio = (100 - topPercent - bottomPercent).coerceIn(20, 100) / 100f
+        val heightRatio = (100 - settings.marginTopPercent - settings.marginBottomPercent).coerceIn(20, 100) / 100f
         return ContentPixels(
             widthPx = (screenWidthPx * widthRatio).toInt().coerceAtLeast(1),
             heightPx = (screenHeightPx * heightRatio).toInt().coerceAtLeast(1)

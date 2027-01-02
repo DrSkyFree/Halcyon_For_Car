@@ -66,37 +66,49 @@ class DisplayCompatibilityTest {
     }
 
     @Test
-    fun carAutoAvoidKeepsSevenPercentForStatusBarAndDock() {
-        // 车机 ROM 把状态栏与底部 Dock 做成固定层：未开启强制全屏时，
-        // 上下各自动避让 7%，用户把边距调到 0 也不能突破这个下限。
-        val auto = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
-        assertEquals(7, auto)
-        assertEquals(7, DisplayCompatibility.effectiveMarginPercent(0, auto))
-        assertEquals(7, DisplayCompatibility.effectiveMarginPercent(7, auto))
-        // 用户想留更多空白时按用户设置走。
-        assertEquals(15, DisplayCompatibility.effectiveMarginPercent(15, auto))
-        // 全屏时不自动避让（内容就是要铺满整屏）。
-        assertEquals(0, DisplayCompatibility.effectiveMarginPercent(0, 0))
+    fun zeroVerticalMarginIsAppliedAsZero() {
+        // 0.2.84：上下边距与左右一致，选 0% 就真实生效 0%，不再被抬到 7% 下限。
+        val settings = DisplaySettings(
+            marginTopPercent = 0,
+            marginBottomPercent = 0,
+            marginLeftPercent = 0,
+            marginRightPercent = 0
+        )
+        val pixels = DisplayCompatibility.usablePixels(settings, 1920, 1080)
+        assertEquals(1920, pixels.widthPx)
+        assertEquals(1080, pixels.heightPx)
+    }
+
+    @Test
+    fun recommendedMarginPercentRoundsUpToCoverDetectedBar() {
+        // 1080p 屏上 70px 状态栏 = 6.48% → 至少 7% 才能完全盖住检测到的高度。
+        assertEquals(7, DisplayCompatibility.recommendedMarginPercent(70, 1080))
+        // 整除时不多进一档。
+        assertEquals(7, DisplayCompatibility.recommendedMarginPercent(70, 1000))
+        // 990px 高的车机屏上 100px Dock = 10.1% → 11%。
+        assertEquals(11, DisplayCompatibility.recommendedMarginPercent(100, 990))
+        // 超过上限按 30% 截断；未检测到（0）时没有推荐值。
+        assertEquals(30, DisplayCompatibility.recommendedMarginPercent(400, 1080))
+        assertEquals(0, DisplayCompatibility.recommendedMarginPercent(0, 1080))
+        assertEquals(0, DisplayCompatibility.recommendedMarginPercent(70, 0))
     }
 
     @Test
     fun carPresetReservesStatusBarAndDockEqually() {
         val preset = DisplaySettingsStore.presetFor(DeviceProfile.CAR_LANDSCAPE)
         assertEquals(
-            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
+            DisplayCompatibility.CAR_PRESET_VERTICAL_MARGIN_PERCENT,
             preset.marginTopPercent
         )
         assertEquals(
-            DisplayCompatibility.CAR_AUTO_AVOID_PERCENT,
+            DisplayCompatibility.CAR_PRESET_VERTICAL_MARGIN_PERCENT,
             preset.marginBottomPercent
         )
     }
 
     @Test
-    fun usableCanvasMatchesTheAutoAvoidActuallyApplied() {
-        // 分辨率适配推导可用画布时，必须与真正生效的边距一致：
-        // 用户把上下都设成 0，未开强制全屏时实际留 7%+7%，
-        // 画布按 0 算就会比真实画布大 14%，密度推错。
+    fun usableCanvasFollowsUserMargins() {
+        // 分辨率适配推导可用画布时与真实留白同源：用户设多少就是多少。
         val settings = DisplaySettings(
             marginTopPercent = 0,
             marginBottomPercent = 0,
@@ -104,9 +116,7 @@ class DisplayCompatibilityTest {
             marginRightPercent = 0
         )
         val pixels = DisplayCompatibility.usablePixels(settings, 1920, 990)
-        val auto = DisplayCompatibility.CAR_AUTO_AVOID_PERCENT
-        val expectedHeight = (990 * (100 - auto - auto) / 100f).toInt()
-        assertEquals(expectedHeight, pixels.heightPx)
+        assertEquals(990, pixels.heightPx)
         assertEquals(1920, pixels.widthPx)
     }
 
