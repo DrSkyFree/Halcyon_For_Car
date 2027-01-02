@@ -11,11 +11,12 @@
 | 有效期 | 10000 天（约 27 年） |
 | 证书 SHA-256 指纹 | `70:12:80:CC:03:28:00:67:F3:FC:97:46:E0:55:E0:DD:94:77:C1:7C:F0:94:6D:C7:78:23:0B:D9:5B:40:9A:76` |
 
-## 本地密钥位置（均在仓库之外）
+## 本地密钥位置（随项目迁移，目录已被 .gitignore 排除，严禁入库）
 
-- 主备份：`D:\AppData\DevEnv\android-keystore\HalcyonCar-release.jks`
-- 第二备份：`D:\AppData\DevEnv\android-keystore\backup\HalcyonCar-release.jks`
-- 凭据文件（仅本机）：`D:\AppData\DevEnv\android-keystore\HalcyonCar-release.credentials.txt`
+- 主密钥：`signing\HalcyonCar-release.jks`（相对仓库根）
+- 第二备份：`signing\backup\HalcyonCar-release.jks`
+- 凭据文件（仅本机）：`signing\HalcyonCar-release.credentials.txt`
+- 备份目录中另存有 `signing\backup\LMPlayerCar-release.jks`（非本应用，随目录一并保留）
 
 ## GitHub Secrets
 

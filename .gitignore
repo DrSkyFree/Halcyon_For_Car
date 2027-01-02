@@ -33,3 +33,8 @@ local.properties
 /perf-probe-*/
 HANDO
 .mavis/
+
+# 本机签名密钥与凭据（随项目保留但严禁入库）
+/signing/
+# 迁移保留的参考工程（不参与构建、不入库）
+/_ref_carmusic/

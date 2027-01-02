@@ -1,7 +1,7 @@
 # Phase D 收尾与 0.2.0 发布 —— 续跑计划
 
 > 用途：Token Plan 限额重置后，按本文件继续未完成的工作。
-> 仓库：`D:\AppData\MiniMaxCode_Space\Workspace\Halcyon_For_Car_src`（分支 main）
+> 仓库：`D:\AppData\WorkBudy_Space\spaces\2026_11_27_15-55-43\projects\Halcyon_For_Car_src`（分支 main）
 > 远端：`https://github.com/DrSkyFree/Halcyon_For_Car`（**绝不触碰上游 Kifranei/Halcyon**）
 
 ## 约束提醒
@@ -101,14 +101,14 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File D:\AppData\DevEnv\scripts\emulator
 推送：
 
 ```powershell
-& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\MiniMaxCode_Space\Workspace\Halcyon_For_Car_src' -c http.version=HTTP/1.1 push origin main
+& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\WorkBudy_Space\spaces\2026_11_27_15-55-43\projects\Halcyon_For_Car_src' -c http.version=HTTP/1.1 push origin main
 ```
 
 ### 7. 打标签并发布
 
 ```powershell
-& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\MiniMaxCode_Space\Workspace\Halcyon_For_Car_src' tag v0.2.0
-& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\MiniMaxCode_Space\Workspace\Halcyon_For_Car_src' -c http.version=HTTP/1.1 push origin v0.2.0
+& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\WorkBudy_Space\spaces\2026_11_27_15-55-43\projects\Halcyon_For_Car_src' tag v0.2.0
+& 'D:\AppData\DevEnv\Git\cmd\git.exe' -C 'D:\AppData\WorkBudy_Space\spaces\2026_11_27_15-55-43\projects\Halcyon_For_Car_src' -c http.version=HTTP/1.1 push origin v0.2.0
 & 'D:\AppData\DevEnv\gh\gh.exe' run list --repo DrSkyFree/Halcyon_For_Car --limit 5
 ```
 
